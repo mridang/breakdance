@@ -1,0 +1,13 @@
+# Rust-only relations, created after shared/schema.cozo. rules/src/lib.rs loads them when lang is "rust".
+# modif: every modifier the adapter emits (unsafe, const, async, default, non_exhaustive, extern "c", ...).
+
+:create modif {ver: String, sym: String, modifier: String}
+---
+# deprec: symbols with a #[deprecated] note.
+:create deprec {ver: String, sym: String}
+---
+# dyncompat: traits; ok is ext.dyn_compatible.
+:create dyncompat {ver: String, sym: String => ok: Bool}
+---
+# stripped: structs and unions; v is ext.has_stripped_fields (private or hidden fields exist).
+:create stripped {ver: String, sym: String => v: Bool}

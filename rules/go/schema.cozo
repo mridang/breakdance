@@ -1,0 +1,7 @@
+# Go-specific derived relations (materialised by go/kinds.cozo).
+
+:create gmeth {ver: String, c: String, name: String}
+---
+# gimpl: a public-or-not concrete type (defined type or struct) whose method set holds every method
+# name of an interface. Names only: the loader does not read ptrRecv or method signatures.
+:create gimpl {ver: String, t: String, i: String}

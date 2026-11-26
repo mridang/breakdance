@@ -1,0 +1,96 @@
+# Java breakage kinds as Datalog, one named query per japicmp check (japicmp's compatibility rules,
+# JLS 13.4). Each returns (sym, detail): sym is the member's id when the member is declared in the
+# container, and the container when the change is inherited. Relations: pubsym (shared), sym, canon
+# (shared), jmem and vrank (java/kinds.cozo), modif (java/schema.cozo, from the modifiers list).
+# Not written, because the snapshot does not give the fact yet: see the report on missing facts.
+
+%% CLASS_TYPE_CHANGED
+# japicmp CLASS_TYPE_CHANGED: a public type changes between class, interface, enum and annotation.
+?[sym, detail] := *pubsym['old', sym], *pubsym['new', sym],
+    *sym['old', sym, ok, _, _, _, _], *sym['new', sym, nk, _, _, _, _], ok != nk,
+    is_in(ok, ['class', 'interface', 'enum', 'annotation']),
+    is_in(nk, ['class', 'interface', 'enum', 'annotation']),
+    detail = concat(ok, ' -> ', nk)
+
+%% CLASS_NOW_ABSTRACT
+# japicmp CLASS_NOW_ABSTRACT: a public class gains the abstract modifier.
+?[sym, detail] := *pubsym['old', sym], *pubsym['new', sym],
+    *sym['old', sym, 'class', _, _, _, _], *sym['new', sym, 'class', _, _, _, _],
+    not *modif['old', sym, 'abstract'], *modif['new', sym, 'abstract'], detail = 'abstract'
+
+%% CLASS_NOW_FINAL
+# japicmp CLASS_NOW_FINAL: a public class gains the final modifier.
+?[sym, detail] := *pubsym['old', sym], *pubsym['new', sym],
+    *sym['old', sym, 'class', _, _, _, _], *sym['new', sym, 'class', _, _, _, _],
+    not *modif['old', sym, 'final'], *modif['new', sym, 'final'], detail = 'final'
+
+%% CLASS_LESS_ACCESSIBLE
+# japicmp CLASS_LESS_ACCESSIBLE: a public type (with public ancestors) narrows to protected, package or private.
+?[sym, detail] := *pubsym['old', sym],
+    *sym['old', sym, k, ov, _, _, _], is_in(k, ['class', 'interface', 'enum', 'annotation']),
+    *sym['new', sym, _, nv, _, _, _], *vrank[ov, ro], *vrank[nv, rn], ro >= 2, rn < ro,
+    detail = concat(ov, ' -> ', nv)
+
+%% MEMBER_LESS_ACCESSIBLE
+# japicmp METHOD_LESS_ACCESSIBLE, FIELD_LESS_ACCESSIBLE and CONSTRUCTOR_LESS_ACCESSIBLE: a public or
+# protected member of a public container keeps its id and narrows its access.
+?[sym, detail] := *pubsym['old', c], *sym['old', sym, k, ov, c, _, _],
+    is_in(k, ['method', 'field', 'constant', 'constructor', 'enum_case']),
+    *sym['new', sym, k, nv, _, _, _], *vrank[ov, ro], *vrank[nv, rn], ro >= 2, rn < ro,
+    detail = concat(ov, ' -> ', nv)
+
+%% METHOD_NOW_FINAL
+# japicmp METHOD_NOW_FINAL: a public or protected method (declared or inherited) gains final.
+?[sym, detail] := *pubsym['old', c], *jmem['old', c, sig, o], *sym['old', o, 'method', ov, p, _, _],
+    is_in(ov, ['public', 'protected']), not *modif['old', o, 'final'],
+    *jmem['new', c, sig, n], *sym['new', n, 'method', _, _, _, _], *modif['new', n, 'final'],
+    sym = if(p == c, o, c), detail = sig
+
+%% METHOD_REMOVED
+# japicmp METHOD_REMOVED: a public or protected method declared in a public container has no member
+# with the same signature left in the new container (an inherited copy with that signature counts).
+?[sym, detail] := *pubsym['old', c], *jmem['old', c, sig, o], *sym['old', o, 'method', ov, c, _, _],
+    is_in(ov, ['public', 'protected']), not *jmem['new', c, sig, _], sym = o, detail = sig
+
+%% METHOD_REMOVED_IN_SUPERCLASS
+# japicmp METHOD_REMOVED_IN_SUPERCLASS: a method the container inherited is gone from its new effective
+# members. Reported against the container, so a subclass that still inherits the signature is not flagged.
+?[sym, detail] := *pubsym['old', c], *jmem['old', c, sig, o], *sym['old', o, 'method', ov, p, _, _],
+    p != c, is_in(ov, ['public', 'protected']), not *jmem['new', c, sig, _],
+    sym = c, detail = concat(p, '#', sig)
+
+%% FIELD_REMOVED
+# japicmp FIELD_REMOVED: a public or protected field (or interface constant) declared in a public container is gone.
+?[sym, detail] := *pubsym['old', c], *jmem['old', c, sig, o], *sym['old', o, k, ov, c, _, _],
+    is_in(k, ['field', 'constant']), is_in(ov, ['public', 'protected']), not *jmem['new', c, sig, _],
+    sym = o, detail = sig
+
+%% FIELD_REMOVED_IN_SUPERCLASS
+# japicmp FIELD_REMOVED_IN_SUPERCLASS: an inherited field or constant is gone from the container.
+?[sym, detail] := *pubsym['old', c], *jmem['old', c, sig, o], *sym['old', o, k, ov, p, _, _],
+    p != c, is_in(k, ['field', 'constant']), is_in(ov, ['public', 'protected']),
+    not *jmem['new', c, sig, _], sym = c, detail = concat(p, '#', sig)
+
+%% CONSTRUCTOR_REMOVED
+# japicmp CONSTRUCTOR_REMOVED: a public or protected constructor has no same-signature constructor left.
+# Constructors are not inherited, so only the container's own constructors are compared.
+?[sym, detail] := *pubsym['old', c], *jmem['old', c, sig, o], *sym['old', o, 'constructor', ov, c, _, _],
+    is_in(ov, ['public', 'protected']), not *jmem['new', c, sig, _], sym = o, detail = sig
+
+%% ENUM_CONSTANT_REMOVED
+# japicmp ENUM_CONSTANT_REMOVED: a constant of a public enum is no longer declared.
+?[sym, detail] := *pubsym['old', c], *jmem['old', c, sig, o], *sym['old', o, 'enum_case', _, c, _, _],
+    not *jmem['new', c, sig, _], sym = o, detail = sig
+
+%% NESTED_TYPE_REMOVED
+# japicmp CLASS_REMOVED for a nested type: a public or protected member type of a public container is gone.
+?[sym, detail] := *pubsym['old', c], *jmem['old', c, sig, o],
+    *sym['old', o, k, ov, c, _, _], is_in(k, ['class', 'interface', 'enum', 'annotation']),
+    is_in(ov, ['public', 'protected']), not *jmem['new', c, sig, _], sym = o, detail = sig
+
+%% SUPERTYPE_REMOVED
+# japicmp SUPERCLASS_REMOVED and INTERFACE_REMOVED: a direct supertype the public class had (by canonical
+# path) is not reached any more, directly or through a new supertype (anc). The base relation drops the
+# extends/implements word, so both are reported under this one kind.
+?[sym, detail] := *pubsym['old', sym], *pubsym['new', sym], *canon['old', sym, _, _, t],
+    not *anc['new', sym, t], detail = t

@@ -1,0 +1,24 @@
+# Relations shared by every language's rule set. Each statement is separated by `---`.
+# `ver` is "old" or "new". `parent` is "" for the root package.
+
+:create sym {ver: String, id: String => kind: String, vis: String, parent: String, internal: Bool, name: String}
+---
+# One row per parameter; `pos` is the index in the signature (receiver already dropped by the adapter).
+:create param {ver: String, sym: String, pos: Int => name: String, pkind: String, ty: String, optional: Bool, default: String}
+---
+:create ret {ver: String, sym: String => ty: String}
+---
+# Declared supertypes in source order; `base_ty` is the text as written.
+:create base {ver: String, sym: String, pos: Int => base_ty: String}
+---
+# Import aliases: `id` re-exports `target` (the adapter's ext.alias_of).
+:create alias {ver: String, id: String => target: String}
+---
+:create attr {ver: String, sym: String => ty: String, value: String}
+---
+# Derived (materialised by shared/members.cozo).
+:create canon {ver: String, sym: String, pos: Int, text: String => target: String}
+---
+:create m {ver: String, key: String, s: String => cls: String}
+---
+:create pubsym {ver: String, id: String}

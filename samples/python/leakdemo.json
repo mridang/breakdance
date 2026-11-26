@@ -1,0 +1,417 @@
+{
+  "demo_lib": {
+    "analysis": "static",
+    "docstring": {
+      "endlineno": 1,
+      "lineno": 1,
+      "value": "Public API under test."
+    },
+    "exports": [
+      "Client",
+      "Response",
+      "Transport"
+    ],
+    "filepath": "/Users/mridang/Junk/super-ast/fixtures/leakdemo-python/lib/demo_lib/__init__.py",
+    "imports": {
+      "Client": "demo_lib.client.Client",
+      "Response": "demo_lib.client.Response",
+      "Transport": "demo_lib.client.Transport"
+    },
+    "kind": "module",
+    "members": {
+      "Client": {
+        "analysis": "static",
+        "endlineno": 3,
+        "inherited": false,
+        "kind": "alias",
+        "lineno": 3,
+        "name": "Client",
+        "runtime": true,
+        "target_path": "demo_lib.client.Client"
+      },
+      "Response": {
+        "analysis": "static",
+        "endlineno": 3,
+        "inherited": false,
+        "kind": "alias",
+        "lineno": 3,
+        "name": "Response",
+        "runtime": true,
+        "target_path": "demo_lib.client.Response"
+      },
+      "Transport": {
+        "analysis": "static",
+        "endlineno": 3,
+        "inherited": false,
+        "kind": "alias",
+        "lineno": 3,
+        "name": "Transport",
+        "runtime": true,
+        "target_path": "demo_lib.client.Transport"
+      },
+      "__all__": {
+        "analysis": "static",
+        "endlineno": 5,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 5,
+        "name": "__all__",
+        "runtime": true,
+        "value": {
+          "cls": "ExprList",
+          "elements": [
+            "'Client'",
+            "'Response'",
+            "'Transport'"
+          ]
+        }
+      },
+      "_impl": {
+        "analysis": "static",
+        "docstring": {
+          "endlineno": 1,
+          "lineno": 1,
+          "value": "Implementation module: underscore-private by convention."
+        },
+        "filepath": "/Users/mridang/Junk/super-ast/fixtures/leakdemo-python/lib/demo_lib/_impl.py",
+        "kind": "module",
+        "members": {
+          "_Internals": {
+            "analysis": "static",
+            "bases": [],
+            "decorators": [],
+            "docstring": {
+              "endlineno": 5,
+              "lineno": 5,
+              "value": "Private implementation type (internal leak when exposed)."
+            },
+            "endlineno": 8,
+            "kind": "class",
+            "lineno": 4,
+            "members": {
+              "__init__": {
+                "analysis": "static",
+                "decorators": [],
+                "endlineno": 8,
+                "kind": "function",
+                "lineno": 7,
+                "name": "__init__",
+                "parameters": [
+                  {
+                    "annotation": null,
+                    "default": null,
+                    "kind": "positional or keyword",
+                    "name": "self"
+                  }
+                ],
+                "returns": "None",
+                "runtime": true
+              },
+              "state": {
+                "analysis": "static",
+                "endlineno": 8,
+                "kind": "attribute",
+                "labels": [
+                  "instance-attribute"
+                ],
+                "lineno": 8,
+                "name": "state",
+                "runtime": true,
+                "value": "0"
+              }
+            },
+            "name": "_Internals",
+            "runtime": true
+          }
+        },
+        "name": "_impl",
+        "runtime": true
+      },
+      "client": {
+        "analysis": "static",
+        "docstring": {
+          "endlineno": 1,
+          "lineno": 1,
+          "value": "Public client with one internal leak, one external leak and one exposed interface."
+        },
+        "filepath": "/Users/mridang/Junk/super-ast/fixtures/leakdemo-python/lib/demo_lib/client.py",
+        "imports": {
+          "Headers": "dep.Headers",
+          "Protocol": "typing.Protocol",
+          "_Internals": "demo_lib._impl._Internals"
+        },
+        "kind": "module",
+        "members": {
+          "Client": {
+            "analysis": "static",
+            "bases": [],
+            "decorators": [],
+            "docstring": {
+              "endlineno": 23,
+              "lineno": 23,
+              "value": "Public entry point."
+            },
+            "endlineno": 38,
+            "kind": "class",
+            "lineno": 22,
+            "members": {
+              "__init__": {
+                "analysis": "static",
+                "decorators": [],
+                "endlineno": 26,
+                "kind": "function",
+                "lineno": 25,
+                "name": "__init__",
+                "parameters": [
+                  {
+                    "annotation": null,
+                    "default": null,
+                    "kind": "positional or keyword",
+                    "name": "self"
+                  },
+                  {
+                    "annotation": {
+                      "cls": "ExprName",
+                      "member": "__init__",
+                      "name": "Transport"
+                    },
+                    "default": null,
+                    "kind": "positional or keyword",
+                    "name": "t"
+                  }
+                ],
+                "returns": "None",
+                "runtime": true
+              },
+              "_t": {
+                "analysis": "static",
+                "endlineno": 26,
+                "kind": "attribute",
+                "labels": [
+                  "instance-attribute"
+                ],
+                "lineno": 26,
+                "name": "_t",
+                "runtime": true,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "t"
+                }
+              },
+              "fetch": {
+                "analysis": "static",
+                "decorators": [],
+                "docstring": {
+                  "endlineno": 29,
+                  "lineno": 29,
+                  "value": "Public type (fine)."
+                },
+                "endlineno": 30,
+                "kind": "function",
+                "lineno": 28,
+                "name": "fetch",
+                "parameters": [
+                  {
+                    "annotation": null,
+                    "default": null,
+                    "kind": "positional or keyword",
+                    "name": "self"
+                  }
+                ],
+                "returns": {
+                  "cls": "ExprName",
+                  "member": "fetch",
+                  "name": "Response"
+                },
+                "runtime": true
+              },
+              "headers": {
+                "analysis": "static",
+                "decorators": [],
+                "docstring": {
+                  "endlineno": 37,
+                  "lineno": 37,
+                  "value": "Leaks a type from a dependency."
+                },
+                "endlineno": 38,
+                "kind": "function",
+                "lineno": 36,
+                "name": "headers",
+                "parameters": [
+                  {
+                    "annotation": null,
+                    "default": null,
+                    "kind": "positional or keyword",
+                    "name": "self"
+                  }
+                ],
+                "returns": {
+                  "cls": "ExprName",
+                  "member": "headers",
+                  "name": "Headers"
+                },
+                "runtime": true
+              },
+              "peek": {
+                "analysis": "static",
+                "decorators": [],
+                "docstring": {
+                  "endlineno": 33,
+                  "lineno": 33,
+                  "value": "Leaks an underscore-private type."
+                },
+                "endlineno": 34,
+                "kind": "function",
+                "lineno": 32,
+                "name": "peek",
+                "parameters": [
+                  {
+                    "annotation": null,
+                    "default": null,
+                    "kind": "positional or keyword",
+                    "name": "self"
+                  }
+                ],
+                "returns": {
+                  "cls": "ExprName",
+                  "member": "peek",
+                  "name": "_Internals"
+                },
+                "runtime": true
+              }
+            },
+            "name": "Client",
+            "runtime": true
+          },
+          "Headers": {
+            "analysis": "static",
+            "endlineno": 5,
+            "inherited": false,
+            "kind": "alias",
+            "lineno": 5,
+            "name": "Headers",
+            "runtime": true,
+            "target_path": "dep.Headers"
+          },
+          "Protocol": {
+            "analysis": "static",
+            "endlineno": 3,
+            "inherited": false,
+            "kind": "alias",
+            "lineno": 3,
+            "name": "Protocol",
+            "runtime": true,
+            "target_path": "typing.Protocol"
+          },
+          "Response": {
+            "analysis": "static",
+            "bases": [],
+            "decorators": [],
+            "docstring": {
+              "endlineno": 11,
+              "lineno": 11,
+              "value": "Public result type (fine)."
+            },
+            "endlineno": 13,
+            "kind": "class",
+            "lineno": 10,
+            "members": {
+              "status": {
+                "analysis": "static",
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "int"
+                },
+                "endlineno": 13,
+                "kind": "attribute",
+                "labels": [
+                  "class-attribute",
+                  "instance-attribute"
+                ],
+                "lineno": 13,
+                "name": "status",
+                "runtime": true,
+                "value": "200"
+              }
+            },
+            "name": "Response",
+            "runtime": true
+          },
+          "Transport": {
+            "analysis": "static",
+            "bases": [
+              {
+                "cls": "ExprName",
+                "member": "Transport",
+                "name": "Protocol"
+              }
+            ],
+            "decorators": [],
+            "docstring": {
+              "endlineno": 17,
+              "lineno": 17,
+              "value": "Public interface the caller must implement (exposed interface)."
+            },
+            "endlineno": 19,
+            "kind": "class",
+            "lineno": 16,
+            "members": {
+              "send": {
+                "analysis": "static",
+                "decorators": [],
+                "endlineno": 19,
+                "kind": "function",
+                "lineno": 19,
+                "name": "send",
+                "parameters": [
+                  {
+                    "annotation": null,
+                    "default": null,
+                    "kind": "positional or keyword",
+                    "name": "self"
+                  },
+                  {
+                    "annotation": {
+                      "cls": "ExprName",
+                      "member": "send",
+                      "name": "str"
+                    },
+                    "default": null,
+                    "kind": "positional or keyword",
+                    "name": "path"
+                  }
+                ],
+                "returns": {
+                  "cls": "ExprName",
+                  "member": "send",
+                  "name": "Response"
+                },
+                "runtime": true
+              }
+            },
+            "name": "Transport",
+            "runtime": true
+          },
+          "_Internals": {
+            "analysis": "static",
+            "endlineno": 7,
+            "inherited": false,
+            "kind": "alias",
+            "lineno": 7,
+            "name": "_Internals",
+            "runtime": true,
+            "target_path": "demo_lib._impl._Internals"
+          }
+        },
+        "name": "client",
+        "runtime": true
+      }
+    },
+    "name": "demo_lib",
+    "runtime": true
+  }
+}

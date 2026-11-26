@@ -1,0 +1,137 @@
+use crate::model::Snapshot;
+use anyhow::{Result, bail};
+
+pub mod dart;
+pub mod dotnet;
+pub mod go;
+pub mod java;
+pub mod php;
+pub mod python;
+pub mod ruby;
+pub mod rust;
+pub mod swift;
+pub mod typescript;
+
+pub const LANGUAGES: &[&str] = &[
+    "java",
+    "dotnet",
+    "php",
+    "python",
+    "ruby",
+    "typescript",
+    "go",
+    "rust",
+    "swift",
+    "dart",
+];
+
+/// Languages whose documentation can also be read from HTML; every other language is JSON only.
+pub const HTML_LANGUAGES: &[&str] = &["go", "dart"];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InputFormat {
+    Json,
+    Html,
+}
+
+impl InputFormat {
+    pub fn parse(name: &str) -> Result<Self> {
+        match name {
+            "json" => Ok(Self::Json),
+            "html" => Ok(Self::Html),
+            other => bail!("unknown input format {other}; expected json or html"),
+        }
+    }
+
+    /// By file extension (`.html`, `.htm`, `.json`) when the name has one, else by content:
+    /// HTML starts with `<`, JSON with `{` or `[`.
+    pub fn detect(name: Option<&str>, text: &str) -> Self {
+        let ext = name
+            .and_then(|n| n.rsplit_once('.'))
+            .map(|(_, e)| e.to_ascii_lowercase());
+        match ext.as_deref() {
+            Some("html" | "htm") => Self::Html,
+            Some("json") => Self::Json,
+            _ if text.trim_start().starts_with('<') => Self::Html,
+            _ => Self::Json,
+        }
+    }
+}
+
+/// One input, format picked by content (the CLI picks by file name first, see `main`).
+#[cfg(test)]
+pub fn adapt(language: &str, input: &str) -> Result<Snapshot> {
+    adapt_with(language, InputFormat::detect(None, input), &[input])
+}
+
+/// Convert `inputs` (all in `format`) for `language`. JSON takes one input, except swift, which
+/// merges several symbol graphs; HTML takes one page per package (go) or per documented
+/// declaration (dart).
+pub fn adapt_with(language: &str, format: InputFormat, inputs: &[&str]) -> Result<Snapshot> {
+    if !LANGUAGES.contains(&language) {
+        bail!("unknown language {language}; expected one of {LANGUAGES:?}");
+    }
+    match format {
+        InputFormat::Html => match language {
+            "go" => go::adapt_html(inputs),
+            "dart" => dart::adapt_html(inputs),
+            other => bail!(
+                "{other} has no HTML input; give its JSON dump (HTML is supported for {HTML_LANGUAGES:?})"
+            ),
+        },
+        InputFormat::Json => {
+            if language == "swift" {
+                return match inputs {
+                    [one] => swift::adapt(one),
+                    many => swift::adapt_many(many),
+                };
+            }
+            let [input] = inputs else {
+                bail!("{language} takes exactly one input, got {}", inputs.len());
+            };
+            match language {
+                "java" => java::adapt(input),
+                "dotnet" => dotnet::adapt(input),
+                "php" => php::adapt(input),
+                "python" => python::adapt(input),
+                "ruby" => ruby::adapt(input),
+                "typescript" => typescript::adapt(input),
+                "go" => go::adapt(input),
+                "rust" => rust::adapt(input),
+                "dart" => dart::adapt(input),
+                other => bail!("unknown language {other}"),
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn html_for_a_json_only_language_errors() {
+        for lang in LANGUAGES.iter().filter(|l| !HTML_LANGUAGES.contains(l)) {
+            let e = adapt(lang, "<html><body></body></html>").unwrap_err();
+            assert!(e.to_string().contains("has no HTML input"), "{lang}: {e}");
+        }
+    }
+
+    #[test]
+    fn format_is_detected_by_extension_then_content() {
+        let d = InputFormat::detect;
+        assert_eq!(d(Some("a.HTML"), "{}"), InputFormat::Html);
+        assert_eq!(d(Some("a.json"), "<x>"), InputFormat::Json);
+        assert_eq!(d(None, "  <!DOCTYPE html>"), InputFormat::Html);
+        assert_eq!(d(Some("dump"), "{\"a\":1}"), InputFormat::Json);
+        assert!(InputFormat::parse("xml").is_err());
+    }
+
+    #[test]
+    fn json_still_goes_through_the_json_adapter() {
+        let s = adapt("go", include_str!("../../samples/go/leakdemo.json")).unwrap();
+        assert!(s.source.tool.contains("extractors/go"));
+        assert!(adapt("go", "{}").is_err());
+        assert!(adapt("cobol", "{}").is_err());
+    }
+}

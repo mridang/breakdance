@@ -1,0 +1,25 @@
+%% prelude
+# Step 1: the public set. A symbol is public when it and every ancestor is public or protected and none is internal.
+selfpub[x] := *sym[x, _, vis, false], is_in(vis, ["public", "protected"])
+anc[x, a] := *par[x, a]
+anc[x, a] := *par[x, m], anc[m, a]
+bad_anc[x] := anc[x, a], not selfpub[a]
+?[x] := selfpub[x], not bad_anc[x] :replace pubset {x}
+---
+# Step 2: the reachability closure from every public seed.
+# A symbol (also the node a TypeRef targets) reaches its supertypes and its public members.
+reach[a, b] := *mentions[a, b]
+reach[a, b] := *tuse[a, b]
+reach[a, b] := *supt[a, b]
+reach[a, m] := *sym[a, _, _, _], *par[m, a], *pubset[m]
+r[s, n] := *pubset[s], reach[s, n]
+r[s, n] := r[s, m], reach[m, n]
+?[s, n] := r[s, n] :replace reach_closure {s, n}
+%% q1
+?[iface, user] := *mentions[user, iface], *pubset[user], *pubset[iface], *sym[iface, kind, _, _], is_in(kind, ["interface", "protocol", "trait"])
+%% q2
+?[p, h] := *reach_closure[p, h], *sym[h, _, _, _], not *pubset[h]
+%% q3
+?[p, text] := *reach_closure[p, n], *tn[n, "external", text]
+%% q4
+?[p, text] := *reach_closure[p, n], *tn[n, "unknown", text]

@@ -1,0 +1,452 @@
+{
+	"schemaVersion": "2.0",
+	"id": 0,
+	"name": "@mridang/eslint-defaults",
+	"variant": "project",
+	"kind": 1,
+	"flags": {},
+	"children": [
+		{
+			"id": 1,
+			"name": "default",
+			"variant": "declaration",
+			"kind": 32,
+			"flags": {
+				"isConst": true
+			},
+			"sources": [
+				{
+					"fileName": "index.ts",
+					"line": 661,
+					"character": 6
+				}
+			],
+			"type": {
+				"type": "reference",
+				"target": {
+					"packageName": "eslint",
+					"packagePath": "lib/types/index.d.ts",
+					"qualifiedName": "ESLint.Plugin"
+				},
+				"name": "ESLint.Plugin",
+				"package": "eslint"
+			},
+			"defaultValue": "..."
+		}
+	],
+	"groups": [
+		{
+			"title": "Variables",
+			"children": [
+				1
+			]
+		}
+	],
+	"packageName": "@mridang/eslint-defaults",
+	"readme": [
+		{
+			"kind": "text",
+			"text": "A plugin for eslint that has an opinionated set of linting rules for all the\n@mridang scoped packages.\n\n> [!NOTE]\n> This plugin targets ESLint 9 and the flat config format.\n\nIt ships a batteries-included lint setup for JS/TS, JSON/JSONC/JSON5, Markdown, YAML, TOML, HTML, and CSS. Bundled plugins include:\n\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`@eslint/js`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/@eslint/js)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`@typescript-eslint/eslint-plugin`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/@typescript-eslint/eslint-plugin) with ["
+		},
+		{
+			"kind": "code",
+			"text": "`@typescript-eslint/parser`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/@typescript-eslint/parser)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-prettier`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-prettier)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-json`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-json) and ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-jsonc`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-jsonc)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-markdown`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-markdown)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-tailwindcss`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-tailwindcss), chosen by the Tailwind CSS version your project has installed (see [Tailwind CSS](#tailwind-css))\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-testing-library`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-testing-library)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-react`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-react) and ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-react-hooks`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-react-hooks)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-jsx-a11y`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-jsx-a11y)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-import`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-import)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-perfectionist`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-perfectionist)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-no-unsanitized`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-no-unsanitized)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-cypress`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-cypress)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`@html-eslint/eslint-plugin`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/@html-eslint/eslint-plugin)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`@eslint/css`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/@eslint/css)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-yml`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-yml)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-toml`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-toml)\n\n## Installation\n\nInstall using NPM by using the following command\n\n"
+		},
+		{
+			"kind": "code",
+			"text": "```sh\nnpm install --save-dev @mridang/eslint-defaults\n```"
+		},
+		{
+			"kind": "text",
+			"text": "\n\nAnd then add the plugin to your "
+		},
+		{
+			"kind": "code",
+			"text": "`eslint.config.js`"
+		},
+		{
+			"kind": "text",
+			"text": " file.\n\n"
+		},
+		{
+			"kind": "code",
+			"text": "```js\n// eslint.config.mjs\nimport mridangPlugin from '@mridang/eslint-defaults';\n\nexport default [...mridangPlugin.configs.recommended];\n```"
+		},
+		{
+			"kind": "text",
+			"text": "\n\nThe example above uses the ESLint 9 flat configuration. Legacy config is not supported.\n\n## Usage\n\nOnce installed, point your flat config at the recommended export and you’re good to go. Treat it like any other shareable config; add your own rules and overrides as needed.\n\n### Tailwind CSS\n\nThe Tailwind rules follow the version of "
+		},
+		{
+			"kind": "code",
+			"text": "`tailwindcss`"
+		},
+		{
+			"kind": "text",
+			"text": " that resolves from the directory ESLint runs in.\n\n- Tailwind 4: the 4.x plugin is used, and it is pointed at your CSS entry file (the one that has "
+		},
+		{
+			"kind": "code",
+			"text": "`@import \"tailwindcss\"`"
+		},
+		{
+			"kind": "text",
+			"text": ") when that file is in one of the usual places, such as "
+		},
+		{
+			"kind": "code",
+			"text": "`src/app/globals.css`"
+		},
+		{
+			"kind": "text",
+			"text": ". If yours lives elsewhere, set "
+		},
+		{
+			"kind": "code",
+			"text": "`settings.tailwindcss.cssConfigPath`"
+		},
+		{
+			"kind": "text",
+			"text": " and enable the "
+		},
+		{
+			"kind": "code",
+			"text": "`tailwindcss/*`"
+		},
+		{
+			"kind": "text",
+			"text": " rules yourself. When no entry file is found, the plugin is registered but none of its rules are turned on.\n- Tailwind 4 also learns your own classes: the "
+		},
+		{
+			"kind": "code",
+			"text": "`.css`"
+		},
+		{
+			"kind": "text",
+			"text": " files in your project (not "
+		},
+		{
+			"kind": "code",
+			"text": "`node_modules`"
+		},
+		{
+			"kind": "text",
+			"text": ", build output or folders your root "
+		},
+		{
+			"kind": "code",
+			"text": "`.gitignore`"
+		},
+		{
+			"kind": "text",
+			"text": " names) are scanned for class selectors and "
+		},
+		{
+			"kind": "code",
+			"text": "`@utility`"
+		},
+		{
+			"kind": "text",
+			"text": " names, and those are passed to "
+		},
+		{
+			"kind": "code",
+			"text": "`tailwindcss/no-custom-classname`"
+		},
+		{
+			"kind": "text",
+			"text": " as its "
+		},
+		{
+			"kind": "code",
+			"text": "`whitelist`"
+		},
+		{
+			"kind": "text",
+			"text": ", as the 3.x plugin's "
+		},
+		{
+			"kind": "code",
+			"text": "`cssFiles`"
+		},
+		{
+			"kind": "text",
+			"text": " setting did. A class that is neither Tailwind's nor defined in your CSS is still reported. Classes defined only in a CSS-in-JS string, an inline "
+		},
+		{
+			"kind": "code",
+			"text": "`<style>`"
+		},
+		{
+			"kind": "text",
+			"text": " or a third-party stylesheet are not seen; add them to the rule's "
+		},
+		{
+			"kind": "code",
+			"text": "`whitelist`"
+		},
+		{
+			"kind": "text",
+			"text": " in your own config.\n- Tailwind 3: the 3.x plugin is used and reads your "
+		},
+		{
+			"kind": "code",
+			"text": "`tailwind.config`"
+		},
+		{
+			"kind": "text",
+			"text": " as before.\n- No Tailwind, or a version that cannot be read: no Tailwind rules are registered.\n\n### Adding support for a framework\n\nYou can layer framework presets on top of this config. Import the framework plugin’s flat config and spread it after "
+		},
+		{
+			"kind": "code",
+			"text": "`@mridang/eslint-defaults`"
+		},
+		{
+			"kind": "text",
+			"text": ".\n\nAstro (via ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-astro`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-astro))\n\n"
+		},
+		{
+			"kind": "code",
+			"text": "```js\n// eslint.config.mjs\nimport mridangPlugin from '@mridang/eslint-defaults';\nimport astro from 'eslint-plugin-astro';\n\nexport default [\n  ...mridangPlugin.configs.recommended,\n  ...astro.configs.recommended,\n];\n```"
+		},
+		{
+			"kind": "text",
+			"text": "\n\nSvelte (via ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-svelte`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-svelte))\n\n"
+		},
+		{
+			"kind": "code",
+			"text": "```js\n// eslint.config.mjs\nimport mridangPlugin from '@mridang/eslint-defaults';\nimport svelte from 'eslint-plugin-svelte';\n\nexport default [\n  ...mridangPlugin.configs.recommended,\n  ...svelte.configs['flat/recommended'],\n];\n```"
+		},
+		{
+			"kind": "text",
+			"text": "\n\nNext.js (via ["
+		},
+		{
+			"kind": "code",
+			"text": "`@next/eslint-plugin-next`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/@next/eslint-plugin-next))\n\n"
+		},
+		{
+			"kind": "code",
+			"text": "```js\n// eslint.config.mjs\nimport mridangPlugin from '@mridang/eslint-defaults';\nimport next from '@next/eslint-plugin-next';\n\nexport default [\n  ...mridangPlugin.configs.recommended,\n  next.configs['core-web-vitals'],\n];\n```"
+		},
+		{
+			"kind": "text",
+			"text": "\n\nVue (via ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-vue`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-vue))\n\n"
+		},
+		{
+			"kind": "code",
+			"text": "```js\n// eslint.config.mjs\nimport mridangPlugin from '@mridang/eslint-defaults';\nimport vue from 'eslint-plugin-vue';\n\nexport default [\n  ...mridangPlugin.configs.recommended,\n  ...vue.configs['flat/recommended'],\n];\n```"
+		},
+		{
+			"kind": "text",
+			"text": "\n\n## Contributing\n\nIf you have suggestions for how this library could be improved, or\nwant to report a bug, open an issue - I'd love all and any\ncontributions.\n\n## License\n\nApache License 2.0 © 2024 Mridang Agarwalla"
+		}
+	],
+	"symbolIdMap": {
+		"0": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/index.ts",
+			"qualifiedName": ""
+		},
+		"1": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/index.ts",
+			"qualifiedName": "config"
+		}
+	},
+	"files": {
+		"entries": {
+			"1": "src/index.ts",
+			"2": "README.md",
+			"3": ""
+		},
+		"reflections": {
+			"1": 0,
+			"2": 0,
+			"3": 0
+		}
+	}
+}

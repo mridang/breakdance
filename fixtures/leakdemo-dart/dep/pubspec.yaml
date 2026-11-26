@@ -1,0 +1,5 @@
+name: dep
+description: Dependency package that the leak demo exposes through its public API.
+publish_to: none
+environment:
+  sdk: '>=3.4.0 <4.0.0'

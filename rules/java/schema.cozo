@@ -1,0 +1,14 @@
+# Java-specific derived relations (materialised by java/kinds.cozo). `modif` is loaded from each
+# symbol's modifiers list (src/lib.rs), so abstract, final, static and default are visible to rules.
+
+:create modif {ver: String, sym: String, modifier: String}
+---
+# jmem: the effective members of a container, keyed by signature (the id text after `#`). Own members
+# and members inherited through a resolved base; constructors and private members are never inherited.
+:create jmem {ver: String, c: String, sig: String, s: String}
+---
+# vrank: access rank, public > protected > package (`internal`) > private.
+:create vrank {v: String => r: Int}
+---
+# anc: transitive supertypes of every container (materialised by java/kinds.cozo).
+:create anc {ver: String, c: String, t: String}

@@ -1,0 +1,1455 @@
+{
+ "zitadel_client": {
+  "analysis": "static",
+  "exports": [
+   "ActionServiceApi",
+   "ApplicationServiceApi",
+   "AuthorizationServiceApi",
+   "BetaActionServiceApi",
+   "BetaAppServiceApi",
+   "BetaAuthorizationServiceApi",
+   "BetaFeatureServiceApi",
+   "BetaInstanceServiceApi",
+   "BetaInternalPermissionServiceApi",
+   "BetaOIDCServiceApi",
+   "BetaOrganizationServiceApi",
+   "BetaProjectServiceApi",
+   "BetaSessionServiceApi",
+   "BetaSettingsServiceApi",
+   "BetaTelemetryServiceApi",
+   "BetaUserServiceApi",
+   "BetaWebKeyServiceApi",
+   "FeatureServiceApi",
+   "IdentityProviderServiceApi",
+   "InstanceServiceApi"
+  ],
+  "filepath": "/private/tmp/claude-501/-Users-mridang--claude-spares-spare-fRmNPz/122fad23-efc7-4117-88d6-c9fba46f47c9/scratchpad/python/repo/zitadel_client/__init__.py",
+  "imports": {
+   "ActionServiceActivatePublicKeyRequest": "zitadel_client.models.action_service_activate_public_key_request.ActionServiceActivatePublicKeyRequest",
+   "ActionServiceActivatePublicKeyResponse": "zitadel_client.models.action_service_activate_public_key_response.ActionServiceActivatePublicKeyResponse",
+   "ActionServiceAddPublicKeyRequest": "zitadel_client.models.action_service_add_public_key_request.ActionServiceAddPublicKeyRequest",
+   "ActionServiceAddPublicKeyResponse": "zitadel_client.models.action_service_add_public_key_response.ActionServiceAddPublicKeyResponse",
+   "ActionServiceAny": "zitadel_client.models.action_service_any.ActionServiceAny",
+   "ActionServiceApi": "zitadel_client.api.action_service_api.ActionServiceApi",
+   "ActionServiceCondition": "zitadel_client.models.action_service_condition.ActionServiceCondition",
+   "ActionServiceConnectError": "zitadel_client.models.action_service_connect_error.ActionServiceConnectError",
+   "ActionServiceCreateTargetRequest": "zitadel_client.models.action_service_create_target_request.ActionServiceCreateTargetRequest",
+   "ActionServiceCreateTargetResponse": "zitadel_client.models.action_service_create_target_response.ActionServiceCreateTargetResponse",
+   "ActionServiceDeactivatePublicKeyRequest": "zitadel_client.models.action_service_deactivate_public_key_request.ActionServiceDeactivatePublicKeyRequest",
+   "ActionServiceDeactivatePublicKeyResponse": "zitadel_client.models.action_service_deactivate_public_key_response.ActionServiceDeactivatePublicKeyResponse",
+   "ActionServiceDeleteTargetRequest": "zitadel_client.models.action_service_delete_target_request.ActionServiceDeleteTargetRequest",
+   "ActionServiceDeleteTargetResponse": "zitadel_client.models.action_service_delete_target_response.ActionServiceDeleteTargetResponse",
+   "ActionServiceEventExecution": "zitadel_client.models.action_service_event_execution.ActionServiceEventExecution",
+   "ActionServiceExecution": "zitadel_client.models.action_service_execution.ActionServiceExecution",
+   "ActionServiceExecutionFieldName": "zitadel_client.models.action_service_execution_field_name.ActionServiceExecutionFieldName",
+   "ActionServiceExecutionSearchFilter": "zitadel_client.models.action_service_execution_search_filter.ActionServiceExecutionSearchFilter",
+   "ActionServiceExecutionType": "zitadel_client.models.action_service_execution_type.ActionServiceExecutionType",
+   "ActionServiceExecutionTypeFilter": "zitadel_client.models.action_service_execution_type_filter.ActionServiceExecutionTypeFilter"
+  },
+  "kind": "module",
+  "members": {
+   "api": {
+    "analysis": "static",
+    "filepath": "/private/tmp/claude-501/-Users-mridang--claude-spares-spare-fRmNPz/122fad23-efc7-4117-88d6-c9fba46f47c9/scratchpad/python/repo/zitadel_client/api/__init__.py",
+    "imports": {
+     "ActionServiceApi": "zitadel_client.api.action_service_api.ActionServiceApi",
+     "ApplicationServiceApi": "zitadel_client.api.application_service_api.ApplicationServiceApi",
+     "AuthorizationServiceApi": "zitadel_client.api.authorization_service_api.AuthorizationServiceApi",
+     "BetaActionServiceApi": "zitadel_client.api.beta_action_service_api.BetaActionServiceApi",
+     "BetaAppServiceApi": "zitadel_client.api.beta_app_service_api.BetaAppServiceApi",
+     "BetaAuthorizationServiceApi": "zitadel_client.api.beta_authorization_service_api.BetaAuthorizationServiceApi",
+     "BetaFeatureServiceApi": "zitadel_client.api.beta_feature_service_api.BetaFeatureServiceApi",
+     "BetaInstanceServiceApi": "zitadel_client.api.beta_instance_service_api.BetaInstanceServiceApi",
+     "BetaInternalPermissionServiceApi": "zitadel_client.api.beta_internal_permission_service_api.BetaInternalPermissionServiceApi",
+     "BetaOIDCServiceApi": "zitadel_client.api.beta_oidc_service_api.BetaOIDCServiceApi",
+     "BetaOrganizationServiceApi": "zitadel_client.api.beta_organization_service_api.BetaOrganizationServiceApi",
+     "BetaProjectServiceApi": "zitadel_client.api.beta_project_service_api.BetaProjectServiceApi",
+     "BetaSessionServiceApi": "zitadel_client.api.beta_session_service_api.BetaSessionServiceApi",
+     "BetaSettingsServiceApi": "zitadel_client.api.beta_settings_service_api.BetaSettingsServiceApi",
+     "BetaTelemetryServiceApi": "zitadel_client.api.beta_telemetry_service_api.BetaTelemetryServiceApi",
+     "BetaUserServiceApi": "zitadel_client.api.beta_user_service_api.BetaUserServiceApi",
+     "BetaWebKeyServiceApi": "zitadel_client.api.beta_web_key_service_api.BetaWebKeyServiceApi",
+     "FeatureServiceApi": "zitadel_client.api.feature_service_api.FeatureServiceApi",
+     "IdentityProviderServiceApi": "zitadel_client.api.identity_provider_service_api.IdentityProviderServiceApi",
+     "InstanceServiceApi": "zitadel_client.api.instance_service_api.InstanceServiceApi"
+    },
+    "kind": "module",
+    "members": {
+     "ActionServiceApi": {
+      "analysis": "static",
+      "endlineno": 2,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 2,
+      "name": "ActionServiceApi",
+      "runtime": true,
+      "target_path": "zitadel_client.api.action_service_api.ActionServiceApi"
+     },
+     "ApplicationServiceApi": {
+      "analysis": "static",
+      "endlineno": 5,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 3,
+      "name": "ApplicationServiceApi",
+      "runtime": true,
+      "target_path": "zitadel_client.api.application_service_api.ApplicationServiceApi"
+     }
+    },
+    "name": "api",
+    "runtime": true
+   },
+   "api_client": {
+    "analysis": "static",
+    "filepath": "/private/tmp/claude-501/-Users-mridang--claude-spares-spare-fRmNPz/122fad23-efc7-4117-88d6-c9fba46f47c9/scratchpad/python/repo/zitadel_client/api_client.py",
+    "imports": {
+     "Any": "typing.Any",
+     "ApiHttpResponse": "zitadel_client.api_http_response.ApiHttpResponse",
+     "Dict": "typing.Dict",
+     "Protocol": "typing.Protocol",
+     "runtime_checkable": "typing.runtime_checkable"
+    },
+    "kind": "module",
+    "members": {
+     "Any": {
+      "analysis": "static",
+      "endlineno": 8,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 8,
+      "name": "Any",
+      "runtime": true,
+      "target_path": "typing.Any"
+     },
+     "ApiClient": {
+      "analysis": "static",
+      "bases": [
+       {
+        "cls": "ExprName",
+        "member": "ApiClient",
+        "name": "Protocol"
+       }
+      ],
+      "decorators": [
+       {
+        "endlineno": 13,
+        "lineno": 13,
+        "value": {
+         "cls": "ExprName",
+         "member": null,
+         "name": "runtime_checkable"
+        }
+       }
+      ],
+      "docstring": {
+       "endlineno": 24,
+       "lineno": 15,
+       "value": "Interface for API HTTP transport.\n\nImplementations handle the actual HTTP request/response cycle.\nThe default implementation uses urllib3. Implementations that own a\nconnection pool should additionally provide ``close()`` and the\ncontext-manager protocol (``__enter__``/``__exit__``) so callers can\nrelease sockets deterministically via ``with``; this Protocol does\nnot require those methods so test fixtures and lightweight stubs\ndon't have to implement them."
+      },
+      "endlineno": 51,
+      "kind": "class",
+      "lineno": 13,
+      "members": {
+       "send_request": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+         "endlineno": 50,
+         "lineno": 34,
+         "value": "Send an HTTP request and return the response.\n\n:param method: HTTP method (GET, POST, PUT, DELETE, etc.)\n:param url: Fully qualified URL\n:param headers: HTTP headers\n:param body: Request body (serialized JSON string, bytes, dict for multipart, or None)\n:param no_redirect: When ``True``, the implementation must NOT follow\n    any redirect on this request and must return the first 3xx\n    response verbatim so the caller can inspect and reject it itself;\n    the implementation must not raise on its own for a 3xx. Used by\n    OAuth2 token requests so that a malicious 307/308 cannot replay\n    the credential-bearing token POST against an attacker-controlled\n    endpoint \u2014 the token manager checks the returned status code and\n    refuses to follow it. When ``False`` (the default), the\n    implementation follows redirects per its usual security guards.\n:return: ApiHttpResponse containing status code, body, and headers"
+        },
+        "endlineno": 51,
+        "kind": "function",
+        "lineno": 26,
+        "name": "send_request",
+        "parameters": [
+         {
+          "annotation": null,
+          "default": null,
+          "kind": "positional or keyword",
+          "name": "self"
+         },
+         {
+          "annotation": {
+           "cls": "ExprName",
+           "member": "send_request",
+           "name": "str"
+          },
+          "default": null,
+          "kind": "positional or keyword",
+          "name": "method"
+         },
+         {
+          "annotation": {
+           "cls": "ExprName",
+           "member": "send_request",
+           "name": "str"
+          },
+          "default": null,
+          "kind": "positional or keyword",
+          "name": "url"
+         },
+         {
+          "annotation": {
+           "cls": "ExprSubscript",
+           "left": {
+            "cls": "ExprName",
+            "member": "send_request",
+            "name": "Dict"
+           },
+           "slice": {
+            "cls": "ExprTuple",
+            "elements": [
+             {
+              "cls": "ExprName",
+              "member": "send_request",
+              "name": "str"
+             },
+             {
+              "cls": "ExprName",
+              "member": "send_request",
+              "name": "str"
+             }
+            ],
+            "implicit": true
+           }
+          },
+          "default": null,
+          "kind": "positional or keyword",
+          "name": "headers"
+         },
+         {
+          "annotation": {
+           "cls": "ExprName",
+           "member": "send_request",
+           "name": "Any"
+          },
+          "default": "None",
+          "kind": "positional or keyword",
+          "name": "body"
+         },
+         {
+          "annotation": {
+           "cls": "ExprName",
+           "member": "send_request",
+           "name": "bool"
+          },
+          "default": "False",
+          "kind": "positional or keyword",
+          "name": "no_redirect"
+         }
+        ],
+        "returns": {
+         "cls": "ExprName",
+         "member": "send_request",
+         "name": "ApiHttpResponse"
+        },
+        "runtime": true
+       }
+      },
+      "name": "ApiClient",
+      "runtime": true
+     },
+     "ApiHttpResponse": {
+      "analysis": "static",
+      "endlineno": 10,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 10,
+      "name": "ApiHttpResponse",
+      "runtime": true,
+      "target_path": "zitadel_client.api_http_response.ApiHttpResponse"
+     },
+     "Dict": {
+      "analysis": "static",
+      "endlineno": 8,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 8,
+      "name": "Dict",
+      "runtime": true,
+      "target_path": "typing.Dict"
+     },
+     "Protocol": {
+      "analysis": "static",
+      "endlineno": 8,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 8,
+      "name": "Protocol",
+      "runtime": true,
+      "target_path": "typing.Protocol"
+     },
+     "runtime_checkable": {
+      "analysis": "static",
+      "endlineno": 8,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 8,
+      "name": "runtime_checkable",
+      "runtime": true,
+      "target_path": "typing.runtime_checkable"
+     }
+    },
+    "name": "api_client",
+    "runtime": true
+   },
+   "auth": {
+    "analysis": "static",
+    "exports": [
+     "Authenticator",
+     "BaseAuthenticator",
+     "HttpAwareAuthenticator",
+     "BearerAuthenticator"
+    ],
+    "filepath": "/private/tmp/claude-501/-Users-mridang--claude-spares-spare-fRmNPz/122fad23-efc7-4117-88d6-c9fba46f47c9/scratchpad/python/repo/zitadel_client/auth/__init__.py",
+    "imports": {
+     "Authenticator": "zitadel_client.auth.authenticator.Authenticator",
+     "BaseAuthenticator": "zitadel_client.auth.base_authenticator.BaseAuthenticator",
+     "BearerAuthenticator": "zitadel_client.auth.bearer_authenticator.BearerAuthenticator",
+     "HttpAwareAuthenticator": "zitadel_client.auth.http_aware_authenticator.HttpAwareAuthenticator"
+    },
+    "kind": "module",
+    "members": {
+     "Authenticator": {
+      "analysis": "static",
+      "endlineno": 8,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 8,
+      "name": "Authenticator",
+      "runtime": true,
+      "target_path": "zitadel_client.auth.authenticator.Authenticator"
+     },
+     "BaseAuthenticator": {
+      "analysis": "static",
+      "endlineno": 11,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 9,
+      "name": "BaseAuthenticator",
+      "runtime": true,
+      "target_path": "zitadel_client.auth.base_authenticator.BaseAuthenticator"
+     },
+     "BearerAuthenticator": {
+      "analysis": "static",
+      "endlineno": 17,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 15,
+      "name": "BearerAuthenticator",
+      "runtime": true,
+      "target_path": "zitadel_client.auth.bearer_authenticator.BearerAuthenticator"
+     },
+     "HttpAwareAuthenticator": {
+      "analysis": "static",
+      "endlineno": 14,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 12,
+      "name": "HttpAwareAuthenticator",
+      "runtime": true,
+      "target_path": "zitadel_client.auth.http_aware_authenticator.HttpAwareAuthenticator"
+     },
+     "__all__": {
+      "analysis": "static",
+      "endlineno": 24,
+      "kind": "attribute",
+      "labels": [
+       "module-attribute"
+      ],
+      "lineno": 19,
+      "name": "__all__",
+      "runtime": true,
+      "value": {
+       "cls": "ExprList",
+       "elements": [
+        "'Authenticator'",
+        "'BaseAuthenticator'",
+        "'HttpAwareAuthenticator'",
+        "'BearerAuthenticator'"
+       ]
+      }
+     },
+     "authenticator": {
+      "analysis": "static",
+      "filepath": "/private/tmp/claude-501/-Users-mridang--claude-spares-spare-fRmNPz/122fad23-efc7-4117-88d6-c9fba46f47c9/scratchpad/python/repo/zitadel_client/auth/authenticator.py",
+      "imports": {
+       "ABC": "abc.ABC",
+       "Dict": "typing.Dict",
+       "abstractmethod": "abc.abstractmethod"
+      },
+      "kind": "module",
+      "members": {
+       "ABC": {
+        "analysis": "static",
+        "endlineno": 8,
+        "inherited": false,
+        "kind": "alias",
+        "lineno": 8,
+        "name": "ABC",
+        "runtime": true,
+        "target_path": "abc.ABC"
+       },
+       "Authenticator": {
+        "analysis": "static",
+        "bases": [
+         {
+          "cls": "ExprName",
+          "member": "Authenticator",
+          "name": "ABC"
+         }
+        ],
+        "decorators": [],
+        "docstring": {
+         "endlineno": 16,
+         "lineno": 13,
+         "value": "Base class for providing authentication credentials to the API client.\n\nSubclasses supply the API host URL and authorization headers."
+        },
+        "endlineno": 32,
+        "kind": "class",
+        "lineno": 12,
+        "members": {
+         "get_auth_headers": {
+          "analysis": "static",
+          "decorators": [
+           {
+            "endlineno": 22,
+            "lineno": 22,
+            "value": {
+             "cls": "ExprName",
+             "member": null,
+             "name": "abstractmethod"
+            }
+           }
+          ],
+          "docstring": {
+           "endlineno": 24,
+           "lineno": 24,
+           "value": "Returns the authentication headers to include in every request."
+          },
+          "endlineno": 24,
+          "kind": "function",
+          "labels": [
+           "abstractmethod"
+          ],
+          "lineno": 22,
+          "name": "get_auth_headers",
+          "parameters": [
+           {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "self"
+           }
+          ],
+          "returns": {
+           "cls": "ExprSubscript",
+           "left": {
+            "cls": "ExprName",
+            "member": "get_auth_headers",
+            "name": "Dict"
+           },
+           "slice": {
+            "cls": "ExprTuple",
+            "elements": [
+             {
+              "cls": "ExprName",
+              "member": "get_auth_headers",
+              "name": "str"
+             },
+             {
+              "cls": "ExprName",
+              "member": "get_auth_headers",
+              "name": "str"
+             }
+            ],
+            "implicit": true
+           }
+          },
+          "runtime": true
+         },
+         "get_cookie_params": {
+          "analysis": "static",
+          "decorators": [],
+          "docstring": {
+           "endlineno": 31,
+           "lineno": 31,
+           "value": "Returns cookie parameters to include for authentication."
+          },
+          "endlineno": 32,
+          "kind": "function",
+          "lineno": 30,
+          "name": "get_cookie_params",
+          "parameters": [
+           {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "self"
+           }
+          ],
+          "returns": {
+           "cls": "ExprSubscript",
+           "left": {
+            "cls": "ExprName",
+            "member": "get_cookie_params",
+            "name": "Dict"
+           },
+           "slice": {
+            "cls": "ExprTuple",
+            "elements": [
+             {
+              "cls": "ExprName",
+              "member": "get_cookie_params",
+              "name": "str"
+             },
+             {
+              "cls": "ExprName",
+              "member": "get_cookie_params",
+              "name": "str"
+             }
+            ],
+            "implicit": true
+           }
+          },
+          "runtime": true
+         },
+         "get_host": {
+          "analysis": "static",
+          "decorators": [
+           {
+            "endlineno": 18,
+            "lineno": 18,
+            "value": {
+             "cls": "ExprName",
+             "member": null,
+             "name": "abstractmethod"
+            }
+           }
+          ],
+          "docstring": {
+           "endlineno": 20,
+           "lineno": 20,
+           "value": "Returns the base URL of the API."
+          },
+          "endlineno": 20,
+          "kind": "function",
+          "labels": [
+           "abstractmethod"
+          ],
+          "lineno": 18,
+          "name": "get_host",
+          "parameters": [
+           {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "self"
+           }
+          ],
+          "returns": {
+           "cls": "ExprName",
+           "member": "get_host",
+           "name": "str"
+          },
+          "runtime": true
+         },
+         "get_query_params": {
+          "analysis": "static",
+          "decorators": [],
+          "docstring": {
+           "endlineno": 27,
+           "lineno": 27,
+           "value": "Returns query parameters to include for authentication."
+          },
+          "endlineno": 28,
+          "kind": "function",
+          "lineno": 26,
+          "name": "get_query_params",
+          "parameters": [
+           {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "self"
+           }
+          ],
+          "returns": {
+           "cls": "ExprSubscript",
+           "left": {
+            "cls": "ExprName",
+            "member": "get_query_params",
+            "name": "Dict"
+           },
+           "slice": {
+            "cls": "ExprTuple",
+            "elements": [
+             {
+              "cls": "ExprName",
+              "member": "get_query_params",
+              "name": "str"
+             },
+             {
+              "cls": "ExprName",
+              "member": "get_query_params",
+              "name": "str"
+             }
+            ],
+            "implicit": true
+           }
+          },
+          "runtime": true
+         }
+        },
+        "name": "Authenticator",
+        "runtime": true
+       },
+       "Dict": {
+        "analysis": "static",
+        "endlineno": 9,
+        "inherited": false,
+        "kind": "alias",
+        "lineno": 9,
+        "name": "Dict",
+        "runtime": true,
+        "target_path": "typing.Dict"
+       },
+       "abstractmethod": {
+        "analysis": "static",
+        "endlineno": 8,
+        "inherited": false,
+        "kind": "alias",
+        "lineno": 8,
+        "name": "abstractmethod",
+        "runtime": true,
+        "target_path": "abc.abstractmethod"
+       }
+      },
+      "name": "authenticator",
+      "runtime": true
+     }
+    },
+    "name": "auth",
+    "runtime": true
+   },
+   "configuration": {
+    "analysis": "static",
+    "filepath": "/private/tmp/claude-501/-Users-mridang--claude-spares-spare-fRmNPz/122fad23-efc7-4117-88d6-c9fba46f47c9/scratchpad/python/repo/zitadel_client/configuration.py",
+    "imports": {
+     "Dict": "typing.Dict",
+     "Mapping": "typing.Mapping",
+     "MappingProxyType": "types.MappingProxyType",
+     "Optional": "typing.Optional",
+     "ServerConfiguration": "zitadel_client.server_configuration.ServerConfiguration",
+     "dataclass": "dataclasses.dataclass",
+     "field": "dataclasses.field"
+    },
+    "kind": "module",
+    "members": {
+     "Configuration": {
+      "analysis": "static",
+      "bases": [],
+      "decorators": [
+       {
+        "endlineno": 15,
+        "lineno": 15,
+        "value": {
+         "arguments": [
+          {
+           "cls": "ExprKeyword",
+           "function": {
+            "cls": "ExprName",
+            "member": null,
+            "name": "dataclass"
+           },
+           "name": "frozen",
+           "value": "True"
+          }
+         ],
+         "cls": "ExprCall",
+         "function": {
+          "cls": "ExprName",
+          "member": null,
+          "name": "dataclass"
+         }
+        }
+       }
+      ],
+      "docstring": {
+       "endlineno": 31,
+       "lineno": 17,
+       "value": "API-level configuration for generated client classes.\n\nHolds the base URL and default headers that are applied to every API\nrequest. Transport-level settings (TLS, proxy, timeouts) belong in\n:class:`TransportOptions` and are configured on the\n:class:`DefaultApiClient`.\n\nThis class is immutable and thread-safe. Use :meth:`builder` to create\ninstances::\n\n    config = Configuration.builder() \\\n        .base_url('https://api.example.com') \\\n        .default_header('Authorization', 'Bearer token') \\\n        .build()"
+      },
+      "endlineno": 67,
+      "kind": "class",
+      "labels": [
+       "dataclass"
+      ],
+      "lineno": 15,
+      "members": {
+       "__init__": {
+        "decorators": [],
+        "endlineno": 0,
+        "kind": "function",
+        "lineno": 0,
+        "name": "__init__",
+        "parameters": [
+         {
+          "annotation": null,
+          "default": null,
+          "kind": "positional or keyword",
+          "name": "self"
+         },
+         {
+          "annotation": {
+           "cls": "ExprName",
+           "member": null,
+           "name": "str"
+          },
+          "default": "'https://zitadel.com'",
+          "docstring": {
+           "endlineno": 37,
+           "lineno": 34,
+           "value": "The base URL for all API requests.\n\nDefaults to the first server URL from the OpenAPI specification."
+          },
+          "kind": "positional or keyword",
+          "name": "base_url"
+         },
+         {
+          "annotation": {
+           "cls": "ExprSubscript",
+           "left": {
+            "cls": "ExprName",
+            "member": null,
+            "name": "Mapping"
+           },
+           "slice": {
+            "cls": "ExprTuple",
+            "elements": [
+             {
+              "cls": "ExprName",
+              "member": null,
+              "name": "str"
+             },
+             {
+              "cls": "ExprName",
+              "member": null,
+              "name": "str"
+             }
+            ],
+            "implicit": true
+           }
+          },
+          "default": {
+           "arguments": [],
+           "cls": "ExprCall",
+           "function": {
+            "body": {
+             "arguments": [
+              {
+               "cls": "ExprDict",
+               "keys": [],
+               "values": []
+              }
+             ],
+             "cls": "ExprCall",
+             "function": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "MappingProxyType"
+             }
+            },
+            "cls": "ExprLambda",
+            "parameters": []
+           }
+          },
+          "docstring": {
+           "endlineno": 47,
+           "lineno": 42,
+           "value": "Default headers included in every API request.\n\nThese headers are merged after transport-level headers from\n:class:`TransportOptions` but before operation-specific headers\nand authentication headers."
+          },
+          "kind": "positional or keyword",
+          "name": "default_headers"
+         }
+        ],
+        "returns": "None",
+        "runtime": true
+       },
+       "__post_init__": {
+        "analysis": "static",
+        "decorators": [],
+        "endlineno": 53,
+        "kind": "function",
+        "lineno": 49,
+        "name": "__post_init__",
+        "parameters": [
+         {
+          "annotation": null,
+          "default": null,
+          "kind": "positional or keyword",
+          "name": "self"
+         }
+        ],
+        "returns": "None",
+        "runtime": true
+       },
+       "base_url": {
+        "analysis": "static",
+        "annotation": {
+         "cls": "ExprName",
+         "member": null,
+         "name": "str"
+        },
+        "docstring": {
+         "endlineno": 37,
+         "lineno": 34,
+         "value": "The base URL for all API requests.\n\nDefaults to the first server URL from the OpenAPI specification."
+        },
+        "endlineno": 33,
+        "kind": "attribute",
+        "labels": [
+         "class-attribute",
+         "instance-attribute"
+        ],
+        "lineno": 33,
+        "name": "base_url",
+        "runtime": true,
+        "value": "'https://zitadel.com'"
+       },
+       "builder": {
+        "analysis": "static",
+        "decorators": [
+         {
+          "endlineno": 55,
+          "lineno": 55,
+          "value": {
+           "cls": "ExprName",
+           "member": null,
+           "name": "classmethod"
+          }
+         }
+        ],
+        "docstring": {
+         "endlineno": 57,
+         "lineno": 57,
+         "value": "Create a new builder for constructing Configuration instances."
+        },
+        "endlineno": 58,
+        "kind": "function",
+        "labels": [
+         "classmethod"
+        ],
+        "lineno": 55,
+        "name": "builder",
+        "parameters": [
+         {
+          "annotation": null,
+          "default": null,
+          "kind": "positional or keyword",
+          "name": "cls"
+         }
+        ],
+        "returns": {
+         "cls": "ExprName",
+         "member": "builder",
+         "name": "ConfigurationBuilder"
+        },
+        "runtime": true
+       },
+       "default_configuration": {
+        "analysis": "static",
+        "decorators": [
+         {
+          "endlineno": 60,
+          "lineno": 60,
+          "value": {
+           "cls": "ExprName",
+           "member": null,
+           "name": "classmethod"
+          }
+         }
+        ],
+        "docstring": {
+         "endlineno": 66,
+         "lineno": 62,
+         "value": "Return a Configuration with default values.\n\nA fresh instance every call: the SDK keeps no process-wide default a\ncaller could swap out from under another caller."
+        },
+        "endlineno": 67,
+        "kind": "function",
+        "labels": [
+         "classmethod"
+        ],
+        "lineno": 60,
+        "name": "default_configuration",
+        "parameters": [
+         {
+          "annotation": null,
+          "default": null,
+          "kind": "positional or keyword",
+          "name": "cls"
+         }
+        ],
+        "returns": {
+         "cls": "ExprName",
+         "member": "default_configuration",
+         "name": "Configuration"
+        },
+        "runtime": true
+       },
+       "default_headers": {
+        "analysis": "static",
+        "annotation": {
+         "cls": "ExprSubscript",
+         "left": {
+          "cls": "ExprName",
+          "member": null,
+          "name": "Mapping"
+         },
+         "slice": {
+          "cls": "ExprTuple",
+          "elements": [
+           {
+            "cls": "ExprName",
+            "member": null,
+            "name": "str"
+           },
+           {
+            "cls": "ExprName",
+            "member": null,
+            "name": "str"
+           }
+          ],
+          "implicit": true
+         }
+        },
+        "docstring": {
+         "endlineno": 47,
+         "lineno": 42,
+         "value": "Default headers included in every API request.\n\nThese headers are merged after transport-level headers from\n:class:`TransportOptions` but before operation-specific headers\nand authentication headers."
+        },
+        "endlineno": 41,
+        "kind": "attribute",
+        "labels": [
+         "class-attribute",
+         "instance-attribute"
+        ],
+        "lineno": 39,
+        "name": "default_headers",
+        "runtime": true,
+        "value": {
+         "arguments": [
+          {
+           "cls": "ExprKeyword",
+           "function": {
+            "cls": "ExprName",
+            "member": null,
+            "name": "field"
+           },
+           "name": "default_factory",
+           "value": {
+            "body": {
+             "arguments": [
+              {
+               "cls": "ExprDict",
+               "keys": [],
+               "values": []
+              }
+             ],
+             "cls": "ExprCall",
+             "function": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "MappingProxyType"
+             }
+            },
+            "cls": "ExprLambda",
+            "parameters": []
+           }
+          }
+         ],
+         "cls": "ExprCall",
+         "function": {
+          "cls": "ExprName",
+          "member": null,
+          "name": "field"
+         }
+        }
+       }
+      },
+      "name": "Configuration",
+      "runtime": true
+     },
+     "ConfigurationBuilder": {
+      "analysis": "static",
+      "bases": [],
+      "decorators": [],
+      "docstring": {
+       "endlineno": 79,
+       "lineno": 71,
+       "value": "Builder for creating immutable :class:`Configuration` instances.\n\nExample::\n\n    config = Configuration.builder() \\\n        .base_url('https://api.example.com') \\\n        .default_header('X-Custom', 'value') \\\n        .build()"
+      },
+      "endlineno": 158,
+      "kind": "class",
+      "lineno": 70,
+      "members": {
+       "__init__": {
+        "analysis": "static",
+        "decorators": [],
+        "endlineno": 83,
+        "kind": "function",
+        "lineno": 81,
+        "name": "__init__",
+        "parameters": [
+         {
+          "annotation": null,
+          "default": null,
+          "kind": "positional or keyword",
+          "name": "self"
+         }
+        ],
+        "returns": "None",
+        "runtime": true
+       },
+       "_base_url": {
+        "analysis": "static",
+        "annotation": {
+         "cls": "ExprName",
+         "member": null,
+         "name": "str"
+        },
+        "endlineno": 82,
+        "kind": "attribute",
+        "labels": [
+         "instance-attribute"
+        ],
+        "lineno": 82,
+        "name": "_base_url",
+        "runtime": true,
+        "value": "'https://zitadel.com'"
+       },
+       "_default_headers": {
+        "analysis": "static",
+        "annotation": {
+         "cls": "ExprSubscript",
+         "left": {
+          "cls": "ExprName",
+          "member": null,
+          "name": "Dict"
+         },
+         "slice": {
+          "cls": "ExprTuple",
+          "elements": [
+           {
+            "cls": "ExprName",
+            "member": null,
+            "name": "str"
+           },
+           {
+            "cls": "ExprName",
+            "member": null,
+            "name": "str"
+           }
+          ],
+          "implicit": true
+         }
+        },
+        "endlineno": 83,
+        "kind": "attribute",
+        "labels": [
+         "instance-attribute"
+        ],
+        "lineno": 83,
+        "name": "_default_headers",
+        "runtime": true,
+        "value": {
+         "cls": "ExprDict",
+         "keys": [],
+         "values": []
+        }
+       },
+       "base_url": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+         "endlineno": 93,
+         "lineno": 86,
+         "value": "Set the base URL for all API requests.\n\nArgs:\n    base_url: The base URL.\n\nReturns:\n    This builder."
+        },
+        "endlineno": 95,
+        "kind": "function",
+        "lineno": 85,
+        "name": "base_url",
+        "parameters": [
+         {
+          "annotation": null,
+          "default": null,
+          "kind": "positional or keyword",
+          "name": "self"
+         },
+         {
+          "annotation": {
+           "cls": "ExprName",
+           "member": "base_url",
+           "name": "str"
+          },
+          "default": null,
+          "kind": "positional or keyword",
+          "name": "base_url"
+         }
+        ],
+        "returns": {
+         "cls": "ExprName",
+         "member": "base_url",
+         "name": "ConfigurationBuilder"
+        },
+        "runtime": true
+       },
+       "build": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+         "endlineno": 154,
+         "lineno": 150,
+         "value": "Build and return an immutable Configuration instance.\n\nReturns:\n    The configured instance."
+        },
+        "endlineno": 158,
+        "kind": "function",
+        "lineno": 149,
+        "name": "build",
+        "parameters": [
+         {
+          "annotation": null,
+          "default": null,
+          "kind": "positional or keyword",
+          "name": "self"
+         }
+        ],
+        "returns": {
+         "cls": "ExprName",
+         "member": "build",
+         "name": "Configuration"
+        },
+        "runtime": true
+       },
+       "default_header": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+         "endlineno": 106,
+         "lineno": 98,
+         "value": "Add a single default header to include in every API request.\n\nArgs:\n    name: Header name.\n    value: Header value.\n\nReturns:\n    This builder."
+        },
+        "endlineno": 108,
+        "kind": "function",
+        "lineno": 97,
+        "name": "default_header",
+        "parameters": [
+         {
+          "annotation": null,
+          "default": null,
+          "kind": "positional or keyword",
+          "name": "self"
+         },
+         {
+          "annotation": {
+           "cls": "ExprName",
+           "member": "default_header",
+           "name": "str"
+          },
+          "default": null,
+          "kind": "positional or keyword",
+          "name": "name"
+         },
+         {
+          "annotation": {
+           "cls": "ExprName",
+           "member": "default_header",
+           "name": "str"
+          },
+          "default": null,
+          "kind": "positional or keyword",
+          "name": "value"
+         }
+        ],
+        "returns": {
+         "cls": "ExprName",
+         "member": "default_header",
+         "name": "ConfigurationBuilder"
+        },
+        "runtime": true
+       },
+       "default_headers": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+         "endlineno": 118,
+         "lineno": 111,
+         "value": "Add multiple default headers to include in every API request.\n\nArgs:\n    headers: Map of header names to values.\n\nReturns:\n    This builder."
+        },
+        "endlineno": 120,
+        "kind": "function",
+        "lineno": 110,
+        "name": "default_headers",
+        "parameters": [
+         {
+          "annotation": null,
+          "default": null,
+          "kind": "positional or keyword",
+          "name": "self"
+         },
+         {
+          "annotation": {
+           "cls": "ExprSubscript",
+           "left": {
+            "cls": "ExprName",
+            "member": "default_headers",
+            "name": "Dict"
+           },
+           "slice": {
+            "cls": "ExprTuple",
+            "elements": [
+             {
+              "cls": "ExprName",
+              "member": "default_headers",
+              "name": "str"
+             },
+             {
+              "cls": "ExprName",
+              "member": "default_headers",
+              "name": "str"
+             }
+            ],
+            "implicit": true
+           }
+          },
+          "default": null,
+          "kind": "positional or keyword",
+          "name": "headers"
+         }
+        ],
+        "returns": {
+         "cls": "ExprName",
+         "member": "default_headers",
+         "name": "ConfigurationBuilder"
+        },
+        "runtime": true
+       },
+       "server": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+         "endlineno": 145,
+         "lineno": 127,
+         "value": "Set the base URL by resolving a server configuration with optional variable overrides.\n\nCalls :meth:`ServerConfiguration.get_url` to resolve the URL template\nwith the given variable overrides and stores the result as the base URL.\nIf the user also calls :meth:`base_url` after this method, the explicit\nbase URL wins (last-write-wins).\n\nArgs:\n    server_config: The server configuration to resolve.\n    variables: Variable name to value overrides. If ``None``, all\n        variables use their default values.\n\nReturns:\n    This builder.\n\nRaises:\n    ValueError: If an override value is not in the variable's\n        enum_values."
+        },
+        "endlineno": 147,
+        "kind": "function",
+        "lineno": 122,
+        "name": "server",
+        "parameters": [
+         {
+          "annotation": null,
+          "default": null,
+          "kind": "positional or keyword",
+          "name": "self"
+         },
+         {
+          "annotation": {
+           "cls": "ExprName",
+           "member": "server",
+           "name": "ServerConfiguration"
+          },
+          "default": null,
+          "kind": "positional or keyword",
+          "name": "server_config"
+         },
+         {
+          "annotation": {
+           "cls": "ExprSubscript",
+           "left": {
+            "cls": "ExprName",
+            "member": "server",
+            "name": "Optional"
+           },
+           "slice": {
+            "cls": "ExprSubscript",
+            "left": {
+             "cls": "ExprName",
+             "member": "server",
+             "name": "Dict"
+            },
+            "slice": {
+             "cls": "ExprTuple",
+             "elements": [
+              {
+               "cls": "ExprName",
+               "member": "server",
+               "name": "str"
+              },
+              {
+               "cls": "ExprName",
+               "member": "server",
+               "name": "str"
+              }
+             ],
+             "implicit": true
+            }
+           }
+          },
+          "default": "None",
+          "kind": "positional or keyword",
+          "name": "variables"
+         }
+        ],
+        "returns": {
+         "cls": "ExprName",
+         "member": "server",
+         "name": "ConfigurationBuilder"
+        },
+        "runtime": true
+       }
+      },
+      "name": "ConfigurationBuilder",
+      "runtime": true
+     },
+     "Dict": {
+      "analysis": "static",
+      "endlineno": 10,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 10,
+      "name": "Dict",
+      "runtime": true,
+      "target_path": "typing.Dict"
+     },
+     "Mapping": {
+      "analysis": "static",
+      "endlineno": 10,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 10,
+      "name": "Mapping",
+      "runtime": true,
+      "target_path": "typing.Mapping"
+     },
+     "MappingProxyType": {
+      "analysis": "static",
+      "endlineno": 9,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 9,
+      "name": "MappingProxyType",
+      "runtime": true,
+      "target_path": "types.MappingProxyType"
+     },
+     "Optional": {
+      "analysis": "static",
+      "endlineno": 10,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 10,
+      "name": "Optional",
+      "runtime": true,
+      "target_path": "typing.Optional"
+     }
+    },
+    "name": "configuration",
+    "runtime": true
+   },
+   "models": {
+    "analysis": "static",
+    "filepath": "/private/tmp/claude-501/-Users-mridang--claude-spares-spare-fRmNPz/122fad23-efc7-4117-88d6-c9fba46f47c9/scratchpad/python/repo/zitadel_client/models/__init__.py",
+    "imports": {
+     "ActionServiceActivatePublicKeyRequest": "zitadel_client.models.action_service_activate_public_key_request.ActionServiceActivatePublicKeyRequest",
+     "ActionServiceActivatePublicKeyResponse": "zitadel_client.models.action_service_activate_public_key_response.ActionServiceActivatePublicKeyResponse",
+     "ActionServiceAddPublicKeyRequest": "zitadel_client.models.action_service_add_public_key_request.ActionServiceAddPublicKeyRequest",
+     "ActionServiceAddPublicKeyResponse": "zitadel_client.models.action_service_add_public_key_response.ActionServiceAddPublicKeyResponse",
+     "ActionServiceAny": "zitadel_client.models.action_service_any.ActionServiceAny",
+     "ActionServiceCondition": "zitadel_client.models.action_service_condition.ActionServiceCondition",
+     "ActionServiceConnectError": "zitadel_client.models.action_service_connect_error.ActionServiceConnectError",
+     "ActionServiceCreateTargetRequest": "zitadel_client.models.action_service_create_target_request.ActionServiceCreateTargetRequest",
+     "ActionServiceCreateTargetResponse": "zitadel_client.models.action_service_create_target_response.ActionServiceCreateTargetResponse",
+     "ActionServiceDeactivatePublicKeyRequest": "zitadel_client.models.action_service_deactivate_public_key_request.ActionServiceDeactivatePublicKeyRequest",
+     "ActionServiceDeactivatePublicKeyResponse": "zitadel_client.models.action_service_deactivate_public_key_response.ActionServiceDeactivatePublicKeyResponse",
+     "ActionServiceDeleteTargetRequest": "zitadel_client.models.action_service_delete_target_request.ActionServiceDeleteTargetRequest",
+     "ActionServiceDeleteTargetResponse": "zitadel_client.models.action_service_delete_target_response.ActionServiceDeleteTargetResponse",
+     "ActionServiceEventExecution": "zitadel_client.models.action_service_event_execution.ActionServiceEventExecution",
+     "ActionServiceExecution": "zitadel_client.models.action_service_execution.ActionServiceExecution",
+     "ActionServiceExecutionFieldName": "zitadel_client.models.action_service_execution_field_name.ActionServiceExecutionFieldName",
+     "ActionServiceExecutionSearchFilter": "zitadel_client.models.action_service_execution_search_filter.ActionServiceExecutionSearchFilter",
+     "ActionServiceExecutionType": "zitadel_client.models.action_service_execution_type.ActionServiceExecutionType",
+     "ActionServiceExecutionTypeFilter": "zitadel_client.models.action_service_execution_type_filter.ActionServiceExecutionTypeFilter",
+     "ActionServiceFunctionExecution": "zitadel_client.models.action_service_function_execution.ActionServiceFunctionExecution"
+    },
+    "kind": "module",
+    "members": {
+     "ActionServiceActivatePublicKeyRequest": {
+      "analysis": "static",
+      "endlineno": 11,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 9,
+      "name": "ActionServiceActivatePublicKeyRequest",
+      "runtime": true,
+      "target_path": "zitadel_client.models.action_service_activate_public_key_request.ActionServiceActivatePublicKeyRequest"
+     },
+     "ActionServiceActivatePublicKeyResponse": {
+      "analysis": "static",
+      "endlineno": 14,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 12,
+      "name": "ActionServiceActivatePublicKeyResponse",
+      "runtime": true,
+      "target_path": "zitadel_client.models.action_service_activate_public_key_response.ActionServiceActivatePublicKeyResponse"
+     },
+     "ActionServiceAddPublicKeyRequest": {
+      "analysis": "static",
+      "endlineno": 17,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 15,
+      "name": "ActionServiceAddPublicKeyRequest",
+      "runtime": true,
+      "target_path": "zitadel_client.models.action_service_add_public_key_request.ActionServiceAddPublicKeyRequest"
+     },
+     "ActionServiceAddPublicKeyResponse": {
+      "analysis": "static",
+      "endlineno": 20,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 18,
+      "name": "ActionServiceAddPublicKeyResponse",
+      "runtime": true,
+      "target_path": "zitadel_client.models.action_service_add_public_key_response.ActionServiceAddPublicKeyResponse"
+     },
+     "ActionServiceAny": {
+      "analysis": "static",
+      "endlineno": 23,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 21,
+      "name": "ActionServiceAny",
+      "runtime": true,
+      "target_path": "zitadel_client.models.action_service_any.ActionServiceAny"
+     },
+     "ActionServiceCondition": {
+      "analysis": "static",
+      "endlineno": 26,
+      "inherited": false,
+      "kind": "alias",
+      "lineno": 24,
+      "name": "ActionServiceCondition",
+      "runtime": true,
+      "target_path": "zitadel_client.models.action_service_condition.ActionServiceCondition"
+     }
+    },
+    "name": "models",
+    "runtime": true
+   }
+  },
+  "name": "zitadel_client",
+  "runtime": true
+ }
+}

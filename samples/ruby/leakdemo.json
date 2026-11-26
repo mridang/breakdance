@@ -1,0 +1,468 @@
+{
+  "format_version": 1,
+  "yard_version": "0.9.45",
+  "rbs_version": "4.2.0",
+  "yard": [
+    {
+      "kind": "module",
+      "path": "DemoLib",
+      "file": "lib/demo_lib/client.rb",
+      "line": 3,
+      "superclass": null,
+      "includes": [],
+      "extends": [],
+      "prepends": [],
+      "docstring": "",
+      "tags": [],
+      "constants": [],
+      "methods": [],
+      "attributes": []
+    },
+    {
+      "kind": "module",
+      "path": "DemoLib::Transport",
+      "file": "lib/demo_lib/transport.rb",
+      "line": 5,
+      "superclass": null,
+      "includes": [],
+      "extends": [],
+      "prepends": [],
+      "docstring": "A public transport interface exposed through the client constructor.",
+      "tags": [],
+      "constants": [],
+      "methods": [
+        {
+          "name": "send_request",
+          "scope": "instance",
+          "visibility": "public",
+          "path": "DemoLib::Transport#send_request",
+          "file": "lib/demo_lib/transport.rb",
+          "line": 8,
+          "params": [
+            {
+              "name": "url",
+              "default": null
+            }
+          ],
+          "explicit": true,
+          "dynamic": true,
+          "alias_of": null,
+          "attr": false,
+          "deprecated": false,
+          "docstring": "",
+          "tags": [
+            {
+              "tag": "param",
+              "name": "url",
+              "types": [
+                "String"
+              ],
+              "text": ""
+            },
+            {
+              "tag": "raise",
+              "name": null,
+              "types": [
+                "NotImplementedError"
+              ],
+              "text": ""
+            },
+            {
+              "tag": "return",
+              "name": null,
+              "types": [
+                "Response"
+              ],
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "attributes": []
+    },
+    {
+      "kind": "class",
+      "path": "DemoLib::Client",
+      "file": "lib/demo_lib/client.rb",
+      "line": 5,
+      "superclass": "Object",
+      "includes": [],
+      "extends": [],
+      "prepends": [],
+      "docstring": "Public client with one internal leak and one external leak.",
+      "tags": [],
+      "constants": [],
+      "methods": [
+        {
+          "name": "initialize",
+          "scope": "instance",
+          "visibility": "public",
+          "path": "DemoLib::Client#initialize",
+          "file": "lib/demo_lib/client.rb",
+          "line": 7,
+          "params": [
+            {
+              "name": "transport",
+              "default": null
+            }
+          ],
+          "explicit": true,
+          "dynamic": true,
+          "alias_of": null,
+          "attr": false,
+          "deprecated": false,
+          "docstring": "",
+          "tags": [
+            {
+              "tag": "param",
+              "name": "transport",
+              "types": [
+                "Transport"
+              ],
+              "text": ""
+            },
+            {
+              "tag": "return",
+              "name": null,
+              "types": [
+                "Client"
+              ],
+              "text": "a new instance of Client"
+            }
+          ]
+        },
+        {
+          "name": "fetch",
+          "scope": "instance",
+          "visibility": "public",
+          "path": "DemoLib::Client#fetch",
+          "file": "lib/demo_lib/client.rb",
+          "line": 12,
+          "params": [],
+          "explicit": true,
+          "dynamic": true,
+          "alias_of": null,
+          "attr": false,
+          "deprecated": false,
+          "docstring": "",
+          "tags": [
+            {
+              "tag": "return",
+              "name": null,
+              "types": [
+                "Response"
+              ],
+              "text": ""
+            }
+          ]
+        },
+        {
+          "name": "peek",
+          "scope": "instance",
+          "visibility": "public",
+          "path": "DemoLib::Client#peek",
+          "file": "lib/demo_lib/client.rb",
+          "line": 17,
+          "params": [],
+          "explicit": true,
+          "dynamic": true,
+          "alias_of": null,
+          "attr": false,
+          "deprecated": false,
+          "docstring": "",
+          "tags": [
+            {
+              "tag": "return",
+              "name": null,
+              "types": [
+                "Internals"
+              ],
+              "text": ""
+            }
+          ]
+        },
+        {
+          "name": "headers",
+          "scope": "instance",
+          "visibility": "public",
+          "path": "DemoLib::Client#headers",
+          "file": "lib/demo_lib/client.rb",
+          "line": 22,
+          "params": [],
+          "explicit": true,
+          "dynamic": true,
+          "alias_of": null,
+          "attr": false,
+          "deprecated": false,
+          "docstring": "",
+          "tags": [
+            {
+              "tag": "return",
+              "name": null,
+              "types": [
+                "Dep::Headers"
+              ],
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "attributes": []
+    },
+    {
+      "kind": "class",
+      "path": "DemoLib::Internals",
+      "file": "lib/demo_lib/internals.rb",
+      "line": 7,
+      "superclass": "Object",
+      "includes": [],
+      "extends": [],
+      "prepends": [],
+      "docstring": "Not part of the public API: leaks through Client#peek.",
+      "tags": [
+        {
+          "tag": "api",
+          "name": null,
+          "types": null,
+          "text": "private"
+        }
+      ],
+      "constants": [],
+      "methods": [
+        {
+          "name": "secret",
+          "scope": "instance",
+          "visibility": "public",
+          "path": "DemoLib::Internals#secret",
+          "file": "lib/demo_lib/internals.rb",
+          "line": 9,
+          "params": [],
+          "explicit": null,
+          "dynamic": true,
+          "alias_of": null,
+          "attr": true,
+          "deprecated": false,
+          "docstring": "",
+          "tags": [
+            {
+              "tag": "api",
+              "name": null,
+              "types": null,
+              "text": "private"
+            },
+            {
+              "tag": "return",
+              "name": null,
+              "types": [
+                "Integer"
+              ],
+              "text": ""
+            }
+          ]
+        },
+        {
+          "name": "initialize",
+          "scope": "instance",
+          "visibility": "public",
+          "path": "DemoLib::Internals#initialize",
+          "file": "lib/demo_lib/internals.rb",
+          "line": 11,
+          "params": [],
+          "explicit": true,
+          "dynamic": true,
+          "alias_of": null,
+          "attr": false,
+          "deprecated": false,
+          "docstring": "",
+          "tags": [
+            {
+              "tag": "api",
+              "name": null,
+              "types": null,
+              "text": "private"
+            },
+            {
+              "tag": "return",
+              "name": null,
+              "types": [
+                "Internals"
+              ],
+              "text": "a new instance of Internals"
+            }
+          ]
+        }
+      ],
+      "attributes": [
+        {
+          "scope": "instance",
+          "name": "secret",
+          "read": true,
+          "write": false
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "path": "DemoLib::Response",
+      "file": "lib/demo_lib/response.rb",
+      "line": 5,
+      "superclass": "Object",
+      "includes": [],
+      "extends": [],
+      "prepends": [],
+      "docstring": "A public response.",
+      "tags": [],
+      "constants": [],
+      "methods": [
+        {
+          "name": "status",
+          "scope": "instance",
+          "visibility": "public",
+          "path": "DemoLib::Response#status",
+          "file": "lib/demo_lib/response.rb",
+          "line": 7,
+          "params": [],
+          "explicit": true,
+          "dynamic": true,
+          "alias_of": null,
+          "attr": false,
+          "deprecated": false,
+          "docstring": "",
+          "tags": [
+            {
+              "tag": "return",
+              "name": null,
+              "types": [
+                "Integer"
+              ],
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "attributes": []
+    }
+  ],
+  "rbs": [
+    {
+      "kind": "module",
+      "name": "DemoLib",
+      "file": "sig/demo_lib.rbs",
+      "superclass": null,
+      "type_params": [],
+      "members": []
+    },
+    {
+      "kind": "class",
+      "name": "DemoLib::Response",
+      "file": "sig/demo_lib.rbs",
+      "superclass": null,
+      "type_params": [],
+      "members": [
+        {
+          "member": "method",
+          "name": "status",
+          "kind": "instance",
+          "visibility": "public",
+          "overloads": [
+            "() -> Integer"
+          ],
+          "deprecated": false
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "name": "DemoLib::Internals",
+      "file": "sig/demo_lib.rbs",
+      "superclass": null,
+      "type_params": [],
+      "members": [
+        {
+          "member": "attrreader",
+          "name": "secret",
+          "type": "Integer",
+          "visibility": "public"
+        },
+        {
+          "member": "method",
+          "name": "initialize",
+          "kind": "instance",
+          "visibility": "public",
+          "overloads": [
+            "() -> void"
+          ],
+          "deprecated": false
+        }
+      ]
+    },
+    {
+      "kind": "module",
+      "name": "DemoLib::Transport",
+      "file": "sig/demo_lib.rbs",
+      "superclass": null,
+      "type_params": [],
+      "members": [
+        {
+          "member": "method",
+          "name": "send_request",
+          "kind": "instance",
+          "visibility": "public",
+          "overloads": [
+            "(String url) -> Response"
+          ],
+          "deprecated": false
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "name": "DemoLib::Client",
+      "file": "sig/demo_lib.rbs",
+      "superclass": null,
+      "type_params": [],
+      "members": [
+        {
+          "member": "method",
+          "name": "initialize",
+          "kind": "instance",
+          "visibility": "public",
+          "overloads": [
+            "(Transport transport) -> void"
+          ],
+          "deprecated": false
+        },
+        {
+          "member": "method",
+          "name": "fetch",
+          "kind": "instance",
+          "visibility": "public",
+          "overloads": [
+            "() -> Response"
+          ],
+          "deprecated": false
+        },
+        {
+          "member": "method",
+          "name": "peek",
+          "kind": "instance",
+          "visibility": "public",
+          "overloads": [
+            "() -> Internals"
+          ],
+          "deprecated": false
+        },
+        {
+          "member": "method",
+          "name": "headers",
+          "kind": "instance",
+          "visibility": "public",
+          "overloads": [
+            "() -> ::Dep::Headers"
+          ],
+          "deprecated": false
+        }
+      ]
+    }
+  ]
+}

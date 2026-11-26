@@ -1,0 +1,215 @@
+{
+  "package": "demo_lib",
+  "entry": "lib/demo_lib.dart",
+  "exports": [],
+  "classes": [
+    {
+      "declaredIn": "package:demo_lib/demo_lib.dart",
+      "exportedAs": "Client",
+      "kind": "class",
+      "name": "Client",
+      "doc": "/// Public client with one internal leak (peek and hidden), one external leak (headers) and one\n/// exposed interface (the constructor).",
+      "constructors": [
+        {
+          "name": "new",
+          "returnType": "Client",
+          "parameters": [
+            {
+              "name": "transport",
+              "type": "Transport",
+              "kind": "requiredPositional",
+              "nullable": false
+            }
+          ],
+          "ctorKind": "generative"
+        }
+      ],
+      "methods": [
+        {
+          "name": "fetch",
+          "returnType": "Response",
+          "parameters": []
+        },
+        {
+          "name": "peek",
+          "returnType": "_Internals",
+          "parameters": []
+        },
+        {
+          "name": "hidden",
+          "returnType": "Hidden",
+          "parameters": []
+        },
+        {
+          "name": "headers",
+          "returnType": "Headers",
+          "parameters": []
+        }
+      ],
+      "getters": [],
+      "setters": [],
+      "fields": []
+    },
+    {
+      "declaredIn": "package:demo_lib/demo_lib.dart",
+      "exportedAs": "Response",
+      "kind": "class",
+      "name": "Response",
+      "doc": "/// A public response (fine to expose).",
+      "constructors": [
+        {
+          "name": "new",
+          "returnType": "Response",
+          "parameters": [],
+          "ctorKind": "generative",
+          "default": true
+        }
+      ],
+      "methods": [
+        {
+          "name": "status",
+          "returnType": "int",
+          "parameters": []
+        }
+      ],
+      "getters": [],
+      "setters": [],
+      "fields": []
+    },
+    {
+      "declaredIn": "package:demo_lib/demo_lib.dart",
+      "exportedAs": "Transport",
+      "kind": "class",
+      "name": "Transport",
+      "doc": "/// Public interface exposed through the client constructor.",
+      "abstract": true,
+      "interface": true,
+      "constructors": [
+        {
+          "name": "new",
+          "returnType": "Transport",
+          "parameters": [],
+          "ctorKind": "generative",
+          "default": true
+        }
+      ],
+      "methods": [
+        {
+          "name": "send",
+          "returnType": "Future<Response>",
+          "parameters": [
+            {
+              "name": "path",
+              "type": "String",
+              "kind": "requiredPositional",
+              "nullable": false
+            }
+          ],
+          "abstract": true
+        }
+      ],
+      "getters": [],
+      "setters": [],
+      "fields": []
+    }
+  ],
+  "mixins": [],
+  "enums": [],
+  "extensions": [],
+  "extensionTypes": [],
+  "typedefs": [],
+  "functions": [],
+  "variables": [],
+  "getters": [],
+  "setters": [],
+  "hidden": [
+    {
+      "exported": false,
+      "declaredIn": "package:demo_lib/demo_lib.dart",
+      "kind": "class",
+      "name": "_Internals",
+      "doc": "/// Library-private on purpose: leaks through Client.peek.",
+      "constructors": [
+        {
+          "name": "new",
+          "returnType": "_Internals",
+          "parameters": [],
+          "ctorKind": "generative",
+          "default": true
+        }
+      ],
+      "methods": [],
+      "getters": [
+        {
+          "name": "secret",
+          "returnType": "int",
+          "parameters": []
+        }
+      ],
+      "setters": [],
+      "fields": [
+        {
+          "name": "secret",
+          "type": "int",
+          "nullable": false,
+          "final": true
+        }
+      ]
+    },
+    {
+      "exported": false,
+      "declaredIn": "package:demo_lib/src/hidden.dart",
+      "kind": "class",
+      "name": "Hidden",
+      "doc": "/// Public in Dart terms, but demo_lib.dart does not export it, so consumers cannot name it.",
+      "constructors": [
+        {
+          "name": "new",
+          "returnType": "Hidden",
+          "parameters": [],
+          "ctorKind": "generative",
+          "default": true
+        }
+      ],
+      "methods": [
+        {
+          "name": "count",
+          "returnType": "int",
+          "parameters": []
+        }
+      ],
+      "getters": [],
+      "setters": [],
+      "fields": []
+    }
+  ],
+  "referencedTypes": {
+    "Client": [
+      "package:demo_lib/demo_lib.dart"
+    ],
+    "Future": [
+      "dart:async"
+    ],
+    "Headers": [
+      "package:dep/dep.dart"
+    ],
+    "Hidden": [
+      "package:demo_lib/src/hidden.dart"
+    ],
+    "Response": [
+      "package:demo_lib/demo_lib.dart"
+    ],
+    "String": [
+      "dart:core"
+    ],
+    "Transport": [
+      "package:demo_lib/demo_lib.dart"
+    ],
+    "_Internals": [
+      "package:demo_lib/demo_lib.dart"
+    ],
+    "int": [
+      "dart:core"
+    ]
+  }
+}

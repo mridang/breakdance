@@ -1,0 +1,158 @@
+# PHP breakage kinds as Datalog. One named query per kind, each returning (sym, detail). Every kind
+# mirrors the Roave BackwardCompatibility detector named in its comment (roave/src/DetectChanges/BCBreak).
+# Relations: sym, attr (constant/property value and native type), param, ret, anc, modif, retref, vrank.
+# Visibility-reduction kinds skip a protected -> private change when the owning class is final: a
+# protected member of a final class is not reachable from outside, as in Roave's ConstantRemoved.
+
+%% ANCESTOR_REMOVED
+# AncestorRemoved (ClassBased, InterfaceBased): an ancestor of the old symbol is gone from the new one.
+?[c, detail] := *sym['old', c, k, _, _, _, _], is_in(k, ['class', 'interface', 'trait']),
+    *sym['new', c, _, _, _, _, _], *anc['old', c, detail], not *anc['new', c, detail]
+
+%% CLASS_BECAME_ABSTRACT
+# ClassBecameAbstract: a concrete class gains the abstract modifier.
+?[c, detail] := *sym['old', c, 'class', _, _, _, _], *sym['new', c, 'class', _, _, _, _],
+    not *modif['old', c, 'abstract'], *modif['new', c, 'abstract'], detail = 'abstract'
+
+%% CLASS_BECAME_FINAL
+# ClassBecameFinal: a non-final class becomes final.
+?[c, detail] := *sym['old', c, 'class', _, _, _, _], *sym['new', c, 'class', _, _, _, _],
+    not *modif['old', c, 'final'], *modif['new', c, 'final'], detail = 'final'
+
+%% CLASS_BECAME_INTERFACE
+# ClassBecameInterface: a class becomes an interface.
+?[c, detail] := *sym['old', c, 'class', _, _, _, _], *sym['new', c, 'interface', _, _, _, _], detail = 'interface'
+
+%% CLASS_BECAME_TRAIT
+# ClassBecameTrait: a class becomes a trait.
+?[c, detail] := *sym['old', c, 'class', _, _, _, _], *sym['new', c, 'trait', _, _, _, _], detail = 'trait'
+
+%% CLASS_BECAME_INTERNAL
+# ClassBecameInternal: a class-like gains `@internal` (the snapshot's internal flag goes false -> true).
+?[c, detail] := *sym['old', c, k, _, _, false, _], is_in(k, ['class', 'interface', 'trait']),
+    *sym['new', c, _, _, _, true, _], detail = '@internal'
+
+%% INTERFACE_BECAME_CLASS
+# InterfaceBecameClass: an interface becomes a class.
+?[c, detail] := *sym['old', c, 'interface', _, _, _, _], *sym['new', c, 'class', _, _, _, _], detail = 'class'
+
+%% INTERFACE_BECAME_TRAIT
+# InterfaceBecameTrait: an interface becomes a trait.
+?[c, detail] := *sym['old', c, 'interface', _, _, _, _], *sym['new', c, 'trait', _, _, _, _], detail = 'trait'
+
+%% TRAIT_BECAME_CLASS
+# TraitBecameClass: a trait becomes a class.
+?[c, detail] := *sym['old', c, 'trait', _, _, _, _], *sym['new', c, 'class', _, _, _, _], detail = 'class'
+
+%% TRAIT_BECAME_INTERFACE
+# TraitBecameInterface: a trait becomes an interface.
+?[c, detail] := *sym['old', c, 'trait', _, _, _, _], *sym['new', c, 'interface', _, _, _, _], detail = 'interface'
+
+%% CONSTANT_VALUE_CHANGED
+# ClassConstantValueChanged: the value text of a non-private constant differs ('1' and 1 are different).
+?[c, detail] := *sym['old', c, 'constant', ov_vis, _, _, _], ov_vis != 'private',
+    *sym['new', c, 'constant', _, _, _, _], *attr['old', c, _, ov], *attr['new', c, _, nv], ov != nv,
+    detail = concat(ov, ' -> ', nv)
+
+%% CONSTANT_BECAME_FINAL
+# ClassConstantBecameFinal: a constant gains the final modifier.
+?[c, detail] := *sym['old', c, 'constant', _, _, _, _], *sym['new', c, 'constant', _, _, _, _],
+    not *modif['old', c, 'final'], *modif['new', c, 'final'], detail = 'final'
+
+%% CONSTANT_VISIBILITY_REDUCED
+# ClassConstantVisibilityReduced: public > protected > private; a reduction is breaking.
+vr[c, ov, nv, p] := *sym['old', c, 'constant', ov, p, _, _], *sym['new', c, 'constant', nv, _, _, _],
+    *vrank[ov, ro], *vrank[nv, rn], rn < ro
+?[c, detail] := vr[c, 'public', nv, _], detail = concat('public -> ', nv)
+?[c, detail] := vr[c, 'protected', 'private', p], not *modif['old', p, 'final'], detail = 'protected -> private'
+
+%% PROPERTY_BECAME_INTERNAL
+# PropertyBecameInternal: a property gains `@internal`.
+?[c, detail] := *sym['old', c, 'property', _, _, false, _], *sym['new', c, 'property', _, _, true, _],
+    detail = '@internal'
+
+%% PROPERTY_BECAME_READONLY
+# PropertyBecameReadonly: a mutable property becomes readonly.
+?[c, detail] := *sym['old', c, 'property', _, _, _, _], *sym['new', c, 'property', _, _, _, _],
+    not *modif['old', c, 'readonly'], *modif['new', c, 'readonly'], detail = 'readonly'
+
+%% PROPERTY_DEFAULT_CHANGED
+# PropertyDefaultValueChanged: the default differs. A typed property with no default and an untyped one
+# (implicit null) both read as null, so they do not count as a change.
+?[c, detail] := *sym['old', c, 'property', _, _, _, _], *sym['new', c, 'property', _, _, _, _],
+    *attr['old', c, _, ov0], *attr['new', c, _, nv0],
+    ov = if(ov0 == '', 'null', ov0), nv = if(nv0 == '', 'null', nv0), ov != nv,
+    detail = concat(ov, ' -> ', nv)
+
+%% PROPERTY_SCOPE_CHANGED
+# PropertyScopeChanged: a property switches between static and instance.
+?[c, detail] := *sym['old', c, 'property', _, _, _, _], *sym['new', c, 'property', _, _, _, _],
+    *modif['old', c, 'static'], not *modif['new', c, 'static'], detail = 'static -> instance'
+?[c, detail] := *sym['old', c, 'property', _, _, _, _], *sym['new', c, 'property', _, _, _, _],
+    not *modif['old', c, 'static'], *modif['new', c, 'static'], detail = 'instance -> static'
+
+%% PROPERTY_TYPE_CHANGED
+# PropertyTypeChanged: any change of the native type, including one being added or removed (Roave needs
+# identical types). Docblock (@var) types are not in the snapshot, so only native types are compared.
+?[c, detail] := *sym['old', c, 'property', _, _, _, _], *sym['new', c, 'property', _, _, _, _],
+    *attr['old', c, ot, _], *attr['new', c, nt, _], ot != nt,
+    detail = concat(if(ot == '', 'no type', ot), ' -> ', if(nt == '', 'no type', nt))
+
+%% PROPERTY_VISIBILITY_REDUCED
+# PropertyVisibilityReduced: public > protected > private; a reduction is breaking.
+vr[c, ov, nv, p] := *sym['old', c, 'property', ov, p, _, _], *sym['new', c, 'property', nv, _, _, _],
+    *vrank[ov, ro], *vrank[nv, rn], rn < ro
+?[c, detail] := vr[c, 'public', nv, _], detail = concat('public -> ', nv)
+?[c, detail] := vr[c, 'protected', 'private', p], not *modif['old', p, 'final'], detail = 'protected -> private'
+
+%% METHOD_BECAME_FINAL
+# MethodBecameFinal: a method gains the final modifier (any visibility, as in Roave).
+?[c, detail] := *sym['old', c, 'method', _, _, _, _], *sym['new', c, 'method', _, _, _, _],
+    not *modif['old', c, 'final'], *modif['new', c, 'final'], detail = 'final'
+
+%% METHOD_SCOPE_CHANGED
+# MethodScopeChanged: a method switches between static and instance.
+?[c, detail] := *sym['old', c, 'method', _, _, _, _], *sym['new', c, 'method', _, _, _, _],
+    *modif['old', c, 'static'], not *modif['new', c, 'static'], detail = 'static -> instance'
+?[c, detail] := *sym['old', c, 'method', _, _, _, _], *sym['new', c, 'method', _, _, _, _],
+    not *modif['old', c, 'static'], *modif['new', c, 'static'], detail = 'instance -> static'
+
+%% METHOD_VISIBILITY_REDUCED
+# MethodVisibilityReduced: public > protected > private; a reduction is breaking.
+vr[c, ov, nv, p] := *sym['old', c, 'method', ov, p, _, _], *sym['new', c, 'method', nv, _, _, _],
+    *vrank[ov, ro], *vrank[nv, rn], rn < ro
+?[c, detail] := vr[c, 'public', nv, _], detail = concat('public -> ', nv)
+?[c, detail] := vr[c, 'protected', 'private', p], not *modif['old', p, 'final'], detail = 'protected -> private'
+
+%% PARAMETER_CHANGED_BY_REFERENCE
+# ParameterByReferenceChanged: a parameter moves between by-value and by-reference, matched by position.
+?[c, detail] := *sym['old', c, k, ov, _, _, _], is_in(k, ['method', 'function', 'constructor']), ov != 'private',
+    *param['old', c, i, name, ok, _, _, _], *param['new', c, i, _, nk, _, _, _],
+    ok == 'by_ref', nk != 'by_ref', detail = concat(name, ': by-reference -> by-value')
+?[c, detail] := *sym['old', c, k, ov, _, _, _], is_in(k, ['method', 'function', 'constructor']), ov != 'private',
+    *param['old', c, i, name, ok, _, _, _], *param['new', c, i, _, nk, _, _, _],
+    ok != 'by_ref', nk == 'by_ref', detail = concat(name, ': by-value -> by-reference')
+
+%% PARAMETER_CHANGED_TYPE
+# ParameterTypeContravarianceChanged: a parameter's type changes and is not a widening by adding null.
+# A parameter that had no type and gains one is breaking; dropping the type is not.
+?[c, detail] := *sym['old', c, k, ov, _, _, _], is_in(k, ['method', 'function', 'constructor']), ov != 'private',
+    *param['old', c, i, name, _, ot, _, _], *param['new', c, i, _, _, nt, _, _],
+    nt != '', ot != nt, nt != concat(ot, '|null'),
+    detail = concat(name, ': ', if(ot == '', 'no type', ot), ' -> ', nt)
+
+%% RETURN_BY_REFERENCE_CHANGED
+# ReturnTypeByReferenceChanged: the function starts or stops returning by reference.
+?[c, detail] := *sym['old', c, k, ov, _, _, _], is_in(k, ['method', 'function', 'constructor']), ov != 'private',
+    *retref['old', c, true], *retref['new', c, false], detail = 'by-reference -> by-value'
+?[c, detail] := *sym['old', c, k, ov, _, _, _], is_in(k, ['method', 'function', 'constructor']), ov != 'private',
+    *retref['old', c, false], *retref['new', c, true], detail = 'by-value -> by-reference'
+
+%% RETURN_CHANGED_TYPE
+# ReturnTypeCovarianceChanged: a declared return type is dropped, or widened (a return type may only narrow).
+# Narrowing is approximated as dropping `|null`; any other change of a declared type is breaking.
+?[c, detail] := *sym['old', c, k, ov, _, _, _], is_in(k, ['method', 'function', 'constructor']), ov != 'private',
+    *sym['new', c, _, _, _, _, _], *ret['old', c, ot], not *ret['new', c, _], detail = concat(ot, ' -> no type')
+?[c, detail] := *sym['old', c, k, ov, _, _, _], is_in(k, ['method', 'function', 'constructor']), ov != 'private',
+    *ret['old', c, ot], *ret['new', c, nt], ot != nt, ot != concat(nt, '|null'),
+    detail = concat(ot, ' -> ', nt)

@@ -1,0 +1,497 @@
+{
+  "schema_version": 1,
+  "language": "go",
+  "package": "example.com/lib",
+  "source": {
+    "tool": "go/packages+go/types+go/doc (extractors/go)",
+    "tool_version": null,
+    "format_version": null
+  },
+  "symbols": [
+    {
+      "id": "example.com/lib",
+      "kind": "package",
+      "name": "lib",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Package lib is the public API under test.",
+      "annotations": [],
+      "ext": {
+        "goarch": "host",
+        "goos": "host",
+        "tags": ""
+      }
+    },
+    {
+      "id": "example.com/lib.Client",
+      "kind": "struct",
+      "name": "Client",
+      "parent": "example.com/lib",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Client is the public entry point.",
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "example.com/lib.Client.Fetch",
+      "kind": "method",
+      "name": "Fetch",
+      "parent": "example.com/lib.Client",
+      "visibility": "public",
+      "modifiers": [
+        "pointer-receiver"
+      ],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "example.com/lib.Response",
+          "origin": "internal",
+          "target": "example.com/lib.Response",
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Fetch returns a public type (fine).",
+      "annotations": [],
+      "ext": {
+        "ptrRecv": true,
+        "receiver": "*example.com/lib.Client",
+        "results": [
+          {
+            "type": "example.com/lib.Response"
+          }
+        ]
+      }
+    },
+    {
+      "id": "example.com/lib.Client.Headers",
+      "kind": "method",
+      "name": "Headers",
+      "parent": "example.com/lib.Client",
+      "visibility": "public",
+      "modifiers": [
+        "pointer-receiver"
+      ],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "example.com/dep.Headers",
+          "origin": "external",
+          "target": null,
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Headers leaks an external type.",
+      "annotations": [],
+      "ext": {
+        "ptrRecv": true,
+        "receiver": "*example.com/lib.Client",
+        "results": [
+          {
+            "type": "example.com/dep.Headers"
+          }
+        ]
+      }
+    },
+    {
+      "id": "example.com/lib.Client.Peek",
+      "kind": "method",
+      "name": "Peek",
+      "parent": "example.com/lib.Client",
+      "visibility": "public",
+      "modifiers": [
+        "pointer-receiver"
+      ],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "*example.com/lib.state",
+          "origin": "internal",
+          "target": "example.com/lib.state",
+          "args": [],
+          "nullable": true
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Peek leaks an unexported type.",
+      "annotations": [],
+      "ext": {
+        "ptrRecv": true,
+        "receiver": "*example.com/lib.Client",
+        "results": [
+          {
+            "type": "*example.com/lib.state"
+          }
+        ]
+      }
+    },
+    {
+      "id": "example.com/lib.Client.Store",
+      "kind": "method",
+      "name": "Store",
+      "parent": "example.com/lib.Client",
+      "visibility": "public",
+      "modifiers": [
+        "pointer-receiver"
+      ],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "*example.com/lib/internal/store.Store",
+          "origin": "internal",
+          "target": "example.com/lib/internal/store.Store",
+          "args": [],
+          "nullable": true
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Store leaks a type from an internal package.",
+      "annotations": [],
+      "ext": {
+        "ptrRecv": true,
+        "receiver": "*example.com/lib.Client",
+        "results": [
+          {
+            "type": "*example.com/lib/internal/store.Store"
+          }
+        ]
+      }
+    },
+    {
+      "id": "example.com/lib.Client.t",
+      "kind": "field",
+      "name": "t",
+      "parent": "example.com/lib.Client",
+      "visibility": "private",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": {
+        "text": "example.com/lib.Transport",
+        "origin": "internal",
+        "target": "example.com/lib.Transport",
+        "args": [],
+        "nullable": null
+      },
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "example.com/lib.NewClient",
+      "kind": "function",
+      "name": "NewClient",
+      "parent": "example.com/lib",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "t",
+            "kind": "positional",
+            "ty": {
+              "text": "example.com/lib.Transport",
+              "origin": "internal",
+              "target": "example.com/lib.Transport",
+              "args": [],
+              "nullable": null
+            },
+            "optional": false,
+            "default": null
+          }
+        ],
+        "returns": {
+          "text": "*example.com/lib.Client",
+          "origin": "internal",
+          "target": "example.com/lib.Client",
+          "args": [],
+          "nullable": true
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "NewClient builds a Client.",
+      "annotations": [],
+      "ext": {
+        "results": [
+          {
+            "type": "*example.com/lib.Client"
+          }
+        ]
+      }
+    },
+    {
+      "id": "example.com/lib.Response",
+      "kind": "struct",
+      "name": "Response",
+      "parent": "example.com/lib",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Response is a public result type.",
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "example.com/lib.Response.Status",
+      "kind": "field",
+      "name": "Status",
+      "parent": "example.com/lib.Response",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": {
+        "text": "int",
+        "origin": "builtin",
+        "target": null,
+        "args": [],
+        "nullable": null
+      },
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "example.com/lib.Transport",
+      "kind": "interface",
+      "name": "Transport",
+      "parent": "example.com/lib",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Transport sends requests.",
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "example.com/lib.Transport.Do",
+      "kind": "method",
+      "name": "Do",
+      "parent": "example.com/lib.Transport",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "path",
+            "kind": "positional",
+            "ty": {
+              "text": "string",
+              "origin": "builtin",
+              "target": null,
+              "args": [],
+              "nullable": null
+            },
+            "optional": false,
+            "default": null
+          }
+        ],
+        "returns": {
+          "text": "example.com/lib.Response",
+          "origin": "internal",
+          "target": "example.com/lib.Response",
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "interfaceMethod": true,
+        "results": [
+          {
+            "type": "example.com/lib.Response"
+          }
+        ]
+      }
+    },
+    {
+      "id": "example.com/lib.state",
+      "kind": "struct",
+      "name": "state",
+      "parent": "example.com/lib",
+      "visibility": "private",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "state is an unexported type.",
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "example.com/lib.state.n",
+      "kind": "field",
+      "name": "n",
+      "parent": "example.com/lib.state",
+      "visibility": "private",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": {
+        "text": "int",
+        "origin": "builtin",
+        "target": null,
+        "args": [],
+        "nullable": null
+      },
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "example.com/lib/internal/store",
+      "kind": "package",
+      "name": "store",
+      "parent": null,
+      "visibility": "internal",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Package store is internal to lib.",
+      "annotations": [],
+      "ext": {
+        "goarch": "host",
+        "goos": "host",
+        "tags": ""
+      }
+    },
+    {
+      "id": "example.com/lib/internal/store.Store",
+      "kind": "struct",
+      "name": "Store",
+      "parent": "example.com/lib/internal/store",
+      "visibility": "internal",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Store is exported but lives in an internal package.",
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "example.com/lib/internal/store.Store.Path",
+      "kind": "field",
+      "name": "Path",
+      "parent": "example.com/lib/internal/store.Store",
+      "visibility": "internal",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": {
+        "text": "string",
+        "origin": "builtin",
+        "target": null,
+        "args": [],
+        "nullable": null
+      },
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": null,
+      "reason": "module path not in input; inferred `example.com/lib` from import paths"
+    }
+  ]
+}

@@ -1,0 +1,441 @@
+{
+  "schema_version": 1,
+  "language": "typescript",
+  "package": "demo-lib",
+  "source": {
+    "tool": "typedoc",
+    "tool_version": null,
+    "format_version": "2.0"
+  },
+  "symbols": [
+    {
+      "id": "Client",
+      "kind": "class",
+      "name": "Client",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "The public entry point.",
+      "annotations": [],
+      "ext": {
+        "file": "src/client.ts"
+      }
+    },
+    {
+      "id": "Client#constructor(Transport)",
+      "kind": "constructor",
+      "name": "constructor",
+      "parent": "Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "transport",
+            "kind": "positional",
+            "ty": {
+              "text": "Transport",
+              "origin": "internal",
+              "target": "Transport",
+              "args": [],
+              "nullable": null
+            },
+            "optional": false,
+            "default": null
+          }
+        ],
+        "returns": {
+          "text": "Client",
+          "origin": "internal",
+          "target": "Client",
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "file": "src/client.ts"
+      }
+    },
+    {
+      "id": "Client#fetch()",
+      "kind": "method",
+      "name": "fetch",
+      "parent": "Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Response",
+          "origin": "internal",
+          "target": "Response",
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Fine: returns a public type.",
+      "annotations": [],
+      "ext": {
+        "file": "src/client.ts"
+      }
+    },
+    {
+      "id": "Client#headers()",
+      "kind": "method",
+      "name": "headers",
+      "parent": "Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Headers",
+          "origin": "external",
+          "target": null,
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Leaks a type from a dependency.",
+      "annotations": [],
+      "ext": {
+        "file": "src/client.ts"
+      }
+    },
+    {
+      "id": "Client#hidden()",
+      "kind": "method",
+      "name": "hidden",
+      "parent": "Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Hidden",
+          "origin": "internal",
+          "target": null,
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Leaks a type that is not reachable from the entry point.",
+      "annotations": [],
+      "ext": {
+        "file": "src/client.ts"
+      }
+    },
+    {
+      "id": "Client#peek()",
+      "kind": "method",
+      "name": "peek",
+      "parent": "Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Internals",
+          "origin": "internal",
+          "target": "Internals",
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Returns a type the library marks as internal.",
+      "annotations": [],
+      "ext": {
+        "file": "src/client.ts"
+      }
+    },
+    {
+      "id": "Client#transport",
+      "kind": "property",
+      "name": "transport",
+      "parent": "Client",
+      "visibility": "private",
+      "modifiers": [
+        "readonly"
+      ],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": {
+        "text": "Transport",
+        "origin": "internal",
+        "target": "Transport",
+        "args": [],
+        "nullable": null
+      },
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "file": "src/client.ts"
+      }
+    },
+    {
+      "id": "Internals",
+      "kind": "class",
+      "name": "Internals",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": true,
+      "docs": "Exported from the entry point but meant for the package only.",
+      "annotations": [
+        "@internal"
+      ],
+      "ext": {
+        "file": "src/internals.ts"
+      }
+    },
+    {
+      "id": "Internals#constructor()",
+      "kind": "constructor",
+      "name": "constructor",
+      "parent": "Internals",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Internals",
+          "origin": "internal",
+          "target": "Internals",
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "Internals#state",
+      "kind": "property",
+      "name": "state",
+      "parent": "Internals",
+      "visibility": "public",
+      "modifiers": [
+        "readonly"
+      ],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": {
+        "text": "0",
+        "origin": "builtin",
+        "target": null,
+        "args": [],
+        "nullable": null
+      },
+      "value": "0",
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "file": "src/internals.ts"
+      }
+    },
+    {
+      "id": "Response",
+      "kind": "class",
+      "name": "Response",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "A public result type.",
+      "annotations": [],
+      "ext": {
+        "file": "src/response.ts"
+      }
+    },
+    {
+      "id": "Response#constructor()",
+      "kind": "constructor",
+      "name": "constructor",
+      "parent": "Response",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Response",
+          "origin": "internal",
+          "target": "Response",
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "Response#status",
+      "kind": "property",
+      "name": "status",
+      "parent": "Response",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": {
+        "text": "number",
+        "origin": "builtin",
+        "target": null,
+        "args": [],
+        "nullable": null
+      },
+      "value": "200",
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "file": "src/response.ts"
+      }
+    },
+    {
+      "id": "Transport",
+      "kind": "interface",
+      "name": "Transport",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Sends requests.",
+      "annotations": [],
+      "ext": {
+        "file": "src/transport.ts"
+      }
+    },
+    {
+      "id": "Transport#send(string)",
+      "kind": "method",
+      "name": "send",
+      "parent": "Transport",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "path",
+            "kind": "positional",
+            "ty": {
+              "text": "string",
+              "origin": "builtin",
+              "target": null,
+              "args": [],
+              "nullable": null
+            },
+            "optional": false,
+            "default": null
+          }
+        ],
+        "returns": {
+          "text": "void",
+          "origin": "builtin",
+          "target": null,
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "file": "src/transport.ts"
+      }
+    }
+  ],
+  "unresolved": []
+}

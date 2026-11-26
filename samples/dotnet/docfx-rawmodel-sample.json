@@ -1,0 +1,982 @@
+{
+  "uid": "Demo.Lib.Client",
+  "isEii": false,
+  "isExtensionMethod": false,
+  "parent": {
+    "uid": "Demo.Lib",
+    "isEii": false,
+    "isExtensionMethod": false,
+    "isExternal": true,
+    "name": [
+      {
+        "lang": "csharp",
+        "value": "Demo.Lib"
+      },
+      {
+        "lang": "vb",
+        "value": "Demo.Lib"
+      }
+    ],
+    "nameWithType": [
+      {
+        "lang": "csharp",
+        "value": "Demo.Lib"
+      },
+      {
+        "lang": "vb",
+        "value": "Demo.Lib"
+      }
+    ],
+    "fullName": [
+      {
+        "lang": "csharp",
+        "value": "Demo.Lib"
+      },
+      {
+        "lang": "vb",
+        "value": "Demo.Lib"
+      }
+    ],
+    "specName": [
+      {
+        "lang": "csharp",
+        "value": "<xref uid=\"Demo\" text=\"Demo\"/>.<xref uid=\"Demo.Lib\" text=\"Lib\"/>"
+      },
+      {
+        "lang": "vb",
+        "value": "<xref uid=\"Demo\" text=\"Demo\"/>.<xref uid=\"Demo.Lib\" text=\"Lib\"/>"
+      }
+    ],
+    "level": 0
+  },
+  "children": [
+    {
+      "uid": "Demo.Lib.Client.#ctor(Demo.Lib.ITransport)",
+      "isEii": false,
+      "isExtensionMethod": false,
+      "parent": "Demo.Lib.Client",
+      "isExternal": false,
+      "name": [
+        {
+          "lang": "csharp",
+          "value": "Client(ITransport)"
+        },
+        {
+          "lang": "vb",
+          "value": "New(ITransport)"
+        }
+      ],
+      "nameWithType": [
+        {
+          "lang": "csharp",
+          "value": "Client.Client(ITransport)"
+        },
+        {
+          "lang": "vb",
+          "value": "Client.New(ITransport)"
+        }
+      ],
+      "fullName": [
+        {
+          "lang": "csharp",
+          "value": "Demo.Lib.Client.Client(Demo.Lib.ITransport)"
+        },
+        {
+          "lang": "vb",
+          "value": "Demo.Lib.Client.New(Demo.Lib.ITransport)"
+        }
+      ],
+      "specName": [
+        {
+          "lang": "csharp",
+          "value": "<xref uid=\"Demo.Lib.Client.#ctor(Demo.Lib.ITransport)\" text=\"Client(ITransport)\"/>"
+        },
+        {
+          "lang": "vb",
+          "value": "<xref uid=\"Demo.Lib.Client.#ctor(Demo.Lib.ITransport)\" text=\"Client(ITransport)\"/>"
+        }
+      ],
+      "syntax": {
+        "content": [
+          {
+            "lang": "csharp",
+            "value": "public Client(ITransport transport)"
+          },
+          {
+            "lang": "vb",
+            "value": "Public Sub New(transport As ITransport)"
+          }
+        ],
+        "parameters": [
+          {
+            "id": "transport",
+            "type": {
+              "uid": "Demo.Lib.ITransport",
+              "name": [
+                {
+                  "lang": "csharp",
+                  "value": "ITransport"
+                },
+                {
+                  "lang": "vb",
+                  "value": "ITransport"
+                }
+              ],
+              "nameWithType": [
+                {
+                  "lang": "csharp",
+                  "value": "ITransport"
+                },
+                {
+                  "lang": "vb",
+                  "value": "ITransport"
+                }
+              ],
+              "fullName": [
+                {
+                  "lang": "csharp",
+                  "value": "Demo.Lib.ITransport"
+                },
+                {
+                  "lang": "vb",
+                  "value": "Demo.Lib.ITransport"
+                }
+              ],
+              "specName": [
+                {
+                  "lang": "csharp",
+                  "value": "<xref uid=\"Demo.Lib.ITransport\" text=\"ITransport\"/>"
+                },
+                {
+                  "lang": "vb",
+                  "value": "<xref uid=\"Demo.Lib.ITransport\" text=\"ITransport\"/>"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "assemblies": [
+        "Demo.Lib"
+      ],
+      "namespace": "Demo.Lib",
+      "overload": {
+        "uid": "Demo.Lib.Client.#ctor*",
+        "name": [
+          {
+            "lang": "csharp",
+            "value": "Client"
+          },
+          {
+            "lang": "vb",
+            "value": "New"
+          }
+        ],
+        "nameWithType": [
+          {
+            "lang": "csharp",
+            "value": "Client.Client"
+          },
+          {
+            "lang": "vb",
+            "value": "Client.New"
+          }
+        ],
+        "fullName": [
+          {
+            "lang": "csharp",
+            "value": "Demo.Lib.Client.Client"
+          },
+          {
+            "lang": "vb",
+            "value": "Demo.Lib.Client.New"
+          }
+        ],
+        "specName": [
+          {
+            "lang": "csharp",
+            "value": "<xref uid=\"Demo.Lib.Client.#ctor*\" text=\"Client\"/>"
+          },
+          {
+            "lang": "vb",
+            "value": "<xref uid=\"Demo.Lib.Client.#ctor*\" text=\"Client\"/>"
+          }
+        ]
+      },
+      "level": 0,
+      "type": "constructor",
+      "summary": null,
+      "platform": null
+    },
+    {
+      "uid": "Demo.Lib.Client.Fetch",
+      "isEii": false,
+      "isExtensionMethod": false,
+      "parent": "Demo.Lib.Client",
+      "isExternal": false,
+      "name": [
+        {
+          "lang": "csharp",
+          "value": "Fetch()"
+        },
+        {
+          "lang": "vb",
+          "value": "Fetch()"
+        }
+      ],
+      "nameWithType": [
+        {
+          "lang": "csharp",
+          "value": "Client.Fetch()"
+        },
+        {
+          "lang": "vb",
+          "value": "Client.Fetch()"
+        }
+      ],
+      "fullName": [
+        {
+          "lang": "csharp",
+          "value": "Demo.Lib.Client.Fetch()"
+        },
+        {
+          "lang": "vb",
+          "value": "Demo.Lib.Client.Fetch()"
+        }
+      ],
+      "specName": [
+        {
+          "lang": "csharp",
+          "value": "<xref uid=\"Demo.Lib.Client.Fetch\" text=\"Fetch()\"/>"
+        },
+        {
+          "lang": "vb",
+          "value": "<xref uid=\"Demo.Lib.Client.Fetch\" text=\"Fetch()\"/>"
+        }
+      ],
+      "syntax": {
+        "content": [
+          {
+            "lang": "csharp",
+            "value": "public Response Fetch()"
+          },
+          {
+            "lang": "vb",
+            "value": "Public Function Fetch() As Response"
+          }
+        ],
+        "return": {
+          "type": {
+            "uid": "Demo.Lib.Response",
+            "name": [
+              {
+                "lang": "csharp",
+                "value": "Response"
+              },
+              {
+                "lang": "vb",
+                "value": "Response"
+              }
+            ],
+            "nameWithType": [
+              {
+                "lang": "csharp",
+                "value": "Response"
+              },
+              {
+                "lang": "vb",
+                "value": "Response"
+              }
+            ],
+            "fullName": [
+              {
+                "lang": "csharp",
+                "value": "Demo.Lib.Response"
+              },
+              {
+                "lang": "vb",
+                "value": "Demo.Lib.Response"
+              }
+            ],
+            "specName": [
+              {
+                "lang": "csharp",
+                "value": "<xref uid=\"Demo.Lib.Response\" text=\"Response\"/>"
+              },
+              {
+                "lang": "vb",
+                "value": "<xref uid=\"Demo.Lib.Response\" text=\"Response\"/>"
+              }
+            ]
+          }
+        }
+      },
+      "assemblies": [
+        "Demo.Lib"
+      ],
+      "namespace": "Demo.Lib",
+      "overload": {
+        "uid": "Demo.Lib.Client.Fetch*",
+        "name": [
+          {
+            "lang": "csharp",
+            "value": "Fetch"
+          },
+          {
+            "lang": "vb",
+            "value": "Fetch"
+          }
+        ],
+        "nameWithType": [
+          {
+            "lang": "csharp",
+            "value": "Client.Fetch"
+          },
+          {
+            "lang": "vb",
+            "value": "Client.Fetch"
+          }
+        ],
+        "fullName": [
+          {
+            "lang": "csharp",
+            "value": "Demo.Lib.Client.Fetch"
+          },
+          {
+            "lang": "vb",
+            "value": "Demo.Lib.Client.Fetch"
+          }
+        ],
+        "specName": [
+          {
+            "lang": "csharp",
+            "value": "<xref uid=\"Demo.Lib.Client.Fetch*\" text=\"Fetch\"/>"
+          },
+          {
+            "lang": "vb",
+            "value": "<xref uid=\"Demo.Lib.Client.Fetch*\" text=\"Fetch\"/>"
+          }
+        ]
+      },
+      "level": 0,
+      "type": "method",
+      "summary": null,
+      "platform": null
+    },
+    {
+      "uid": "Demo.Lib.Client.GetHeaders",
+      "isEii": false,
+      "isExtensionMethod": false,
+      "parent": "Demo.Lib.Client",
+      "isExternal": false,
+      "name": [
+        {
+          "lang": "csharp",
+          "value": "GetHeaders()"
+        },
+        {
+          "lang": "vb",
+          "value": "GetHeaders()"
+        }
+      ],
+      "nameWithType": [
+        {
+          "lang": "csharp",
+          "value": "Client.GetHeaders()"
+        },
+        {
+          "lang": "vb",
+          "value": "Client.GetHeaders()"
+        }
+      ],
+      "fullName": [
+        {
+          "lang": "csharp",
+          "value": "Demo.Lib.Client.GetHeaders()"
+        },
+        {
+          "lang": "vb",
+          "value": "Demo.Lib.Client.GetHeaders()"
+        }
+      ],
+      "specName": [
+        {
+          "lang": "csharp",
+          "value": "<xref uid=\"Demo.Lib.Client.GetHeaders\" text=\"GetHeaders()\"/>"
+        },
+        {
+          "lang": "vb",
+          "value": "<xref uid=\"Demo.Lib.Client.GetHeaders\" text=\"GetHeaders()\"/>"
+        }
+      ],
+      "syntax": {
+        "content": [
+          {
+            "lang": "csharp",
+            "value": "public Headers GetHeaders()"
+          },
+          {
+            "lang": "vb",
+            "value": "Public Function GetHeaders() As Headers"
+          }
+        ],
+        "return": {
+          "type": {
+            "uid": "Dep.Headers",
+            "name": [
+              {
+                "lang": "csharp",
+                "value": "Headers"
+              },
+              {
+                "lang": "vb",
+                "value": "Headers"
+              }
+            ],
+            "nameWithType": [
+              {
+                "lang": "csharp",
+                "value": "Headers"
+              },
+              {
+                "lang": "vb",
+                "value": "Headers"
+              }
+            ],
+            "fullName": [
+              {
+                "lang": "csharp",
+                "value": "Dep.Headers"
+              },
+              {
+                "lang": "vb",
+                "value": "Dep.Headers"
+              }
+            ],
+            "specName": [
+              {
+                "lang": "csharp",
+                "value": "<xref uid=\"Dep.Headers\" text=\"Headers\"/>"
+              },
+              {
+                "lang": "vb",
+                "value": "<xref uid=\"Dep.Headers\" text=\"Headers\"/>"
+              }
+            ]
+          }
+        }
+      },
+      "assemblies": [
+        "Demo.Lib"
+      ],
+      "namespace": "Demo.Lib",
+      "overload": {
+        "uid": "Demo.Lib.Client.GetHeaders*",
+        "name": [
+          {
+            "lang": "csharp",
+            "value": "GetHeaders"
+          },
+          {
+            "lang": "vb",
+            "value": "GetHeaders"
+          }
+        ],
+        "nameWithType": [
+          {
+            "lang": "csharp",
+            "value": "Client.GetHeaders"
+          },
+          {
+            "lang": "vb",
+            "value": "Client.GetHeaders"
+          }
+        ],
+        "fullName": [
+          {
+            "lang": "csharp",
+            "value": "Demo.Lib.Client.GetHeaders"
+          },
+          {
+            "lang": "vb",
+            "value": "Demo.Lib.Client.GetHeaders"
+          }
+        ],
+        "specName": [
+          {
+            "lang": "csharp",
+            "value": "<xref uid=\"Demo.Lib.Client.GetHeaders*\" text=\"GetHeaders\"/>"
+          },
+          {
+            "lang": "vb",
+            "value": "<xref uid=\"Demo.Lib.Client.GetHeaders*\" text=\"GetHeaders\"/>"
+          }
+        ]
+      },
+      "level": 0,
+      "type": "method",
+      "summary": null,
+      "platform": null
+    },
+    {
+      "uid": "Demo.Lib.Client.Peek",
+      "isEii": false,
+      "isExtensionMethod": false,
+      "parent": "Demo.Lib.Client",
+      "isExternal": false,
+      "name": [
+        {
+          "lang": "csharp",
+          "value": "Peek()"
+        },
+        {
+          "lang": "vb",
+          "value": "Peek()"
+        }
+      ],
+      "nameWithType": [
+        {
+          "lang": "csharp",
+          "value": "Client.Peek()"
+        },
+        {
+          "lang": "vb",
+          "value": "Client.Peek()"
+        }
+      ],
+      "fullName": [
+        {
+          "lang": "csharp",
+          "value": "Demo.Lib.Client.Peek()"
+        },
+        {
+          "lang": "vb",
+          "value": "Demo.Lib.Client.Peek()"
+        }
+      ],
+      "specName": [
+        {
+          "lang": "csharp",
+          "value": "<xref uid=\"Demo.Lib.Client.Peek\" text=\"Peek()\"/>"
+        },
+        {
+          "lang": "vb",
+          "value": "<xref uid=\"Demo.Lib.Client.Peek\" text=\"Peek()\"/>"
+        }
+      ],
+      "syntax": {
+        "content": [
+          {
+            "lang": "csharp",
+            "value": "public Plumbing Peek()"
+          },
+          {
+            "lang": "vb",
+            "value": "Public Function Peek() As Plumbing"
+          }
+        ],
+        "return": {
+          "type": {
+            "uid": "Demo.Lib.Internal.Plumbing",
+            "name": [
+              {
+                "lang": "csharp",
+                "value": "Plumbing"
+              },
+              {
+                "lang": "vb",
+                "value": "Plumbing"
+              }
+            ],
+            "nameWithType": [
+              {
+                "lang": "csharp",
+                "value": "Plumbing"
+              },
+              {
+                "lang": "vb",
+                "value": "Plumbing"
+              }
+            ],
+            "fullName": [
+              {
+                "lang": "csharp",
+                "value": "Demo.Lib.Internal.Plumbing"
+              },
+              {
+                "lang": "vb",
+                "value": "Demo.Lib.Internal.Plumbing"
+              }
+            ],
+            "specName": [
+              {
+                "lang": "csharp",
+                "value": "<xref uid=\"Demo.Lib.Internal.Plumbing\" text=\"Plumbing\"/>"
+              },
+              {
+                "lang": "vb",
+                "value": "<xref uid=\"Demo.Lib.Internal.Plumbing\" text=\"Plumbing\"/>"
+              }
+            ]
+          }
+        }
+      },
+      "assemblies": [
+        "Demo.Lib"
+      ],
+      "namespace": "Demo.Lib",
+      "overload": {
+        "uid": "Demo.Lib.Client.Peek*",
+        "name": [
+          {
+            "lang": "csharp",
+            "value": "Peek"
+          },
+          {
+            "lang": "vb",
+            "value": "Peek"
+          }
+        ],
+        "nameWithType": [
+          {
+            "lang": "csharp",
+            "value": "Client.Peek"
+          },
+          {
+            "lang": "vb",
+            "value": "Client.Peek"
+          }
+        ],
+        "fullName": [
+          {
+            "lang": "csharp",
+            "value": "Demo.Lib.Client.Peek"
+          },
+          {
+            "lang": "vb",
+            "value": "Demo.Lib.Client.Peek"
+          }
+        ],
+        "specName": [
+          {
+            "lang": "csharp",
+            "value": "<xref uid=\"Demo.Lib.Client.Peek*\" text=\"Peek\"/>"
+          },
+          {
+            "lang": "vb",
+            "value": "<xref uid=\"Demo.Lib.Client.Peek*\" text=\"Peek\"/>"
+          }
+        ]
+      },
+      "level": 0,
+      "type": "method",
+      "summary": null,
+      "platform": null
+    },
+    {
+      "uid": "Demo.Lib.Client.Warm",
+      "isEii": false,
+      "isExtensionMethod": false,
+      "parent": "Demo.Lib.Client",
+      "isExternal": false,
+      "name": [
+        {
+          "lang": "csharp",
+          "value": "Warm()"
+        },
+        {
+          "lang": "vb",
+          "value": "Warm()"
+        }
+      ],
+      "nameWithType": [
+        {
+          "lang": "csharp",
+          "value": "Client.Warm()"
+        },
+        {
+          "lang": "vb",
+          "value": "Client.Warm()"
+        }
+      ],
+      "fullName": [
+        {
+          "lang": "csharp",
+          "value": "Demo.Lib.Client.Warm()"
+        },
+        {
+          "lang": "vb",
+          "value": "Demo.Lib.Client.Warm()"
+        }
+      ],
+      "specName": [
+        {
+          "lang": "csharp",
+          "value": "<xref uid=\"Demo.Lib.Client.Warm\" text=\"Warm()\"/>"
+        },
+        {
+          "lang": "vb",
+          "value": "<xref uid=\"Demo.Lib.Client.Warm\" text=\"Warm()\"/>"
+        }
+      ],
+      "syntax": {
+        "content": [
+          {
+            "lang": "csharp",
+            "value": "internal Cache Warm()"
+          },
+          {
+            "lang": "vb",
+            "value": "Friend Function Warm() As Cache"
+          }
+        ],
+        "return": {
+          "type": {
+            "uid": "Demo.Lib.Internal.Cache",
+            "name": [
+              {
+                "lang": "csharp",
+                "value": "Cache"
+              },
+              {
+                "lang": "vb",
+                "value": "Cache"
+              }
+            ],
+            "nameWithType": [
+              {
+                "lang": "csharp",
+                "value": "Cache"
+              },
+              {
+                "lang": "vb",
+                "value": "Cache"
+              }
+            ],
+            "fullName": [
+              {
+                "lang": "csharp",
+                "value": "Demo.Lib.Internal.Cache"
+              },
+              {
+                "lang": "vb",
+                "value": "Demo.Lib.Internal.Cache"
+              }
+            ],
+            "specName": [
+              {
+                "lang": "csharp",
+                "value": "<xref uid=\"Demo.Lib.Internal.Cache\" text=\"Cache\"/>"
+              },
+              {
+                "lang": "vb",
+                "value": "<xref uid=\"Demo.Lib.Internal.Cache\" text=\"Cache\"/>"
+              }
+            ]
+          }
+        }
+      },
+      "assemblies": [
+        "Demo.Lib"
+      ],
+      "namespace": "Demo.Lib",
+      "overload": {
+        "uid": "Demo.Lib.Client.Warm*",
+        "name": [
+          {
+            "lang": "csharp",
+            "value": "Warm"
+          },
+          {
+            "lang": "vb",
+            "value": "Warm"
+          }
+        ],
+        "nameWithType": [
+          {
+            "lang": "csharp",
+            "value": "Client.Warm"
+          },
+          {
+            "lang": "vb",
+            "value": "Client.Warm"
+          }
+        ],
+        "fullName": [
+          {
+            "lang": "csharp",
+            "value": "Demo.Lib.Client.Warm"
+          },
+          {
+            "lang": "vb",
+            "value": "Demo.Lib.Client.Warm"
+          }
+        ],
+        "specName": [
+          {
+            "lang": "csharp",
+            "value": "<xref uid=\"Demo.Lib.Client.Warm*\" text=\"Warm\"/>"
+          },
+          {
+            "lang": "vb",
+            "value": "<xref uid=\"Demo.Lib.Client.Warm*\" text=\"Warm\"/>"
+          }
+        ]
+      },
+      "level": 0,
+      "type": "method",
+      "summary": null,
+      "platform": null
+    }
+  ],
+  "langs": [
+    "csharp",
+    "vb"
+  ],
+  "name": [
+    {
+      "lang": "csharp",
+      "value": "Client"
+    },
+    {
+      "lang": "vb",
+      "value": "Client"
+    }
+  ],
+  "nameWithType": [
+    {
+      "lang": "csharp",
+      "value": "Client"
+    },
+    {
+      "lang": "vb",
+      "value": "Client"
+    }
+  ],
+  "fullName": [
+    {
+      "lang": "csharp",
+      "value": "Demo.Lib.Client"
+    },
+    {
+      "lang": "vb",
+      "value": "Demo.Lib.Client"
+    }
+  ],
+  "type": "class",
+  "assemblies": [
+    "Demo.Lib"
+  ],
+  "namespace": {
+    "uid": "Demo.Lib",
+    "isEii": false,
+    "isExtensionMethod": false,
+    "isExternal": true,
+    "name": [
+      {
+        "lang": "csharp",
+        "value": "Demo.Lib"
+      },
+      {
+        "lang": "vb",
+        "value": "Demo.Lib"
+      }
+    ],
+    "nameWithType": [
+      {
+        "lang": "csharp",
+        "value": "Demo.Lib"
+      },
+      {
+        "lang": "vb",
+        "value": "Demo.Lib"
+      }
+    ],
+    "fullName": [
+      {
+        "lang": "csharp",
+        "value": "Demo.Lib"
+      },
+      {
+        "lang": "vb",
+        "value": "Demo.Lib"
+      }
+    ],
+    "specName": [
+      {
+        "lang": "csharp",
+        "value": "<xref uid=\"Demo\" text=\"Demo\"/>.<xref uid=\"Demo.Lib\" text=\"Lib\"/>"
+      },
+      {
+        "lang": "vb",
+        "value": "<xref uid=\"Demo\" text=\"Demo\"/>.<xref uid=\"Demo.Lib\" text=\"Lib\"/>"
+      }
+    ],
+    "level": 0
+  },
+  "syntax": {
+    "content": [
+      {
+        "lang": "csharp",
+        "value": "public class Client"
+      },
+      {
+        "lang": "vb",
+        "value": "Public Class Client"
+      }
+    ]
+  },
+  "inheritance": [
+    {
+      "uid": "System.Object",
+      "isEii": false,
+      "isExtensionMethod": false,
+      "parent": "System",
+      "isExternal": true,
+      "href": "https://learn.microsoft.com/dotnet/api/system.object",
+      "name": [
+        {
+          "lang": "csharp",
+          "value": "object"
+        },
+        {
+          "lang": "vb",
+          "value": "Object"
+        }
+      ],
+      "nameWithType": [
+        {
+          "lang": "csharp",
+          "value": "object"
+        },
+        {
+          "lang": "vb",
+          "value": "Object"
+        }
+      ],
+      "fullName": [
+        {
+          "lang": "csharp",
+          "value": "object"
+        },
+        {
+          "lang": "vb",
+          "value": "Object"
+        }
+      ],
+      "specName": [
+        {
+          "lang": "csharp",
+          "value": "<xref uid=\"System.Object\" text=\"object\"/>"
+        },
+        {
+          "lang": "vb",
+          "value": "<xref uid=\"System.Object\" text=\"object\"/>"
+        }
+      ],
+      "level": 0,
+      "index": 0
+    }
+  ],
+  "level": 1
+}

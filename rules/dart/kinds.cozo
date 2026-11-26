@@ -1,0 +1,72 @@
+# Dart-specific prelude. Run after shared/members.cozo. Compatibility follows dart_apitool's
+# TypeHierarchy.isCompatibleReplacement: types passed in may widen, types passed out may narrow,
+# dynamic is special on both sides, and nullability is checked before names. Subtyping is by simple
+# name from the declared supertypes of both snapshots, plus int <: num, double <: num, List <: Iterable and
+# Set <: Iterable. Generic arguments are not compared: List<String> and List<int> have the same name.
+
+%% prelude
+# tname: the simple name of a written type: its text without a trailing `?` and without generic
+# arguments (`List<num>?` is `List`). Base types of a class are named the same way.
+ttxt[t] := *param[_, _, _, _, _, t, _, _]
+ttxt[t] := *ret[_, _, t]
+ttxt[t] := *attr[_, _, t, _]
+ttxt[t] := *base[_, _, _, t]
+qs[t, u] := ttxt[t], ends_with(t, '?'), u = slice_string(t, 0, length(t) - 1)
+qs[t, t] := ttxt[t], not ends_with(t, '?')
+lt[u, k] := qs[_, u], k in int_range(length(u)), slice_string(u, k, k + 1) == '<'
+fl[u, min(k)] := lt[u, k]
+nm[t, n] := qs[t, u], fl[u, k], n = slice_string(u, 0, k)
+nm[t, n] := qs[t, u], not fl[u, _], n = u
+?[t, n] := nm[t, n]
+:put tname {t => n}
+---
+# tnull: `Foo?`, `dynamic` and `Null` admit null.
+nullable[t] := *tname[t, _], ends_with(t, '?')
+nullable[t] := *tname[t, _], is_in(t, ['dynamic', 'Null'])
+?[t] := nullable[t]
+:put tnull {t}
+---
+# subn: the transitive closure of declared supertypes (both snapshots), the builtin ladder, every
+# non-dynamic type below Object, and every type below dynamic.
+direct[a, b] := *base[_, c, _, bt], *sym[_, c, _, _, _, _, a], *tname[bt, b]
+bsub[a, b] := a = 'int', b = 'num'
+bsub[a, b] := a = 'double', b = 'num'
+bsub[a, b] := a = 'List', b = 'Iterable'
+bsub[a, b] := a = 'Set', b = 'Iterable'
+clo[a, b] := direct[a, b]
+clo[a, b] := bsub[a, b]
+clo[a, b] := direct[a, m], clo[m, b]
+clo[a, b] := bsub[a, m], clo[m, b]
+names[n] := *tname[_, n]
+top[a, b] := names[a], a != 'dynamic', b = 'dynamic'
+top[a, b] := names[a], a != 'dynamic', b = 'Object'
+both[a, b] := clo[a, b]
+both[a, b] := top[a, b]
+?[a, b] := both[a, b]
+:put subn {a, b}
+---
+# tok_in: parameter and field-write compatibility. dynamic accepts anything, Object? and dynamic are
+# interchangeable, a nullable old type cannot go to a non-null new one, otherwise same name or old <: new.
+# Parameters pair by name (named ones, and positional ones at the same position), as dart_apitool does.
+pin[ot, nt] := *param['old', s, _, name, _, ot, _, _], *param['new', s, _, name, _, nt, _, _], ot != nt
+pin[ot, nt] := *param['old', s, p, _, 'positional', ot, _, _], *param['new', s, p, _, 'positional', nt, _, _], ot != nt
+cin[ot, nt] := pin[ot, nt]
+cin[ot, nt] := *attr['old', s, ot, _], *attr['new', s, nt, _], ot != nt
+nul[ot, nt] := cin[ot, nt], *tnull[ot], not *tnull[nt]
+okin[ot, nt] := cin[ot, nt], *tname[nt, 'dynamic']
+okin[ot, nt] := cin[ot, nt], ot == 'dynamic', nt == 'Object?'
+okin[ot, nt] := cin[ot, nt], not nul[ot, nt], *tname[ot, a], *tname[nt, b], a == b
+okin[ot, nt] := cin[ot, nt], not nul[ot, nt], *tname[ot, a], *tname[nt, b], *subn[a, b]
+?[ot, nt] := okin[ot, nt]
+:put tok_in {ot, nt}
+---
+# tok_out: return and field-read compatibility. dynamic to anything specific narrows, a non-null old
+# type cannot go to a nullable new one, otherwise same name or new <: old.
+cout[ot, nt] := *ret['old', s, ot], *ret['new', s, nt], ot != nt
+cout[ot, nt] := *attr['old', s, ot, _], *attr['new', s, nt, _], ot != nt
+nulo[ot, nt] := cout[ot, nt], *tnull[nt], not *tnull[ot]
+okout[ot, nt] := cout[ot, nt], *tname[ot, 'dynamic'], not *tname[nt, 'dynamic']
+okout[ot, nt] := cout[ot, nt], not nulo[ot, nt], *tname[ot, a], *tname[nt, b], a == b
+okout[ot, nt] := cout[ot, nt], not nulo[ot, nt], *tname[ot, a], *tname[nt, b], *subn[b, a]
+?[ot, nt] := okout[ot, nt]
+:put tok_out {ot, nt}

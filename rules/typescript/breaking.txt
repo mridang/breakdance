@@ -1,0 +1,14 @@
+# Kinds that make `check-rules` exit 1 for TypeScript. Every kind in breakages.cozo is breaking for a
+# consumer of the .d.ts surface, with the caveat that PARAMETER_CHANGED_TYPE and RETURN_CHANGED_TYPE
+# also report compatible widenings and narrowings (no assignability check).
+OBJECT_REMOVED
+OBJECT_CHANGED_KIND
+OBJECT_VISIBILITY_NARROWED
+CLASS_REMOVED_BASE
+PARAMETER_REMOVED
+PARAMETER_ADDED_REQUIRED
+PARAMETER_CHANGED_REQUIRED
+PARAMETER_CHANGED_TYPE
+RETURN_CHANGED_TYPE
+READONLY_ADDED
+PROPERTY_OPTIONAL_TO_REQUIRED

@@ -1,0 +1,28 @@
+# Python-specific prelude: Griffe's object kinds, then the matching of old members to new ones.
+# Run after shared/members.cozo.
+
+%% prelude
+# gkind: our symbol kinds mapped onto Griffe's (module, class, function, attribute, ...).
+?[kind, g] <- [['package', 'module'], ['class', 'class'], ['protocol', 'class'], ['enum', 'class'],
+    ['mixin', 'class'], ['struct', 'class'], ['interface', 'class'], ['trait', 'class'], ['union', 'class'],
+    ['function', 'function'], ['method', 'function'], ['constructor', 'function'], ['property', 'function'],
+    ['variable', 'attribute'], ['field', 'attribute'], ['constant', 'attribute'],
+    ['type_alias', 'type_alias'], ['other', 'unknown']]
+:put gkind {kind => g}
+---
+# okcls: containers that exist on both sides with the same module/class kind; Griffe only recurses into those.
+okcls[c] := *sym['old', c, 'package', _, _, _, _], *sym['new', c, 'package', _, _, _, _]
+okcls[k] := okcls[c], *m['old', k, os, c], *m['new', k, ns, _],
+    *sym['old', os, ok, _, _, _, _], *sym['new', ns, nk, _, _, _, _],
+    *gkind[ok, g], *gkind[nk, g], is_in(g, ['module', 'class'])
+?[c] := okcls[c]
+:put okcls {c}
+---
+# oldpub: public old members of compared containers (Griffe skips non-public members).
+?[key, o] := *m['old', key, o, c], *okcls[c], *pubsym['old', c], *pubsym['old', o]
+:put oldpub {key => o}
+---
+# pair: the same member path on both sides, with Griffe kinds.
+?[key, o, n, go, gn] := *oldpub[key, o], *m['new', key, n, _],
+    *sym['old', o, ok, _, _, _, _], *sym['new', n, nk, _, _, _, _], *gkind[ok, go], *gkind[nk, gn]
+:put pair {key, o, n => go, gn}

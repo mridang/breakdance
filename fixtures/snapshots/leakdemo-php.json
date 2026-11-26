@@ -1,0 +1,497 @@
+{
+  "schema_version": 1,
+  "language": "php",
+  "package": "Demo\\Lib",
+  "source": {
+    "tool": "roave/better-reflection",
+    "tool_version": null,
+    "format_version": null
+  },
+  "symbols": [
+    {
+      "id": "Demo\\Lib\\Client",
+      "kind": "class",
+      "name": "Client",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [
+        "final"
+      ],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "The public entry point.",
+      "annotations": [],
+      "ext": {
+        "file": "lib/Client.php"
+      }
+    },
+    {
+      "id": "Demo\\Lib\\Client::$transport",
+      "kind": "property",
+      "name": "transport",
+      "parent": "Demo\\Lib\\Client",
+      "visibility": "private",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": {
+        "text": "Demo\\Lib\\Transport",
+        "origin": "internal",
+        "target": "Demo\\Lib\\Transport",
+        "args": [],
+        "nullable": false
+      },
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "promoted": true
+      }
+    },
+    {
+      "id": "Demo\\Lib\\Client::__construct()",
+      "kind": "constructor",
+      "name": "__construct",
+      "parent": "Demo\\Lib\\Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "transport",
+            "kind": "positional",
+            "ty": {
+              "text": "Demo\\Lib\\Transport",
+              "origin": "internal",
+              "target": "Demo\\Lib\\Transport",
+              "args": [],
+              "nullable": false
+            },
+            "optional": false,
+            "default": null
+          }
+        ],
+        "returns": null,
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "line": 10
+      }
+    },
+    {
+      "id": "Demo\\Lib\\Client::fetch()",
+      "kind": "method",
+      "name": "fetch",
+      "parent": "Demo\\Lib\\Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Demo\\Lib\\Response",
+          "origin": "internal",
+          "target": "Demo\\Lib\\Response",
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Returns a public type (fine).",
+      "annotations": [],
+      "ext": {
+        "line": 15
+      }
+    },
+    {
+      "id": "Demo\\Lib\\Client::headers()",
+      "kind": "method",
+      "name": "headers",
+      "parent": "Demo\\Lib\\Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Dep\\Headers",
+          "origin": "external",
+          "target": null,
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Leaks a type from a dependency.",
+      "annotations": [],
+      "ext": {
+        "line": 27
+      }
+    },
+    {
+      "id": "Demo\\Lib\\Client::peek()",
+      "kind": "method",
+      "name": "peek",
+      "parent": "Demo\\Lib\\Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Demo\\Lib\\Internals",
+          "origin": "internal",
+          "target": "Demo\\Lib\\Internals",
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Leaks an @internal type.",
+      "annotations": [],
+      "ext": {
+        "line": 21
+      }
+    },
+    {
+      "id": "Demo\\Lib\\Client::reset()",
+      "kind": "method",
+      "name": "reset",
+      "parent": "Demo\\Lib\\Client",
+      "visibility": "protected",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Demo\\Lib\\Internals",
+          "origin": "internal",
+          "target": "Demo\\Lib\\Internals",
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Protected helper: not part of the public surface.",
+      "annotations": [],
+      "ext": {
+        "line": 33
+      }
+    },
+    {
+      "id": "Demo\\Lib\\Client::trace()",
+      "kind": "method",
+      "name": "trace",
+      "parent": "Demo\\Lib\\Client",
+      "visibility": "private",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Demo\\Lib\\Internals|null",
+          "origin": "unknown",
+          "target": null,
+          "args": [
+            {
+              "text": "Demo\\Lib\\Internals",
+              "origin": "internal",
+              "target": "Demo\\Lib\\Internals",
+              "args": [],
+              "nullable": null
+            },
+            {
+              "text": "null",
+              "origin": "builtin",
+              "target": null,
+              "args": [],
+              "nullable": null
+            }
+          ],
+          "nullable": true
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Private helper: not part of the public surface.",
+      "annotations": [],
+      "ext": {
+        "line": 39
+      }
+    },
+    {
+      "id": "Demo\\Lib\\Internals",
+      "kind": "class",
+      "name": "Internals",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [
+        "final"
+      ],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": true,
+      "docs": "Internal state of a Client. Not part of the public API.",
+      "annotations": [],
+      "ext": {
+        "file": "lib/Internals.php"
+      }
+    },
+    {
+      "id": "Demo\\Lib\\Internals::$hits",
+      "kind": "property",
+      "name": "hits",
+      "parent": "Demo\\Lib\\Internals",
+      "visibility": "private",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": {
+        "text": "int",
+        "origin": "builtin",
+        "target": null,
+        "args": [],
+        "nullable": false
+      },
+      "value": "0",
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "Demo\\Lib\\Internals::hit()",
+      "kind": "method",
+      "name": "hit",
+      "parent": "Demo\\Lib\\Internals",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "int",
+          "origin": "builtin",
+          "target": null,
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "line": 16
+      }
+    },
+    {
+      "id": "Demo\\Lib\\Response",
+      "kind": "class",
+      "name": "Response",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [
+        "final"
+      ],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "A public result type.",
+      "annotations": [],
+      "ext": {
+        "file": "lib/Response.php"
+      }
+    },
+    {
+      "id": "Demo\\Lib\\Response::$status",
+      "kind": "property",
+      "name": "status",
+      "parent": "Demo\\Lib\\Response",
+      "visibility": "public",
+      "modifiers": [
+        "readonly"
+      ],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": {
+        "text": "int",
+        "origin": "builtin",
+        "target": null,
+        "args": [],
+        "nullable": false
+      },
+      "value": "200",
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "promoted": true
+      }
+    },
+    {
+      "id": "Demo\\Lib\\Response::__construct()",
+      "kind": "constructor",
+      "name": "__construct",
+      "parent": "Demo\\Lib\\Response",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "status",
+            "kind": "positional",
+            "ty": {
+              "text": "int",
+              "origin": "builtin",
+              "target": null,
+              "args": [],
+              "nullable": false
+            },
+            "optional": true,
+            "default": "200"
+          }
+        ],
+        "returns": null,
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "line": 10
+      }
+    },
+    {
+      "id": "Demo\\Lib\\Transport",
+      "kind": "interface",
+      "name": "Transport",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Sends requests.",
+      "annotations": [],
+      "ext": {
+        "file": "lib/Transport.php"
+      }
+    },
+    {
+      "id": "Demo\\Lib\\Transport::send()",
+      "kind": "method",
+      "name": "send",
+      "parent": "Demo\\Lib\\Transport",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "path",
+            "kind": "positional",
+            "ty": {
+              "text": "string",
+              "origin": "builtin",
+              "target": null,
+              "args": [],
+              "nullable": false
+            },
+            "optional": false,
+            "default": null
+          }
+        ],
+        "returns": {
+          "text": "Demo\\Lib\\Response",
+          "origin": "internal",
+          "target": "Demo\\Lib\\Response",
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "line": 10
+      }
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": null,
+      "reason": "the emitter only dumps classes: namespace-level functions and constants are not available"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+# PHP-specific relations. Modifiers and by-reference returns are loaded only for php (rules/src/lib.rs);
+# `anc` and `vrank` are materialised by php/kinds.cozo.
+
+:create modif {ver: String, sym: String, modifier: String}
+---
+:create retref {ver: String, sym: String => byref: Bool}
+---
+:create anc {ver: String, sym: String, ancestor: String}
+---
+:create vrank {v: String => r: Int}

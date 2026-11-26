@@ -1,0 +1,499 @@
+{
+  "schema_version": 1,
+  "language": "rust",
+  "package": "demo_lib",
+  "source": {
+    "tool": "rustdoc-json",
+    "tool_version": null,
+    "format_version": "61"
+  },
+  "symbols": [
+    {
+      "id": "demo_lib",
+      "kind": "package",
+      "name": "demo_lib",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Public API under test: one internal leak, one external leak, one exposed interface.",
+      "annotations": [],
+      "ext": {
+        "crate_version": "0.1.0",
+        "includes_private": true,
+        "rust_kind": "crate",
+        "target_triple": "aarch64-apple-darwin"
+      }
+    },
+    {
+      "id": "demo_lib::Client",
+      "kind": "struct",
+      "name": "Client",
+      "parent": "demo_lib",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Public client.",
+      "annotations": [],
+      "ext": {
+        "fields": [
+          "transport"
+        ],
+        "struct_kind": "plain"
+      }
+    },
+    {
+      "id": "demo_lib::Client.transport",
+      "kind": "field",
+      "name": "transport",
+      "parent": "demo_lib::Client",
+      "visibility": "internal",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": {
+        "text": "Box<dyn Transport>",
+        "origin": "builtin",
+        "target": "alloc::boxed::Box",
+        "args": [
+          {
+            "text": "dyn Transport",
+            "origin": "unknown",
+            "target": null,
+            "args": [
+              {
+                "text": "Transport",
+                "origin": "internal",
+                "target": "demo_lib::Transport",
+                "args": [],
+                "nullable": null
+              }
+            ],
+            "nullable": null
+          }
+        ],
+        "nullable": null
+      },
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "demo_lib::Client::fetch",
+      "kind": "method",
+      "name": "fetch",
+      "parent": "demo_lib::Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Response",
+          "origin": "internal",
+          "target": "demo_lib::Response",
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Fine: only public types.",
+      "annotations": [],
+      "ext": {
+        "impl_for": "Client",
+        "self_receiver": {
+          "kind": "ref",
+          "text": "&self"
+        }
+      }
+    },
+    {
+      "id": "demo_lib::Client::headers",
+      "kind": "method",
+      "name": "headers",
+      "parent": "demo_lib::Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "dep::Headers",
+          "origin": "external",
+          "target": "dep::Headers",
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "External leak.",
+      "annotations": [],
+      "ext": {
+        "impl_for": "Client",
+        "self_receiver": {
+          "kind": "ref",
+          "text": "&self"
+        }
+      }
+    },
+    {
+      "id": "demo_lib::Client::new",
+      "kind": "function",
+      "name": "new",
+      "parent": "demo_lib::Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "t",
+            "kind": "positional",
+            "ty": {
+              "text": "Box<dyn Transport>",
+              "origin": "builtin",
+              "target": "alloc::boxed::Box",
+              "args": [
+                {
+                  "text": "dyn Transport",
+                  "origin": "unknown",
+                  "target": null,
+                  "args": [
+                    {
+                      "text": "Transport",
+                      "origin": "internal",
+                      "target": "demo_lib::Transport",
+                      "args": [],
+                      "nullable": null
+                    }
+                  ],
+                  "nullable": null
+                }
+              ],
+              "nullable": null
+            },
+            "optional": false,
+            "default": null
+          }
+        ],
+        "returns": {
+          "text": "Client",
+          "origin": "internal",
+          "target": "demo_lib::Client",
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Builds a client over a transport.",
+      "annotations": [],
+      "ext": {
+        "impl_for": "Client"
+      }
+    },
+    {
+      "id": "demo_lib::Client::peek",
+      "kind": "method",
+      "name": "peek",
+      "parent": "demo_lib::Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Internals",
+          "origin": "internal",
+          "target": "demo_lib::Internals",
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Internal leak.",
+      "annotations": [],
+      "ext": {
+        "impl_for": "Client",
+        "self_receiver": {
+          "kind": "ref",
+          "text": "&self"
+        }
+      }
+    },
+    {
+      "id": "demo_lib::Internals",
+      "kind": "struct",
+      "name": "Internals",
+      "parent": "demo_lib",
+      "visibility": "internal",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Crate-private on purpose: leaks through `Client::peek`.",
+      "annotations": [],
+      "ext": {
+        "fields": [
+          "secret"
+        ],
+        "struct_kind": "plain"
+      }
+    },
+    {
+      "id": "demo_lib::Internals.secret",
+      "kind": "field",
+      "name": "secret",
+      "parent": "demo_lib::Internals",
+      "visibility": "internal",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": {
+        "text": "u32",
+        "origin": "builtin",
+        "target": null,
+        "args": [],
+        "nullable": false
+      },
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "demo_lib::Response",
+      "kind": "struct",
+      "name": "Response",
+      "parent": "demo_lib",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [
+        {
+          "relation": "implements",
+          "ty": {
+            "text": "Clone",
+            "origin": "builtin",
+            "target": "core::clone::Clone",
+            "args": [],
+            "nullable": null
+          }
+        },
+        {
+          "relation": "implements",
+          "ty": {
+            "text": "Debug",
+            "origin": "builtin",
+            "target": "core::fmt::Debug",
+            "args": [],
+            "nullable": null
+          }
+        },
+        {
+          "relation": "implements",
+          "ty": {
+            "text": "Default",
+            "origin": "builtin",
+            "target": "core::default::Default",
+            "args": [],
+            "nullable": null
+          }
+        }
+      ],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "A public response.",
+      "annotations": [],
+      "ext": {
+        "fields": [
+          "status"
+        ],
+        "struct_kind": "plain",
+        "trait_impls": [
+          {
+            "assoc": {},
+            "derived": true,
+            "generics": "",
+            "methods": [
+              "clone"
+            ],
+            "negative": false,
+            "trait": "Clone",
+            "unsafe": false,
+            "where": []
+          },
+          {
+            "assoc": {},
+            "derived": true,
+            "generics": "",
+            "methods": [
+              "default"
+            ],
+            "negative": false,
+            "trait": "Default",
+            "unsafe": false,
+            "where": []
+          },
+          {
+            "assoc": {},
+            "derived": true,
+            "generics": "",
+            "methods": [
+              "fmt"
+            ],
+            "negative": false,
+            "trait": "Debug",
+            "unsafe": false,
+            "where": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "demo_lib::Response.status",
+      "kind": "field",
+      "name": "status",
+      "parent": "demo_lib::Response",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": {
+        "text": "u16",
+        "origin": "builtin",
+        "target": null,
+        "args": [],
+        "nullable": false
+      },
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "demo_lib::Transport",
+      "kind": "trait",
+      "name": "Transport",
+      "parent": "demo_lib",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "A public transport trait taken by `Client::new`.",
+      "annotations": [],
+      "ext": {
+        "dyn_compatible": true
+      }
+    },
+    {
+      "id": "demo_lib::Transport::send",
+      "kind": "method",
+      "name": "send",
+      "parent": "demo_lib::Transport",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "url",
+            "kind": "positional",
+            "ty": {
+              "text": "&str",
+              "origin": "unknown",
+              "target": null,
+              "args": [
+                {
+                  "text": "str",
+                  "origin": "builtin",
+                  "target": null,
+                  "args": [],
+                  "nullable": false
+                }
+              ],
+              "nullable": false
+            },
+            "optional": false,
+            "default": null
+          }
+        ],
+        "returns": {
+          "text": "Response",
+          "origin": "internal",
+          "target": "demo_lib::Response",
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "self_receiver": {
+          "kind": "ref",
+          "text": "&self"
+        }
+      }
+    }
+  ],
+  "unresolved": []
+}

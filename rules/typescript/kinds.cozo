@@ -1,0 +1,27 @@
+# TypeScript prelude, run after shared/members.cozo. The adapter's kinds are mapped onto the groups a
+# consumer sees: a class and an interface differ, functions, methods and constructors are callables,
+# variables and constants are values. Root-level symbols have parent '' (there is no root symbol).
+
+%% prelude
+?[kind, g] <- [['package', 'namespace'], ['other', 'namespace'], ['class', 'class'],
+    ['interface', 'interface'], ['enum', 'enum'], ['enum_case', 'enum_case'], ['type_alias', 'type_alias'],
+    ['function', 'callable'], ['method', 'callable'], ['constructor', 'callable'],
+    ['property', 'property'], ['field', 'property'], ['variable', 'value'], ['constant', 'value']]
+:put tgk {kind => g}
+---
+# okc: containers whose members are compared. The root is always one; others must exist on both sides.
+tcont[c] := c = ''
+tcont[c] := *sym['old', c, ok, _, _, _, _], *sym['new', c, nk, _, _, _, _], *tgk[ok, og],
+    *tgk[nk, ng], is_in(og, ['namespace', 'class', 'interface', 'enum']),
+    is_in(ng, ['namespace', 'class', 'interface', 'enum'])
+?[c] := tcont[c]
+:put okc {c}
+---
+# oldpub: public old members of compared containers, with every ancestor public (shared pubsym).
+?[key, o] := *m['old', key, o, c], *okc[c], *pubsym['old', o]
+:put oldpub {key, o}
+---
+# pair: every old public member whose path also exists in the new snapshot, with both groups.
+?[key, o, n, go, gn] := *oldpub[key, o], *m['new', key, n, _],
+    *sym['old', o, ok, _, _, _, _], *sym['new', n, nk, _, _, _, _], *tgk[ok, go], *tgk[nk, gn]
+:put pair {key, o, n => go, gn}

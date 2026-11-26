@@ -1,0 +1,1238 @@
+{
+ "format": "java-api/1",
+ "types": [
+  {
+   "kind": "ENUM",
+   "qualifiedName": "com.zitadel.model.OrganizationServiceGender",
+   "nesting": "TOP_LEVEL",
+   "modifiers": [
+    "public",
+    "final"
+   ],
+   "annotations": [],
+   "deprecated": false,
+   "doc": "OrganizationServiceGender. ",
+   "typeParameters": [],
+   "superclass": "java.lang.Enum<com.zitadel.model.OrganizationServiceGender>",
+   "interfaces": [],
+   "permits": [],
+   "members": [
+    {
+     "kind": "METHOD",
+     "name": "values",
+     "modifiers": [
+      "public",
+      "static"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": null,
+     "typeParameters": [],
+     "returnType": "com.zitadel.model.OrganizationServiceGender[]",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "valueOf",
+     "modifiers": [
+      "public",
+      "static"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": null,
+     "typeParameters": [],
+     "returnType": "com.zitadel.model.OrganizationServiceGender",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "name",
+       "type": "java.lang.String",
+       "annotations": []
+      }
+     ],
+     "throws": []
+    },
+    {
+     "kind": "ENUM_CONSTANT",
+     "name": "GENDER_UNSPECIFIED",
+     "modifiers": [
+      "public",
+      "static",
+      "final"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": "The {@code \"GENDER_UNSPECIFIED\"} value. ",
+     "type": "com.zitadel.model.OrganizationServiceGender",
+     "constantValue": null
+    },
+    {
+     "kind": "ENUM_CONSTANT",
+     "name": "GENDER_FEMALE",
+     "modifiers": [
+      "public",
+      "static",
+      "final"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": "The {@code \"GENDER_FEMALE\"} value. ",
+     "type": "com.zitadel.model.OrganizationServiceGender",
+     "constantValue": null
+    },
+    {
+     "kind": "ENUM_CONSTANT",
+     "name": "GENDER_MALE",
+     "modifiers": [
+      "public",
+      "static",
+      "final"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": "The {@code \"GENDER_MALE\"} value. ",
+     "type": "com.zitadel.model.OrganizationServiceGender",
+     "constantValue": null
+    },
+    {
+     "kind": "ENUM_CONSTANT",
+     "name": "GENDER_DIVERSE",
+     "modifiers": [
+      "public",
+      "static",
+      "final"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": "The {@code \"GENDER_DIVERSE\"} value. ",
+     "type": "com.zitadel.model.OrganizationServiceGender",
+     "constantValue": null
+    },
+    {
+     "kind": "METHOD",
+     "name": "getValue",
+     "modifiers": [
+      "public"
+     ],
+     "annotations": [
+      "@com.fasterxml.jackson.annotation.JsonValue"
+     ],
+     "deprecated": false,
+     "doc": " Returns the wire value of this enum constant.\n\n @return the wire value\n",
+     "typeParameters": [],
+     "returnType": "java.lang.String",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "fromValue",
+     "modifiers": [
+      "public",
+      "static"
+     ],
+     "annotations": [
+      "@com.fasterxml.jackson.annotation.JsonCreator"
+     ],
+     "deprecated": false,
+     "doc": " Returns the enum constant for the given wire value.\n\n @param value the wire value\n @return the matching enum constant\n @throws IllegalArgumentException if no constant matches\n",
+     "typeParameters": [],
+     "returnType": "com.zitadel.model.OrganizationServiceGender",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "value",
+       "type": "java.lang.String",
+       "annotations": []
+      }
+     ],
+     "throws": []
+    }
+   ]
+  },
+  {
+   "kind": "ENUM",
+   "qualifiedName": "com.zitadel.model.BetaOrganizationServiceOrgFieldName",
+   "nesting": "TOP_LEVEL",
+   "modifiers": [
+    "public",
+    "final"
+   ],
+   "annotations": [],
+   "deprecated": false,
+   "doc": "BetaOrganizationServiceOrgFieldName. ",
+   "typeParameters": [],
+   "superclass": "java.lang.Enum<com.zitadel.model.BetaOrganizationServiceOrgFieldName>",
+   "interfaces": [],
+   "permits": [],
+   "members": [
+    {
+     "kind": "METHOD",
+     "name": "values",
+     "modifiers": [
+      "public",
+      "static"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": null,
+     "typeParameters": [],
+     "returnType": "com.zitadel.model.BetaOrganizationServiceOrgFieldName[]",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "valueOf",
+     "modifiers": [
+      "public",
+      "static"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": null,
+     "typeParameters": [],
+     "returnType": "com.zitadel.model.BetaOrganizationServiceOrgFieldName",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "name",
+       "type": "java.lang.String",
+       "annotations": []
+      }
+     ],
+     "throws": []
+    },
+    {
+     "kind": "ENUM_CONSTANT",
+     "name": "ORG_FIELD_NAME_UNSPECIFIED",
+     "modifiers": [
+      "public",
+      "static",
+      "final"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": "The {@code \"ORG_FIELD_NAME_UNSPECIFIED\"} value. ",
+     "type": "com.zitadel.model.BetaOrganizationServiceOrgFieldName",
+     "constantValue": null
+    },
+    {
+     "kind": "ENUM_CONSTANT",
+     "name": "ORG_FIELD_NAME_NAME",
+     "modifiers": [
+      "public",
+      "static",
+      "final"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": "The {@code \"ORG_FIELD_NAME_NAME\"} value. ",
+     "type": "com.zitadel.model.BetaOrganizationServiceOrgFieldName",
+     "constantValue": null
+    },
+    {
+     "kind": "ENUM_CONSTANT",
+     "name": "ORG_FIELD_NAME_CREATION_DATE",
+     "modifiers": [
+      "public",
+      "static",
+      "final"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": "The {@code \"ORG_FIELD_NAME_CREATION_DATE\"} value. ",
+     "type": "com.zitadel.model.BetaOrganizationServiceOrgFieldName",
+     "constantValue": null
+    },
+    {
+     "kind": "METHOD",
+     "name": "getValue",
+     "modifiers": [
+      "public"
+     ],
+     "annotations": [
+      "@com.fasterxml.jackson.annotation.JsonValue"
+     ],
+     "deprecated": false,
+     "doc": " Returns the wire value of this enum constant.\n\n @return the wire value\n",
+     "typeParameters": [],
+     "returnType": "java.lang.String",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "fromValue",
+     "modifiers": [
+      "public",
+      "static"
+     ],
+     "annotations": [
+      "@com.fasterxml.jackson.annotation.JsonCreator"
+     ],
+     "deprecated": false,
+     "doc": " Returns the enum constant for the given wire value.\n\n @param value the wire value\n @return the matching enum constant\n @throws IllegalArgumentException if no constant matches\n",
+     "typeParameters": [],
+     "returnType": "com.zitadel.model.BetaOrganizationServiceOrgFieldName",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "value",
+       "type": "java.lang.String",
+       "annotations": []
+      }
+     ],
+     "throws": []
+    }
+   ]
+  },
+  {
+   "kind": "CLASS",
+   "qualifiedName": "com.zitadel.auth.OAuthAuthenticator.OAuthAuthenticatorBuilder",
+   "nesting": "MEMBER",
+   "modifiers": [
+    "protected",
+    "abstract",
+    "static"
+   ],
+   "annotations": [
+    "@java.lang.SuppressWarnings({\"checkstyle:AbbreviationAsWordInName\"})"
+   ],
+   "deprecated": false,
+   "doc": " Abstract builder for OAuth authenticator instances.\n\n @param <T> the concrete builder type.\n",
+   "typeParameters": [
+    {
+     "name": "T",
+     "bounds": [
+      "com.zitadel.auth.OAuthAuthenticator.OAuthAuthenticatorBuilder<?>"
+     ]
+    }
+   ],
+   "superclass": "java.lang.Object",
+   "interfaces": [],
+   "permits": [],
+   "members": [
+    {
+     "kind": "FIELD",
+     "name": "openId",
+     "modifiers": [
+      "protected",
+      "final"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": "The OpenID discovery helper for the target host. ",
+     "type": "com.zitadel.auth.OpenId",
+     "constantValue": null
+    },
+    {
+     "kind": "FIELD",
+     "name": "scope",
+     "modifiers": [
+      "protected"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": "The space-delimited scope string for the token request. ",
+     "type": "java.lang.String",
+     "constantValue": null
+    },
+    {
+     "kind": "CONSTRUCTOR",
+     "name": "<init>",
+     "modifiers": [
+      "protected"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": " Initialises the builder for the given host.\n\n @param host the base URL for the API endpoints.\n @throws IllegalArgumentException if the host is not a valid http or https URL.\n",
+     "typeParameters": [],
+     "returnType": "void",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "host",
+       "type": "java.lang.String",
+       "annotations": []
+      }
+     ],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "scopes",
+     "modifiers": [
+      "public",
+      "final"
+     ],
+     "annotations": [
+      "@java.lang.SuppressWarnings({\"unchecked\"})"
+     ],
+     "deprecated": false,
+     "doc": " Overrides the default scopes. Duplicates are dropped; order is kept.\n\n @param authScopes the scopes for the token request.\n @return the builder instance.\n @throws IllegalArgumentException if no scope is given, or a scope is empty or contains\n     whitespace.\n",
+     "typeParameters": [],
+     "returnType": "T",
+     "varArgs": true,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "authScopes",
+       "type": "java.lang.String[]",
+       "annotations": []
+      }
+     ],
+     "throws": []
+    }
+   ]
+  },
+  {
+   "kind": "RECORD",
+   "qualifiedName": "com.zitadel.ApiResult",
+   "nesting": "TOP_LEVEL",
+   "modifiers": [
+    "public",
+    "final"
+   ],
+   "annotations": [],
+   "deprecated": false,
+   "doc": " Represents a typed API response with deserialized data, status code, raw body, and headers.\n Returned by {@code withHttpInfo} methods.\n\n @param <T> the type of the deserialized response data\n @param statusCode the HTTP status code\n @param data the deserialized response body (null for void responses)\n @param rawBody the raw response body string (never null; empty for no body)\n @param headers the response headers (unmodifiable)\n",
+   "typeParameters": [
+    {
+     "name": "T",
+     "bounds": [
+      "java.lang.Object"
+     ]
+    }
+   ],
+   "superclass": "java.lang.Record",
+   "interfaces": [],
+   "permits": [],
+   "members": [
+    {
+     "kind": "RECORD_COMPONENT",
+     "name": "statusCode",
+     "modifiers": [
+      "public"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": null,
+     "type": "int",
+     "constantValue": null
+    },
+    {
+     "kind": "RECORD_COMPONENT",
+     "name": "data",
+     "modifiers": [
+      "public"
+     ],
+     "annotations": [
+      "@javax.annotation.Nullable"
+     ],
+     "deprecated": false,
+     "doc": null,
+     "type": "T",
+     "constantValue": null
+    },
+    {
+     "kind": "RECORD_COMPONENT",
+     "name": "rawBody",
+     "modifiers": [
+      "public"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": null,
+     "type": "java.lang.String",
+     "constantValue": null
+    },
+    {
+     "kind": "RECORD_COMPONENT",
+     "name": "headers",
+     "modifiers": [
+      "public"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": null,
+     "type": "java.util.Map<java.lang.String,java.lang.String>",
+     "constantValue": null
+    },
+    {
+     "kind": "CONSTRUCTOR",
+     "name": "<init>",
+     "modifiers": [
+      "public"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": "Creates an ApiResult with defensively copied headers. ",
+     "typeParameters": [],
+     "returnType": "void",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "statusCode",
+       "type": "int",
+       "annotations": []
+      },
+      {
+       "name": "data",
+       "type": "T",
+       "annotations": [
+        "@javax.annotation.Nullable"
+       ]
+      },
+      {
+       "name": "rawBody",
+       "type": "java.lang.String",
+       "annotations": []
+      },
+      {
+       "name": "headers",
+       "type": "java.util.Map<java.lang.String,java.lang.String>",
+       "annotations": []
+      }
+     ],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "toString",
+     "modifiers": [
+      "public",
+      "final"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": null,
+     "typeParameters": [],
+     "returnType": "java.lang.String",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "hashCode",
+     "modifiers": [
+      "public",
+      "final"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": null,
+     "typeParameters": [],
+     "returnType": "int",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "equals",
+     "modifiers": [
+      "public",
+      "final"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": null,
+     "typeParameters": [],
+     "returnType": "boolean",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "o",
+       "type": "java.lang.Object",
+       "annotations": []
+      }
+     ],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "statusCode",
+     "modifiers": [
+      "public"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": null,
+     "typeParameters": [],
+     "returnType": "int",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "data",
+     "modifiers": [
+      "public"
+     ],
+     "annotations": [
+      "@javax.annotation.Nullable"
+     ],
+     "deprecated": false,
+     "doc": null,
+     "typeParameters": [],
+     "returnType": "T",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "rawBody",
+     "modifiers": [
+      "public"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": null,
+     "typeParameters": [],
+     "returnType": "java.lang.String",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "headers",
+     "modifiers": [
+      "public"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": null,
+     "typeParameters": [],
+     "returnType": "java.util.Map<java.lang.String,java.lang.String>",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [],
+     "throws": []
+    }
+   ]
+  },
+  {
+   "kind": "INTERFACE",
+   "qualifiedName": "com.zitadel.ApiClient",
+   "nesting": "TOP_LEVEL",
+   "modifiers": [
+    "public",
+    "abstract"
+   ],
+   "annotations": [],
+   "deprecated": false,
+   "doc": " Interface for API HTTP transport.\n\n <p>Implementations handle the actual HTTP request/response cycle. The default implementation uses\n {@link java.net.http.HttpClient}.\n",
+   "typeParameters": [],
+   "superclass": null,
+   "interfaces": [
+    "java.lang.AutoCloseable"
+   ],
+   "permits": [],
+   "members": [
+    {
+     "kind": "METHOD",
+     "name": "sendRequest",
+     "modifiers": [
+      "public",
+      "abstract"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": " Send an HTTP request and return the response.\n\n @param method HTTP method (GET, POST, PUT, DELETE, etc.)\n @param url Fully qualified URL\n @param headers HTTP headers\n @param body Request body (serialized JSON string, byte[] for binary, or {@code Map<String,\n     Object>} for multipart form data; may be null)\n @return ApiHttpResponse containing status code, body, and headers\n @throws ApiException if the request fails\n",
+     "typeParameters": [],
+     "returnType": "com.zitadel.ApiHttpResponse",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "method",
+       "type": "java.lang.String",
+       "annotations": []
+      },
+      {
+       "name": "url",
+       "type": "java.lang.String",
+       "annotations": []
+      },
+      {
+       "name": "headers",
+       "type": "java.util.Map<java.lang.String,java.lang.String>",
+       "annotations": []
+      },
+      {
+       "name": "body",
+       "type": "java.lang.Object",
+       "annotations": [
+        "@javax.annotation.Nullable"
+       ]
+      }
+     ],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "sendRequest",
+     "modifiers": [
+      "public",
+      "default"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": " Send an HTTP request, optionally refusing to follow redirects.\n\n <p>When {@code noRedirect} is true, any 3xx response (including 307/308) is returned to the\n caller as-is rather than being replayed to the {@code Location} target. OAuth2\n token/revoke/authorize endpoint POSTs use this guard so a malicious or misconfigured server\n cannot replay the credentialed body to an attacker-controlled URL (Bucket 3.2).\n\n <p>The default implementation delegates to {@link #sendRequest(String, String, Map, Object)}\n for backwards compatibility; transport implementations that own the redirect loop should\n override this method and honour the flag.\n\n @param method HTTP method\n @param url Fully qualified URL\n @param headers HTTP headers\n @param body Request body (may be null)\n @param noRedirect when {@code true}, do not follow 3xx responses\n @return ApiHttpResponse containing status code, body, and headers\n @throws ApiException if the request fails\n",
+     "typeParameters": [],
+     "returnType": "com.zitadel.ApiHttpResponse",
+     "varArgs": false,
+     "default": true,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "method",
+       "type": "java.lang.String",
+       "annotations": []
+      },
+      {
+       "name": "url",
+       "type": "java.lang.String",
+       "annotations": []
+      },
+      {
+       "name": "headers",
+       "type": "java.util.Map<java.lang.String,java.lang.String>",
+       "annotations": []
+      },
+      {
+       "name": "body",
+       "type": "java.lang.Object",
+       "annotations": [
+        "@javax.annotation.Nullable"
+       ]
+      },
+      {
+       "name": "noRedirect",
+       "type": "boolean",
+       "annotations": []
+      }
+     ],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "close",
+     "modifiers": [
+      "public",
+      "default"
+     ],
+     "annotations": [
+      "@java.lang.Override"
+     ],
+     "deprecated": false,
+     "doc": " Releases any resources held by this client (connection pool, executor threads, sockets).\n Default implementation is a no-op; implementations that own a pooled HTTP client should\n override and dispose of it.\n\n <p>Use with try-with-resources:\n\n <pre>{@code\n try (ApiClient client = new DefaultApiClient()) {\n     // ... make requests ...\n }\n }</pre>\n",
+     "typeParameters": [],
+     "returnType": "void",
+     "varArgs": false,
+     "default": true,
+     "defaultValue": null,
+     "parameters": [],
+     "throws": []
+    }
+   ]
+  },
+  {
+   "kind": "INTERFACE",
+   "qualifiedName": "com.zitadel.auth.HttpAwareAuthenticator",
+   "nesting": "TOP_LEVEL",
+   "modifiers": [
+    "public",
+    "abstract"
+   ],
+   "annotations": [],
+   "deprecated": false,
+   "doc": " Extension of {@link Authenticator} for authentication schemes that require making HTTP requests\n (e.g. OAuth2 token exchange, OpenID Connect discovery).\n\n <p>Implementations receive a shared {@link ApiClient} instance so that authentication-related\n HTTP calls (token endpoints, discovery documents) use the same transport configuration (proxy,\n TLS, timeouts) as regular API calls.\n\n <p>The {@link ApiClient} is injected by the {@code Zitadel} class after construction, via {@link\n #setApiClient(ApiClient)}. Implementations must not make HTTP calls before the client is\n injected.\n\n <p>Only OAuth2 and OpenID Connect authenticators implement this interface. Simple authenticators\n (Basic, Bearer, API Key) do not need HTTP access and implement {@link Authenticator} directly.\n",
+   "typeParameters": [],
+   "superclass": null,
+   "interfaces": [
+    "com.zitadel.auth.Authenticator"
+   ],
+   "permits": [],
+   "members": [
+    {
+     "kind": "METHOD",
+     "name": "setApiClient",
+     "modifiers": [
+      "public",
+      "abstract"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": " Inject the shared API client for making HTTP requests.\n\n <p>Called by the {@code Zitadel} constructor after the {@link ApiClient} has been created with\n the user's {@link com.zitadel.TransportOptions}. Implementations should store this reference\n and use it for all outbound HTTP calls (token exchange, discovery, etc.).\n\n @param apiClient the shared API client instance\n",
+     "typeParameters": [],
+     "returnType": "void",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "apiClient",
+       "type": "com.zitadel.ApiClient",
+       "annotations": []
+      }
+     ],
+     "throws": []
+    }
+   ]
+  },
+  {
+   "kind": "CLASS",
+   "qualifiedName": "com.zitadel.ObjectSerializer",
+   "nesting": "TOP_LEVEL",
+   "modifiers": [
+    "public",
+    "final"
+   ],
+   "annotations": [],
+   "deprecated": false,
+   "doc": " Handles JSON serialization and deserialization for API requests and responses.\n\n <p>All serde operations in the generated client route through this class. The parameter encoding\n methods provide consistent value conversion for URL path, query string, header, and form\n parameters.\n",
+   "typeParameters": [],
+   "superclass": "java.lang.Object",
+   "interfaces": [],
+   "permits": [],
+   "members": [
+    {
+     "kind": "FIELD",
+     "name": "MAX_JSON_DEPTH",
+     "modifiers": [
+      "public",
+      "static",
+      "final"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": " Maximum allowed JSON nesting depth. A malicious 100k-deep {@code {\"a\":{\"a\":...}}} payload would\n otherwise recurse through the JVM call stack, so the cap is pinned here rather than left to the\n parser's default. All twelve SDKs use the same cap.\n",
+     "type": "int",
+     "constantValue": "1000"
+    },
+    {
+     "kind": "CONSTRUCTOR",
+     "name": "<init>",
+     "modifiers": [
+      "public"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": "Creates a new ObjectSerializer with default configuration. ",
+     "typeParameters": [],
+     "returnType": "void",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "serialize",
+     "modifiers": [
+      "public"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": " Serialize an object to a JSON string.\n\n @param object the object to serialize (may be null)\n @return JSON string representation, or \"null\" if object is null\n @throws SerializationException if serialization fails\n",
+     "typeParameters": [],
+     "returnType": "java.lang.String",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "object",
+       "type": "java.lang.Object",
+       "annotations": [
+        "@javax.annotation.Nullable"
+       ]
+      }
+     ],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "deserialize",
+     "modifiers": [
+      "public"
+     ],
+     "annotations": [
+      "@javax.annotation.Nullable"
+     ],
+     "deprecated": false,
+     "doc": " Deserialize a JSON string to an object of the specified type.\n\n <p>The target type is given as a {@link java.lang.reflect.Type} (a JDK reflection type) rather\n than a Jackson {@code TypeReference} so that no serde-library type leaks across the call\n boundary. Generic types are captured at the call site via {@code new\n TypeReference<...>(){}.getType()}.\n\n @param <T> the type to deserialize to\n @param jsonString the JSON string to deserialize (may be null or empty)\n @param type the target type\n @return the deserialized object, or null if jsonString is null or empty\n @throws SerializationException if deserialization fails\n",
+     "typeParameters": [
+      {
+       "name": "T",
+       "bounds": [
+        "java.lang.Object"
+       ]
+      }
+     ],
+     "returnType": "T",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "jsonString",
+       "type": "java.lang.String",
+       "annotations": [
+        "@javax.annotation.Nullable"
+       ]
+      },
+      {
+       "name": "type",
+       "type": "java.lang.reflect.Type",
+       "annotations": []
+      }
+     ],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "stringify",
+     "modifiers": [
+      "public",
+      "static"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": " Convert a scalar value to its canonical string representation.\n\n <p>Booleans produce lowercase {@code \"true\"}/{@code \"false\"}. Temporal types are formatted with\n {@link DateTimeFormatter#ISO_OFFSET_DATE_TIME}. Legacy {@link Date} instances are formatted\n with Jackson's {@link StdDateFormat}. Null returns the empty string. All other values use\n {@link String#valueOf(Object)}.\n\n @param value the value to stringify (may be null)\n @return the string representation, never null\n",
+     "typeParameters": [],
+     "returnType": "java.lang.String",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "value",
+       "type": "java.lang.Object",
+       "annotations": [
+        "@javax.annotation.Nullable"
+       ]
+      }
+     ],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "toPathValue",
+     "modifiers": [
+      "public",
+      "static"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": " Convert a value to a string suitable for use as a URL path parameter.\n\n @param value the value to convert (may be null)\n @return string representation, or empty string if null\n",
+     "typeParameters": [],
+     "returnType": "java.lang.String",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "value",
+       "type": "java.lang.Object",
+       "annotations": [
+        "@javax.annotation.Nullable"
+       ]
+      }
+     ],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "toQueryValue",
+     "modifiers": [
+      "public",
+      "static"
+     ],
+     "annotations": [
+      "@javax.annotation.Nullable"
+     ],
+     "deprecated": false,
+     "doc": " Convert a value to a representation suitable for use as a query parameter. For collections,\n joins using the specified collection format delimiter.\n\n @param value the value to convert (may be null)\n @param collectionFormat the format: csv, ssv, tsv, pipes, or multi (may be null)\n @return the query value string, or a List for multi format, or null if value is null\n",
+     "typeParameters": [],
+     "returnType": "java.lang.Object",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "value",
+       "type": "java.lang.Object",
+       "annotations": [
+        "@javax.annotation.Nullable"
+       ]
+      },
+      {
+       "name": "collectionFormat",
+       "type": "java.lang.String",
+       "annotations": [
+        "@javax.annotation.Nullable"
+       ]
+      }
+     ],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "toHeaderValue",
+     "modifiers": [
+      "public",
+      "static"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": " Convert a value to a string suitable for use as an HTTP header value.\n\n @param value the value to convert (may be null)\n @return string representation, or empty string if null\n",
+     "typeParameters": [],
+     "returnType": "java.lang.String",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "value",
+       "type": "java.lang.Object",
+       "annotations": [
+        "@javax.annotation.Nullable"
+       ]
+      }
+     ],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "toCookieValue",
+     "modifiers": [
+      "public",
+      "static"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": " Convert a value to a string suitable for use as an HTTP cookie value. Cookie values follow the\n same encoding rules as header values.\n\n @param value the value to convert (may be null)\n @return string representation, or empty string if null\n",
+     "typeParameters": [],
+     "returnType": "java.lang.String",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "value",
+       "type": "java.lang.Object",
+       "annotations": [
+        "@javax.annotation.Nullable"
+       ]
+      }
+     ],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "toFormValue",
+     "modifiers": [
+      "public",
+      "static"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": " Convert a value to a representation suitable for use as a form parameter.\n\n @param value the value to convert (may be null)\n @return string representation, or empty string if null\n",
+     "typeParameters": [],
+     "returnType": "java.lang.String",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "value",
+       "type": "java.lang.Object",
+       "annotations": [
+        "@javax.annotation.Nullable"
+       ]
+      }
+     ],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "resolveOneOf",
+     "modifiers": [
+      "public"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": " Resolve a oneOf schema by trying each candidate deserializer in order.\n\n @param <T> the expected return type\n @param json the JSON string to deserialize\n @param candidates list of deserializer functions that accept a JSON string\n @return the first non-null successful result\n @throws SerializationException if no candidate matches the JSON \u2014 a payload satisfying none of\n     the declared variants is a contract violation and must fail loudly rather than be silently\n     dropped to null\n",
+     "typeParameters": [
+      {
+       "name": "T",
+       "bounds": [
+        "java.lang.Object"
+       ]
+      }
+     ],
+     "returnType": "T",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "json",
+       "type": "java.lang.String",
+       "annotations": []
+      },
+      {
+       "name": "candidates",
+       "type": "java.util.List<java.util.function.Function<java.lang.String,T>>",
+       "annotations": []
+      }
+     ],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "resolveAnyOf",
+     "modifiers": [
+      "public"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": " Resolve an anyOf schema by trying each candidate deserializer in order.\n\n <p>Delegates to {@link #resolveOneOf(String, List)}.\n\n @param <T> the expected return type\n @param json the JSON string to deserialize\n @param candidates list of deserializer functions that accept a JSON string\n @return the first non-null successful result\n @throws SerializationException if no candidate matches the JSON\n",
+     "typeParameters": [
+      {
+       "name": "T",
+       "bounds": [
+        "java.lang.Object"
+       ]
+      }
+     ],
+     "returnType": "T",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "json",
+       "type": "java.lang.String",
+       "annotations": []
+      },
+      {
+       "name": "candidates",
+       "type": "java.util.List<java.util.function.Function<java.lang.String,T>>",
+       "annotations": []
+      }
+     ],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "structuralEquals",
+     "modifiers": [
+      "public",
+      "static"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": " Content-based equality for a value that may be, or may contain, an array.\n\n <p>Java compares arrays by identity, so a model holding a {@code byte[]} \u2014 directly, inside a\n list, or as a map VALUE \u2014 would report two otherwise-identical instances as unequal. The\n generated {@code equals}/{@code hashCode} route container-typed properties through here so\n models behave as map and set keys, and so equality matches the value semantics the other SDKs\n get from their languages for free.\n\n <p>Maps are compared by key set and per-key structural value, which is the case a plain {@code\n Objects.equals} gets wrong: it would fall back to array identity for the values.\n\n @param left one value, possibly null\n @param right the other value, possibly null\n @return whether the two compare equal by content\n",
+     "typeParameters": [],
+     "returnType": "boolean",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "left",
+       "type": "java.lang.Object",
+       "annotations": [
+        "@javax.annotation.Nullable"
+       ]
+      },
+      {
+       "name": "right",
+       "type": "java.lang.Object",
+       "annotations": [
+        "@javax.annotation.Nullable"
+       ]
+      }
+     ],
+     "throws": []
+    },
+    {
+     "kind": "METHOD",
+     "name": "structuralHashCode",
+     "modifiers": [
+      "public",
+      "static"
+     ],
+     "annotations": [],
+     "deprecated": false,
+     "doc": " Content-based hash code matching {@link #structuralEquals}: two values that compare\n structurally equal hash identically.\n\n @param value the value to hash, possibly null\n @return a content-derived hash code\n",
+     "typeParameters": [],
+     "returnType": "int",
+     "varArgs": false,
+     "default": false,
+     "defaultValue": null,
+     "parameters": [
+      {
+       "name": "value",
+       "type": "java.lang.Object",
+       "annotations": [
+        "@javax.annotation.Nullable"
+       ]
+      }
+     ],
+     "throws": []
+    }
+   ]
+  }
+ ]
+}

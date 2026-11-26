@@ -1,0 +1,9 @@
+# Python-specific derived relations (materialised by python/kinds.cozo).
+
+:create gkind {kind: String => g: String}
+---
+:create okcls {c: String}
+---
+:create oldpub {key: String => o: String}
+---
+:create pair {key: String, o: String, n: String => go: String, gn: String}

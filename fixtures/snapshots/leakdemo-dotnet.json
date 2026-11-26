@@ -1,0 +1,369 @@
+{
+  "schema_version": 1,
+  "language": "dotnet",
+  "package": "Demo.Lib",
+  "source": {
+    "tool": "ApiDump (System.Reflection.MetadataLoadContext)",
+    "tool_version": null,
+    "format_version": "dotnet-api-dump/1"
+  },
+  "symbols": [
+    {
+      "id": "Demo.Lib.Client",
+      "kind": "class",
+      "name": "Client",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "namespace": "Demo.Lib"
+      }
+    },
+    {
+      "id": "Demo.Lib.Client#.ctor(Demo.Lib.ITransport)",
+      "kind": "constructor",
+      "name": "Client",
+      "parent": "Demo.Lib.Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "transport",
+            "kind": "positional",
+            "ty": {
+              "text": "Demo.Lib.ITransport",
+              "origin": "internal",
+              "target": "Demo.Lib.ITransport",
+              "args": [],
+              "nullable": null
+            },
+            "optional": false,
+            "default": null
+          }
+        ],
+        "returns": null,
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "Demo.Lib.Client#Fetch()",
+      "kind": "method",
+      "name": "Fetch",
+      "parent": "Demo.Lib.Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Demo.Lib.Response",
+          "origin": "internal",
+          "target": "Demo.Lib.Response",
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "Demo.Lib.Client#GetHeaders()",
+      "kind": "method",
+      "name": "GetHeaders",
+      "parent": "Demo.Lib.Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Dep.Headers",
+          "origin": "external",
+          "target": null,
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "Demo.Lib.Client#Peek()",
+      "kind": "method",
+      "name": "Peek",
+      "parent": "Demo.Lib.Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Demo.Lib.Internal.Plumbing",
+          "origin": "internal",
+          "target": "Demo.Lib.Internal.Plumbing",
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "Demo.Lib.Client#Warm()",
+      "kind": "method",
+      "name": "Warm",
+      "parent": "Demo.Lib.Client",
+      "visibility": "internal",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Demo.Lib.Internal.Cache",
+          "origin": "internal",
+          "target": "Demo.Lib.Internal.Cache",
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "accessibility": "internal"
+      }
+    },
+    {
+      "id": "Demo.Lib.ITransport",
+      "kind": "interface",
+      "name": "ITransport",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "namespace": "Demo.Lib"
+      }
+    },
+    {
+      "id": "Demo.Lib.ITransport#Send()",
+      "kind": "method",
+      "name": "Send",
+      "parent": "Demo.Lib.ITransport",
+      "visibility": "public",
+      "modifiers": [
+        "abstract"
+      ],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Demo.Lib.Response",
+          "origin": "internal",
+          "target": "Demo.Lib.Response",
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "Demo.Lib.Internal.Cache",
+      "kind": "class",
+      "name": "Cache",
+      "parent": null,
+      "visibility": "internal",
+      "modifiers": [
+        "sealed"
+      ],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "accessibility": "internal",
+        "namespace": "Demo.Lib.Internal"
+      }
+    },
+    {
+      "id": "Demo.Lib.Internal.Cache#.ctor()",
+      "kind": "constructor",
+      "name": "Cache",
+      "parent": "Demo.Lib.Internal.Cache",
+      "visibility": "internal",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": null,
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "Demo.Lib.Internal.Plumbing",
+      "kind": "class",
+      "name": "Plumbing",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": true,
+      "docs": null,
+      "annotations": [
+        "System.ComponentModel.EditorBrowsableAttribute(1)"
+      ],
+      "ext": {
+        "namespace": "Demo.Lib.Internal"
+      }
+    },
+    {
+      "id": "Demo.Lib.Internal.Plumbing#.ctor()",
+      "kind": "constructor",
+      "name": "Plumbing",
+      "parent": "Demo.Lib.Internal.Plumbing",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": null,
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "Demo.Lib.Response",
+      "kind": "class",
+      "name": "Response",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "namespace": "Demo.Lib"
+      }
+    },
+    {
+      "id": "Demo.Lib.Response#.ctor()",
+      "kind": "constructor",
+      "name": "Response",
+      "parent": "Demo.Lib.Response",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": null,
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": null,
+      "reason": "no snapshot slot for assembly metadata: assemblyVersion=1.0.0.0 targetFramework=.NETCoreApp,Version=v10.0 references=System.Runtime 10.0.0.0;Dep 1.0.0.0"
+    }
+  ]
+}

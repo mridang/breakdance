@@ -1,0 +1,11 @@
+# Kinds that make `check-rules` exit 1 for Swift. Each mirrors one SwiftPM diagnose message, except the
+# parameter kinds, which no bench case exercises. PROTOCOL_REQUIREMENT_ADDED is reported but not breaking
+# (see breakages.cozo).
+OBJECT_REMOVED
+OBJECT_CHANGED_KIND
+TYPE_CHANGED
+RETURN_CHANGED_TYPE
+PARAMETER_CHANGED_TYPE
+PARAMETER_CHANGED_REQUIRED
+CONFORMANCE_REMOVED
+ENUM_CASE_ADDED

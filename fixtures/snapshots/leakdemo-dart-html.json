@@ -1,0 +1,395 @@
+{
+  "schema_version": 1,
+  "language": "dart",
+  "package": "demo_lib",
+  "source": {
+    "tool": "dartdoc-html (dart doc output)",
+    "tool_version": null,
+    "format_version": null
+  },
+  "symbols": [
+    {
+      "id": "package:demo_lib/demo_lib.dart",
+      "kind": "package",
+      "name": "demo_lib",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "entry": "lib/demo_lib.dart",
+        "exports": []
+      }
+    },
+    {
+      "id": "package:demo_lib/demo_lib.dart#Client",
+      "kind": "class",
+      "name": "Client",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Public client with one internal leak (peek and hidden), one external leak (headers) and one\nexposed interface (the constructor).",
+      "annotations": [],
+      "ext": {
+        "declaredIn": "package:demo_lib/demo_lib.dart"
+      }
+    },
+    {
+      "id": "package:demo_lib/demo_lib.dart#Client.fetch",
+      "kind": "method",
+      "name": "fetch",
+      "parent": "package:demo_lib/demo_lib.dart#Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Response",
+          "origin": "internal",
+          "target": "package:demo_lib/demo_lib.dart#Response",
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "package:demo_lib/demo_lib.dart#Client.headers",
+      "kind": "method",
+      "name": "headers",
+      "parent": "package:demo_lib/demo_lib.dart#Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Headers",
+          "origin": "unknown",
+          "target": null,
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "package:demo_lib/demo_lib.dart#Client.hidden",
+      "kind": "method",
+      "name": "hidden",
+      "parent": "package:demo_lib/demo_lib.dart#Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Hidden",
+          "origin": "unknown",
+          "target": null,
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "package:demo_lib/demo_lib.dart#Client.new",
+      "kind": "constructor",
+      "name": "new",
+      "parent": "package:demo_lib/demo_lib.dart#Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "transport",
+            "kind": "positional",
+            "ty": {
+              "text": "Transport",
+              "origin": "internal",
+              "target": "package:demo_lib/demo_lib.dart#Transport",
+              "args": [],
+              "nullable": false
+            },
+            "optional": false,
+            "default": null
+          }
+        ],
+        "returns": {
+          "text": "Client",
+          "origin": "internal",
+          "target": "package:demo_lib/demo_lib.dart#Client",
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "ctorKind": "generative"
+      }
+    },
+    {
+      "id": "package:demo_lib/demo_lib.dart#Client.peek",
+      "kind": "method",
+      "name": "peek",
+      "parent": "package:demo_lib/demo_lib.dart#Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "_Internals",
+          "origin": "internal",
+          "target": "package:demo_lib/demo_lib.dart#_Internals",
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "package:demo_lib/demo_lib.dart#Response",
+      "kind": "class",
+      "name": "Response",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "A public response (fine to expose).",
+      "annotations": [],
+      "ext": {
+        "declaredIn": "package:demo_lib/demo_lib.dart"
+      }
+    },
+    {
+      "id": "package:demo_lib/demo_lib.dart#Response.new",
+      "kind": "constructor",
+      "name": "new",
+      "parent": "package:demo_lib/demo_lib.dart#Response",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Response",
+          "origin": "internal",
+          "target": "package:demo_lib/demo_lib.dart#Response",
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "ctorKind": "generative"
+      }
+    },
+    {
+      "id": "package:demo_lib/demo_lib.dart#Response.status",
+      "kind": "method",
+      "name": "status",
+      "parent": "package:demo_lib/demo_lib.dart#Response",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "int",
+          "origin": "builtin",
+          "target": null,
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "package:demo_lib/demo_lib.dart#Transport",
+      "kind": "interface",
+      "name": "Transport",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [
+        "abstract",
+        "interface"
+      ],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Public interface exposed through the client constructor.",
+      "annotations": [],
+      "ext": {
+        "declaredIn": "package:demo_lib/demo_lib.dart"
+      }
+    },
+    {
+      "id": "package:demo_lib/demo_lib.dart#Transport.send",
+      "kind": "method",
+      "name": "send",
+      "parent": "package:demo_lib/demo_lib.dart#Transport",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "path",
+            "kind": "positional",
+            "ty": {
+              "text": "String",
+              "origin": "builtin",
+              "target": null,
+              "args": [],
+              "nullable": false
+            },
+            "optional": false,
+            "default": null
+          }
+        ],
+        "returns": {
+          "text": "Future<Response>",
+          "origin": "builtin",
+          "target": null,
+          "args": [
+            {
+              "text": "Response",
+              "origin": "internal",
+              "target": "package:demo_lib/demo_lib.dart#Response",
+              "args": [],
+              "nullable": false
+            }
+          ],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "package:demo_lib/demo_lib.dart#_Internals",
+      "kind": "class",
+      "name": "_Internals",
+      "parent": null,
+      "visibility": "private",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "declaredIn": "package:demo_lib/demo_lib.dart",
+        "exported": false
+      }
+    }
+  ],
+  "unresolved": [
+    {
+      "symbol": null,
+      "reason": "type `Headers` has no link in the docs: unexported in this package or a dependency; origin unknown"
+    },
+    {
+      "symbol": null,
+      "reason": "type `Hidden` has no link in the docs: unexported in this package or a dependency; origin unknown"
+    },
+    {
+      "symbol": "package:demo_lib/demo_lib.dart#_Internals",
+      "reason": "library-private type named by the public API; not documented, so only a stub"
+    }
+  ]
+}

@@ -1,0 +1,3718 @@
+{
+	"schemaVersion": "2.0",
+	"id": 0,
+	"name": "@mridang/eslint-defaults",
+	"variant": "project",
+	"kind": 1,
+	"flags": {},
+	"children": [
+		{
+			"id": 104,
+			"name": "ns",
+			"variant": "declaration",
+			"kind": 4,
+			"flags": {},
+			"children": [
+				{
+					"id": 126,
+					"name": "default",
+					"variant": "declaration",
+					"kind": 128,
+					"flags": {},
+					"children": [
+						{
+							"id": 127,
+							"name": "constructor",
+							"variant": "declaration",
+							"kind": 512,
+							"flags": {},
+							"signatures": [
+								{
+									"id": 128,
+									"name": "default",
+									"variant": "signature",
+									"kind": 16384,
+									"flags": {},
+									"type": {
+										"type": "reference",
+										"target": 126,
+										"name": "Def",
+										"package": "@mridang/eslint-defaults",
+										"qualifiedName": "default"
+									}
+								}
+							]
+						}
+					],
+					"groups": [
+						{
+							"title": "Constructors",
+							"children": [
+								127
+							]
+						}
+					],
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 25,
+							"character": 21
+						}
+					]
+				},
+				{
+					"id": 124,
+					"name": "arrow",
+					"variant": "reference",
+					"kind": 4194304,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 24,
+							"character": 13
+						}
+					],
+					"target": 98
+				},
+				{
+					"id": 109,
+					"name": "Base",
+					"variant": "reference",
+					"kind": 4194304,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 2,
+							"character": 22
+						}
+					],
+					"target": 17
+				},
+				{
+					"id": 119,
+					"name": "CE",
+					"variant": "reference",
+					"kind": 4194304,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 16,
+							"character": 51
+						}
+					],
+					"target": 84
+				},
+				{
+					"id": 114,
+					"name": "Cond",
+					"variant": "reference",
+					"kind": 4194304,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 13,
+							"character": 12
+						}
+					],
+					"target": 75
+				},
+				{
+					"id": 118,
+					"name": "E",
+					"variant": "reference",
+					"kind": 4194304,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 16,
+							"character": 12
+						}
+					],
+					"target": 81
+				},
+				{
+					"id": 105,
+					"name": "f",
+					"variant": "reference",
+					"kind": 4194304,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 18,
+							"character": 16
+						}
+					],
+					"target": 1
+				},
+				{
+					"id": 107,
+					"name": "hidden",
+					"variant": "reference",
+					"kind": 4194304,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 20,
+							"character": 33
+						}
+					],
+					"target": 13
+				},
+				{
+					"id": 113,
+					"name": "I",
+					"variant": "reference",
+					"kind": 4194304,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 12,
+							"character": 48
+						}
+					],
+					"target": 70
+				},
+				{
+					"id": 110,
+					"name": "Impl",
+					"variant": "reference",
+					"kind": 4194304,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 4,
+							"character": 13
+						}
+					],
+					"target": 30
+				},
+				{
+					"id": 121,
+					"name": "inferred",
+					"variant": "reference",
+					"kind": 4194304,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 17,
+							"character": 31
+						}
+					],
+					"target": 87
+				},
+				{
+					"id": 108,
+					"name": "inferRet",
+					"variant": "reference",
+					"kind": 4194304,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 23,
+							"character": 24
+						}
+					],
+					"target": 15
+				},
+				{
+					"id": 120,
+					"name": "k",
+					"variant": "reference",
+					"kind": 4194304,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 17,
+							"character": 13
+						}
+					],
+					"target": 86
+				},
+				{
+					"id": 115,
+					"name": "Mapped",
+					"variant": "reference",
+					"kind": 4194304,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 14,
+							"character": 12
+						}
+					],
+					"target": 77
+				},
+				{
+					"id": 123,
+					"name": "Merge",
+					"variant": "reference",
+					"kind": 4194304,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 22,
+							"character": 17
+						},
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 22,
+							"character": 49
+						}
+					],
+					"target": 95
+				},
+				{
+					"id": 122,
+					"name": "NS",
+					"variant": "reference",
+					"kind": 4194304,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 21,
+							"character": 17
+						}
+					],
+					"target": 91
+				},
+				{
+					"id": 111,
+					"name": "Opts",
+					"variant": "reference",
+					"kind": 4194304,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 11,
+							"character": 17
+						}
+					],
+					"target": 55
+				},
+				{
+					"id": 106,
+					"name": "ov",
+					"variant": "reference",
+					"kind": 4194304,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 19,
+							"character": 16
+						},
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 19,
+							"character": 55
+						},
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 19,
+							"character": 94
+						}
+					],
+					"target": 8
+				},
+				{
+					"id": 116,
+					"name": "Tpl",
+					"variant": "reference",
+					"kind": 4194304,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 15,
+							"character": 12
+						}
+					],
+					"target": 79
+				},
+				{
+					"id": 117,
+					"name": "Tup",
+					"variant": "reference",
+					"kind": 4194304,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 15,
+							"character": 45
+						}
+					],
+					"target": 80
+				},
+				{
+					"id": 112,
+					"name": "U",
+					"variant": "reference",
+					"kind": 4194304,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 12,
+							"character": 12
+						}
+					],
+					"target": 69
+				}
+			],
+			"groups": [
+				{
+					"title": "Classes",
+					"children": [
+						126
+					]
+				},
+				{
+					"title": "References",
+					"children": [
+						124,
+						109,
+						119,
+						114,
+						118,
+						105,
+						107,
+						113,
+						110,
+						121,
+						108,
+						120,
+						115,
+						123,
+						122,
+						111,
+						106,
+						116,
+						117,
+						112
+					]
+				}
+			],
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 1,
+					"character": 0
+				}
+			]
+		},
+		{
+			"id": 91,
+			"name": "NS",
+			"variant": "declaration",
+			"kind": 4,
+			"flags": {},
+			"children": [
+				{
+					"id": 94,
+					"name": "z",
+					"variant": "declaration",
+					"kind": 32,
+					"flags": {
+						"isConst": true
+					},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 21,
+							"character": 35
+						}
+					],
+					"type": {
+						"type": "literal",
+						"value": 1
+					},
+					"defaultValue": "1"
+				},
+				{
+					"id": 92,
+					"name": "g",
+					"variant": "declaration",
+					"kind": 64,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 21,
+							"character": 58
+						}
+					],
+					"signatures": [
+						{
+							"id": 93,
+							"name": "g",
+							"variant": "signature",
+							"kind": 4096,
+							"flags": {},
+							"sources": [
+								{
+									"fileName": "src/probe/shapes.ts",
+									"line": 21,
+									"character": 58
+								}
+							],
+							"type": {
+								"type": "intrinsic",
+								"name": "void"
+							}
+						}
+					]
+				}
+			],
+			"groups": [
+				{
+					"title": "Variables",
+					"children": [
+						94
+					]
+				},
+				{
+					"title": "Functions",
+					"children": [
+						92
+					]
+				}
+			],
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 21,
+					"character": 17
+				}
+			]
+		},
+		{
+			"id": 84,
+			"name": "CE",
+			"variant": "declaration",
+			"kind": 8,
+			"flags": {
+				"isConst": true
+			},
+			"children": [
+				{
+					"id": 85,
+					"name": "X",
+					"variant": "declaration",
+					"kind": 16,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 16,
+							"character": 56
+						}
+					],
+					"type": {
+						"type": "literal",
+						"value": 0
+					}
+				}
+			],
+			"groups": [
+				{
+					"title": "Enumeration Members",
+					"children": [
+						85
+					]
+				}
+			],
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 16,
+					"character": 51
+				}
+			]
+		},
+		{
+			"id": 81,
+			"name": "E",
+			"variant": "declaration",
+			"kind": 8,
+			"flags": {},
+			"children": [
+				{
+					"id": 82,
+					"name": "A",
+					"variant": "declaration",
+					"kind": 16,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 16,
+							"character": 16
+						}
+					],
+					"type": {
+						"type": "literal",
+						"value": 1
+					}
+				},
+				{
+					"id": 83,
+					"name": "B",
+					"variant": "declaration",
+					"kind": 16,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 16,
+							"character": 23
+						}
+					],
+					"type": {
+						"type": "literal",
+						"value": "b"
+					}
+				}
+			],
+			"groups": [
+				{
+					"title": "Enumeration Members",
+					"children": [
+						82,
+						83
+					]
+				}
+			],
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 16,
+					"character": 12
+				}
+			]
+		},
+		{
+			"id": 17,
+			"name": "Base",
+			"variant": "declaration",
+			"kind": 128,
+			"flags": {
+				"isPublic": true,
+				"isAbstract": true
+			},
+			"comment": {
+				"summary": [
+					{
+						"kind": "text",
+						"text": "A base."
+					}
+				]
+			},
+			"children": [
+				{
+					"id": 21,
+					"name": "constructor",
+					"variant": "declaration",
+					"kind": 512,
+					"flags": {},
+					"signatures": [
+						{
+							"id": 22,
+							"name": "Base",
+							"variant": "signature",
+							"kind": 16384,
+							"flags": {},
+							"typeParameters": [
+								{
+									"id": 23,
+									"name": "T",
+									"variant": "typeParam",
+									"kind": 131072,
+									"flags": {},
+									"default": {
+										"type": "intrinsic",
+										"name": "string"
+									}
+								}
+							],
+							"type": {
+								"type": "reference",
+								"target": 17,
+								"typeArguments": [
+									{
+										"type": "reference",
+										"target": 18,
+										"name": "T",
+										"package": "@mridang/eslint-defaults",
+										"qualifiedName": "Base.T",
+										"refersToTypeParameter": true
+									}
+								],
+								"name": "Base",
+								"package": "@mridang/eslint-defaults"
+							}
+						}
+					]
+				},
+				{
+					"id": 25,
+					"name": "hidden",
+					"variant": "declaration",
+					"kind": 1024,
+					"flags": {
+						"isPrivate": true
+					},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 2,
+							"character": 71
+						}
+					],
+					"type": {
+						"type": "intrinsic",
+						"name": "number"
+					},
+					"defaultValue": "2"
+				},
+				{
+					"id": 26,
+					"name": "id",
+					"variant": "declaration",
+					"kind": 1024,
+					"flags": {
+						"isReadonly": true
+					},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 2,
+							"character": 92
+						}
+					],
+					"type": {
+						"type": "intrinsic",
+						"name": "string"
+					},
+					"defaultValue": "'x'"
+				},
+				{
+					"id": 24,
+					"name": "secret",
+					"variant": "declaration",
+					"kind": 1024,
+					"flags": {
+						"isProtected": true
+					},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 2,
+							"character": 51
+						}
+					],
+					"type": {
+						"type": "intrinsic",
+						"name": "number"
+					},
+					"defaultValue": "1"
+				},
+				{
+					"id": 27,
+					"name": "run",
+					"variant": "declaration",
+					"kind": 2048,
+					"flags": {
+						"isAbstract": true
+					},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 2,
+							"character": 154
+						}
+					],
+					"signatures": [
+						{
+							"id": 28,
+							"name": "run",
+							"variant": "signature",
+							"kind": 4096,
+							"flags": {},
+							"sources": [
+								{
+									"fileName": "src/probe/shapes.ts",
+									"line": 2,
+									"character": 154
+								}
+							],
+							"parameters": [
+								{
+									"id": 29,
+									"name": "a",
+									"variant": "param",
+									"kind": 32768,
+									"flags": {},
+									"type": {
+										"type": "reference",
+										"target": 18,
+										"name": "T",
+										"package": "@mridang/eslint-defaults",
+										"qualifiedName": "Base.T",
+										"refersToTypeParameter": true
+									}
+								}
+							],
+							"type": {
+								"type": "intrinsic",
+								"name": "void"
+							}
+						}
+					]
+				},
+				{
+					"id": 19,
+					"name": "create",
+					"variant": "declaration",
+					"kind": 2048,
+					"flags": {
+						"isStatic": true
+					},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 2,
+							"character": 117
+						}
+					],
+					"signatures": [
+						{
+							"id": 20,
+							"name": "create",
+							"variant": "signature",
+							"kind": 4096,
+							"flags": {},
+							"sources": [
+								{
+									"fileName": "src/probe/shapes.ts",
+									"line": 2,
+									"character": 117
+								}
+							],
+							"type": {
+								"type": "reference",
+								"target": 17,
+								"name": "Base",
+								"package": "@mridang/eslint-defaults"
+							}
+						}
+					]
+				}
+			],
+			"groups": [
+				{
+					"title": "Constructors",
+					"children": [
+						21
+					]
+				},
+				{
+					"title": "Properties",
+					"children": [
+						25,
+						26,
+						24
+					]
+				},
+				{
+					"title": "Methods",
+					"children": [
+						27,
+						19
+					]
+				}
+			],
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 2,
+					"character": 22
+				}
+			],
+			"typeParameters": [
+				{
+					"id": 18,
+					"name": "T",
+					"variant": "typeParam",
+					"kind": 131072,
+					"flags": {},
+					"default": {
+						"type": "intrinsic",
+						"name": "string"
+					}
+				}
+			],
+			"extendedBy": [
+				{
+					"type": "reference",
+					"target": 30,
+					"name": "Impl"
+				}
+			]
+		},
+		{
+			"id": 30,
+			"name": "Impl",
+			"variant": "declaration",
+			"kind": 128,
+			"flags": {},
+			"comment": {
+				"summary": [],
+				"blockTags": [
+					{
+						"tag": "@deprecated",
+						"content": [
+							{
+								"kind": "text",
+								"text": "use B"
+							}
+						]
+					}
+				]
+			},
+			"children": [
+				{
+					"id": 33,
+					"name": "constructor",
+					"variant": "declaration",
+					"kind": 512,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 5,
+							"character": 2
+						}
+					],
+					"signatures": [
+						{
+							"id": 34,
+							"name": "Impl",
+							"variant": "signature",
+							"kind": 16384,
+							"flags": {},
+							"sources": [
+								{
+									"fileName": "src/probe/shapes.ts",
+									"line": 5,
+									"character": 2
+								}
+							],
+							"parameters": [
+								{
+									"id": 35,
+									"name": "name",
+									"variant": "param",
+									"kind": 32768,
+									"flags": {},
+									"type": {
+										"type": "intrinsic",
+										"name": "string"
+									}
+								},
+								{
+									"id": 36,
+									"name": "opt",
+									"variant": "param",
+									"kind": 32768,
+									"flags": {
+										"isOptional": true
+									},
+									"type": {
+										"type": "intrinsic",
+										"name": "number"
+									}
+								},
+								{
+									"id": 37,
+									"name": "rest",
+									"variant": "param",
+									"kind": 32768,
+									"flags": {
+										"isRest": true
+									},
+									"type": {
+										"type": "array",
+										"elementType": {
+											"type": "intrinsic",
+											"name": "string"
+										}
+									}
+								}
+							],
+							"type": {
+								"type": "reference",
+								"target": 30,
+								"name": "Impl",
+								"package": "@mridang/eslint-defaults"
+							},
+							"overwrites": {
+								"type": "reference",
+								"target": 22,
+								"name": "Base.constructor"
+							}
+						}
+					],
+					"overwrites": {
+						"type": "reference",
+						"target": 21,
+						"name": "Base.constructor"
+					}
+				},
+				{
+					"id": 54,
+					"name": "id",
+					"variant": "declaration",
+					"kind": 1024,
+					"flags": {
+						"isReadonly": true,
+						"isInherited": true
+					},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 2,
+							"character": 92
+						}
+					],
+					"type": {
+						"type": "intrinsic",
+						"name": "string"
+					},
+					"defaultValue": "'x'",
+					"inheritedFrom": {
+						"type": "reference",
+						"target": 26,
+						"name": "Base.id"
+					}
+				},
+				{
+					"id": 38,
+					"name": "name",
+					"variant": "declaration",
+					"kind": 1024,
+					"flags": {
+						"isPublic": true
+					},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 5,
+							"character": 21
+						}
+					],
+					"type": {
+						"type": "intrinsic",
+						"name": "string"
+					}
+				},
+				{
+					"id": 53,
+					"name": "secret",
+					"variant": "declaration",
+					"kind": 1024,
+					"flags": {
+						"isProtected": true,
+						"isInherited": true
+					},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 2,
+							"character": 51
+						}
+					],
+					"type": {
+						"type": "intrinsic",
+						"name": "number"
+					},
+					"defaultValue": "1",
+					"inheritedFrom": {
+						"type": "reference",
+						"target": 24,
+						"name": "Base.secret"
+					}
+				},
+				{
+					"id": 47,
+					"name": "v",
+					"variant": "declaration",
+					"kind": 262144,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 8,
+							"character": 6
+						},
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 8,
+							"character": 36
+						}
+					],
+					"getSignature": {
+						"id": 48,
+						"name": "v",
+						"variant": "signature",
+						"kind": 524288,
+						"flags": {},
+						"sources": [
+							{
+								"fileName": "src/probe/shapes.ts",
+								"line": 8,
+								"character": 6
+							}
+						],
+						"type": {
+							"type": "intrinsic",
+							"name": "number"
+						}
+					},
+					"setSignature": {
+						"id": 49,
+						"name": "v",
+						"variant": "signature",
+						"kind": 1048576,
+						"flags": {},
+						"sources": [
+							{
+								"fileName": "src/probe/shapes.ts",
+								"line": 8,
+								"character": 36
+							}
+						],
+						"parameters": [
+							{
+								"id": 50,
+								"name": "x",
+								"variant": "param",
+								"kind": 32768,
+								"flags": {},
+								"type": {
+									"type": "intrinsic",
+									"name": "number"
+								}
+							}
+						],
+						"type": {
+							"type": "intrinsic",
+							"name": "void"
+						}
+					}
+				},
+				{
+					"id": 51,
+					"name": "[iterator]",
+					"variant": "declaration",
+					"kind": 2048,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 9,
+							"character": 2
+						}
+					],
+					"signatures": [
+						{
+							"id": 52,
+							"name": "[iterator]",
+							"variant": "signature",
+							"kind": 4096,
+							"flags": {},
+							"sources": [
+								{
+									"fileName": "src/probe/shapes.ts",
+									"line": 9,
+									"character": 2
+								}
+							],
+							"type": {
+								"type": "reference",
+								"target": {
+									"packageName": "typescript",
+									"packagePath": "lib/lib.es2015.iterable.d.ts",
+									"qualifiedName": "Iterator"
+								},
+								"typeArguments": [
+									{
+										"type": "intrinsic",
+										"name": "number"
+									}
+								],
+								"name": "Iterator",
+								"package": "typescript"
+							},
+							"implementationOf": {
+								"type": "reference",
+								"target": -1,
+								"name": "Iterable.[iterator]",
+								"package": "typescript"
+							}
+						}
+					],
+					"implementationOf": {
+						"type": "reference",
+						"target": -1,
+						"name": "Iterable.[iterator]",
+						"package": "typescript"
+					}
+				},
+				{
+					"id": 42,
+					"name": "over",
+					"variant": "declaration",
+					"kind": 2048,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 7,
+							"character": 2
+						},
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 7,
+							"character": 27
+						},
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 7,
+							"character": 52
+						}
+					],
+					"signatures": [
+						{
+							"id": 43,
+							"name": "over",
+							"variant": "signature",
+							"kind": 4096,
+							"flags": {},
+							"sources": [
+								{
+									"fileName": "src/probe/shapes.ts",
+									"line": 7,
+									"character": 2
+								}
+							],
+							"parameters": [
+								{
+									"id": 44,
+									"name": "a",
+									"variant": "param",
+									"kind": 32768,
+									"flags": {},
+									"type": {
+										"type": "intrinsic",
+										"name": "string"
+									}
+								}
+							],
+							"type": {
+								"type": "intrinsic",
+								"name": "string"
+							}
+						},
+						{
+							"id": 45,
+							"name": "over",
+							"variant": "signature",
+							"kind": 4096,
+							"flags": {},
+							"sources": [
+								{
+									"fileName": "src/probe/shapes.ts",
+									"line": 7,
+									"character": 27
+								}
+							],
+							"parameters": [
+								{
+									"id": 46,
+									"name": "a",
+									"variant": "param",
+									"kind": 32768,
+									"flags": {},
+									"type": {
+										"type": "intrinsic",
+										"name": "number"
+									}
+								}
+							],
+							"type": {
+								"type": "intrinsic",
+								"name": "number"
+							}
+						}
+					]
+				},
+				{
+					"id": 39,
+					"name": "run",
+					"variant": "declaration",
+					"kind": 2048,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 6,
+							"character": 2
+						}
+					],
+					"signatures": [
+						{
+							"id": 40,
+							"name": "run",
+							"variant": "signature",
+							"kind": 4096,
+							"flags": {},
+							"sources": [
+								{
+									"fileName": "src/probe/shapes.ts",
+									"line": 6,
+									"character": 2
+								}
+							],
+							"parameters": [
+								{
+									"id": 41,
+									"name": "a",
+									"variant": "param",
+									"kind": 32768,
+									"flags": {},
+									"type": {
+										"type": "intrinsic",
+										"name": "number"
+									}
+								}
+							],
+							"type": {
+								"type": "intrinsic",
+								"name": "void"
+							},
+							"overwrites": {
+								"type": "reference",
+								"target": 28,
+								"name": "Base.run"
+							}
+						}
+					],
+					"overwrites": {
+						"type": "reference",
+						"target": 27,
+						"name": "Base.run"
+					}
+				},
+				{
+					"id": 31,
+					"name": "create",
+					"variant": "declaration",
+					"kind": 2048,
+					"flags": {
+						"isStatic": true,
+						"isInherited": true
+					},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 2,
+							"character": 117
+						}
+					],
+					"signatures": [
+						{
+							"id": 32,
+							"name": "create",
+							"variant": "signature",
+							"kind": 4096,
+							"flags": {
+								"isInherited": true
+							},
+							"sources": [
+								{
+									"fileName": "src/probe/shapes.ts",
+									"line": 2,
+									"character": 117
+								}
+							],
+							"type": {
+								"type": "reference",
+								"target": 17,
+								"name": "Base",
+								"package": "@mridang/eslint-defaults"
+							},
+							"inheritedFrom": {
+								"type": "reference",
+								"target": 20,
+								"name": "Base.create"
+							}
+						}
+					],
+					"inheritedFrom": {
+						"type": "reference",
+						"target": 19,
+						"name": "Base.create"
+					}
+				}
+			],
+			"groups": [
+				{
+					"title": "Constructors",
+					"children": [
+						33
+					]
+				},
+				{
+					"title": "Properties",
+					"children": [
+						54,
+						38,
+						53
+					]
+				},
+				{
+					"title": "Accessors",
+					"children": [
+						47
+					]
+				},
+				{
+					"title": "Methods",
+					"children": [
+						51,
+						42,
+						39,
+						31
+					]
+				}
+			],
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 4,
+					"character": 13
+				}
+			],
+			"extendedTypes": [
+				{
+					"type": "reference",
+					"target": 17,
+					"typeArguments": [
+						{
+							"type": "intrinsic",
+							"name": "number"
+						}
+					],
+					"name": "Base",
+					"package": "@mridang/eslint-defaults"
+				}
+			],
+			"implementedTypes": [
+				{
+					"type": "reference",
+					"target": {
+						"packageName": "typescript",
+						"packagePath": "lib/lib.es2015.iterable.d.ts",
+						"qualifiedName": "Iterable"
+					},
+					"typeArguments": [
+						{
+							"type": "intrinsic",
+							"name": "number"
+						}
+					],
+					"name": "Iterable",
+					"package": "typescript"
+				}
+			]
+		},
+		{
+			"id": 95,
+			"name": "Merge",
+			"variant": "declaration",
+			"kind": 256,
+			"flags": {},
+			"children": [
+				{
+					"id": 96,
+					"name": "a",
+					"variant": "declaration",
+					"kind": 1024,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 22,
+							"character": 25
+						}
+					],
+					"type": {
+						"type": "literal",
+						"value": 1
+					}
+				},
+				{
+					"id": 97,
+					"name": "b",
+					"variant": "declaration",
+					"kind": 1024,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 22,
+							"character": 57
+						}
+					],
+					"type": {
+						"type": "literal",
+						"value": 2
+					}
+				}
+			],
+			"groups": [
+				{
+					"title": "Properties",
+					"children": [
+						96,
+						97
+					]
+				}
+			],
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 22,
+					"character": 17
+				},
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 22,
+					"character": 49
+				}
+			]
+		},
+		{
+			"id": 55,
+			"name": "Opts",
+			"variant": "declaration",
+			"kind": 256,
+			"flags": {},
+			"children": [
+				{
+					"id": 64,
+					"name": "constructor",
+					"variant": "declaration",
+					"kind": 512,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 11,
+							"character": 17
+						}
+					],
+					"signatures": [
+						{
+							"id": 65,
+							"name": "Opts",
+							"variant": "signature",
+							"kind": 16384,
+							"flags": {},
+							"sources": [
+								{
+									"fileName": "src/probe/shapes.ts",
+									"line": 11,
+									"character": 127
+								}
+							],
+							"parameters": [
+								{
+									"id": 66,
+									"name": "x",
+									"variant": "param",
+									"kind": 32768,
+									"flags": {},
+									"type": {
+										"type": "intrinsic",
+										"name": "string"
+									}
+								}
+							],
+							"type": {
+								"type": "reference",
+								"target": 55,
+								"name": "Opts",
+								"package": "@mridang/eslint-defaults"
+							},
+							"inheritedFrom": {
+								"type": "reference",
+								"target": -1,
+								"name": "Record<string, unknown>.constructor",
+								"package": "typescript"
+							}
+						}
+					],
+					"inheritedFrom": {
+						"type": "reference",
+						"target": -1,
+						"name": "Record<string, unknown>.constructor",
+						"package": "typescript"
+					}
+				},
+				{
+					"id": 57,
+					"name": "a",
+					"variant": "declaration",
+					"kind": 1024,
+					"flags": {
+						"isOptional": true
+					},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 11,
+							"character": 80
+						}
+					],
+					"type": {
+						"type": "intrinsic",
+						"name": "number"
+					}
+				},
+				{
+					"id": 58,
+					"name": "b",
+					"variant": "declaration",
+					"kind": 1024,
+					"flags": {
+						"isReadonly": true
+					},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 11,
+							"character": 101
+						}
+					],
+					"type": {
+						"type": "reference",
+						"target": 56,
+						"name": "K",
+						"package": "@mridang/eslint-defaults",
+						"qualifiedName": "Opts.K",
+						"refersToTypeParameter": true
+					}
+				},
+				{
+					"id": 59,
+					"name": "c",
+					"variant": "declaration",
+					"kind": 2048,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 11,
+							"character": 107
+						}
+					],
+					"signatures": [
+						{
+							"id": 60,
+							"name": "c",
+							"variant": "signature",
+							"kind": 4096,
+							"flags": {},
+							"sources": [
+								{
+									"fileName": "src/probe/shapes.ts",
+									"line": 11,
+									"character": 107
+								}
+							],
+							"parameters": [
+								{
+									"id": 61,
+									"name": "x",
+									"variant": "param",
+									"kind": 32768,
+									"flags": {},
+									"type": {
+										"type": "intrinsic",
+										"name": "number"
+									}
+								}
+							],
+							"type": {
+								"type": "intrinsic",
+								"name": "void"
+							}
+						}
+					]
+				}
+			],
+			"groups": [
+				{
+					"title": "Constructors",
+					"children": [
+						64
+					]
+				},
+				{
+					"title": "Properties",
+					"children": [
+						57,
+						58
+					]
+				},
+				{
+					"title": "Methods",
+					"children": [
+						59
+					]
+				}
+			],
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 11,
+					"character": 17
+				}
+			],
+			"typeParameters": [
+				{
+					"id": 56,
+					"name": "K",
+					"variant": "typeParam",
+					"kind": 131072,
+					"flags": {},
+					"type": {
+						"type": "intrinsic",
+						"name": "string"
+					},
+					"default": {
+						"type": "literal",
+						"value": "a"
+					}
+				}
+			],
+			"signatures": [
+				{
+					"id": 62,
+					"name": "Opts",
+					"variant": "signature",
+					"kind": 4096,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 11,
+							"character": 150
+						}
+					],
+					"parameters": [
+						{
+							"id": 63,
+							"name": "y",
+							"variant": "param",
+							"kind": 32768,
+							"flags": {},
+							"type": {
+								"type": "intrinsic",
+								"name": "number"
+							}
+						}
+					],
+					"type": {
+						"type": "intrinsic",
+						"name": "string"
+					}
+				}
+			],
+			"indexSignatures": [
+				{
+					"id": 67,
+					"name": "__index",
+					"variant": "signature",
+					"kind": 8192,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 11,
+							"character": 171
+						}
+					],
+					"parameters": [
+						{
+							"id": 68,
+							"name": "k",
+							"variant": "param",
+							"kind": 32768,
+							"flags": {},
+							"type": {
+								"type": "intrinsic",
+								"name": "string"
+							}
+						}
+					],
+					"type": {
+						"type": "intrinsic",
+						"name": "unknown"
+					}
+				}
+			],
+			"extendedTypes": [
+				{
+					"type": "reference",
+					"target": {
+						"packageName": "typescript",
+						"packagePath": "lib/lib.es5.d.ts",
+						"qualifiedName": "Record"
+					},
+					"typeArguments": [
+						{
+							"type": "intrinsic",
+							"name": "string"
+						},
+						{
+							"type": "intrinsic",
+							"name": "unknown"
+						}
+					],
+					"name": "Record",
+					"package": "typescript"
+				}
+			]
+		},
+		{
+			"id": 75,
+			"name": "Cond",
+			"variant": "declaration",
+			"kind": 2097152,
+			"flags": {},
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 13,
+					"character": 12
+				}
+			],
+			"typeParameters": [
+				{
+					"id": 76,
+					"name": "T",
+					"variant": "typeParam",
+					"kind": 131072,
+					"flags": {}
+				}
+			],
+			"type": {
+				"type": "conditional",
+				"checkType": {
+					"type": "reference",
+					"target": 76,
+					"name": "T",
+					"package": "@mridang/eslint-defaults",
+					"refersToTypeParameter": true
+				},
+				"extendsType": {
+					"type": "intrinsic",
+					"name": "string"
+				},
+				"trueType": {
+					"type": "literal",
+					"value": "S"
+				},
+				"falseType": {
+					"type": "intrinsic",
+					"name": "never"
+				}
+			}
+		},
+		{
+			"id": 70,
+			"name": "I",
+			"variant": "declaration",
+			"kind": 2097152,
+			"flags": {},
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 12,
+					"character": 48
+				}
+			],
+			"type": {
+				"type": "intersection",
+				"types": [
+					{
+						"type": "reflection",
+						"declaration": {
+							"id": 71,
+							"name": "__type",
+							"variant": "declaration",
+							"kind": 65536,
+							"flags": {},
+							"children": [
+								{
+									"id": 72,
+									"name": "a",
+									"variant": "declaration",
+									"kind": 1024,
+									"flags": {},
+									"sources": [
+										{
+											"fileName": "src/probe/shapes.ts",
+											"line": 12,
+											"character": 54
+										}
+									],
+									"type": {
+										"type": "literal",
+										"value": 1
+									}
+								}
+							],
+							"groups": [
+								{
+									"title": "Properties",
+									"children": [
+										72
+									]
+								}
+							]
+						}
+					},
+					{
+						"type": "reflection",
+						"declaration": {
+							"id": 73,
+							"name": "__type",
+							"variant": "declaration",
+							"kind": 65536,
+							"flags": {},
+							"children": [
+								{
+									"id": 74,
+									"name": "b",
+									"variant": "declaration",
+									"kind": 1024,
+									"flags": {},
+									"sources": [
+										{
+											"fileName": "src/probe/shapes.ts",
+											"line": 12,
+											"character": 65
+										}
+									],
+									"type": {
+										"type": "literal",
+										"value": 2
+									}
+								}
+							],
+							"groups": [
+								{
+									"title": "Properties",
+									"children": [
+										74
+									]
+								}
+							]
+						}
+					}
+				]
+			}
+		},
+		{
+			"id": 77,
+			"name": "Mapped",
+			"variant": "declaration",
+			"kind": 2097152,
+			"flags": {},
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 14,
+					"character": 12
+				}
+			],
+			"typeParameters": [
+				{
+					"id": 78,
+					"name": "T",
+					"variant": "typeParam",
+					"kind": 131072,
+					"flags": {}
+				}
+			],
+			"type": {
+				"type": "mapped",
+				"parameter": "K",
+				"parameterType": {
+					"type": "typeOperator",
+					"operator": "keyof",
+					"target": {
+						"type": "reference",
+						"target": 78,
+						"name": "T",
+						"package": "@mridang/eslint-defaults",
+						"refersToTypeParameter": true
+					}
+				},
+				"templateType": {
+					"type": "indexedAccess",
+					"indexType": {
+						"type": "reference",
+						"target": {
+							"packageName": "@mridang/eslint-defaults",
+							"packagePath": "src/probe/shapes.ts",
+							"qualifiedName": "K"
+						},
+						"name": "K",
+						"package": "@mridang/eslint-defaults",
+						"refersToTypeParameter": true
+					},
+					"objectType": {
+						"type": "reference",
+						"target": 78,
+						"name": "T",
+						"package": "@mridang/eslint-defaults",
+						"refersToTypeParameter": true
+					}
+				},
+				"readonlyModifier": "+",
+				"optionalModifier": "+"
+			}
+		},
+		{
+			"id": 79,
+			"name": "Tpl",
+			"variant": "declaration",
+			"kind": 2097152,
+			"flags": {},
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 15,
+					"character": 12
+				}
+			],
+			"type": {
+				"type": "templateLiteral",
+				"head": "x-",
+				"tail": [
+					[
+						{
+							"type": "intrinsic",
+							"name": "string"
+						},
+						""
+					]
+				]
+			}
+		},
+		{
+			"id": 80,
+			"name": "Tup",
+			"variant": "declaration",
+			"kind": 2097152,
+			"flags": {},
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 15,
+					"character": 45
+				}
+			],
+			"type": {
+				"type": "tuple",
+				"elements": [
+					{
+						"type": "namedTupleMember",
+						"name": "a",
+						"isOptional": false,
+						"element": {
+							"type": "intrinsic",
+							"name": "string"
+						}
+					},
+					{
+						"type": "namedTupleMember",
+						"name": "b",
+						"isOptional": true,
+						"element": {
+							"type": "intrinsic",
+							"name": "number"
+						}
+					},
+					{
+						"type": "namedTupleMember",
+						"name": "r",
+						"isOptional": false,
+						"element": {
+							"type": "array",
+							"elementType": {
+								"type": "intrinsic",
+								"name": "boolean"
+							}
+						}
+					}
+				]
+			}
+		},
+		{
+			"id": 69,
+			"name": "U",
+			"variant": "declaration",
+			"kind": 2097152,
+			"flags": {},
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 12,
+					"character": 12
+				}
+			],
+			"type": {
+				"type": "union",
+				"types": [
+					{
+						"type": "literal",
+						"value": "a"
+					},
+					{
+						"type": "literal",
+						"value": "b"
+					},
+					{
+						"type": "intrinsic",
+						"name": "number"
+					}
+				]
+			}
+		},
+		{
+			"id": 87,
+			"name": "inferred",
+			"variant": "declaration",
+			"kind": 32,
+			"flags": {},
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 17,
+					"character": 31
+				}
+			],
+			"type": {
+				"type": "reflection",
+				"declaration": {
+					"id": 88,
+					"name": "__type",
+					"variant": "declaration",
+					"kind": 65536,
+					"flags": {},
+					"children": [
+						{
+							"id": 89,
+							"name": "a",
+							"variant": "declaration",
+							"kind": 1024,
+							"flags": {},
+							"sources": [
+								{
+									"fileName": "src/probe/shapes.ts",
+									"line": 17,
+									"character": 44
+								}
+							],
+							"type": {
+								"type": "intrinsic",
+								"name": "number"
+							},
+							"defaultValue": "1"
+						},
+						{
+							"id": 90,
+							"name": "b",
+							"variant": "declaration",
+							"kind": 1024,
+							"flags": {},
+							"sources": [
+								{
+									"fileName": "src/probe/shapes.ts",
+									"line": 17,
+									"character": 50
+								}
+							],
+							"type": {
+								"type": "array",
+								"elementType": {
+									"type": "intrinsic",
+									"name": "number"
+								}
+							},
+							"defaultValue": "..."
+						}
+					],
+					"groups": [
+						{
+							"title": "Properties",
+							"children": [
+								89,
+								90
+							]
+						}
+					]
+				}
+			},
+			"defaultValue": "..."
+		},
+		{
+			"id": 86,
+			"name": "k",
+			"variant": "declaration",
+			"kind": 32,
+			"flags": {
+				"isConst": true
+			},
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 17,
+					"character": 13
+				}
+			],
+			"type": {
+				"type": "literal",
+				"value": 5
+			},
+			"defaultValue": "5"
+		},
+		{
+			"id": 98,
+			"name": "arrow",
+			"variant": "declaration",
+			"kind": 64,
+			"flags": {},
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 24,
+					"character": 13
+				}
+			],
+			"signatures": [
+				{
+					"id": 99,
+					"name": "arrow",
+					"variant": "signature",
+					"kind": 4096,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 24,
+							"character": 21
+						}
+					],
+					"parameters": [
+						{
+							"id": 100,
+							"name": "x",
+							"variant": "param",
+							"kind": 32768,
+							"flags": {},
+							"type": {
+								"type": "intrinsic",
+								"name": "number"
+							}
+						}
+					],
+					"type": {
+						"type": "reflection",
+						"declaration": {
+							"id": 101,
+							"name": "__type",
+							"variant": "declaration",
+							"kind": 65536,
+							"flags": {},
+							"children": [
+								{
+									"id": 102,
+									"name": "y",
+									"variant": "declaration",
+									"kind": 1024,
+									"flags": {},
+									"sources": [
+										{
+											"fileName": "src/probe/shapes.ts",
+											"line": 24,
+											"character": 39
+										}
+									],
+									"type": {
+										"type": "intrinsic",
+										"name": "number"
+									},
+									"defaultValue": "x"
+								}
+							],
+							"groups": [
+								{
+									"title": "Properties",
+									"children": [
+										102
+									]
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"id": 1,
+			"name": "f",
+			"variant": "declaration",
+			"kind": 64,
+			"flags": {},
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 18,
+					"character": 16
+				}
+			],
+			"signatures": [
+				{
+					"id": 2,
+					"name": "f",
+					"variant": "signature",
+					"kind": 4096,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 18,
+							"character": 16
+						}
+					],
+					"typeParameters": [
+						{
+							"id": 3,
+							"name": "T",
+							"variant": "typeParam",
+							"kind": 131072,
+							"flags": {},
+							"type": {
+								"type": "intrinsic",
+								"name": "object"
+							},
+							"default": {
+								"type": "reflection",
+								"declaration": {
+									"id": 4,
+									"name": "__type",
+									"variant": "declaration",
+									"kind": 65536,
+									"flags": {}
+								}
+							}
+						}
+					],
+					"parameters": [
+						{
+							"id": 5,
+							"name": "a",
+							"variant": "param",
+							"kind": 32768,
+							"flags": {},
+							"type": {
+								"type": "reference",
+								"target": 3,
+								"name": "T",
+								"package": "@mridang/eslint-defaults",
+								"refersToTypeParameter": true
+							}
+						},
+						{
+							"id": 6,
+							"name": "b",
+							"variant": "param",
+							"kind": 32768,
+							"flags": {},
+							"type": {
+								"type": "intrinsic",
+								"name": "number"
+							},
+							"defaultValue": "3"
+						},
+						{
+							"id": 7,
+							"name": "c",
+							"variant": "param",
+							"kind": 32768,
+							"flags": {
+								"isOptional": true
+							},
+							"type": {
+								"type": "intrinsic",
+								"name": "string"
+							}
+						}
+					],
+					"type": {
+						"type": "predicate",
+						"name": "a",
+						"asserts": true,
+						"targetType": {
+							"type": "reference",
+							"target": 3,
+							"name": "T",
+							"package": "@mridang/eslint-defaults",
+							"refersToTypeParameter": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"id": 13,
+			"name": "hidden",
+			"variant": "declaration",
+			"kind": 64,
+			"flags": {},
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 20,
+					"character": 33
+				}
+			],
+			"signatures": [
+				{
+					"id": 14,
+					"name": "hidden",
+					"variant": "signature",
+					"kind": 4096,
+					"flags": {},
+					"comment": {
+						"summary": [],
+						"modifierTags": [
+							"@internal"
+						]
+					},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 20,
+							"character": 33
+						}
+					],
+					"type": {
+						"type": "intrinsic",
+						"name": "void"
+					}
+				}
+			]
+		},
+		{
+			"id": 15,
+			"name": "inferRet",
+			"variant": "declaration",
+			"kind": 64,
+			"flags": {},
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 23,
+					"character": 24
+				}
+			],
+			"signatures": [
+				{
+					"id": 16,
+					"name": "inferRet",
+					"variant": "signature",
+					"kind": 4096,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 23,
+							"character": 24
+						}
+					],
+					"type": {
+						"type": "reference",
+						"target": {
+							"packageName": "typescript",
+							"packagePath": "lib/lib.es5.d.ts",
+							"qualifiedName": "Promise"
+						},
+						"typeArguments": [
+							{
+								"type": "reference",
+								"target": {
+									"packageName": "typescript",
+									"packagePath": "lib/lib.es2015.collection.d.ts",
+									"qualifiedName": "Map"
+								},
+								"typeArguments": [
+									{
+										"type": "intrinsic",
+										"name": "string"
+									},
+									{
+										"type": "array",
+										"elementType": {
+											"type": "intrinsic",
+											"name": "number"
+										}
+									}
+								],
+								"name": "Map",
+								"package": "typescript"
+							}
+						],
+						"name": "Promise",
+						"package": "typescript"
+					}
+				}
+			]
+		},
+		{
+			"id": 8,
+			"name": "ov",
+			"variant": "declaration",
+			"kind": 64,
+			"flags": {},
+			"sources": [
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 19,
+					"character": 16
+				},
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 19,
+					"character": 55
+				},
+				{
+					"fileName": "src/probe/shapes.ts",
+					"line": 19,
+					"character": 94
+				}
+			],
+			"signatures": [
+				{
+					"id": 9,
+					"name": "ov",
+					"variant": "signature",
+					"kind": 4096,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 19,
+							"character": 16
+						}
+					],
+					"parameters": [
+						{
+							"id": 10,
+							"name": "a",
+							"variant": "param",
+							"kind": 32768,
+							"flags": {},
+							"type": {
+								"type": "intrinsic",
+								"name": "string"
+							}
+						}
+					],
+					"type": {
+						"type": "intrinsic",
+						"name": "string"
+					}
+				},
+				{
+					"id": 11,
+					"name": "ov",
+					"variant": "signature",
+					"kind": 4096,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/probe/shapes.ts",
+							"line": 19,
+							"character": 55
+						}
+					],
+					"parameters": [
+						{
+							"id": 12,
+							"name": "a",
+							"variant": "param",
+							"kind": 32768,
+							"flags": {},
+							"type": {
+								"type": "intrinsic",
+								"name": "number"
+							}
+						}
+					],
+					"type": {
+						"type": "intrinsic",
+						"name": "number"
+					}
+				}
+			]
+		},
+		{
+			"id": 125,
+			"name": "O2",
+			"variant": "reference",
+			"kind": 4194304,
+			"flags": {},
+			"sources": [
+				{
+					"fileName": "src/probe/index.ts",
+					"line": 4,
+					"character": 22
+				}
+			],
+			"target": 55
+		},
+		{
+			"id": 103,
+			"name": "Renamed",
+			"variant": "reference",
+			"kind": 4194304,
+			"flags": {},
+			"sources": [
+				{
+					"fileName": "src/probe/index.ts",
+					"line": 2,
+					"character": 17
+				}
+			],
+			"target": 30
+		}
+	],
+	"groups": [
+		{
+			"title": "Namespaces",
+			"children": [
+				104,
+				91
+			]
+		},
+		{
+			"title": "Enumerations",
+			"children": [
+				84,
+				81
+			]
+		},
+		{
+			"title": "Classes",
+			"children": [
+				17,
+				30
+			]
+		},
+		{
+			"title": "Interfaces",
+			"children": [
+				95,
+				55
+			]
+		},
+		{
+			"title": "Type Aliases",
+			"children": [
+				75,
+				70,
+				77,
+				79,
+				80,
+				69
+			]
+		},
+		{
+			"title": "Variables",
+			"children": [
+				87,
+				86
+			]
+		},
+		{
+			"title": "Functions",
+			"children": [
+				98,
+				1,
+				13,
+				15,
+				8
+			]
+		},
+		{
+			"title": "References",
+			"children": [
+				125,
+				103
+			]
+		}
+	],
+	"packageName": "@mridang/eslint-defaults",
+	"readme": [
+		{
+			"kind": "text",
+			"text": "A plugin for eslint that has an opinionated set of linting rules for all the\n@mridang scoped packages.\n\n> [!NOTE]\n> This plugin targets ESLint 9 and the flat config format.\n\nIt ships a batteries-included lint setup for JS/TS, JSON/JSONC/JSON5, Markdown, YAML, TOML, HTML, and CSS. Bundled plugins include:\n\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`@eslint/js`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/@eslint/js)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`@typescript-eslint/eslint-plugin`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/@typescript-eslint/eslint-plugin) with ["
+		},
+		{
+			"kind": "code",
+			"text": "`@typescript-eslint/parser`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/@typescript-eslint/parser)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-prettier`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-prettier)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-json`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-json) and ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-jsonc`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-jsonc)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-markdown`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-markdown)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-tailwindcss`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-tailwindcss), chosen by the Tailwind CSS version your project has installed (see [Tailwind CSS](#tailwind-css))\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-testing-library`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-testing-library)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-react`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-react) and ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-react-hooks`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-react-hooks)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-jsx-a11y`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-jsx-a11y)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-import`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-import)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-perfectionist`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-perfectionist)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-no-unsanitized`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-no-unsanitized)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-cypress`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-cypress)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`@html-eslint/eslint-plugin`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/@html-eslint/eslint-plugin)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`@eslint/css`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/@eslint/css)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-yml`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-yml)\n- ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-toml`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-toml)\n\n## Installation\n\nInstall using NPM by using the following command\n\n"
+		},
+		{
+			"kind": "code",
+			"text": "```sh\nnpm install --save-dev @mridang/eslint-defaults\n```"
+		},
+		{
+			"kind": "text",
+			"text": "\n\nAnd then add the plugin to your "
+		},
+		{
+			"kind": "code",
+			"text": "`eslint.config.js`"
+		},
+		{
+			"kind": "text",
+			"text": " file.\n\n"
+		},
+		{
+			"kind": "code",
+			"text": "```js\n// eslint.config.mjs\nimport mridangPlugin from '@mridang/eslint-defaults';\n\nexport default [...mridangPlugin.configs.recommended];\n```"
+		},
+		{
+			"kind": "text",
+			"text": "\n\nThe example above uses the ESLint 9 flat configuration. Legacy config is not supported.\n\n## Usage\n\nOnce installed, point your flat config at the recommended export and you’re good to go. Treat it like any other shareable config; add your own rules and overrides as needed.\n\n### Tailwind CSS\n\nThe Tailwind rules follow the version of "
+		},
+		{
+			"kind": "code",
+			"text": "`tailwindcss`"
+		},
+		{
+			"kind": "text",
+			"text": " that resolves from the directory ESLint runs in.\n\n- Tailwind 4: the 4.x plugin is used, and it is pointed at your CSS entry file (the one that has "
+		},
+		{
+			"kind": "code",
+			"text": "`@import \"tailwindcss\"`"
+		},
+		{
+			"kind": "text",
+			"text": ") when that file is in one of the usual places, such as "
+		},
+		{
+			"kind": "code",
+			"text": "`src/app/globals.css`"
+		},
+		{
+			"kind": "text",
+			"text": ". If yours lives elsewhere, set "
+		},
+		{
+			"kind": "code",
+			"text": "`settings.tailwindcss.cssConfigPath`"
+		},
+		{
+			"kind": "text",
+			"text": " and enable the "
+		},
+		{
+			"kind": "code",
+			"text": "`tailwindcss/*`"
+		},
+		{
+			"kind": "text",
+			"text": " rules yourself. When no entry file is found, the plugin is registered but none of its rules are turned on.\n- Tailwind 4 also learns your own classes: the "
+		},
+		{
+			"kind": "code",
+			"text": "`.css`"
+		},
+		{
+			"kind": "text",
+			"text": " files in your project (not "
+		},
+		{
+			"kind": "code",
+			"text": "`node_modules`"
+		},
+		{
+			"kind": "text",
+			"text": ", build output or folders your root "
+		},
+		{
+			"kind": "code",
+			"text": "`.gitignore`"
+		},
+		{
+			"kind": "text",
+			"text": " names) are scanned for class selectors and "
+		},
+		{
+			"kind": "code",
+			"text": "`@utility`"
+		},
+		{
+			"kind": "text",
+			"text": " names, and those are passed to "
+		},
+		{
+			"kind": "code",
+			"text": "`tailwindcss/no-custom-classname`"
+		},
+		{
+			"kind": "text",
+			"text": " as its "
+		},
+		{
+			"kind": "code",
+			"text": "`whitelist`"
+		},
+		{
+			"kind": "text",
+			"text": ", as the 3.x plugin's "
+		},
+		{
+			"kind": "code",
+			"text": "`cssFiles`"
+		},
+		{
+			"kind": "text",
+			"text": " setting did. A class that is neither Tailwind's nor defined in your CSS is still reported. Classes defined only in a CSS-in-JS string, an inline "
+		},
+		{
+			"kind": "code",
+			"text": "`<style>`"
+		},
+		{
+			"kind": "text",
+			"text": " or a third-party stylesheet are not seen; add them to the rule's "
+		},
+		{
+			"kind": "code",
+			"text": "`whitelist`"
+		},
+		{
+			"kind": "text",
+			"text": " in your own config.\n- Tailwind 3: the 3.x plugin is used and reads your "
+		},
+		{
+			"kind": "code",
+			"text": "`tailwind.config`"
+		},
+		{
+			"kind": "text",
+			"text": " as before.\n- No Tailwind, or a version that cannot be read: no Tailwind rules are registered.\n\n### Adding support for a framework\n\nYou can layer framework presets on top of this config. Import the framework plugin’s flat config and spread it after "
+		},
+		{
+			"kind": "code",
+			"text": "`@mridang/eslint-defaults`"
+		},
+		{
+			"kind": "text",
+			"text": ".\n\nAstro (via ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-astro`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-astro))\n\n"
+		},
+		{
+			"kind": "code",
+			"text": "```js\n// eslint.config.mjs\nimport mridangPlugin from '@mridang/eslint-defaults';\nimport astro from 'eslint-plugin-astro';\n\nexport default [\n  ...mridangPlugin.configs.recommended,\n  ...astro.configs.recommended,\n];\n```"
+		},
+		{
+			"kind": "text",
+			"text": "\n\nSvelte (via ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-svelte`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-svelte))\n\n"
+		},
+		{
+			"kind": "code",
+			"text": "```js\n// eslint.config.mjs\nimport mridangPlugin from '@mridang/eslint-defaults';\nimport svelte from 'eslint-plugin-svelte';\n\nexport default [\n  ...mridangPlugin.configs.recommended,\n  ...svelte.configs['flat/recommended'],\n];\n```"
+		},
+		{
+			"kind": "text",
+			"text": "\n\nNext.js (via ["
+		},
+		{
+			"kind": "code",
+			"text": "`@next/eslint-plugin-next`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/@next/eslint-plugin-next))\n\n"
+		},
+		{
+			"kind": "code",
+			"text": "```js\n// eslint.config.mjs\nimport mridangPlugin from '@mridang/eslint-defaults';\nimport next from '@next/eslint-plugin-next';\n\nexport default [\n  ...mridangPlugin.configs.recommended,\n  next.configs['core-web-vitals'],\n];\n```"
+		},
+		{
+			"kind": "text",
+			"text": "\n\nVue (via ["
+		},
+		{
+			"kind": "code",
+			"text": "`eslint-plugin-vue`"
+		},
+		{
+			"kind": "text",
+			"text": "](https://www.npmjs.com/package/eslint-plugin-vue))\n\n"
+		},
+		{
+			"kind": "code",
+			"text": "```js\n// eslint.config.mjs\nimport mridangPlugin from '@mridang/eslint-defaults';\nimport vue from 'eslint-plugin-vue';\n\nexport default [\n  ...mridangPlugin.configs.recommended,\n  ...vue.configs['flat/recommended'],\n];\n```"
+		},
+		{
+			"kind": "text",
+			"text": "\n\n## Contributing\n\nIf you have suggestions for how this library could be improved, or\nwant to report a bug, open an issue - I'd love all and any\ncontributions.\n\n## License\n\nApache License 2.0 © 2024 Mridang Agarwalla"
+		}
+	],
+	"symbolIdMap": {
+		"0": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/index.ts",
+			"qualifiedName": ""
+		},
+		"1": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "f"
+		},
+		"2": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "f"
+		},
+		"3": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "T"
+		},
+		"4": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "",
+			"qualifiedName": "__type"
+		},
+		"5": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "a"
+		},
+		"6": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "b"
+		},
+		"7": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "c"
+		},
+		"8": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "ov"
+		},
+		"9": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "ov"
+		},
+		"10": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "a"
+		},
+		"11": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "ov"
+		},
+		"12": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "a"
+		},
+		"13": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "hidden"
+		},
+		"14": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "hidden"
+		},
+		"15": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "inferRet"
+		},
+		"16": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "inferRet"
+		},
+		"17": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Base"
+		},
+		"18": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Base.T"
+		},
+		"19": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Base.create"
+		},
+		"20": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Base.create"
+		},
+		"23": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Base.T"
+		},
+		"24": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Base.secret"
+		},
+		"25": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Base.hidden"
+		},
+		"26": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Base.id"
+		},
+		"27": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Base.run"
+		},
+		"28": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Base.run"
+		},
+		"29": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "a"
+		},
+		"30": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Impl"
+		},
+		"31": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Base.create"
+		},
+		"32": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Base.create"
+		},
+		"33": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Impl.__constructor"
+		},
+		"34": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Impl"
+		},
+		"35": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "name"
+		},
+		"36": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "opt"
+		},
+		"37": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "rest"
+		},
+		"38": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Impl.name"
+		},
+		"39": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Impl.run"
+		},
+		"40": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Impl.run"
+		},
+		"41": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "a"
+		},
+		"42": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Impl.over"
+		},
+		"43": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Impl.over"
+		},
+		"44": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "a"
+		},
+		"45": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Impl.over"
+		},
+		"46": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "a"
+		},
+		"47": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Impl.v"
+		},
+		"48": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Impl.v"
+		},
+		"49": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Impl.v"
+		},
+		"50": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "x"
+		},
+		"51": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Impl.[iterator]"
+		},
+		"52": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Impl.[iterator]"
+		},
+		"53": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Base.secret"
+		},
+		"54": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Base.id"
+		},
+		"55": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Opts"
+		},
+		"56": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Opts.K"
+		},
+		"57": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Opts.a"
+		},
+		"58": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Opts.b"
+		},
+		"59": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Opts.c"
+		},
+		"60": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Opts.c"
+		},
+		"61": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "x"
+		},
+		"62": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Opts"
+		},
+		"63": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "y"
+		},
+		"64": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Opts"
+		},
+		"65": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Opts"
+		},
+		"66": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "x"
+		},
+		"67": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Opts.__index"
+		},
+		"69": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "U"
+		},
+		"70": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "I"
+		},
+		"71": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "__type"
+		},
+		"72": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "__type.a"
+		},
+		"73": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "__type"
+		},
+		"74": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "__type.b"
+		},
+		"75": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Cond"
+		},
+		"76": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "T"
+		},
+		"77": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Mapped"
+		},
+		"78": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "T"
+		},
+		"79": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Tpl"
+		},
+		"80": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Tup"
+		},
+		"81": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "E"
+		},
+		"82": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "E.A"
+		},
+		"83": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "E.B"
+		},
+		"84": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "CE"
+		},
+		"85": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "CE.X"
+		},
+		"86": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "k"
+		},
+		"87": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "inferred"
+		},
+		"88": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "__object"
+		},
+		"89": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "__object.a"
+		},
+		"90": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "__object.b"
+		},
+		"91": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "NS"
+		},
+		"92": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "NS.g"
+		},
+		"93": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "NS.g"
+		},
+		"94": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "NS.z"
+		},
+		"95": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Merge"
+		},
+		"96": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Merge.a"
+		},
+		"97": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Merge.b"
+		},
+		"98": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "arrow"
+		},
+		"99": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "arrow"
+		},
+		"100": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "x"
+		},
+		"101": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "__object"
+		},
+		"102": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "__object.y"
+		},
+		"103": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/index.ts",
+			"qualifiedName": "Renamed"
+		},
+		"104": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": ""
+		},
+		"105": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "f"
+		},
+		"106": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "ov"
+		},
+		"107": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "hidden"
+		},
+		"108": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "inferRet"
+		},
+		"109": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Base"
+		},
+		"110": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Impl"
+		},
+		"111": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Opts"
+		},
+		"112": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "U"
+		},
+		"113": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "I"
+		},
+		"114": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Cond"
+		},
+		"115": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Mapped"
+		},
+		"116": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Tpl"
+		},
+		"117": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Tup"
+		},
+		"118": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "E"
+		},
+		"119": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "CE"
+		},
+		"120": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "k"
+		},
+		"121": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "inferred"
+		},
+		"122": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "NS"
+		},
+		"123": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "Merge"
+		},
+		"124": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "arrow"
+		},
+		"125": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/index.ts",
+			"qualifiedName": "O2"
+		},
+		"126": {
+			"packageName": "@mridang/eslint-defaults",
+			"packagePath": "src/probe/shapes.ts",
+			"qualifiedName": "default"
+		}
+	},
+	"files": {
+		"entries": {
+			"1": "src/probe/index.ts",
+			"2": "src/probe/shapes.ts",
+			"3": "README.md",
+			"4": ""
+		},
+		"reflections": {
+			"1": 0,
+			"2": 104,
+			"3": 0,
+			"4": 0
+		}
+	}
+}

@@ -1,0 +1,8 @@
+# Kinds that make `check` exit 1 for Go. Each mirrors one apidiff message (golang.org/x/exp/apidiff).
+OBJECT_REMOVED
+OBJECT_CHANGED_KIND
+TYPE_CHANGED
+CONSTANT_VALUE_CHANGED
+PARAMETER_CHANGED_TYPE
+RETURN_CHANGED_TYPE
+INTERFACE_NO_LONGER_IMPLEMENTS

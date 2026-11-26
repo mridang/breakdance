@@ -1,0 +1,7 @@
+# Example policy for spike/data/go.json (the zitadel-go SDK).
+# The SDK is a thin client on top of grpc and oauth2, so exposing their types is intentional.
+# The zitadel/oidc types are NOT allowed here on purpose: they remain reported as dependency leaks.
+[policy]
+allow_external = ["google.golang.org/grpc.*", "golang.org/x/oauth2.*"]
+public_api_markers = []   # a non-empty list (e.g. ["@api"]) switches on explicit mode
+internal_markers = []     # extends the per-language defaults

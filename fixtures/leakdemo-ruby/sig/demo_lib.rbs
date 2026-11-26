@@ -1,0 +1,24 @@
+# Signatures for lib/. The absolute ::Dep::Headers is deliberate: the adapter classifies
+# absolute names under another root as external, and relative ones cannot be told apart.
+module DemoLib
+  class Response
+    def status: () -> Integer
+  end
+
+  class Internals
+    attr_reader secret: Integer
+
+    def initialize: () -> void
+  end
+
+  module Transport
+    def send_request: (String url) -> Response
+  end
+
+  class Client
+    def initialize: (Transport transport) -> void
+    def fetch: () -> Response
+    def peek: () -> Internals
+    def headers: () -> ::Dep::Headers
+  end
+end

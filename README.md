@@ -1,0 +1,195 @@
+# super-ast
+
+Detect breaking API changes across languages. Each language's own documentation or
+reflection tool emits JSON describing the public API; a Rust binary reads that JSON and
+normalises it into one language-agnostic snapshot that can be diffed and queried.
+
+```
+your project ──(language tool)──▶ tool JSON ──(super-ast import)──▶ snapshot.json ──▶ diff / rules
+```
+
+The Rust binary never spawns a process and never needs a language runtime. Generating the
+tool JSON is a normal step in the project's own toolchain (the commands below).
+
+## Using the binary
+
+```bash
+super-ast import <language> <input>... [-o snapshot.json]
+super-ast check <snapshot.json>... [--policy policy.toml] [--format text|json] [--all-reaching]
+```
+
+`<language>` is one of: `java dotnet php python ruby typescript go rust swift dart`. `import` takes exactly
+one input, except `swift`, which takes every symbol-graph file of the package (`adapt_many`). Without `-o`
+the snapshot goes to stdout. Snapshots follow `src/model.rs` (`schema_version` 1).
+
+`check` loads each snapshot separately, applies the policy and prints the API leaks it finds. Exit code:
+`0` no findings, `1` findings, `2` usage or I/O error (bad flag, unreadable file, invalid policy).
+`--format json` prints one array of objects (`snapshot`, `rule`, `symbol`, `exposed`, `origin`, `path`,
+`hint`). `--all-reaching` is the raw view, see below.
+
+## Step 1: generate the tool JSON
+
+Run everything through devbox (`devbox run -- <cmd>`) so tool versions are pinned. Paths
+below assume this repository is checked out at `$SUPER_AST`. Per-language findings, field
+inventories and known gaps are in `research/<language>.md`; real outputs are in
+`samples/<language>/`.
+
+| Language | Tool | Needs as input | Verdict |
+|---|---|---|---|
+| Java | custom Javadoc doclet (`extractors/java`) | sources + dependency jars | custom emitter |
+| .NET | custom reflection emitter (`extractors/dotnet`) | built DLLs (`dotnet publish`) | custom emitter |
+| PHP | BetterReflection emitter (`extractors/php`) | sources + the project's `vendor/` | custom emitter |
+| Python | Griffe `griffe dump` | sources | stock tool |
+| Ruby | YARD + RBS emitter (`extractors/ruby`) | sources, `sig/*.rbs` | custom emitter |
+| TypeScript | TypeDoc `--json` | sources + tsconfig | stock tool |
+| Go | `go/packages` emitter (`extractors/go`) | module with deps downloaded | custom emitter |
+| Rust | rustdoc JSON | a lib crate, nightly or `RUSTC_BOOTSTRAP=1` | stock tool |
+| Swift | SwiftPM symbol graphs | a buildable SwiftPM package | stock tool |
+| Dart | analyzer emitter (`extractors/dart`) | `dart pub get` done | custom emitter |
+
+### Java
+```bash
+# project root; needs jdk and maven in devbox
+devbox run -- "$SUPER_AST/extractors/java/run.sh" "$SUPER_AST/extractors/java" api.json
+```
+Compiles the doclet, resolves the classpath with Maven, runs `javadoc -doclet JsonDoclet -protected`.
+Generated sources must already exist.
+
+### .NET
+```bash
+devbox run -- dotnet publish src/<Project> -c Release -f <tfm> -p:GenerateDocumentationFile=true -p:TreatWarningsAsErrors=false -o pub
+devbox run -- dotnet run --project "$SUPER_AST/extractors/dotnet" -- pub/<Assembly>.dll api.json pub/<Assembly>.xml pub
+```
+One run per target framework. DocFX was evaluated and rejected (YAML only).
+
+### PHP
+```bash
+devbox run -- composer install --no-dev
+# once, in a tool directory: composer require roave/better-reflection, then copy dump-api.php in
+devbox run -- php -d memory_limit=-1 dump-api.php <project-root> lib out/api.json
+```
+The target's `vendor/` is required (parents and interfaces must resolve). Slow on big trees
+(minutes). phpDocumentor has no JSON output.
+
+### Python
+```bash
+# python in devbox; pip install griffe into a venv
+devbox run -- griffe dump -s . <package> -o griffe.json
+```
+Static analysis, nothing is imported.
+
+### Ruby
+```bash
+# ruby in devbox; gem install yard rbs into a project-local GEM_HOME
+devbox run -- ruby "$SUPER_AST/extractors/ruby/emit.rb" <root> out.json [lib_glob] [sig_dir]
+```
+
+### TypeScript
+```bash
+# nodejs in devbox; npm install typedoc project-locally
+devbox run -- npx typedoc --json out/typedoc.json --entryPoints src/index.ts --tsconfig tsconfig.json \
+  --skipErrorChecking --excludeInternal false --excludePrivate false --excludeProtected false
+```
+The entry point must be inside the tsconfig `include`. One run per `package.json` export subpath.
+
+### Go
+```bash
+devbox run -- sh -c 'cd "$SUPER_AST/extractors/go" && go build -o ../../.gobin/apijson .'
+devbox run -- sh -c '"$SUPER_AST/.gobin/apijson" [-tags a,b] ./pkg/... > api.json'   # from the module root
+```
+Uses the host GOOS/GOARCH; run once per target platform if the API differs.
+
+### Rust
+```bash
+devbox run -- cargo +nightly rustdoc --lib -- -Z unstable-options --output-format json
+# output: target/doc/<crate>.json   (add --features / --all-features / -p <crate> as needed)
+```
+Binary-only crates have no API. The rustdoc JSON `format_version` must match what the adapter
+supports (61 at the time of writing).
+
+### Swift
+```bash
+devbox run -- swift package dump-symbol-graph --skip-synthesized-members --skip-inherited-docs
+# output: .build/<triple>/symbolgraph/<Module>.symbols.json (one per module + <Module>@<Ext>.symbols.json)
+```
+Add `--include-spi-symbols`, `--emit-extension-block-symbols` or `--minimum-access-level package`
+when the API needs them.
+
+### Dart
+```bash
+devbox run -- bash -c 'cd "$SUPER_AST/extractors/dart" && dart pub get && dart run bin/extract.dart <pkg_dir> > api.json'
+```
+Run `dart pub get` in the target package first. `dart doc` JSON is only a search index.
+
+## Step 2: import
+
+```bash
+super-ast import java api.json -o java.snapshot.json
+super-ast check java.snapshot.json --policy policy.toml
+```
+
+## Policy
+
+`check` applies a TOML policy (`--policy`, optional; without one there is no allow-list and the default
+mode applies). Unknown keys are an error.
+
+```toml
+[policy]
+allow_external = ["Psr\\Http\\Message\\*", "java.*", "dep::Headers"]   # globs, `*` matches anything
+public_api_markers = []        # e.g. ["@api"] switches on EXPLICIT mode
+internal_markers = []          # extends the per-language defaults
+# default_internal_markers = false   # optional: drop the per-language defaults
+```
+
+`examples/policy.toml` is a worked example.
+
+**Public API.** A symbol is public API when it is `public` or `protected`, everything containing it is too,
+and it is not internal. Default mode stops there. In explicit mode (`public_api_markers` is non-empty) it
+must also carry a marker (in `annotations`, at the start of a `docs` line, or on an ancestor); public but
+unmarked symbols are then "internal API". A symbol is internal when the snapshot says so or an
+`internal_markers` entry matches. Defaults per language: `@internal` (php, ruby, java, typescript, dart),
+`@api private` (ruby), `doc(hidden)` (rust), a `/internal/` path in the id (go). Prose that merely mentions
+a tag mid-sentence does not count; a docs line has to start with it.
+
+**Reachability.** From each public-API symbol the check follows every type named in a signature, field,
+base type or bound (including generic arguments), then through any hidden symbol it reaches. Two rules:
+
+| Rule | Reported when |
+|---|---|
+| `dependency_leak` | a public-API symbol reaches a type whose origin is `external` and that no `allow_external` glob accepts. `type_param` and `builtin` types are never leaks. |
+| `internal_leak` | a public-API symbol reaches a symbol of the library that is not public API (once per path, at the first such symbol). |
+
+`allow_external` globs are matched against the type's target id, its text, and each package prefix of
+them (`dep.*` accepts `dep.Headers`).
+
+**Reporting.** Each finding carries the shortest path (depth at most 12) from the public symbol to the
+leaked type, and for dependency leaks the `allow_external` line that would accept it. A finding is
+attributed to the public symbol whose own signature starts that path: the walk does not pass through other
+public-API symbols (they report for themselves), so the enclosing classes and packages that merely inherit
+the reach are not listed. `--all-reaching` lifts that and prints every enclosing symbol too.
+
+**Known limits of the demo snapshots** (`spike/data/leakdemo-*`): TypeScript's unexported `Hidden` has no
+symbol; rust's `doc(hidden)` is absent from rustdoc JSON; dotnet and swift plant a public type marked
+internal because a true internal leak cannot compile. Types the extractor could not resolve are not
+checked (origin `unknown`).
+
+## Known gaps shared by every language
+
+- Behavioural changes behind an unchanged signature are invisible to any API tool.
+- The public API can depend on build configuration (cargo features, Go build tags, `#if os`,
+  target frameworks). Generate both versions with the same configuration.
+- Types are mostly kept as written (`TypeRef.text`); structural comparison is the diff's job.
+- Anything an adapter cannot map is listed in `Snapshot.unresolved` instead of being dropped.
+
+## Layout
+
+```
+src/model.rs         shared snapshot schema
+src/check/           policy, SQLite engine (built with sea-query) and report for `super-ast check`
+examples/policy.toml sample policy
+tests/check.rs       CLI tests (spawn the built binary)
+src/adapters/<lang>.rs   tool JSON -> Snapshot (tests use samples/)
+extractors/<lang>/   small emitters where the stock tool has no usable JSON
+samples/<lang>/      real tool output, trimmed
+research/<lang>.md   how it was validated, field inventory, gaps
+```

@@ -1,0 +1,5 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/main/.schema/devbox.schema.json",
+  "packages": ["rustc@latest", "cargo@latest", "rustfmt@latest", "clippy@latest", "gcc@latest"],
+  "shell": { "init_hook": [] }
+}

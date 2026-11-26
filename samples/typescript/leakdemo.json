@@ -1,0 +1,694 @@
+{
+	"schemaVersion": "2.0",
+	"id": 0,
+	"name": "demo-lib",
+	"variant": "project",
+	"kind": 1,
+	"flags": {},
+	"children": [
+		{
+			"id": 1,
+			"name": "Client",
+			"variant": "declaration",
+			"kind": 128,
+			"flags": {},
+			"comment": {
+				"summary": [
+					{
+						"kind": "text",
+						"text": "The public entry point."
+					}
+				]
+			},
+			"children": [
+				{
+					"id": 2,
+					"name": "constructor",
+					"variant": "declaration",
+					"kind": 512,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/client.ts",
+							"line": 11,
+							"character": 2
+						}
+					],
+					"signatures": [
+						{
+							"id": 3,
+							"name": "Client",
+							"variant": "signature",
+							"kind": 16384,
+							"flags": {},
+							"sources": [
+								{
+									"fileName": "src/client.ts",
+									"line": 11,
+									"character": 2
+								}
+							],
+							"parameters": [
+								{
+									"id": 4,
+									"name": "transport",
+									"variant": "param",
+									"kind": 32768,
+									"flags": {},
+									"type": {
+										"type": "reference",
+										"target": 22,
+										"name": "Transport",
+										"package": "demo-lib"
+									}
+								}
+							],
+							"type": {
+								"type": "reference",
+								"target": 1,
+								"name": "Client",
+								"package": "demo-lib"
+							}
+						}
+					]
+				},
+				{
+					"id": 5,
+					"name": "transport",
+					"variant": "declaration",
+					"kind": 1024,
+					"flags": {
+						"isPrivate": true,
+						"isReadonly": true
+					},
+					"sources": [
+						{
+							"fileName": "src/client.ts",
+							"line": 9,
+							"character": 19
+						}
+					],
+					"type": {
+						"type": "reference",
+						"target": 22,
+						"name": "Transport",
+						"package": "demo-lib"
+					}
+				},
+				{
+					"id": 6,
+					"name": "fetch",
+					"variant": "declaration",
+					"kind": 2048,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/client.ts",
+							"line": 16,
+							"character": 2
+						}
+					],
+					"signatures": [
+						{
+							"id": 7,
+							"name": "fetch",
+							"variant": "signature",
+							"kind": 4096,
+							"flags": {},
+							"comment": {
+								"summary": [
+									{
+										"kind": "text",
+										"text": "Fine: returns a public type."
+									}
+								]
+							},
+							"sources": [
+								{
+									"fileName": "src/client.ts",
+									"line": 16,
+									"character": 2
+								}
+							],
+							"type": {
+								"type": "reference",
+								"target": 18,
+								"name": "Response",
+								"package": "demo-lib"
+							}
+						}
+					]
+				},
+				{
+					"id": 12,
+					"name": "headers",
+					"variant": "declaration",
+					"kind": 2048,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/client.ts",
+							"line": 32,
+							"character": 2
+						}
+					],
+					"signatures": [
+						{
+							"id": 13,
+							"name": "headers",
+							"variant": "signature",
+							"kind": 4096,
+							"flags": {},
+							"comment": {
+								"summary": [
+									{
+										"kind": "text",
+										"text": "Leaks a type from a dependency."
+									}
+								]
+							},
+							"sources": [
+								{
+									"fileName": "src/client.ts",
+									"line": 32,
+									"character": 2
+								}
+							],
+							"type": {
+								"type": "reference",
+								"target": {
+									"packageName": "dep-lib",
+									"packagePath": "dist/index.d.ts",
+									"qualifiedName": "Headers"
+								},
+								"name": "Headers",
+								"package": "dep-lib"
+							}
+						}
+					]
+				},
+				{
+					"id": 10,
+					"name": "hidden",
+					"variant": "declaration",
+					"kind": 2048,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/client.ts",
+							"line": 27,
+							"character": 2
+						}
+					],
+					"signatures": [
+						{
+							"id": 11,
+							"name": "hidden",
+							"variant": "signature",
+							"kind": 4096,
+							"flags": {},
+							"comment": {
+								"summary": [
+									{
+										"kind": "text",
+										"text": "Leaks a type that is not reachable from the entry point."
+									}
+								]
+							},
+							"sources": [
+								{
+									"fileName": "src/client.ts",
+									"line": 27,
+									"character": 2
+								}
+							],
+							"type": {
+								"type": "reference",
+								"target": {
+									"packageName": "demo-lib",
+									"packagePath": "src/hidden.ts",
+									"qualifiedName": "Hidden"
+								},
+								"name": "Hidden",
+								"package": "demo-lib"
+							}
+						}
+					]
+				},
+				{
+					"id": 8,
+					"name": "peek",
+					"variant": "declaration",
+					"kind": 2048,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/client.ts",
+							"line": 22,
+							"character": 2
+						}
+					],
+					"signatures": [
+						{
+							"id": 9,
+							"name": "peek",
+							"variant": "signature",
+							"kind": 4096,
+							"flags": {},
+							"comment": {
+								"summary": [
+									{
+										"kind": "text",
+										"text": "Returns a type the library marks as internal."
+									}
+								]
+							},
+							"sources": [
+								{
+									"fileName": "src/client.ts",
+									"line": 22,
+									"character": 2
+								}
+							],
+							"type": {
+								"type": "reference",
+								"target": 14,
+								"name": "Internals",
+								"package": "demo-lib"
+							}
+						}
+					]
+				}
+			],
+			"groups": [
+				{
+					"title": "Constructors",
+					"children": [
+						2
+					]
+				},
+				{
+					"title": "Properties",
+					"children": [
+						5
+					]
+				},
+				{
+					"title": "Methods",
+					"children": [
+						6,
+						12,
+						10,
+						8
+					]
+				}
+			],
+			"sources": [
+				{
+					"fileName": "src/client.ts",
+					"line": 8,
+					"character": 13
+				}
+			]
+		},
+		{
+			"id": 14,
+			"name": "Internals",
+			"variant": "declaration",
+			"kind": 128,
+			"flags": {},
+			"comment": {
+				"summary": [
+					{
+						"kind": "text",
+						"text": "Exported from the entry point but meant for the package only."
+					}
+				],
+				"modifierTags": [
+					"@internal"
+				]
+			},
+			"children": [
+				{
+					"id": 15,
+					"name": "constructor",
+					"variant": "declaration",
+					"kind": 512,
+					"flags": {},
+					"signatures": [
+						{
+							"id": 16,
+							"name": "Internals",
+							"variant": "signature",
+							"kind": 16384,
+							"flags": {},
+							"type": {
+								"type": "reference",
+								"target": 14,
+								"name": "Internals",
+								"package": "demo-lib"
+							}
+						}
+					]
+				},
+				{
+					"id": 17,
+					"name": "state",
+					"variant": "declaration",
+					"kind": 1024,
+					"flags": {
+						"isReadonly": true
+					},
+					"sources": [
+						{
+							"fileName": "src/internals.ts",
+							"line": 7,
+							"character": 11
+						}
+					],
+					"type": {
+						"type": "literal",
+						"value": 0
+					},
+					"defaultValue": "0"
+				}
+			],
+			"groups": [
+				{
+					"title": "Constructors",
+					"children": [
+						15
+					]
+				},
+				{
+					"title": "Properties",
+					"children": [
+						17
+					]
+				}
+			],
+			"sources": [
+				{
+					"fileName": "src/internals.ts",
+					"line": 6,
+					"character": 13
+				}
+			]
+		},
+		{
+			"id": 18,
+			"name": "Response",
+			"variant": "declaration",
+			"kind": 128,
+			"flags": {},
+			"comment": {
+				"summary": [
+					{
+						"kind": "text",
+						"text": "A public result type."
+					}
+				]
+			},
+			"children": [
+				{
+					"id": 19,
+					"name": "constructor",
+					"variant": "declaration",
+					"kind": 512,
+					"flags": {},
+					"signatures": [
+						{
+							"id": 20,
+							"name": "Response",
+							"variant": "signature",
+							"kind": 16384,
+							"flags": {},
+							"type": {
+								"type": "reference",
+								"target": 18,
+								"name": "Response",
+								"package": "demo-lib"
+							}
+						}
+					]
+				},
+				{
+					"id": 21,
+					"name": "status",
+					"variant": "declaration",
+					"kind": 1024,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/response.ts",
+							"line": 3,
+							"character": 2
+						}
+					],
+					"type": {
+						"type": "intrinsic",
+						"name": "number"
+					},
+					"defaultValue": "200"
+				}
+			],
+			"groups": [
+				{
+					"title": "Constructors",
+					"children": [
+						19
+					]
+				},
+				{
+					"title": "Properties",
+					"children": [
+						21
+					]
+				}
+			],
+			"sources": [
+				{
+					"fileName": "src/response.ts",
+					"line": 2,
+					"character": 13
+				}
+			]
+		},
+		{
+			"id": 22,
+			"name": "Transport",
+			"variant": "declaration",
+			"kind": 256,
+			"flags": {},
+			"comment": {
+				"summary": [
+					{
+						"kind": "text",
+						"text": "Sends requests."
+					}
+				]
+			},
+			"children": [
+				{
+					"id": 23,
+					"name": "send",
+					"variant": "declaration",
+					"kind": 2048,
+					"flags": {},
+					"sources": [
+						{
+							"fileName": "src/transport.ts",
+							"line": 3,
+							"character": 2
+						}
+					],
+					"signatures": [
+						{
+							"id": 24,
+							"name": "send",
+							"variant": "signature",
+							"kind": 4096,
+							"flags": {},
+							"sources": [
+								{
+									"fileName": "src/transport.ts",
+									"line": 3,
+									"character": 2
+								}
+							],
+							"parameters": [
+								{
+									"id": 25,
+									"name": "path",
+									"variant": "param",
+									"kind": 32768,
+									"flags": {},
+									"type": {
+										"type": "intrinsic",
+										"name": "string"
+									}
+								}
+							],
+							"type": {
+								"type": "intrinsic",
+								"name": "void"
+							}
+						}
+					]
+				}
+			],
+			"groups": [
+				{
+					"title": "Methods",
+					"children": [
+						23
+					]
+				}
+			],
+			"sources": [
+				{
+					"fileName": "src/transport.ts",
+					"line": 2,
+					"character": 17
+				}
+			]
+		}
+	],
+	"groups": [
+		{
+			"title": "Classes",
+			"children": [
+				1,
+				14,
+				18
+			]
+		},
+		{
+			"title": "Interfaces",
+			"children": [
+				22
+			]
+		}
+	],
+	"packageName": "demo-lib",
+	"symbolIdMap": {
+		"0": {
+			"packageName": "demo-lib",
+			"packagePath": "src/index.ts",
+			"qualifiedName": ""
+		},
+		"1": {
+			"packageName": "demo-lib",
+			"packagePath": "src/client.ts",
+			"qualifiedName": "Client"
+		},
+		"2": {
+			"packageName": "demo-lib",
+			"packagePath": "src/client.ts",
+			"qualifiedName": "Client.__constructor"
+		},
+		"3": {
+			"packageName": "demo-lib",
+			"packagePath": "src/client.ts",
+			"qualifiedName": "Client"
+		},
+		"4": {
+			"packageName": "demo-lib",
+			"packagePath": "src/client.ts",
+			"qualifiedName": "transport"
+		},
+		"5": {
+			"packageName": "demo-lib",
+			"packagePath": "src/client.ts",
+			"qualifiedName": "Client.transport"
+		},
+		"6": {
+			"packageName": "demo-lib",
+			"packagePath": "src/client.ts",
+			"qualifiedName": "Client.fetch"
+		},
+		"7": {
+			"packageName": "demo-lib",
+			"packagePath": "src/client.ts",
+			"qualifiedName": "Client.fetch"
+		},
+		"8": {
+			"packageName": "demo-lib",
+			"packagePath": "src/client.ts",
+			"qualifiedName": "Client.peek"
+		},
+		"9": {
+			"packageName": "demo-lib",
+			"packagePath": "src/client.ts",
+			"qualifiedName": "Client.peek"
+		},
+		"10": {
+			"packageName": "demo-lib",
+			"packagePath": "src/client.ts",
+			"qualifiedName": "Client.hidden"
+		},
+		"11": {
+			"packageName": "demo-lib",
+			"packagePath": "src/client.ts",
+			"qualifiedName": "Client.hidden"
+		},
+		"12": {
+			"packageName": "demo-lib",
+			"packagePath": "src/client.ts",
+			"qualifiedName": "Client.headers"
+		},
+		"13": {
+			"packageName": "demo-lib",
+			"packagePath": "src/client.ts",
+			"qualifiedName": "Client.headers"
+		},
+		"14": {
+			"packageName": "demo-lib",
+			"packagePath": "src/internals.ts",
+			"qualifiedName": "Internals"
+		},
+		"17": {
+			"packageName": "demo-lib",
+			"packagePath": "src/internals.ts",
+			"qualifiedName": "Internals.state"
+		},
+		"18": {
+			"packageName": "demo-lib",
+			"packagePath": "src/response.ts",
+			"qualifiedName": "Response"
+		},
+		"21": {
+			"packageName": "demo-lib",
+			"packagePath": "src/response.ts",
+			"qualifiedName": "Response.status"
+		},
+		"22": {
+			"packageName": "demo-lib",
+			"packagePath": "src/transport.ts",
+			"qualifiedName": "Transport"
+		},
+		"23": {
+			"packageName": "demo-lib",
+			"packagePath": "src/transport.ts",
+			"qualifiedName": "Transport.send"
+		},
+		"24": {
+			"packageName": "demo-lib",
+			"packagePath": "src/transport.ts",
+			"qualifiedName": "Transport.send"
+		},
+		"25": {
+			"packageName": "demo-lib",
+			"packagePath": "src/transport.ts",
+			"qualifiedName": "path"
+		}
+	},
+	"files": {
+		"entries": {
+			"1": "src/index.ts"
+		},
+		"reflections": {
+			"1": 0
+		}
+	}
+}

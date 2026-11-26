@@ -1,0 +1,26 @@
+# Shared derived facts. Run once after loading, in order.
+
+%% prelude
+# canon: resolve each base's written text to a canonical path. An import alias wins, then a sibling
+# symbol in the class's scope, otherwise the text itself (builtins and unresolved names).
+hit[ver, c, pos, t, tgt] := *base[ver, c, pos, t], *sym[ver, c, _, _, p, _, _],
+    aid = concat(p, '.', t), *alias[ver, aid, tgt]
+hit[ver, c, pos, t, tgt] := *base[ver, c, pos, t], *sym[ver, c, _, _, p, _, _],
+    sid = concat(p, '.', t), *sym[ver, sid, k, _, _, _, _], k != 'other', tgt = sid
+?[ver, sym, pos, text, target] := hit[ver, sym, pos, text, target]
+?[ver, sym, pos, text, target] := *base[ver, sym, pos, text], not hit[ver, sym, pos, text, _], target = text
+:put canon {ver, sym, pos, text => target}
+---
+# m: effective members of every container, own first, then inherited through resolved bases
+# unless the class defines the name itself. key is the member's path as seen from the container.
+eff[ver, cls, name, s] := *sym[ver, s, _, _, cls, _, name]
+eff[ver, cls, name, s] := *canon[ver, cls, _, _, b], eff[ver, b, name, s],
+    not *sym[ver, _, _, _, cls, _, name]
+?[ver, key, s, cls] := eff[ver, cls, name, s], key = concat(cls, '.', name)
+:put m {ver, key, s => cls}
+---
+# pubsym: public with every ancestor public.
+ps[ver, id] := *sym[ver, id, _, 'public', '', _, _]
+ps[ver, id] := *sym[ver, id, _, 'public', p, _, _], ps[ver, p]
+?[ver, id] := ps[ver, id]
+:put pubsym {ver, id}

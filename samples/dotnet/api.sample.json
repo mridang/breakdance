@@ -1,0 +1,4437 @@
+{
+  "schema": "dotnet-api-dump/1",
+  "assembly": "Zitadel.Client",
+  "version": "0.0.1.0",
+  "targetFramework": ".NETCoreApp,Version=v10.0",
+  "references": [
+    "System.Runtime 10.0.0.0",
+    "System.Text.RegularExpressions 10.0.0.0",
+    "System.Collections 10.0.0.0",
+    "System.Net.Http 10.0.0.0",
+    "System.Net.WebProxy 10.0.0.0",
+    "System.Net.Mail 10.0.0.0",
+    "System.Security.Cryptography 10.0.0.0",
+    "System.Net.Primitives 10.0.0.0",
+    "System.Text.Json 10.0.0.0",
+    "System.Diagnostics.DiagnosticSource 10.0.0.0",
+    "System.Text.Encoding.CodePages 10.0.0.0",
+    "System.Collections.NonGeneric 10.0.0.0",
+    "System.IO.Compression 10.0.0.0",
+    "System.IO.Compression.Brotli 10.0.0.0",
+    "System.Text.Encoding.Extensions 10.0.0.0",
+    "System.Linq 10.0.0.0",
+    "System.Text.Encodings.Web 10.0.0.0",
+    "System.Memory 10.0.0.0",
+    "System.Threading 10.0.0.0"
+  ],
+  "types": [
+    {
+      "kind": "class",
+      "name": "ActionServiceApi",
+      "fullName": "Zitadel.Client.Api.ActionServiceApi",
+      "namespace": "Zitadel.Client.Api",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": "Zitadel.Client.Api.BaseApi",
+      "interfaces": [],
+      "attributes": [],
+      "obsolete": null,
+      "doc": "ActionServiceApi provides methods for the ActionService API group.",
+      "members": [
+        {
+          "kind": "constructor",
+          "name": "ActionServiceApi",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.#ctor",
+          "visibility": "public",
+          "modifiers": [],
+          "parameters": [],
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Initializes a new instance of  with defaults."
+        },
+        {
+          "kind": "constructor",
+          "name": "ActionServiceApi",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.#ctor(Zitadel.Client.IApiClient,Zitadel.Client.Configuration)",
+          "visibility": "public",
+          "modifiers": [],
+          "parameters": [
+            {
+              "name": "apiClient",
+              "position": 0,
+              "type": "Zitadel.Client.IApiClient",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            },
+            {
+              "name": "config",
+              "position": 1,
+              "type": "Zitadel.Client.Configuration",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Initializes a new instance of  with the given client and configuration."
+        },
+        {
+          "kind": "constructor",
+          "name": "ActionServiceApi",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.#ctor(Zitadel.Client.IApiClient,Zitadel.Client.Configuration,Zitadel.Client.Auth.IAuthenticator)",
+          "visibility": "public",
+          "modifiers": [],
+          "parameters": [
+            {
+              "name": "apiClient",
+              "position": 0,
+              "type": "Zitadel.Client.IApiClient",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            },
+            {
+              "name": "config",
+              "position": 1,
+              "type": "Zitadel.Client.Configuration",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            },
+            {
+              "name": "authenticator",
+              "position": 2,
+              "type": "Zitadel.Client.Auth.IAuthenticator",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Initializes a new instance of  with the given client, configuration, and default authenticator."
+        },
+        {
+          "kind": "method",
+          "name": "ActivatePublicKeyAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.ActivatePublicKeyAsync(Zitadel.Client.Models.ActionServiceActivatePublicKeyRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceActivatePublicKeyRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceActivatePublicKeyRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.Models.ActionServiceActivatePublicKeyResponse>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Activate Public Key"
+        },
+        {
+          "kind": "method",
+          "name": "ActivatePublicKeyWithHttpInfoAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.ActivatePublicKeyWithHttpInfoAsync(Zitadel.Client.Models.ActionServiceActivatePublicKeyRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceActivatePublicKeyRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceActivatePublicKeyRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.ApiResult<Zitadel.Client.Models.ActionServiceActivatePublicKeyResponse>>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Activate Public Key (with HTTP info)"
+        },
+        {
+          "kind": "method",
+          "name": "AddPublicKeyAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.AddPublicKeyAsync(Zitadel.Client.Models.ActionServiceAddPublicKeyRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceAddPublicKeyRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceAddPublicKeyRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.Models.ActionServiceAddPublicKeyResponse>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Add Public Key"
+        },
+        {
+          "kind": "method",
+          "name": "AddPublicKeyWithHttpInfoAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.AddPublicKeyWithHttpInfoAsync(Zitadel.Client.Models.ActionServiceAddPublicKeyRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceAddPublicKeyRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceAddPublicKeyRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.ApiResult<Zitadel.Client.Models.ActionServiceAddPublicKeyResponse>>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Add Public Key (with HTTP info)"
+        },
+        {
+          "kind": "method",
+          "name": "CreateTargetAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.CreateTargetAsync(Zitadel.Client.Models.ActionServiceCreateTargetRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceCreateTargetRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceCreateTargetRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.Models.ActionServiceCreateTargetResponse>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Create Target"
+        },
+        {
+          "kind": "method",
+          "name": "CreateTargetWithHttpInfoAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.CreateTargetWithHttpInfoAsync(Zitadel.Client.Models.ActionServiceCreateTargetRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceCreateTargetRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceCreateTargetRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.ApiResult<Zitadel.Client.Models.ActionServiceCreateTargetResponse>>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Create Target (with HTTP info)"
+        },
+        {
+          "kind": "method",
+          "name": "DeactivatePublicKeyAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.DeactivatePublicKeyAsync(Zitadel.Client.Models.ActionServiceDeactivatePublicKeyRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceDeactivatePublicKeyRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceDeactivatePublicKeyRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.Models.ActionServiceDeactivatePublicKeyResponse>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Deactivate Public Key"
+        },
+        {
+          "kind": "method",
+          "name": "DeactivatePublicKeyWithHttpInfoAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.DeactivatePublicKeyWithHttpInfoAsync(Zitadel.Client.Models.ActionServiceDeactivatePublicKeyRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceDeactivatePublicKeyRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceDeactivatePublicKeyRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.ApiResult<Zitadel.Client.Models.ActionServiceDeactivatePublicKeyResponse>>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Deactivate Public Key (with HTTP info)"
+        },
+        {
+          "kind": "method",
+          "name": "DeleteTargetAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.DeleteTargetAsync(Zitadel.Client.Models.ActionServiceDeleteTargetRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceDeleteTargetRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceDeleteTargetRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.Models.ActionServiceDeleteTargetResponse>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Delete Target"
+        },
+        {
+          "kind": "method",
+          "name": "DeleteTargetWithHttpInfoAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.DeleteTargetWithHttpInfoAsync(Zitadel.Client.Models.ActionServiceDeleteTargetRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceDeleteTargetRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceDeleteTargetRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.ApiResult<Zitadel.Client.Models.ActionServiceDeleteTargetResponse>>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Delete Target (with HTTP info)"
+        },
+        {
+          "kind": "method",
+          "name": "GetTargetAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.GetTargetAsync(Zitadel.Client.Models.ActionServiceGetTargetRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceGetTargetRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceGetTargetRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.Models.ActionServiceGetTargetResponse>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Get Target"
+        },
+        {
+          "kind": "method",
+          "name": "GetTargetWithHttpInfoAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.GetTargetWithHttpInfoAsync(Zitadel.Client.Models.ActionServiceGetTargetRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceGetTargetRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceGetTargetRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.ApiResult<Zitadel.Client.Models.ActionServiceGetTargetResponse>>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Get Target (with HTTP info)"
+        },
+        {
+          "kind": "method",
+          "name": "ListExecutionFunctionsAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.ListExecutionFunctionsAsync(System.Object)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "body",
+              "position": 0,
+              "type": "System.Object",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.Models.ActionServiceListExecutionFunctionsResponse>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "List Execution Functions"
+        },
+        {
+          "kind": "method",
+          "name": "ListExecutionFunctionsWithHttpInfoAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.ListExecutionFunctionsWithHttpInfoAsync(System.Object)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "body",
+              "position": 0,
+              "type": "System.Object",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.ApiResult<Zitadel.Client.Models.ActionServiceListExecutionFunctionsResponse>>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "List Execution Functions (with HTTP info)"
+        },
+        {
+          "kind": "method",
+          "name": "ListExecutionMethodsAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.ListExecutionMethodsAsync(System.Object)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "body",
+              "position": 0,
+              "type": "System.Object",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.Models.ActionServiceListExecutionMethodsResponse>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "List Execution Methods"
+        },
+        {
+          "kind": "method",
+          "name": "ListExecutionMethodsWithHttpInfoAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.ListExecutionMethodsWithHttpInfoAsync(System.Object)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "body",
+              "position": 0,
+              "type": "System.Object",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.ApiResult<Zitadel.Client.Models.ActionServiceListExecutionMethodsResponse>>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "List Execution Methods (with HTTP info)"
+        },
+        {
+          "kind": "method",
+          "name": "ListExecutionServicesAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.ListExecutionServicesAsync(System.Object)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "body",
+              "position": 0,
+              "type": "System.Object",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.Models.ActionServiceListExecutionServicesResponse>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "List Execution Services"
+        },
+        {
+          "kind": "method",
+          "name": "ListExecutionServicesWithHttpInfoAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.ListExecutionServicesWithHttpInfoAsync(System.Object)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "body",
+              "position": 0,
+              "type": "System.Object",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.ApiResult<Zitadel.Client.Models.ActionServiceListExecutionServicesResponse>>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "List Execution Services (with HTTP info)"
+        },
+        {
+          "kind": "method",
+          "name": "ListExecutionsAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.ListExecutionsAsync(Zitadel.Client.Models.ActionServiceListExecutionsRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceListExecutionsRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceListExecutionsRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.Models.ActionServiceListExecutionsResponse>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "List Executions"
+        },
+        {
+          "kind": "method",
+          "name": "ListExecutionsWithHttpInfoAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.ListExecutionsWithHttpInfoAsync(Zitadel.Client.Models.ActionServiceListExecutionsRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceListExecutionsRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceListExecutionsRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.ApiResult<Zitadel.Client.Models.ActionServiceListExecutionsResponse>>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "List Executions (with HTTP info)"
+        },
+        {
+          "kind": "method",
+          "name": "ListPublicKeysAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.ListPublicKeysAsync(Zitadel.Client.Models.ActionServiceListPublicKeysRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceListPublicKeysRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceListPublicKeysRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.Models.ActionServiceListPublicKeysResponse>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "List Public Keys"
+        },
+        {
+          "kind": "method",
+          "name": "ListPublicKeysWithHttpInfoAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.ListPublicKeysWithHttpInfoAsync(Zitadel.Client.Models.ActionServiceListPublicKeysRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceListPublicKeysRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceListPublicKeysRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.ApiResult<Zitadel.Client.Models.ActionServiceListPublicKeysResponse>>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "List Public Keys (with HTTP info)"
+        },
+        {
+          "kind": "method",
+          "name": "ListTargetsAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.ListTargetsAsync(Zitadel.Client.Models.ActionServiceListTargetsRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceListTargetsRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceListTargetsRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.Models.ActionServiceListTargetsResponse>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "List targets"
+        },
+        {
+          "kind": "method",
+          "name": "ListTargetsWithHttpInfoAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.ListTargetsWithHttpInfoAsync(Zitadel.Client.Models.ActionServiceListTargetsRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceListTargetsRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceListTargetsRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.ApiResult<Zitadel.Client.Models.ActionServiceListTargetsResponse>>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "List targets (with HTTP info)"
+        },
+        {
+          "kind": "method",
+          "name": "RemovePublicKeyAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.RemovePublicKeyAsync(Zitadel.Client.Models.ActionServiceRemovePublicKeyRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceRemovePublicKeyRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceRemovePublicKeyRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.Models.ActionServiceRemovePublicKeyResponse>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Remove Public Key"
+        },
+        {
+          "kind": "method",
+          "name": "RemovePublicKeyWithHttpInfoAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.RemovePublicKeyWithHttpInfoAsync(Zitadel.Client.Models.ActionServiceRemovePublicKeyRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceRemovePublicKeyRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceRemovePublicKeyRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.ApiResult<Zitadel.Client.Models.ActionServiceRemovePublicKeyResponse>>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Remove Public Key (with HTTP info)"
+        },
+        {
+          "kind": "method",
+          "name": "SetExecutionAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.SetExecutionAsync(Zitadel.Client.Models.ActionServiceSetExecutionRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceSetExecutionRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceSetExecutionRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.Models.ActionServiceSetExecutionResponse>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Set Execution"
+        },
+        {
+          "kind": "method",
+          "name": "SetExecutionWithHttpInfoAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.SetExecutionWithHttpInfoAsync(Zitadel.Client.Models.ActionServiceSetExecutionRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceSetExecutionRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceSetExecutionRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.ApiResult<Zitadel.Client.Models.ActionServiceSetExecutionResponse>>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Set Execution (with HTTP info)"
+        },
+        {
+          "kind": "method",
+          "name": "UpdateTargetAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.UpdateTargetAsync(Zitadel.Client.Models.ActionServiceUpdateTargetRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceUpdateTargetRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceUpdateTargetRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.Models.ActionServiceUpdateTargetResponse>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Update Target"
+        },
+        {
+          "kind": "method",
+          "name": "UpdateTargetWithHttpInfoAsync",
+          "id": "M:Zitadel.Client.Api.ActionServiceApi.UpdateTargetWithHttpInfoAsync(Zitadel.Client.Models.ActionServiceUpdateTargetRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "actionServiceUpdateTargetRequest",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceUpdateTargetRequest",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.ApiResult<Zitadel.Client.Models.ActionServiceUpdateTargetResponse>>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Update Target (with HTTP info)"
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "name": "ApiResult`1",
+      "fullName": "Zitadel.Client.ApiResult`1",
+      "namespace": "Zitadel.Client",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [],
+      "isReadonlyStruct": false,
+      "generics": [
+        {
+          "name": "T",
+          "variance": "",
+          "constraints": []
+        }
+      ],
+      "baseType": "System.Object",
+      "interfaces": [],
+      "attributes": [],
+      "obsolete": null,
+      "doc": "Represents a typed API response with deserialized data, status code,\n            raw body, and headers. Returned by WithHttpInfoAsync methods.",
+      "members": [
+        {
+          "kind": "constructor",
+          "name": "ApiResult`1",
+          "id": "M:Zitadel.Client.ApiResult`1.#ctor(System.Int32,`0,System.String,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String})",
+          "visibility": "public",
+          "modifiers": [],
+          "parameters": [
+            {
+              "name": "statusCode",
+              "position": 0,
+              "type": "System.Int32",
+              "modifier": "",
+              "nullable": null,
+              "hasDefault": false
+            },
+            {
+              "name": "data",
+              "position": 1,
+              "type": "T",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            },
+            {
+              "name": "rawBody",
+              "position": 2,
+              "type": "System.String",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            },
+            {
+              "name": "headers",
+              "position": 3,
+              "type": "System.Collections.Generic.IReadOnlyDictionary<System.String,System.String>",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Represents a typed API response with deserialized data, status code,\n            raw body, and headers. Returned by WithHttpInfoAsync methods."
+        },
+        {
+          "kind": "property",
+          "name": "StatusCode",
+          "id": "P:Zitadel.Client.ApiResult`1.StatusCode",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.Int32",
+          "nullable": null,
+          "parameters": [],
+          "getter": "public",
+          "setter": null,
+          "setterIsInit": false,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "The HTTP status code."
+        },
+        {
+          "kind": "property",
+          "name": "Data",
+          "id": "P:Zitadel.Client.ApiResult`1.Data",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "T",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": null,
+          "setterIsInit": false,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "The deserialized response body (null for void responses)."
+        },
+        {
+          "kind": "property",
+          "name": "RawBody",
+          "id": "P:Zitadel.Client.ApiResult`1.RawBody",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.String",
+          "nullable": "notAnnotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": null,
+          "setterIsInit": false,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "The raw response body string (never null; empty for no body)."
+        },
+        {
+          "kind": "property",
+          "name": "Headers",
+          "id": "P:Zitadel.Client.ApiResult`1.Headers",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.Collections.Generic.IReadOnlyDictionary<System.String,System.String>",
+          "nullable": "notAnnotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": null,
+          "setterIsInit": false,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "The response headers (unmodifiable)."
+        }
+      ]
+    },
+    {
+      "kind": "interface",
+      "name": "IAuthenticator",
+      "fullName": "Zitadel.Client.Auth.IAuthenticator",
+      "namespace": "Zitadel.Client.Auth",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": null,
+      "interfaces": [],
+      "attributes": [],
+      "obsolete": null,
+      "doc": "Interface for providing authentication credentials to the API client.\n            Implementations supply the API host URL and authorization headers.",
+      "members": [
+        {
+          "kind": "method",
+          "name": "GetHost",
+          "id": "M:Zitadel.Client.Auth.IAuthenticator.GetHost",
+          "visibility": "public",
+          "modifiers": [
+            "abstract"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.String",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Returns the base URL of the API."
+        },
+        {
+          "kind": "method",
+          "name": "GetAuthHeaders",
+          "id": "M:Zitadel.Client.Auth.IAuthenticator.GetAuthHeaders",
+          "visibility": "public",
+          "modifiers": [
+            "abstract"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.Collections.Generic.Dictionary<System.String,System.String>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Returns the authentication headers to include in every request."
+        },
+        {
+          "kind": "method",
+          "name": "GetAuthHeadersAsync",
+          "id": "M:Zitadel.Client.Auth.IAuthenticator.GetAuthHeadersAsync",
+          "visibility": "public",
+          "modifiers": [
+            "virtual"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.Threading.Tasks.Task<System.Collections.Generic.Dictionary<System.String,System.String>>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Returns the authentication headers to include in every request,\n             asynchronously. Authenticators that need to perform asynchronous\n             work (e.g. OAuth2 token exchange) should override this method.\n            \n             The default implementation wraps the synchronous\n              for back-compat with non-OAuth schemes."
+        },
+        {
+          "kind": "method",
+          "name": "GetQueryParams",
+          "id": "M:Zitadel.Client.Auth.IAuthenticator.GetQueryParams",
+          "visibility": "public",
+          "modifiers": [
+            "virtual"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.Collections.Generic.Dictionary<System.String,System.String>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Returns query parameters to include for authentication."
+        },
+        {
+          "kind": "method",
+          "name": "GetCookieParams",
+          "id": "M:Zitadel.Client.Auth.IAuthenticator.GetCookieParams",
+          "visibility": "public",
+          "modifiers": [
+            "virtual"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.Collections.Generic.Dictionary<System.String,System.String>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Returns cookie parameters to include for authentication."
+        }
+      ]
+    },
+    {
+      "kind": "interface",
+      "name": "IHttpAwareAuthenticator",
+      "fullName": "Zitadel.Client.Auth.IHttpAwareAuthenticator",
+      "namespace": "Zitadel.Client.Auth",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": null,
+      "interfaces": [
+        "Zitadel.Client.Auth.IAuthenticator"
+      ],
+      "attributes": [],
+      "obsolete": null,
+      "doc": "Extension of  for authentication schemes that require\n             making HTTP requests (e.g. OAuth2 token exchange, OpenID Connect discovery).\n            \n             Implementations receive a shared  instance so that\n             authentication-related HTTP calls (token endpoints, discovery documents)\n             use the same transport configuration (proxy, TLS, timeouts) as regular\n             API calls.\n            \n             The  is injected by the  class after\n             construction, via . Implementations must not make\n             HTTP calls before the client is injected.\n            \n             Only OAuth2 and OpenID Connect authenticators implement this interface.\n             Simple authenticators (Basic, Bearer, API Key) do not need HTTP access\n             and implement  directly.",
+      "members": [
+        {
+          "kind": "method",
+          "name": "SetApiClient",
+          "id": "M:Zitadel.Client.Auth.IHttpAwareAuthenticator.SetApiClient(Zitadel.Client.IApiClient)",
+          "visibility": "public",
+          "modifiers": [
+            "abstract"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "apiClient",
+              "position": 0,
+              "type": "Zitadel.Client.IApiClient",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Void",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Inject the shared API client for making HTTP requests.\n            \n             Called by the  constructor after the \n             has been created with the user's .\n             Implementations should store this reference and use it for all\n             outbound HTTP calls (token exchange, discovery, etc.)."
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "name": "OAuthAuthenticator",
+      "fullName": "Zitadel.Client.Auth.OAuthAuthenticator",
+      "namespace": "Zitadel.Client.Auth",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [
+        "abstract"
+      ],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": "Zitadel.Client.Auth.BaseAuthenticator",
+      "interfaces": [
+        "Zitadel.Client.Auth.IAuthenticator",
+        "Zitadel.Client.Auth.IHttpAwareAuthenticator"
+      ],
+      "attributes": [],
+      "obsolete": null,
+      "doc": "Abstract base class for OAuth-based, token-minting authenticators.\n            Mints a bearer token by POSTing an OAuth2 grant (client-credentials or\n            a signed JWT-bearer assertion) to the provider's token endpoint, then\n            attaches the resulting access token on every API request. The minted token\n            is cached together with its expiry and only re-minted once it is within the\n            refresh skew of expiring.Token-minting requires an outbound HTTP call, so this class implements\n            : the shared  is\n            injected by the Zitadel constructor and both OpenID discovery and the\n            token POST are sent through it. A token request fails with: when no\n               has been injected; or\n               when no HTTP response arrived; when the token\n              endpoint answered with a non-2xx status; when it answered 2xx\n              without a usable access token.",
+      "members": [
+        {
+          "kind": "constructor",
+          "name": "OAuthAuthenticator",
+          "id": "M:Zitadel.Client.Auth.OAuthAuthenticator.#ctor(Zitadel.Client.Auth.OpenId,System.String)",
+          "visibility": "protected",
+          "modifiers": [],
+          "parameters": [
+            {
+              "name": "openId",
+              "position": 0,
+              "type": "Zitadel.Client.Auth.OpenId",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            },
+            {
+              "name": "scope",
+              "position": 1,
+              "type": "System.String",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Constructs an OAuthAuthenticator."
+        },
+        {
+          "kind": "method",
+          "name": "SetApiClient",
+          "id": "M:Zitadel.Client.Auth.OAuthAuthenticator.SetApiClient(Zitadel.Client.IApiClient)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "apiClient",
+              "position": 0,
+              "type": "Zitadel.Client.IApiClient",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Void",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": ""
+        },
+        {
+          "kind": "method",
+          "name": "GetHost",
+          "id": "M:Zitadel.Client.Auth.OAuthAuthenticator.GetHost",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.String",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": ""
+        },
+        {
+          "kind": "method",
+          "name": "GetAuthToken",
+          "id": "M:Zitadel.Client.Auth.OAuthAuthenticator.GetAuthToken",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.String",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Returns a valid access token, minting (or re-minting) one if the cache is\n            empty or within the refresh skew of expiring."
+        },
+        {
+          "kind": "method",
+          "name": "RefreshToken",
+          "id": "M:Zitadel.Client.Auth.OAuthAuthenticator.RefreshToken",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.String",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Exchanges the configured grant for a fresh access token and caches it."
+        },
+        {
+          "kind": "method",
+          "name": "GetAuthHeaders",
+          "id": "M:Zitadel.Client.Auth.OAuthAuthenticator.GetAuthHeaders",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.Collections.Generic.Dictionary<System.String,System.String>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": ""
+        },
+        {
+          "kind": "method",
+          "name": "GetAuthHeadersAsync",
+          "id": "M:Zitadel.Client.Auth.OAuthAuthenticator.GetAuthHeadersAsync",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": true,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.Threading.Tasks.Task<System.Collections.Generic.Dictionary<System.String,System.String>>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": ""
+        },
+        {
+          "kind": "method",
+          "name": "MaskedToken",
+          "id": "M:Zitadel.Client.Auth.OAuthAuthenticator.MaskedToken",
+          "visibility": "protected",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.String",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Returns *** when a token is cached and null otherwise."
+        },
+        {
+          "kind": "method",
+          "name": "ToString",
+          "id": "M:Zitadel.Client.Auth.OAuthAuthenticator.ToString",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.String",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": ""
+        },
+        {
+          "kind": "method",
+          "name": "GetGrantType",
+          "id": "M:Zitadel.Client.Auth.OAuthAuthenticator.GetGrantType",
+          "visibility": "protected",
+          "modifiers": [
+            "abstract"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.String",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Returns the OAuth2 grant_type value for the token request."
+        },
+        {
+          "kind": "method",
+          "name": "GetTokenRequestParams",
+          "id": "M:Zitadel.Client.Auth.OAuthAuthenticator.GetTokenRequestParams",
+          "visibility": "protected",
+          "modifiers": [
+            "abstract"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.Collections.Generic.Dictionary<System.String,System.String>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Returns grant-specific token-request parameters (e.g. assertion)."
+        },
+        {
+          "kind": "property",
+          "name": "Scope",
+          "id": "P:Zitadel.Client.Auth.OAuthAuthenticator.Scope",
+          "visibility": "protected",
+          "modifiers": [],
+          "type": "System.String",
+          "nullable": "notAnnotated",
+          "parameters": [],
+          "getter": "protected",
+          "setter": null,
+          "setterIsInit": false,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "The space-delimited scope string for the token request."
+        },
+        {
+          "kind": "field",
+          "name": "DefaultScope",
+          "id": "F:Zitadel.Client.Auth.OAuthAuthenticator.DefaultScope",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "System.String",
+          "nullable": "notAnnotated",
+          "constantValue": "\"openid urn:zitadel:iam:org:project:id:zitadel:aud\"",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "The default scopes requested when none are configured."
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "name": "OAuthAuthenticatorBuilder`1",
+      "fullName": "Zitadel.Client.Auth.OAuthAuthenticatorBuilder`1",
+      "namespace": "Zitadel.Client.Auth",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [
+        "abstract"
+      ],
+      "isReadonlyStruct": false,
+      "generics": [
+        {
+          "name": "T",
+          "variance": "",
+          "constraints": [
+            "Zitadel.Client.Auth.OAuthAuthenticatorBuilder<T>"
+          ]
+        }
+      ],
+      "baseType": "System.Object",
+      "interfaces": [],
+      "attributes": [],
+      "obsolete": null,
+      "doc": "Abstract builder for OAuth authenticators.\n            Holds the OpenID discovery helper for the host and the requested scopes.",
+      "members": [
+        {
+          "kind": "constructor",
+          "name": "OAuthAuthenticatorBuilder`1",
+          "id": "M:Zitadel.Client.Auth.OAuthAuthenticatorBuilder`1.#ctor(System.String)",
+          "visibility": "protected",
+          "modifiers": [],
+          "parameters": [
+            {
+              "name": "host",
+              "position": 0,
+              "type": "System.String",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Initialises the builder for the given host."
+        },
+        {
+          "kind": "method",
+          "name": "Scopes",
+          "id": "M:Zitadel.Client.Auth.OAuthAuthenticatorBuilder`1.Scopes(System.String[])",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "authScopes",
+              "position": 0,
+              "type": "System.String[]",
+              "modifier": "params",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "T",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Overrides the default scopes. Duplicates are dropped; order is kept."
+        },
+        {
+          "kind": "property",
+          "name": "OpenId",
+          "id": "P:Zitadel.Client.Auth.OAuthAuthenticatorBuilder`1.OpenId",
+          "visibility": "protected",
+          "modifiers": [],
+          "type": "Zitadel.Client.Auth.OpenId",
+          "nullable": "notAnnotated",
+          "parameters": [],
+          "getter": "protected",
+          "setter": null,
+          "setterIsInit": false,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "The OpenID discovery helper for the target host."
+        },
+        {
+          "kind": "property",
+          "name": "Scope",
+          "id": "P:Zitadel.Client.Auth.OAuthAuthenticatorBuilder`1.Scope",
+          "visibility": "protected",
+          "modifiers": [],
+          "type": "System.String",
+          "nullable": "notAnnotated",
+          "parameters": [],
+          "getter": "protected",
+          "setter": null,
+          "setterIsInit": false,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "The space-delimited scope string for the token request."
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "name": "Configuration",
+      "fullName": "Zitadel.Client.Configuration",
+      "namespace": "Zitadel.Client",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [
+        "sealed"
+      ],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": "System.Object",
+      "interfaces": [],
+      "attributes": [],
+      "obsolete": null,
+      "doc": "API-level configuration for generated client classes.\n            \n             Holds the base URL and default headers that are applied to every API\n             request. Transport-level settings (TLS, proxy, timeouts) belong in\n              and are configured on the .\n            \n             This class is immutable and thread-safe. Use  to create instances:\n             \n             var config = Configuration.Builder()\n                 .BaseUrl(\"https://api.example.com\")\n                 .DefaultHeader(\"Authorization\", \"Bearer token\")\n                 .Build();",
+      "members": [
+        {
+          "kind": "constructor",
+          "name": "Configuration",
+          "id": "M:Zitadel.Client.Configuration.#ctor(System.String,System.Collections.Generic.Dictionary{System.String,System.String})",
+          "visibility": "public",
+          "modifiers": [],
+          "parameters": [
+            {
+              "name": "baseUrl",
+              "position": 0,
+              "type": "System.String",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": true,
+              "default": "\"https://zitadel.com\""
+            },
+            {
+              "name": "defaultHeaders",
+              "position": 1,
+              "type": "System.Collections.Generic.Dictionary<System.String,System.String>",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": true,
+              "default": "null"
+            }
+          ],
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Creates a new Configuration with the specified values."
+        },
+        {
+          "kind": "method",
+          "name": "Builder",
+          "id": "M:Zitadel.Client.Configuration.Builder",
+          "visibility": "public",
+          "modifiers": [
+            "static"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "Zitadel.Client.ConfigurationBuilder",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Create a new builder for constructing Configuration instances."
+        },
+        {
+          "kind": "method",
+          "name": "DefaultConfiguration",
+          "id": "M:Zitadel.Client.Configuration.DefaultConfiguration",
+          "visibility": "public",
+          "modifiers": [
+            "static"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "Zitadel.Client.Configuration",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Return a  with default values.\n            \n             A fresh instance every call: the SDK keeps no process-wide default a\n             caller could swap out from under another caller."
+        },
+        {
+          "kind": "property",
+          "name": "BaseUrl",
+          "id": "P:Zitadel.Client.Configuration.BaseUrl",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.String",
+          "nullable": "notAnnotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": null,
+          "setterIsInit": false,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Base URL for all API requests.\n            Defaults to the first server URL from the OpenAPI specification."
+        },
+        {
+          "kind": "property",
+          "name": "DefaultHeaders",
+          "id": "P:Zitadel.Client.Configuration.DefaultHeaders",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.Collections.Generic.IReadOnlyDictionary<System.String,System.String>",
+          "nullable": "notAnnotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": null,
+          "setterIsInit": false,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Default headers included in every API request.\n            These headers are merged after transport-level headers from\n             but before operation-specific headers\n            and authentication headers."
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "name": "ConfigurationBuilder",
+      "fullName": "Zitadel.Client.ConfigurationBuilder",
+      "namespace": "Zitadel.Client",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [
+        "sealed"
+      ],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": "System.Object",
+      "interfaces": [],
+      "attributes": [],
+      "obsolete": null,
+      "doc": "Builder for creating immutable  instances.",
+      "members": [
+        {
+          "kind": "constructor",
+          "name": "ConfigurationBuilder",
+          "id": "M:Zitadel.Client.ConfigurationBuilder.#ctor",
+          "visibility": "public",
+          "modifiers": [],
+          "parameters": [],
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "BaseUrl",
+          "id": "M:Zitadel.Client.ConfigurationBuilder.BaseUrl(System.String)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "baseUrl",
+              "position": 0,
+              "type": "System.String",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "Zitadel.Client.ConfigurationBuilder",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Set the base URL for all API requests."
+        },
+        {
+          "kind": "method",
+          "name": "DefaultHeader",
+          "id": "M:Zitadel.Client.ConfigurationBuilder.DefaultHeader(System.String,System.String)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "name",
+              "position": 0,
+              "type": "System.String",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            },
+            {
+              "name": "value",
+              "position": 1,
+              "type": "System.String",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "Zitadel.Client.ConfigurationBuilder",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Add a default header to include in every API request."
+        },
+        {
+          "kind": "method",
+          "name": "DefaultHeaders",
+          "id": "M:Zitadel.Client.ConfigurationBuilder.DefaultHeaders(System.Collections.Generic.IEnumerable{System.Collections.Generic.KeyValuePair{System.String,System.String}})",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "headers",
+              "position": 0,
+              "type": "System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<System.String,System.String>>",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "Zitadel.Client.ConfigurationBuilder",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Add multiple default headers to include in every API request."
+        },
+        {
+          "kind": "method",
+          "name": "Server",
+          "id": "M:Zitadel.Client.ConfigurationBuilder.Server(Zitadel.Client.ServerConfiguration,System.Collections.Generic.Dictionary{System.String,System.String})",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "serverConfig",
+              "position": 0,
+              "type": "Zitadel.Client.ServerConfiguration",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            },
+            {
+              "name": "variables",
+              "position": 1,
+              "type": "System.Collections.Generic.Dictionary<System.String,System.String>",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": true,
+              "default": "null"
+            }
+          ],
+          "returnType": "Zitadel.Client.ConfigurationBuilder",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Set the base URL by resolving a server configuration with optional variable overrides.\n            \n             Resolves the server URL template with the given variable overrides and uses the\n             result as the base URL. Variables not present in the map use their default values.\n             If the user also calls  after this method, the explicit base\n             URL wins (last-write-wins). Enum validation is performed by\n             ."
+        },
+        {
+          "kind": "method",
+          "name": "Build",
+          "id": "M:Zitadel.Client.ConfigurationBuilder.Build",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "Zitadel.Client.Configuration",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Build and return an immutable Configuration instance."
+        }
+      ]
+    },
+    {
+      "kind": "interface",
+      "name": "IApiClient",
+      "fullName": "Zitadel.Client.IApiClient",
+      "namespace": "Zitadel.Client",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": null,
+      "interfaces": [
+        "System.IDisposable"
+      ],
+      "attributes": [],
+      "obsolete": null,
+      "doc": "Interface for API HTTP transport.\n            \n             Implementations handle the actual HTTP request/response cycle. The\n             default implementation uses .",
+      "members": [
+        {
+          "kind": "method",
+          "name": "SendRequestAsync",
+          "id": "M:Zitadel.Client.IApiClient.SendRequestAsync(System.String,System.Uri,System.Collections.Generic.Dictionary{System.String,System.String},System.Object)",
+          "visibility": "public",
+          "modifiers": [
+            "abstract"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "method",
+              "position": 0,
+              "type": "System.String",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            },
+            {
+              "name": "url",
+              "position": 1,
+              "type": "System.Uri",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            },
+            {
+              "name": "headers",
+              "position": 2,
+              "type": "System.Collections.Generic.Dictionary<System.String,System.String>",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            },
+            {
+              "name": "body",
+              "position": 3,
+              "type": "System.Object",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.ApiHttpResponse>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Send an HTTP request and return the response."
+        },
+        {
+          "kind": "method",
+          "name": "SendRequestAsync",
+          "id": "M:Zitadel.Client.IApiClient.SendRequestAsync(System.String,System.Uri,System.Collections.Generic.Dictionary{System.String,System.String},System.Object,System.Boolean)",
+          "visibility": "public",
+          "modifiers": [
+            "virtual"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "method",
+              "position": 0,
+              "type": "System.String",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            },
+            {
+              "name": "url",
+              "position": 1,
+              "type": "System.Uri",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            },
+            {
+              "name": "headers",
+              "position": 2,
+              "type": "System.Collections.Generic.Dictionary<System.String,System.String>",
+              "modifier": "",
+              "nullable": "notAnnotated",
+              "hasDefault": false
+            },
+            {
+              "name": "body",
+              "position": 3,
+              "type": "System.Object",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            },
+            {
+              "name": "noRedirect",
+              "position": 4,
+              "type": "System.Boolean",
+              "modifier": "",
+              "nullable": null,
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Threading.Tasks.Task<Zitadel.Client.ApiHttpResponse>",
+          "returnNullable": "notAnnotated",
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Send an HTTP request, optionally refusing to follow redirects.\n            \n             When  is true, any 3xx response\n             (including 307/308) is returned to the caller as-is rather than being\n             replayed to the Location target. OAuth2 token/revoke/authorize\n             endpoint POSTs use this guard so a malicious or misconfigured server\n             cannot replay the credentialed body to an attacker-controlled URL\n             (Gap 3.2).\n            \n             The default implementation delegates to the four-argument overload;\n             transport implementations that own the redirect loop should implement\n             this method and honour the flag."
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "name": "ActionServiceActivatePublicKeyRequest",
+      "fullName": "Zitadel.Client.Models.ActionServiceActivatePublicKeyRequest",
+      "namespace": "Zitadel.Client.Models",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": "System.Object",
+      "interfaces": [
+        "System.IEquatable<Zitadel.Client.Models.ActionServiceActivatePublicKeyRequest>"
+      ],
+      "attributes": [],
+      "obsolete": null,
+      "doc": null,
+      "members": [
+        {
+          "kind": "constructor",
+          "name": "ActionServiceActivatePublicKeyRequest",
+          "id": "M:Zitadel.Client.Models.ActionServiceActivatePublicKeyRequest.#ctor",
+          "visibility": "public",
+          "modifiers": [],
+          "parameters": [],
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceActivatePublicKeyRequest.Equals(Zitadel.Client.Models.ActionServiceActivatePublicKeyRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "other",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceActivatePublicKeyRequest",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Value-equality based on all declared fields."
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceActivatePublicKeyRequest.Equals(System.Object)",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "obj",
+              "position": 0,
+              "type": "System.Object",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "GetHashCode",
+          "id": "M:Zitadel.Client.Models.ActionServiceActivatePublicKeyRequest.GetHashCode",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.Int32",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "property",
+          "name": "TargetId",
+          "id": "P:Zitadel.Client.Models.ActionServiceActivatePublicKeyRequest.TargetId",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.String",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"targetId\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "TargetID is the unique identifier of the target to activate the public key for."
+        },
+        {
+          "kind": "property",
+          "name": "KeyId",
+          "id": "P:Zitadel.Client.Models.ActionServiceActivatePublicKeyRequest.KeyId",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.String",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"keyId\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "KeyID is the unique identifier of the public key to activate."
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "name": "ActionServiceActivatePublicKeyResponse",
+      "fullName": "Zitadel.Client.Models.ActionServiceActivatePublicKeyResponse",
+      "namespace": "Zitadel.Client.Models",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": "System.Object",
+      "interfaces": [
+        "System.IEquatable<Zitadel.Client.Models.ActionServiceActivatePublicKeyResponse>"
+      ],
+      "attributes": [],
+      "obsolete": null,
+      "doc": null,
+      "members": [
+        {
+          "kind": "constructor",
+          "name": "ActionServiceActivatePublicKeyResponse",
+          "id": "M:Zitadel.Client.Models.ActionServiceActivatePublicKeyResponse.#ctor",
+          "visibility": "public",
+          "modifiers": [],
+          "parameters": [],
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceActivatePublicKeyResponse.Equals(Zitadel.Client.Models.ActionServiceActivatePublicKeyResponse)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "other",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceActivatePublicKeyResponse",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Value-equality based on all declared fields."
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceActivatePublicKeyResponse.Equals(System.Object)",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "obj",
+              "position": 0,
+              "type": "System.Object",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "GetHashCode",
+          "id": "M:Zitadel.Client.Models.ActionServiceActivatePublicKeyResponse.GetHashCode",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.Int32",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "property",
+          "name": "ChangeDate",
+          "id": "P:Zitadel.Client.Models.ActionServiceActivatePublicKeyResponse.ChangeDate",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.DateTimeOffset?",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"changeDate\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "A Timestamp represents a point in time independent of any time zone or local  calendar, encoded as a count of seconds and fractions of seconds at  nanosecond resolution. The count is relative to an epoch at UTC midnight on  January 1, 1970, in the proleptic Gregorian calendar which extends the  Gregorian calendar backwards to year one.   All minutes are 60 seconds long. Leap seconds are \"smeared\" so that no leap  second table is needed for interpretation, using a [24-hour linear  smear](https://developers.google.com/time/smear).   The range is from 0001-01-01T00:00:00Z to 9999-12-31T23:59:59.999999999Z. By  restricting to that range, we ensure that we can convert to and from [RFC  3339](https://www.ietf.org/rfc/rfc3339.txt) date strings.   # Examples   Example 1: Compute Timestamp from POSIX `time()`.       Timestamp timestamp;      timestamp.set_seconds(time(NULL));      timestamp.set_nanos(0);   Example 2: Compute Timestamp from POSIX `gettimeofday()`.       struct timeval tv;      gettimeofday(&tv, NULL);       Timestamp timestamp;      timestamp.set_seconds(tv.tv_sec);      timestamp.set_nanos(tv.tv_usec * 1000);   Example 3: Compute Timestamp from Win32 `GetSystemTimeAsFileTime()`.       FILETIME ft;      GetSystemTimeAsFileTime(&ft);      UINT64 ticks = (((UINT64)ft.dwHighDateTime) << 32) | ft.dwLowDateTime;       // A Windows tick is 100 nanoseconds. Windows epoch 1601-01-01T00:00:00Z      // is 11644473600 seconds before Unix epoch 1970-01-01T00:00:00Z.      Timestamp timestamp;      timestamp.set_seconds((INT64) ((ticks / 10000000) - 11644473600LL));      timestamp.set_nanos((INT32) ((ticks % 10000000) * 100));   Example 4: Compute Timestamp from Java `System.currentTimeMillis()`.       long millis = System.currentTimeMillis();       Timestamp timestamp = Timestamp.newBuilder().setSeconds(millis / 1000)          .setNanos((int) ((millis % 1000) * 1000000)).build();   Example 5: Compute Timestamp from Java `Instant.now()`.       Instant now = Instant.now();       Timestamp timestamp =          Timestamp.newBuilder().setSeconds(now.getEpochSecond())              .setNanos(now.getNano()).build();   Example 6: Compute Timestamp from current time in Python.       timestamp = Timestamp()      timestamp.GetCurrentTime()   # JSON Mapping   In JSON format, the Timestamp type is encoded as a string in the  [RFC 3339](https://www.ietf.org/rfc/rfc3339.txt) format. That is, the  format is \"{year}-{month}-{day}T{hour}:{min}:{sec}[.{frac_sec}]Z\"  where {year} is always expressed using four digits while {month}, {day},  {hour}, {min}, and {sec} are zero-padded to two digits each. The fractional  seconds, which can go up to 9 digits (i.e. up to 1 nanosecond resolution),  are optional. The \"Z\" suffix indicates the timezone (\"UTC\"); the timezone  is required. A proto3 JSON serializer should always use UTC (as indicated by  \"Z\") when printing the Timestamp type and a proto3 JSON parser should be  able to accept both UTC and other timezones (as indicated by an offset).   For example, \"2017-01-15T01:30:15.01Z\" encodes 15.01 seconds past  01:30 UTC on January 15, 2017.   In JavaScript, one can convert a Date object to this format using the  standard  [toISOString()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toISOString)  method. In Python, a standard `datetime.datetime` object can be converted  to this format using  [`strftime`](https://docs.python.org/2/library/time.html#time.strftime) with  the time format spec '%Y-%m-%dT%H:%M:%S.%fZ'. Likewise, in Java, one can use  the Joda Time's [`ISODateTimeFormat.dateTime()`](  http://joda-time.sourceforge.net/apidocs/org/joda/time/format/ISODateTimeFormat.html#dateTime()  ) to obtain a formatter capable of generating timestamps in this format."
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "name": "ActionServiceAddPublicKeyRequest",
+      "fullName": "Zitadel.Client.Models.ActionServiceAddPublicKeyRequest",
+      "namespace": "Zitadel.Client.Models",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": "System.Object",
+      "interfaces": [
+        "System.IEquatable<Zitadel.Client.Models.ActionServiceAddPublicKeyRequest>"
+      ],
+      "attributes": [],
+      "obsolete": null,
+      "doc": null,
+      "members": [
+        {
+          "kind": "constructor",
+          "name": "ActionServiceAddPublicKeyRequest",
+          "id": "M:Zitadel.Client.Models.ActionServiceAddPublicKeyRequest.#ctor",
+          "visibility": "public",
+          "modifiers": [],
+          "parameters": [],
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceAddPublicKeyRequest.Equals(Zitadel.Client.Models.ActionServiceAddPublicKeyRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "other",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceAddPublicKeyRequest",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Value-equality based on all declared fields."
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceAddPublicKeyRequest.Equals(System.Object)",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "obj",
+              "position": 0,
+              "type": "System.Object",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "GetHashCode",
+          "id": "M:Zitadel.Client.Models.ActionServiceAddPublicKeyRequest.GetHashCode",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.Int32",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "property",
+          "name": "TargetId",
+          "id": "P:Zitadel.Client.Models.ActionServiceAddPublicKeyRequest.TargetId",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.String",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"targetId\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "The unique identifier of the target to add the public key to."
+        },
+        {
+          "kind": "property",
+          "name": "PublicKey",
+          "id": "P:Zitadel.Client.Models.ActionServiceAddPublicKeyRequest.PublicKey",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.Byte[]",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"publicKey\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "The public key in PEM format. It must be either an RSA or an EC public key."
+        },
+        {
+          "kind": "property",
+          "name": "ExpirationDate",
+          "id": "P:Zitadel.Client.Models.ActionServiceAddPublicKeyRequest.ExpirationDate",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.DateTimeOffset?",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"expirationDate\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "A Timestamp represents a point in time independent of any time zone or local  calendar, encoded as a count of seconds and fractions of seconds at  nanosecond resolution. The count is relative to an epoch at UTC midnight on  January 1, 1970, in the proleptic Gregorian calendar which extends the  Gregorian calendar backwards to year one.   All minutes are 60 seconds long. Leap seconds are \"smeared\" so that no leap  second table is needed for interpretation, using a [24-hour linear  smear](https://developers.google.com/time/smear).   The range is from 0001-01-01T00:00:00Z to 9999-12-31T23:59:59.999999999Z. By  restricting to that range, we ensure that we can convert to and from [RFC  3339](https://www.ietf.org/rfc/rfc3339.txt) date strings.   # Examples   Example 1: Compute Timestamp from POSIX `time()`.       Timestamp timestamp;      timestamp.set_seconds(time(NULL));      timestamp.set_nanos(0);   Example 2: Compute Timestamp from POSIX `gettimeofday()`.       struct timeval tv;      gettimeofday(&tv, NULL);       Timestamp timestamp;      timestamp.set_seconds(tv.tv_sec);      timestamp.set_nanos(tv.tv_usec * 1000);   Example 3: Compute Timestamp from Win32 `GetSystemTimeAsFileTime()`.       FILETIME ft;      GetSystemTimeAsFileTime(&ft);      UINT64 ticks = (((UINT64)ft.dwHighDateTime) << 32) | ft.dwLowDateTime;       // A Windows tick is 100 nanoseconds. Windows epoch 1601-01-01T00:00:00Z      // is 11644473600 seconds before Unix epoch 1970-01-01T00:00:00Z.      Timestamp timestamp;      timestamp.set_seconds((INT64) ((ticks / 10000000) - 11644473600LL));      timestamp.set_nanos((INT32) ((ticks % 10000000) * 100));   Example 4: Compute Timestamp from Java `System.currentTimeMillis()`.       long millis = System.currentTimeMillis();       Timestamp timestamp = Timestamp.newBuilder().setSeconds(millis / 1000)          .setNanos((int) ((millis % 1000) * 1000000)).build();   Example 5: Compute Timestamp from Java `Instant.now()`.       Instant now = Instant.now();       Timestamp timestamp =          Timestamp.newBuilder().setSeconds(now.getEpochSecond())              .setNanos(now.getNano()).build();   Example 6: Compute Timestamp from current time in Python.       timestamp = Timestamp()      timestamp.GetCurrentTime()   # JSON Mapping   In JSON format, the Timestamp type is encoded as a string in the  [RFC 3339](https://www.ietf.org/rfc/rfc3339.txt) format. That is, the  format is \"{year}-{month}-{day}T{hour}:{min}:{sec}[.{frac_sec}]Z\"  where {year} is always expressed using four digits while {month}, {day},  {hour}, {min}, and {sec} are zero-padded to two digits each. The fractional  seconds, which can go up to 9 digits (i.e. up to 1 nanosecond resolution),  are optional. The \"Z\" suffix indicates the timezone (\"UTC\"); the timezone  is required. A proto3 JSON serializer should always use UTC (as indicated by  \"Z\") when printing the Timestamp type and a proto3 JSON parser should be  able to accept both UTC and other timezones (as indicated by an offset).   For example, \"2017-01-15T01:30:15.01Z\" encodes 15.01 seconds past  01:30 UTC on January 15, 2017.   In JavaScript, one can convert a Date object to this format using the  standard  [toISOString()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toISOString)  method. In Python, a standard `datetime.datetime` object can be converted  to this format using  [`strftime`](https://docs.python.org/2/library/time.html#time.strftime) with  the time format spec '%Y-%m-%dT%H:%M:%S.%fZ'. Likewise, in Java, one can use  the Joda Time's [`ISODateTimeFormat.dateTime()`](  http://joda-time.sourceforge.net/apidocs/org/joda/time/format/ISODateTimeFormat.html#dateTime()  ) to obtain a formatter capable of generating timestamps in this format."
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "name": "ActionServiceAddPublicKeyResponse",
+      "fullName": "Zitadel.Client.Models.ActionServiceAddPublicKeyResponse",
+      "namespace": "Zitadel.Client.Models",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": "System.Object",
+      "interfaces": [
+        "System.IEquatable<Zitadel.Client.Models.ActionServiceAddPublicKeyResponse>"
+      ],
+      "attributes": [],
+      "obsolete": null,
+      "doc": null,
+      "members": [
+        {
+          "kind": "constructor",
+          "name": "ActionServiceAddPublicKeyResponse",
+          "id": "M:Zitadel.Client.Models.ActionServiceAddPublicKeyResponse.#ctor",
+          "visibility": "public",
+          "modifiers": [],
+          "parameters": [],
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceAddPublicKeyResponse.Equals(Zitadel.Client.Models.ActionServiceAddPublicKeyResponse)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "other",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceAddPublicKeyResponse",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Value-equality based on all declared fields."
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceAddPublicKeyResponse.Equals(System.Object)",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "obj",
+              "position": 0,
+              "type": "System.Object",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "GetHashCode",
+          "id": "M:Zitadel.Client.Models.ActionServiceAddPublicKeyResponse.GetHashCode",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.Int32",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "property",
+          "name": "KeyId",
+          "id": "P:Zitadel.Client.Models.ActionServiceAddPublicKeyResponse.KeyId",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.String",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"keyId\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "The KeyID is the unique identifier of the newly added public key.  The ID is also used a `kid` in the JWT header for payload encryption.  This allows the target to identify the correct key to use for decryption."
+        },
+        {
+          "kind": "property",
+          "name": "CreationDate",
+          "id": "P:Zitadel.Client.Models.ActionServiceAddPublicKeyResponse.CreationDate",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.DateTimeOffset?",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"creationDate\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "A Timestamp represents a point in time independent of any time zone or local  calendar, encoded as a count of seconds and fractions of seconds at  nanosecond resolution. The count is relative to an epoch at UTC midnight on  January 1, 1970, in the proleptic Gregorian calendar which extends the  Gregorian calendar backwards to year one.   All minutes are 60 seconds long. Leap seconds are \"smeared\" so that no leap  second table is needed for interpretation, using a [24-hour linear  smear](https://developers.google.com/time/smear).   The range is from 0001-01-01T00:00:00Z to 9999-12-31T23:59:59.999999999Z. By  restricting to that range, we ensure that we can convert to and from [RFC  3339](https://www.ietf.org/rfc/rfc3339.txt) date strings.   # Examples   Example 1: Compute Timestamp from POSIX `time()`.       Timestamp timestamp;      timestamp.set_seconds(time(NULL));      timestamp.set_nanos(0);   Example 2: Compute Timestamp from POSIX `gettimeofday()`.       struct timeval tv;      gettimeofday(&tv, NULL);       Timestamp timestamp;      timestamp.set_seconds(tv.tv_sec);      timestamp.set_nanos(tv.tv_usec * 1000);   Example 3: Compute Timestamp from Win32 `GetSystemTimeAsFileTime()`.       FILETIME ft;      GetSystemTimeAsFileTime(&ft);      UINT64 ticks = (((UINT64)ft.dwHighDateTime) << 32) | ft.dwLowDateTime;       // A Windows tick is 100 nanoseconds. Windows epoch 1601-01-01T00:00:00Z      // is 11644473600 seconds before Unix epoch 1970-01-01T00:00:00Z.      Timestamp timestamp;      timestamp.set_seconds((INT64) ((ticks / 10000000) - 11644473600LL));      timestamp.set_nanos((INT32) ((ticks % 10000000) * 100));   Example 4: Compute Timestamp from Java `System.currentTimeMillis()`.       long millis = System.currentTimeMillis();       Timestamp timestamp = Timestamp.newBuilder().setSeconds(millis / 1000)          .setNanos((int) ((millis % 1000) * 1000000)).build();   Example 5: Compute Timestamp from Java `Instant.now()`.       Instant now = Instant.now();       Timestamp timestamp =          Timestamp.newBuilder().setSeconds(now.getEpochSecond())              .setNanos(now.getNano()).build();   Example 6: Compute Timestamp from current time in Python.       timestamp = Timestamp()      timestamp.GetCurrentTime()   # JSON Mapping   In JSON format, the Timestamp type is encoded as a string in the  [RFC 3339](https://www.ietf.org/rfc/rfc3339.txt) format. That is, the  format is \"{year}-{month}-{day}T{hour}:{min}:{sec}[.{frac_sec}]Z\"  where {year} is always expressed using four digits while {month}, {day},  {hour}, {min}, and {sec} are zero-padded to two digits each. The fractional  seconds, which can go up to 9 digits (i.e. up to 1 nanosecond resolution),  are optional. The \"Z\" suffix indicates the timezone (\"UTC\"); the timezone  is required. A proto3 JSON serializer should always use UTC (as indicated by  \"Z\") when printing the Timestamp type and a proto3 JSON parser should be  able to accept both UTC and other timezones (as indicated by an offset).   For example, \"2017-01-15T01:30:15.01Z\" encodes 15.01 seconds past  01:30 UTC on January 15, 2017.   In JavaScript, one can convert a Date object to this format using the  standard  [toISOString()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toISOString)  method. In Python, a standard `datetime.datetime` object can be converted  to this format using  [`strftime`](https://docs.python.org/2/library/time.html#time.strftime) with  the time format spec '%Y-%m-%dT%H:%M:%S.%fZ'. Likewise, in Java, one can use  the Joda Time's [`ISODateTimeFormat.dateTime()`](  http://joda-time.sourceforge.net/apidocs/org/joda/time/format/ISODateTimeFormat.html#dateTime()  ) to obtain a formatter capable of generating timestamps in this format."
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "name": "ActionServiceAny",
+      "fullName": "Zitadel.Client.Models.ActionServiceAny",
+      "namespace": "Zitadel.Client.Models",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": "System.Object",
+      "interfaces": [
+        "System.IEquatable<Zitadel.Client.Models.ActionServiceAny>"
+      ],
+      "attributes": [],
+      "obsolete": null,
+      "doc": "Contains an arbitrary serialized message along with a @type that describes the type of the serialized message, with an additional debug field for ConnectRPC error details.",
+      "members": [
+        {
+          "kind": "constructor",
+          "name": "ActionServiceAny",
+          "id": "M:Zitadel.Client.Models.ActionServiceAny.#ctor",
+          "visibility": "public",
+          "modifiers": [],
+          "parameters": [],
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceAny.Equals(Zitadel.Client.Models.ActionServiceAny)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "other",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceAny",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Value-equality based on all declared fields\n            (including the AdditionalProperties dictionary)."
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceAny.Equals(System.Object)",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "obj",
+              "position": 0,
+              "type": "System.Object",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "GetHashCode",
+          "id": "M:Zitadel.Client.Models.ActionServiceAny.GetHashCode",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.Int32",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "property",
+          "name": "Type",
+          "id": "P:Zitadel.Client.Models.ActionServiceAny.Type",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.String",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"type\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "A URL that acts as a globally unique identifier for the type of the serialized message. For example: `type.googleapis.com/google.rpc.ErrorInfo`. This is used to determine the schema of the data in the `value` field and is the discriminator for the `debug` field."
+        },
+        {
+          "kind": "property",
+          "name": "Value",
+          "id": "P:Zitadel.Client.Models.ActionServiceAny.Value",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.IO.Stream",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"value\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "The Protobuf message, serialized as bytes and base64-encoded. The specific message type is identified by the `type` field."
+        },
+        {
+          "kind": "property",
+          "name": "Debug",
+          "id": "P:Zitadel.Client.Models.ActionServiceAny.Debug",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.Object",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"debug\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "Deserialized error detail payload. The 'type' field indicates the schema. This field is for easier debugging and should not be relied upon for application logic."
+        },
+        {
+          "kind": "property",
+          "name": "AdditionalProperties",
+          "id": "P:Zitadel.Client.Models.ActionServiceAny.AdditionalProperties",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.Collections.Generic.Dictionary<System.String,System.Object>",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonExtensionDataAttribute",
+              "args": [],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": null
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "name": "ActionServiceCondition",
+      "fullName": "Zitadel.Client.Models.ActionServiceCondition",
+      "namespace": "Zitadel.Client.Models",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": "System.Object",
+      "interfaces": [
+        "System.IEquatable<Zitadel.Client.Models.ActionServiceCondition>"
+      ],
+      "attributes": [],
+      "obsolete": null,
+      "doc": null,
+      "members": [
+        {
+          "kind": "constructor",
+          "name": "ActionServiceCondition",
+          "id": "M:Zitadel.Client.Models.ActionServiceCondition.#ctor",
+          "visibility": "public",
+          "modifiers": [],
+          "parameters": [],
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceCondition.Equals(Zitadel.Client.Models.ActionServiceCondition)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "other",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceCondition",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Value-equality based on all declared fields."
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceCondition.Equals(System.Object)",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "obj",
+              "position": 0,
+              "type": "System.Object",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "GetHashCode",
+          "id": "M:Zitadel.Client.Models.ActionServiceCondition.GetHashCode",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.Int32",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "property",
+          "name": "Event",
+          "id": "P:Zitadel.Client.Models.ActionServiceCondition.Event",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "Zitadel.Client.Models.ActionServiceEventExecution",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"event\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "property",
+          "name": "Function",
+          "id": "P:Zitadel.Client.Models.ActionServiceCondition.Function",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "Zitadel.Client.Models.ActionServiceFunctionExecution",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"function\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "property",
+          "name": "Request",
+          "id": "P:Zitadel.Client.Models.ActionServiceCondition.Request",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "Zitadel.Client.Models.ActionServiceRequestExecution",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"request\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "property",
+          "name": "Response",
+          "id": "P:Zitadel.Client.Models.ActionServiceCondition.Response",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "Zitadel.Client.Models.ActionServiceResponseExecution",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"response\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": null
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "name": "ActionServiceConnectError",
+      "fullName": "Zitadel.Client.Models.ActionServiceConnectError",
+      "namespace": "Zitadel.Client.Models",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": "System.Object",
+      "interfaces": [
+        "System.IEquatable<Zitadel.Client.Models.ActionServiceConnectError>"
+      ],
+      "attributes": [],
+      "obsolete": null,
+      "doc": "Error type returned by Connect: https://connectrpc.com/docs/go/errors/#http-representation",
+      "members": [
+        {
+          "kind": "constructor",
+          "name": "ActionServiceConnectError",
+          "id": "M:Zitadel.Client.Models.ActionServiceConnectError.#ctor",
+          "visibility": "public",
+          "modifiers": [],
+          "parameters": [],
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceConnectError.Equals(Zitadel.Client.Models.ActionServiceConnectError)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "other",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceConnectError",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Value-equality based on all declared fields\n            (including the AdditionalProperties dictionary)."
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceConnectError.Equals(System.Object)",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "obj",
+              "position": 0,
+              "type": "System.Object",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "GetHashCode",
+          "id": "M:Zitadel.Client.Models.ActionServiceConnectError.GetHashCode",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.Int32",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "property",
+          "name": "Code",
+          "id": "P:Zitadel.Client.Models.ActionServiceConnectError.Code",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "Zitadel.Client.Models.ActionServiceConnectError.CodeEnum?",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"code\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "The status code, which should be an enum value of [google.rpc.Code][google.rpc.Code]."
+        },
+        {
+          "kind": "property",
+          "name": "Message",
+          "id": "P:Zitadel.Client.Models.ActionServiceConnectError.Message",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.String",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"message\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "A developer-facing error message, which should be in English. Any user-facing error message should be localized and sent in the [google.rpc.Status.details][google.rpc.Status.details] field, or localized by the client."
+        },
+        {
+          "kind": "property",
+          "name": "Details",
+          "id": "P:Zitadel.Client.Models.ActionServiceConnectError.Details",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.Collections.Generic.List<Zitadel.Client.Models.ActionServiceAny>",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"details\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "A list of messages that carry the error details. There is no limit on the number of messages."
+        },
+        {
+          "kind": "property",
+          "name": "AdditionalProperties",
+          "id": "P:Zitadel.Client.Models.ActionServiceConnectError.AdditionalProperties",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.Collections.Generic.Dictionary<System.String,System.Object>",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonExtensionDataAttribute",
+              "args": [],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": null
+        }
+      ]
+    },
+    {
+      "kind": "enum",
+      "name": "CodeEnum",
+      "fullName": "Zitadel.Client.Models.ActionServiceConnectError.CodeEnum",
+      "namespace": "Zitadel.Client.Models",
+      "declaringType": "Zitadel.Client.Models.ActionServiceConnectError",
+      "visibility": "public",
+      "modifiers": [],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": null,
+      "interfaces": [
+        "System.IComparable",
+        "System.ISpanFormattable",
+        "System.IFormattable",
+        "System.IConvertible"
+      ],
+      "attributes": [
+        {
+          "type": "System.Text.Json.Serialization.JsonConverterAttribute",
+          "args": [
+            "typeof(Zitadel.Client.Models.ActionServiceConnectError.CodeEnumConverter)"
+          ],
+          "named": {}
+        }
+      ],
+      "obsolete": null,
+      "doc": null,
+      "underlyingType": "System.Int32",
+      "isFlags": false,
+      "members": [
+        {
+          "kind": "enumMember",
+          "name": "Canceled",
+          "id": "F:Zitadel.Client.Models.ActionServiceConnectError.CodeEnum.Canceled",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceConnectError.CodeEnum",
+          "nullable": null,
+          "constantValue": "0",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "Unknown",
+          "id": "F:Zitadel.Client.Models.ActionServiceConnectError.CodeEnum.Unknown",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceConnectError.CodeEnum",
+          "nullable": null,
+          "constantValue": "1",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "InvalidArgument",
+          "id": "F:Zitadel.Client.Models.ActionServiceConnectError.CodeEnum.InvalidArgument",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceConnectError.CodeEnum",
+          "nullable": null,
+          "constantValue": "2",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "DeadlineExceeded",
+          "id": "F:Zitadel.Client.Models.ActionServiceConnectError.CodeEnum.DeadlineExceeded",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceConnectError.CodeEnum",
+          "nullable": null,
+          "constantValue": "3",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "NotFound",
+          "id": "F:Zitadel.Client.Models.ActionServiceConnectError.CodeEnum.NotFound",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceConnectError.CodeEnum",
+          "nullable": null,
+          "constantValue": "4",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "AlreadyExists",
+          "id": "F:Zitadel.Client.Models.ActionServiceConnectError.CodeEnum.AlreadyExists",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceConnectError.CodeEnum",
+          "nullable": null,
+          "constantValue": "5",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "PermissionDenied",
+          "id": "F:Zitadel.Client.Models.ActionServiceConnectError.CodeEnum.PermissionDenied",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceConnectError.CodeEnum",
+          "nullable": null,
+          "constantValue": "6",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "ResourceExhausted",
+          "id": "F:Zitadel.Client.Models.ActionServiceConnectError.CodeEnum.ResourceExhausted",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceConnectError.CodeEnum",
+          "nullable": null,
+          "constantValue": "7",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "FailedPrecondition",
+          "id": "F:Zitadel.Client.Models.ActionServiceConnectError.CodeEnum.FailedPrecondition",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceConnectError.CodeEnum",
+          "nullable": null,
+          "constantValue": "8",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "Aborted",
+          "id": "F:Zitadel.Client.Models.ActionServiceConnectError.CodeEnum.Aborted",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceConnectError.CodeEnum",
+          "nullable": null,
+          "constantValue": "9",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "OutOfRange",
+          "id": "F:Zitadel.Client.Models.ActionServiceConnectError.CodeEnum.OutOfRange",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceConnectError.CodeEnum",
+          "nullable": null,
+          "constantValue": "10",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "Unimplemented",
+          "id": "F:Zitadel.Client.Models.ActionServiceConnectError.CodeEnum.Unimplemented",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceConnectError.CodeEnum",
+          "nullable": null,
+          "constantValue": "11",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "_Internal",
+          "id": "F:Zitadel.Client.Models.ActionServiceConnectError.CodeEnum._Internal",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceConnectError.CodeEnum",
+          "nullable": null,
+          "constantValue": "12",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "Unavailable",
+          "id": "F:Zitadel.Client.Models.ActionServiceConnectError.CodeEnum.Unavailable",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceConnectError.CodeEnum",
+          "nullable": null,
+          "constantValue": "13",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "DataLoss",
+          "id": "F:Zitadel.Client.Models.ActionServiceConnectError.CodeEnum.DataLoss",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceConnectError.CodeEnum",
+          "nullable": null,
+          "constantValue": "14",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "Unauthenticated",
+          "id": "F:Zitadel.Client.Models.ActionServiceConnectError.CodeEnum.Unauthenticated",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceConnectError.CodeEnum",
+          "nullable": null,
+          "constantValue": "15",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "name": "ActionServiceCreateTargetRequest",
+      "fullName": "Zitadel.Client.Models.ActionServiceCreateTargetRequest",
+      "namespace": "Zitadel.Client.Models",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": "System.Object",
+      "interfaces": [
+        "System.IEquatable<Zitadel.Client.Models.ActionServiceCreateTargetRequest>"
+      ],
+      "attributes": [],
+      "obsolete": null,
+      "doc": null,
+      "members": [
+        {
+          "kind": "constructor",
+          "name": "ActionServiceCreateTargetRequest",
+          "id": "M:Zitadel.Client.Models.ActionServiceCreateTargetRequest.#ctor",
+          "visibility": "public",
+          "modifiers": [],
+          "parameters": [],
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceCreateTargetRequest.Equals(Zitadel.Client.Models.ActionServiceCreateTargetRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "other",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceCreateTargetRequest",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Value-equality based on all declared fields."
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceCreateTargetRequest.Equals(System.Object)",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "obj",
+              "position": 0,
+              "type": "System.Object",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "GetHashCode",
+          "id": "M:Zitadel.Client.Models.ActionServiceCreateTargetRequest.GetHashCode",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.Int32",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "property",
+          "name": "Name",
+          "id": "P:Zitadel.Client.Models.ActionServiceCreateTargetRequest.Name",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.String",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"name\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "property",
+          "name": "Timeout",
+          "id": "P:Zitadel.Client.Models.ActionServiceCreateTargetRequest.Timeout",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.TimeSpan?",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"timeout\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "A Duration represents a signed, fixed-length span of time represented  as a count of seconds and fractions of seconds at nanosecond  resolution. It is independent of any calendar and concepts like \"day\"  or \"month\". It is related to Timestamp in that the difference between  two Timestamp values is a Duration and it can be added or subtracted  from a Timestamp. Range is approximately +-10,000 years.   # Examples   Example 1: Compute Duration from two Timestamps in pseudo code.       Timestamp start = ...;      Timestamp end = ...;      Duration duration = ...;       duration.seconds = end.seconds - start.seconds;      duration.nanos = end.nanos - start.nanos;       if (duration.seconds < 0 && duration.nanos > 0) {        duration.seconds += 1;        duration.nanos -= 1000000000;      } else if (duration.seconds > 0 && duration.nanos < 0) {        duration.seconds -= 1;        duration.nanos += 1000000000;      }   Example 2: Compute Timestamp from Timestamp + Duration in pseudo code.       Timestamp start = ...;      Duration duration = ...;      Timestamp end = ...;       end.seconds = start.seconds + duration.seconds;      end.nanos = start.nanos + duration.nanos;       if (end.nanos < 0) {        end.seconds -= 1;        end.nanos += 1000000000;      } else if (end.nanos >= 1000000000) {        end.seconds += 1;        end.nanos -= 1000000000;      }   Example 3: Compute Duration from datetime.timedelta in Python.       td = datetime.timedelta(days=3, minutes=10)      duration = Duration()      duration.FromTimedelta(td)   # JSON Mapping   In JSON format, the Duration type is encoded as a string rather than an  object, where the string ends in the suffix \"s\" (indicating seconds) and  is preceded by the number of seconds, with nanoseconds expressed as  fractional seconds. For example, 3 seconds with 0 nanoseconds should be  encoded in JSON format as \"3s\", while 3 seconds and 1 nanosecond should  be expressed in JSON format as \"3.000000001s\", and 3 seconds and 1  microsecond should be expressed in JSON format as \"3.000001s\"."
+        },
+        {
+          "kind": "property",
+          "name": "Endpoint",
+          "id": "P:Zitadel.Client.Models.ActionServiceCreateTargetRequest.Endpoint",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.String",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"endpoint\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "The URL of the endpoint to call."
+        },
+        {
+          "kind": "property",
+          "name": "PayloadType",
+          "id": "P:Zitadel.Client.Models.ActionServiceCreateTargetRequest.PayloadType",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "Zitadel.Client.Models.ActionServicePayloadType?",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"payloadType\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "property",
+          "name": "RestAsync",
+          "id": "P:Zitadel.Client.Models.ActionServiceCreateTargetRequest.RestAsync",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.Object",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"restAsync\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "property",
+          "name": "RestCall",
+          "id": "P:Zitadel.Client.Models.ActionServiceCreateTargetRequest.RestCall",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "Zitadel.Client.Models.ActionServiceRESTCall",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"restCall\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "property",
+          "name": "RestWebhook",
+          "id": "P:Zitadel.Client.Models.ActionServiceCreateTargetRequest.RestWebhook",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "Zitadel.Client.Models.ActionServiceRESTWebhook",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"restWebhook\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": null
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "name": "ActionServiceCreateTargetResponse",
+      "fullName": "Zitadel.Client.Models.ActionServiceCreateTargetResponse",
+      "namespace": "Zitadel.Client.Models",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": "System.Object",
+      "interfaces": [
+        "System.IEquatable<Zitadel.Client.Models.ActionServiceCreateTargetResponse>"
+      ],
+      "attributes": [],
+      "obsolete": null,
+      "doc": null,
+      "members": [
+        {
+          "kind": "constructor",
+          "name": "ActionServiceCreateTargetResponse",
+          "id": "M:Zitadel.Client.Models.ActionServiceCreateTargetResponse.#ctor",
+          "visibility": "public",
+          "modifiers": [],
+          "parameters": [],
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceCreateTargetResponse.Equals(Zitadel.Client.Models.ActionServiceCreateTargetResponse)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "other",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceCreateTargetResponse",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Value-equality based on all declared fields."
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceCreateTargetResponse.Equals(System.Object)",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "obj",
+              "position": 0,
+              "type": "System.Object",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "GetHashCode",
+          "id": "M:Zitadel.Client.Models.ActionServiceCreateTargetResponse.GetHashCode",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.Int32",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "property",
+          "name": "Id",
+          "id": "P:Zitadel.Client.Models.ActionServiceCreateTargetResponse.Id",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.String",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"id\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "The unique identifier of the newly created target."
+        },
+        {
+          "kind": "property",
+          "name": "CreationDate",
+          "id": "P:Zitadel.Client.Models.ActionServiceCreateTargetResponse.CreationDate",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.DateTimeOffset?",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"creationDate\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "A Timestamp represents a point in time independent of any time zone or local  calendar, encoded as a count of seconds and fractions of seconds at  nanosecond resolution. The count is relative to an epoch at UTC midnight on  January 1, 1970, in the proleptic Gregorian calendar which extends the  Gregorian calendar backwards to year one.   All minutes are 60 seconds long. Leap seconds are \"smeared\" so that no leap  second table is needed for interpretation, using a [24-hour linear  smear](https://developers.google.com/time/smear).   The range is from 0001-01-01T00:00:00Z to 9999-12-31T23:59:59.999999999Z. By  restricting to that range, we ensure that we can convert to and from [RFC  3339](https://www.ietf.org/rfc/rfc3339.txt) date strings.   # Examples   Example 1: Compute Timestamp from POSIX `time()`.       Timestamp timestamp;      timestamp.set_seconds(time(NULL));      timestamp.set_nanos(0);   Example 2: Compute Timestamp from POSIX `gettimeofday()`.       struct timeval tv;      gettimeofday(&tv, NULL);       Timestamp timestamp;      timestamp.set_seconds(tv.tv_sec);      timestamp.set_nanos(tv.tv_usec * 1000);   Example 3: Compute Timestamp from Win32 `GetSystemTimeAsFileTime()`.       FILETIME ft;      GetSystemTimeAsFileTime(&ft);      UINT64 ticks = (((UINT64)ft.dwHighDateTime) << 32) | ft.dwLowDateTime;       // A Windows tick is 100 nanoseconds. Windows epoch 1601-01-01T00:00:00Z      // is 11644473600 seconds before Unix epoch 1970-01-01T00:00:00Z.      Timestamp timestamp;      timestamp.set_seconds((INT64) ((ticks / 10000000) - 11644473600LL));      timestamp.set_nanos((INT32) ((ticks % 10000000) * 100));   Example 4: Compute Timestamp from Java `System.currentTimeMillis()`.       long millis = System.currentTimeMillis();       Timestamp timestamp = Timestamp.newBuilder().setSeconds(millis / 1000)          .setNanos((int) ((millis % 1000) * 1000000)).build();   Example 5: Compute Timestamp from Java `Instant.now()`.       Instant now = Instant.now();       Timestamp timestamp =          Timestamp.newBuilder().setSeconds(now.getEpochSecond())              .setNanos(now.getNano()).build();   Example 6: Compute Timestamp from current time in Python.       timestamp = Timestamp()      timestamp.GetCurrentTime()   # JSON Mapping   In JSON format, the Timestamp type is encoded as a string in the  [RFC 3339](https://www.ietf.org/rfc/rfc3339.txt) format. That is, the  format is \"{year}-{month}-{day}T{hour}:{min}:{sec}[.{frac_sec}]Z\"  where {year} is always expressed using four digits while {month}, {day},  {hour}, {min}, and {sec} are zero-padded to two digits each. The fractional  seconds, which can go up to 9 digits (i.e. up to 1 nanosecond resolution),  are optional. The \"Z\" suffix indicates the timezone (\"UTC\"); the timezone  is required. A proto3 JSON serializer should always use UTC (as indicated by  \"Z\") when printing the Timestamp type and a proto3 JSON parser should be  able to accept both UTC and other timezones (as indicated by an offset).   For example, \"2017-01-15T01:30:15.01Z\" encodes 15.01 seconds past  01:30 UTC on January 15, 2017.   In JavaScript, one can convert a Date object to this format using the  standard  [toISOString()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toISOString)  method. In Python, a standard `datetime.datetime` object can be converted  to this format using  [`strftime`](https://docs.python.org/2/library/time.html#time.strftime) with  the time format spec '%Y-%m-%dT%H:%M:%S.%fZ'. Likewise, in Java, one can use  the Joda Time's [`ISODateTimeFormat.dateTime()`](  http://joda-time.sourceforge.net/apidocs/org/joda/time/format/ISODateTimeFormat.html#dateTime()  ) to obtain a formatter capable of generating timestamps in this format."
+        },
+        {
+          "kind": "property",
+          "name": "SigningKey",
+          "id": "P:Zitadel.Client.Models.ActionServiceCreateTargetResponse.SigningKey",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.String",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"signingKey\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "Key used to sign and check payload sent to the target.  The key can be used to verify the integrity and authenticity of the request  on the receiver side. The key should be treated as a secret and only known to ZITADEL and the receiver.  The signature is included in the request header `X-ZITADEL-Signature`  and calculated over the raw body of the request using HMAC with SHA256."
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "name": "ActionServiceDeactivatePublicKeyRequest",
+      "fullName": "Zitadel.Client.Models.ActionServiceDeactivatePublicKeyRequest",
+      "namespace": "Zitadel.Client.Models",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": "System.Object",
+      "interfaces": [
+        "System.IEquatable<Zitadel.Client.Models.ActionServiceDeactivatePublicKeyRequest>"
+      ],
+      "attributes": [],
+      "obsolete": null,
+      "doc": null,
+      "members": [
+        {
+          "kind": "constructor",
+          "name": "ActionServiceDeactivatePublicKeyRequest",
+          "id": "M:Zitadel.Client.Models.ActionServiceDeactivatePublicKeyRequest.#ctor",
+          "visibility": "public",
+          "modifiers": [],
+          "parameters": [],
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceDeactivatePublicKeyRequest.Equals(Zitadel.Client.Models.ActionServiceDeactivatePublicKeyRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "other",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceDeactivatePublicKeyRequest",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Value-equality based on all declared fields."
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceDeactivatePublicKeyRequest.Equals(System.Object)",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "obj",
+              "position": 0,
+              "type": "System.Object",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "GetHashCode",
+          "id": "M:Zitadel.Client.Models.ActionServiceDeactivatePublicKeyRequest.GetHashCode",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.Int32",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "property",
+          "name": "TargetId",
+          "id": "P:Zitadel.Client.Models.ActionServiceDeactivatePublicKeyRequest.TargetId",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.String",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"targetId\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "TargetID is the unique identifier of the target to deactivate the public key for."
+        },
+        {
+          "kind": "property",
+          "name": "KeyId",
+          "id": "P:Zitadel.Client.Models.ActionServiceDeactivatePublicKeyRequest.KeyId",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.String",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"keyId\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "KeyID is the unique identifier of the public key to deactivate."
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "name": "ActionServiceDeactivatePublicKeyResponse",
+      "fullName": "Zitadel.Client.Models.ActionServiceDeactivatePublicKeyResponse",
+      "namespace": "Zitadel.Client.Models",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": "System.Object",
+      "interfaces": [
+        "System.IEquatable<Zitadel.Client.Models.ActionServiceDeactivatePublicKeyResponse>"
+      ],
+      "attributes": [],
+      "obsolete": null,
+      "doc": null,
+      "members": [
+        {
+          "kind": "constructor",
+          "name": "ActionServiceDeactivatePublicKeyResponse",
+          "id": "M:Zitadel.Client.Models.ActionServiceDeactivatePublicKeyResponse.#ctor",
+          "visibility": "public",
+          "modifiers": [],
+          "parameters": [],
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceDeactivatePublicKeyResponse.Equals(Zitadel.Client.Models.ActionServiceDeactivatePublicKeyResponse)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "other",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceDeactivatePublicKeyResponse",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Value-equality based on all declared fields."
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceDeactivatePublicKeyResponse.Equals(System.Object)",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "obj",
+              "position": 0,
+              "type": "System.Object",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "GetHashCode",
+          "id": "M:Zitadel.Client.Models.ActionServiceDeactivatePublicKeyResponse.GetHashCode",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.Int32",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "property",
+          "name": "ChangeDate",
+          "id": "P:Zitadel.Client.Models.ActionServiceDeactivatePublicKeyResponse.ChangeDate",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.DateTimeOffset?",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"changeDate\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "A Timestamp represents a point in time independent of any time zone or local  calendar, encoded as a count of seconds and fractions of seconds at  nanosecond resolution. The count is relative to an epoch at UTC midnight on  January 1, 1970, in the proleptic Gregorian calendar which extends the  Gregorian calendar backwards to year one.   All minutes are 60 seconds long. Leap seconds are \"smeared\" so that no leap  second table is needed for interpretation, using a [24-hour linear  smear](https://developers.google.com/time/smear).   The range is from 0001-01-01T00:00:00Z to 9999-12-31T23:59:59.999999999Z. By  restricting to that range, we ensure that we can convert to and from [RFC  3339](https://www.ietf.org/rfc/rfc3339.txt) date strings.   # Examples   Example 1: Compute Timestamp from POSIX `time()`.       Timestamp timestamp;      timestamp.set_seconds(time(NULL));      timestamp.set_nanos(0);   Example 2: Compute Timestamp from POSIX `gettimeofday()`.       struct timeval tv;      gettimeofday(&tv, NULL);       Timestamp timestamp;      timestamp.set_seconds(tv.tv_sec);      timestamp.set_nanos(tv.tv_usec * 1000);   Example 3: Compute Timestamp from Win32 `GetSystemTimeAsFileTime()`.       FILETIME ft;      GetSystemTimeAsFileTime(&ft);      UINT64 ticks = (((UINT64)ft.dwHighDateTime) << 32) | ft.dwLowDateTime;       // A Windows tick is 100 nanoseconds. Windows epoch 1601-01-01T00:00:00Z      // is 11644473600 seconds before Unix epoch 1970-01-01T00:00:00Z.      Timestamp timestamp;      timestamp.set_seconds((INT64) ((ticks / 10000000) - 11644473600LL));      timestamp.set_nanos((INT32) ((ticks % 10000000) * 100));   Example 4: Compute Timestamp from Java `System.currentTimeMillis()`.       long millis = System.currentTimeMillis();       Timestamp timestamp = Timestamp.newBuilder().setSeconds(millis / 1000)          .setNanos((int) ((millis % 1000) * 1000000)).build();   Example 5: Compute Timestamp from Java `Instant.now()`.       Instant now = Instant.now();       Timestamp timestamp =          Timestamp.newBuilder().setSeconds(now.getEpochSecond())              .setNanos(now.getNano()).build();   Example 6: Compute Timestamp from current time in Python.       timestamp = Timestamp()      timestamp.GetCurrentTime()   # JSON Mapping   In JSON format, the Timestamp type is encoded as a string in the  [RFC 3339](https://www.ietf.org/rfc/rfc3339.txt) format. That is, the  format is \"{year}-{month}-{day}T{hour}:{min}:{sec}[.{frac_sec}]Z\"  where {year} is always expressed using four digits while {month}, {day},  {hour}, {min}, and {sec} are zero-padded to two digits each. The fractional  seconds, which can go up to 9 digits (i.e. up to 1 nanosecond resolution),  are optional. The \"Z\" suffix indicates the timezone (\"UTC\"); the timezone  is required. A proto3 JSON serializer should always use UTC (as indicated by  \"Z\") when printing the Timestamp type and a proto3 JSON parser should be  able to accept both UTC and other timezones (as indicated by an offset).   For example, \"2017-01-15T01:30:15.01Z\" encodes 15.01 seconds past  01:30 UTC on January 15, 2017.   In JavaScript, one can convert a Date object to this format using the  standard  [toISOString()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toISOString)  method. In Python, a standard `datetime.datetime` object can be converted  to this format using  [`strftime`](https://docs.python.org/2/library/time.html#time.strftime) with  the time format spec '%Y-%m-%dT%H:%M:%S.%fZ'. Likewise, in Java, one can use  the Joda Time's [`ISODateTimeFormat.dateTime()`](  http://joda-time.sourceforge.net/apidocs/org/joda/time/format/ISODateTimeFormat.html#dateTime()  ) to obtain a formatter capable of generating timestamps in this format."
+        }
+      ]
+    },
+    {
+      "kind": "class",
+      "name": "ActionServiceDeleteTargetRequest",
+      "fullName": "Zitadel.Client.Models.ActionServiceDeleteTargetRequest",
+      "namespace": "Zitadel.Client.Models",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": "System.Object",
+      "interfaces": [
+        "System.IEquatable<Zitadel.Client.Models.ActionServiceDeleteTargetRequest>"
+      ],
+      "attributes": [],
+      "obsolete": null,
+      "doc": null,
+      "members": [
+        {
+          "kind": "constructor",
+          "name": "ActionServiceDeleteTargetRequest",
+          "id": "M:Zitadel.Client.Models.ActionServiceDeleteTargetRequest.#ctor",
+          "visibility": "public",
+          "modifiers": [],
+          "parameters": [],
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceDeleteTargetRequest.Equals(Zitadel.Client.Models.ActionServiceDeleteTargetRequest)",
+          "visibility": "public",
+          "modifiers": [],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "other",
+              "position": 0,
+              "type": "Zitadel.Client.Models.ActionServiceDeleteTargetRequest",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": "Value-equality based on all declared fields."
+        },
+        {
+          "kind": "method",
+          "name": "Equals",
+          "id": "M:Zitadel.Client.Models.ActionServiceDeleteTargetRequest.Equals(System.Object)",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [
+            {
+              "name": "obj",
+              "position": 0,
+              "type": "System.Object",
+              "modifier": "",
+              "nullable": "annotated",
+              "hasDefault": false
+            }
+          ],
+          "returnType": "System.Boolean",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "method",
+          "name": "GetHashCode",
+          "id": "M:Zitadel.Client.Models.ActionServiceDeleteTargetRequest.GetHashCode",
+          "visibility": "public",
+          "modifiers": [
+            "override"
+          ],
+          "isExtension": false,
+          "isAsync": false,
+          "generics": [],
+          "parameters": [],
+          "returnType": "System.Int32",
+          "returnNullable": null,
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "property",
+          "name": "Id",
+          "id": "P:Zitadel.Client.Models.ActionServiceDeleteTargetRequest.Id",
+          "visibility": "public",
+          "modifiers": [],
+          "type": "System.String",
+          "nullable": "annotated",
+          "parameters": [],
+          "getter": "public",
+          "setter": "public",
+          "setterIsInit": false,
+          "attributes": [
+            {
+              "type": "System.Text.Json.Serialization.JsonPropertyNameAttribute",
+              "args": [
+                "\"id\""
+              ],
+              "named": {}
+            }
+          ],
+          "obsolete": null,
+          "doc": "The unique identifier of the target to delete."
+        }
+      ]
+    },
+    {
+      "kind": "enum",
+      "name": "ActionServiceExecutionFieldName",
+      "fullName": "Zitadel.Client.Models.ActionServiceExecutionFieldName",
+      "namespace": "Zitadel.Client.Models",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": null,
+      "interfaces": [
+        "System.IComparable",
+        "System.ISpanFormattable",
+        "System.IFormattable",
+        "System.IConvertible"
+      ],
+      "attributes": [
+        {
+          "type": "System.Text.Json.Serialization.JsonConverterAttribute",
+          "args": [
+            "typeof(Zitadel.Client.Models.ActionServiceExecutionFieldNameConverter)"
+          ],
+          "named": {}
+        }
+      ],
+      "obsolete": null,
+      "doc": null,
+      "underlyingType": "System.Int32",
+      "isFlags": false,
+      "members": [
+        {
+          "kind": "enumMember",
+          "name": "EXECUTIONFIELDNAMEUNSPECIFIED",
+          "id": "F:Zitadel.Client.Models.ActionServiceExecutionFieldName.EXECUTIONFIELDNAMEUNSPECIFIED",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceExecutionFieldName",
+          "nullable": null,
+          "constantValue": "0",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "EXECUTIONFIELDNAMEID",
+          "id": "F:Zitadel.Client.Models.ActionServiceExecutionFieldName.EXECUTIONFIELDNAMEID",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceExecutionFieldName",
+          "nullable": null,
+          "constantValue": "1",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "EXECUTIONFIELDNAMECREATEDDATE",
+          "id": "F:Zitadel.Client.Models.ActionServiceExecutionFieldName.EXECUTIONFIELDNAMECREATEDDATE",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceExecutionFieldName",
+          "nullable": null,
+          "constantValue": "2",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "EXECUTIONFIELDNAMECHANGEDDATE",
+          "id": "F:Zitadel.Client.Models.ActionServiceExecutionFieldName.EXECUTIONFIELDNAMECHANGEDDATE",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceExecutionFieldName",
+          "nullable": null,
+          "constantValue": "3",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        }
+      ]
+    },
+    {
+      "kind": "enum",
+      "name": "ActionServiceExecutionType",
+      "fullName": "Zitadel.Client.Models.ActionServiceExecutionType",
+      "namespace": "Zitadel.Client.Models",
+      "declaringType": null,
+      "visibility": "public",
+      "modifiers": [],
+      "isReadonlyStruct": false,
+      "generics": [],
+      "baseType": null,
+      "interfaces": [
+        "System.IComparable",
+        "System.ISpanFormattable",
+        "System.IFormattable",
+        "System.IConvertible"
+      ],
+      "attributes": [
+        {
+          "type": "System.Text.Json.Serialization.JsonConverterAttribute",
+          "args": [
+            "typeof(Zitadel.Client.Models.ActionServiceExecutionTypeConverter)"
+          ],
+          "named": {}
+        }
+      ],
+      "obsolete": null,
+      "doc": null,
+      "underlyingType": "System.Int32",
+      "isFlags": false,
+      "members": [
+        {
+          "kind": "enumMember",
+          "name": "EXECUTIONTYPEUNSPECIFIED",
+          "id": "F:Zitadel.Client.Models.ActionServiceExecutionType.EXECUTIONTYPEUNSPECIFIED",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceExecutionType",
+          "nullable": null,
+          "constantValue": "0",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "EXECUTIONTYPEREQUEST",
+          "id": "F:Zitadel.Client.Models.ActionServiceExecutionType.EXECUTIONTYPEREQUEST",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceExecutionType",
+          "nullable": null,
+          "constantValue": "1",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "EXECUTIONTYPERESPONSE",
+          "id": "F:Zitadel.Client.Models.ActionServiceExecutionType.EXECUTIONTYPERESPONSE",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceExecutionType",
+          "nullable": null,
+          "constantValue": "2",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "EXECUTIONTYPEEVENT",
+          "id": "F:Zitadel.Client.Models.ActionServiceExecutionType.EXECUTIONTYPEEVENT",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceExecutionType",
+          "nullable": null,
+          "constantValue": "3",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        },
+        {
+          "kind": "enumMember",
+          "name": "EXECUTIONTYPEFUNCTION",
+          "id": "F:Zitadel.Client.Models.ActionServiceExecutionType.EXECUTIONTYPEFUNCTION",
+          "visibility": "public",
+          "modifiers": [
+            "const"
+          ],
+          "type": "Zitadel.Client.Models.ActionServiceExecutionType",
+          "nullable": null,
+          "constantValue": "4",
+          "attributes": [],
+          "obsolete": null,
+          "doc": null
+        }
+      ]
+    }
+  ]
+}

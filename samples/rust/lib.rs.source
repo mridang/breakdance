@@ -1,0 +1,35 @@
+//! Sample crate.
+use std::fmt::Debug;
+pub mod shapes {
+    /// A point.
+    #[derive(Debug, Clone, PartialEq)]
+    pub struct Point<T: Copy = f64> { pub x: T, pub(crate) y: T, pub z: Option<T> }
+    #[non_exhaustive]
+    pub enum Kind { A, B(u8), C { v: i32 } }
+    #[derive(Debug)] pub struct Tuple(pub i32, i32);
+    impl<T: Copy> Point<T> {
+        pub const ORIGIN_NAME: &'static str = "o";
+        pub fn new(x: T, y: T) -> Self { Point { x, y, z: None } }
+        #[deprecated(since = "0.1.0", note = "use new")]
+        pub fn old<U>(&self, _u: U) -> U where U: Clone + Default { U::default() }
+        pub async fn fetch(&mut self) -> Result<(), String> { Ok(()) }
+        pub unsafe fn raw(&self) {}
+    }
+}
+pub trait Shape: Debug { type Out; const N: usize = 3; fn area(&self) -> f64; fn name(&self) -> String { "s".into() } }
+impl Shape for shapes::Tuple { type Out = (); fn area(&self) -> f64 { 0.0 } }
+pub use shapes::Point as P;
+pub use shapes::*;
+#[doc(hidden)] pub fn hidden() {}
+pub const MAX: u32 = 10;
+pub static NAME: &str = "n";
+pub type Alias<T> = Vec<T>;
+pub fn generic<'a, T, const N: usize>(a: &'a [T; N], f: impl Fn(&T) -> bool) -> Box<dyn Iterator<Item = &'a T> + 'a> where T: 'a { Box::new(a.iter().filter(move |x| f(x))) }
+#[macro_export] macro_rules! mk { ($x:expr) => { $x }; }
+macro_rules! private_mac { () => { pub fn from_macro() {} }; }
+private_mac!();
+#[cfg(feature = "extra")] pub fn extra_only() {}
+#[repr(u8)] pub enum Repr { X = 1, Y = 2 }
+pub union U { pub a: u32, pub b: f32 }
+mod private { pub struct Hidden; pub trait Sealed {} }
+pub fn leaks() -> private::Hidden { private::Hidden }

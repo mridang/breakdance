@@ -1,0 +1,13 @@
+# Kinds that make `check` exit 1 for Rust: the Major-level cargo-semver-checks lints. Minor-level kinds
+# (additions, deprecations, no-longer-non-exhaustive, no-longer-unsafe) are reported but not breaking.
+trait_added_supertrait
+trait_newly_sealed
+trait_no_longer_dyn_compatible
+trait_method_added
+trait_associated_const_added
+enum_variant_added
+enum_marked_non_exhaustive
+function_unsafe_added
+function_changed_abi
+derive_trait_impl_removed
+copy_impl_added

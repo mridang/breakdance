@@ -1,0 +1,408 @@
+{
+  "schema_version": 1,
+  "language": "ruby",
+  "package": "DemoLib",
+  "source": {
+    "tool": "yard+rbs (yard 0.9.45, rbs 4.2.0)",
+    "tool_version": "0.9.45",
+    "format_version": "1"
+  },
+  "symbols": [
+    {
+      "id": "DemoLib",
+      "kind": "mixin",
+      "name": "DemoLib",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "file": "lib/demo_lib/client.rb",
+        "line": 3,
+        "rbs_file": "sig/demo_lib.rbs"
+      }
+    },
+    {
+      "id": "DemoLib::Client",
+      "kind": "class",
+      "name": "Client",
+      "parent": "DemoLib",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Public client with one internal leak and one external leak.",
+      "annotations": [],
+      "ext": {
+        "file": "lib/demo_lib/client.rb",
+        "line": 5,
+        "rbs_file": "sig/demo_lib.rbs"
+      }
+    },
+    {
+      "id": "DemoLib::Client#fetch",
+      "kind": "method",
+      "name": "fetch",
+      "parent": "DemoLib::Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Response",
+          "origin": "internal",
+          "target": "DemoLib::Response",
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "file": "lib/demo_lib/client.rb",
+        "line": 12
+      }
+    },
+    {
+      "id": "DemoLib::Client#headers",
+      "kind": "method",
+      "name": "headers",
+      "parent": "DemoLib::Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "::Dep::Headers",
+          "origin": "external",
+          "target": null,
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "file": "lib/demo_lib/client.rb",
+        "line": 22
+      }
+    },
+    {
+      "id": "DemoLib::Client#initialize",
+      "kind": "constructor",
+      "name": "initialize",
+      "parent": "DemoLib::Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "transport",
+            "kind": "positional",
+            "ty": {
+              "text": "Transport",
+              "origin": "internal",
+              "target": "DemoLib::Transport",
+              "args": [],
+              "nullable": false
+            },
+            "optional": false,
+            "default": null
+          }
+        ],
+        "returns": {
+          "text": "void",
+          "origin": "builtin",
+          "target": null,
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "file": "lib/demo_lib/client.rb",
+        "line": 7
+      }
+    },
+    {
+      "id": "DemoLib::Client#peek",
+      "kind": "method",
+      "name": "peek",
+      "parent": "DemoLib::Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Internals",
+          "origin": "internal",
+          "target": "DemoLib::Internals",
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "file": "lib/demo_lib/client.rb",
+        "line": 17
+      }
+    },
+    {
+      "id": "DemoLib::Internals",
+      "kind": "class",
+      "name": "Internals",
+      "parent": "DemoLib",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": true,
+      "docs": "Not part of the public API: leaks through Client#peek.",
+      "annotations": [
+        "@api private"
+      ],
+      "ext": {
+        "file": "lib/demo_lib/internals.rb",
+        "line": 7,
+        "rbs_file": "sig/demo_lib.rbs"
+      }
+    },
+    {
+      "id": "DemoLib::Internals#initialize",
+      "kind": "constructor",
+      "name": "initialize",
+      "parent": "DemoLib::Internals",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "void",
+          "origin": "builtin",
+          "target": null,
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": true,
+      "docs": null,
+      "annotations": [
+        "@api private"
+      ],
+      "ext": {
+        "file": "lib/demo_lib/internals.rb",
+        "line": 11
+      }
+    },
+    {
+      "id": "DemoLib::Internals#secret",
+      "kind": "property",
+      "name": "secret",
+      "parent": "DemoLib::Internals",
+      "visibility": "public",
+      "modifiers": [
+        "readonly"
+      ],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": {
+        "text": "Integer",
+        "origin": "builtin",
+        "target": null,
+        "args": [],
+        "nullable": false
+      },
+      "value": null,
+      "deprecated": null,
+      "internal": true,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "file": "lib/demo_lib/internals.rb"
+      }
+    },
+    {
+      "id": "DemoLib::Response",
+      "kind": "class",
+      "name": "Response",
+      "parent": "DemoLib",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "A public response.",
+      "annotations": [],
+      "ext": {
+        "file": "lib/demo_lib/response.rb",
+        "line": 5,
+        "rbs_file": "sig/demo_lib.rbs"
+      }
+    },
+    {
+      "id": "DemoLib::Response#status",
+      "kind": "method",
+      "name": "status",
+      "parent": "DemoLib::Response",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Integer",
+          "origin": "builtin",
+          "target": null,
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "file": "lib/demo_lib/response.rb",
+        "line": 7
+      }
+    },
+    {
+      "id": "DemoLib::Transport",
+      "kind": "mixin",
+      "name": "Transport",
+      "parent": "DemoLib",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "A public transport interface exposed through the client constructor.",
+      "annotations": [],
+      "ext": {
+        "file": "lib/demo_lib/transport.rb",
+        "line": 5,
+        "rbs_file": "sig/demo_lib.rbs"
+      }
+    },
+    {
+      "id": "DemoLib::Transport#send_request",
+      "kind": "method",
+      "name": "send_request",
+      "parent": "DemoLib::Transport",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "url",
+            "kind": "positional",
+            "ty": {
+              "text": "String",
+              "origin": "builtin",
+              "target": null,
+              "args": [],
+              "nullable": false
+            },
+            "optional": false,
+            "default": null
+          }
+        ],
+        "returns": {
+          "text": "Response",
+          "origin": "internal",
+          "target": "DemoLib::Response",
+          "args": [],
+          "nullable": false
+        },
+        "throws": [
+          {
+            "text": "NotImplementedError",
+            "origin": "internal",
+            "target": null,
+            "args": [],
+            "nullable": false
+          }
+        ]
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "file": "lib/demo_lib/transport.rb",
+        "line": 8
+      }
+    }
+  ],
+  "unresolved": []
+}

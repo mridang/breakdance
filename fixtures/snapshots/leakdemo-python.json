@@ -1,0 +1,547 @@
+{
+  "schema_version": 1,
+  "language": "python",
+  "package": "demo_lib",
+  "source": {
+    "tool": "griffe",
+    "tool_version": null,
+    "format_version": null
+  },
+  "symbols": [
+    {
+      "id": "demo_lib",
+      "kind": "package",
+      "name": "demo_lib",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Public API under test.",
+      "annotations": [],
+      "ext": {
+        "all": [
+          "Client",
+          "Response",
+          "Transport"
+        ]
+      }
+    },
+    {
+      "id": "demo_lib.Client",
+      "kind": "class",
+      "name": "Client",
+      "parent": "demo_lib",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "alias_of": "demo_lib.client.Client"
+      }
+    },
+    {
+      "id": "demo_lib.Response",
+      "kind": "class",
+      "name": "Response",
+      "parent": "demo_lib",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "alias_of": "demo_lib.client.Response"
+      }
+    },
+    {
+      "id": "demo_lib.Transport",
+      "kind": "protocol",
+      "name": "Transport",
+      "parent": "demo_lib",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "alias_of": "demo_lib.client.Transport"
+      }
+    },
+    {
+      "id": "demo_lib._impl",
+      "kind": "package",
+      "name": "_impl",
+      "parent": "demo_lib",
+      "visibility": "private",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": true,
+      "docs": "Implementation module: underscore-private by convention.",
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "demo_lib._impl._Internals",
+      "kind": "class",
+      "name": "_Internals",
+      "parent": "demo_lib._impl",
+      "visibility": "private",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": true,
+      "docs": "Private implementation type (internal leak when exposed).",
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "demo_lib._impl._Internals.__init__",
+      "kind": "constructor",
+      "name": "__init__",
+      "parent": "demo_lib._impl._Internals",
+      "visibility": "private",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "None",
+          "origin": "builtin",
+          "target": null,
+          "args": [],
+          "nullable": true
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "demo_lib._impl._Internals.state",
+      "kind": "field",
+      "name": "state",
+      "parent": "demo_lib._impl._Internals",
+      "visibility": "private",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": "0",
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "labels": [
+          "instance-attribute"
+        ]
+      }
+    },
+    {
+      "id": "demo_lib.client",
+      "kind": "package",
+      "name": "client",
+      "parent": "demo_lib",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Public client with one internal leak, one external leak and one exposed interface.",
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "demo_lib.client.Client",
+      "kind": "class",
+      "name": "Client",
+      "parent": "demo_lib.client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Public entry point.",
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "demo_lib.client.Client.__init__",
+      "kind": "constructor",
+      "name": "__init__",
+      "parent": "demo_lib.client.Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "t",
+            "kind": "positional",
+            "ty": {
+              "text": "Transport",
+              "origin": "internal",
+              "target": "demo_lib.client.Transport",
+              "args": [],
+              "nullable": null
+            },
+            "optional": false,
+            "default": null
+          }
+        ],
+        "returns": {
+          "text": "None",
+          "origin": "builtin",
+          "target": null,
+          "args": [],
+          "nullable": true
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "demo_lib.client.Client._t",
+      "kind": "field",
+      "name": "_t",
+      "parent": "demo_lib.client.Client",
+      "visibility": "private",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": "t",
+      "deprecated": null,
+      "internal": true,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "labels": [
+          "instance-attribute"
+        ]
+      }
+    },
+    {
+      "id": "demo_lib.client.Client.fetch",
+      "kind": "method",
+      "name": "fetch",
+      "parent": "demo_lib.client.Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Response",
+          "origin": "internal",
+          "target": "demo_lib.client.Response",
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Public type (fine).",
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "demo_lib.client.Client.headers",
+      "kind": "method",
+      "name": "headers",
+      "parent": "demo_lib.client.Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Headers",
+          "origin": "external",
+          "target": null,
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Leaks a type from a dependency.",
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "demo_lib.client.Client.peek",
+      "kind": "method",
+      "name": "peek",
+      "parent": "demo_lib.client.Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "_Internals",
+          "origin": "internal",
+          "target": "demo_lib._impl._Internals",
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Leaks an underscore-private type.",
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "demo_lib.client.Headers",
+      "kind": "other",
+      "name": "Headers",
+      "parent": "demo_lib.client",
+      "visibility": "private",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "alias_of": "dep.Headers",
+        "target_origin": "external"
+      }
+    },
+    {
+      "id": "demo_lib.client.Protocol",
+      "kind": "other",
+      "name": "Protocol",
+      "parent": "demo_lib.client",
+      "visibility": "private",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "alias_of": "typing.Protocol",
+        "target_origin": "builtin"
+      }
+    },
+    {
+      "id": "demo_lib.client.Response",
+      "kind": "class",
+      "name": "Response",
+      "parent": "demo_lib.client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Public result type (fine).",
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "demo_lib.client.Response.status",
+      "kind": "field",
+      "name": "status",
+      "parent": "demo_lib.client.Response",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": {
+        "text": "int",
+        "origin": "builtin",
+        "target": null,
+        "args": [],
+        "nullable": null
+      },
+      "value": "200",
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "labels": [
+          "class-attribute",
+          "instance-attribute"
+        ]
+      }
+    },
+    {
+      "id": "demo_lib.client.Transport",
+      "kind": "protocol",
+      "name": "Transport",
+      "parent": "demo_lib.client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [
+        {
+          "relation": "extends",
+          "ty": {
+            "text": "Protocol",
+            "origin": "builtin",
+            "target": null,
+            "args": [],
+            "nullable": null
+          }
+        }
+      ],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Public interface the caller must implement (exposed interface).",
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "demo_lib.client.Transport.send",
+      "kind": "method",
+      "name": "send",
+      "parent": "demo_lib.client.Transport",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "path",
+            "kind": "positional",
+            "ty": {
+              "text": "str",
+              "origin": "builtin",
+              "target": null,
+              "args": [],
+              "nullable": null
+            },
+            "optional": false,
+            "default": null
+          }
+        ],
+        "returns": {
+          "text": "Response",
+          "origin": "internal",
+          "target": "demo_lib.client.Response",
+          "args": [],
+          "nullable": null
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {}
+    },
+    {
+      "id": "demo_lib.client._Internals",
+      "kind": "class",
+      "name": "_Internals",
+      "parent": "demo_lib.client",
+      "visibility": "private",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": true,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "alias_of": "demo_lib._impl._Internals"
+      }
+    }
+  ],
+  "unresolved": []
+}

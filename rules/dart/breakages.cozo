@@ -1,0 +1,93 @@
+# Dart breakage kinds as Datalog, one named query per dart_apitool change code. Each returns (sym, detail).
+# Facts used: pubsym (public with public ancestors), sym, param (pkind, optional), ret, attr, base, modif (the
+# modifier words: final, static, abstract), and the compatibility tables tok_in / tok_out (dart/kinds.cozo).
+# Not loaded: sealed and experimental, which the snapshot carries as annotations rather than modifiers, so
+# CI11 (sealed) and the experimental exemption have no rule. Also not loaded: type parameters (CI06 to CI08).
+
+%% OBJECT_REMOVED
+# dart_apitool CE10 executable removed, CF01 field removed, CI01 interface removed. Two removals are not
+# breaking: an enum's constructors (an enum cannot be constructed outside its library), and a member that
+# Object already declares, since removing an override leaves the inherited member in place.
+ector[s] := *sym['old', s, 'constructor', _, p, _, _], *sym['old', p, 'enum', _, _, _, _]
+?[sym, detail] := *pubsym['old', sym], not *sym['new', sym, _, _, _, _, _],
+    *sym['old', sym, k, _, _, _, name], not ector[sym],
+    not is_in(name, ['toString', 'hashCode', '==', 'runtimeType', 'noSuchMethod']), detail = k
+
+%% SUPERTYPE_REMOVED
+# dart_apitool CI05 supertype removed (a breaking remove). Compared by the written supertype text.
+?[sym, detail] := *pubsym['old', sym], *pubsym['new', sym], *base['old', sym, _, t],
+    not *base['new', sym, _, t], detail = t
+
+%% PARAMETER_REMOVED
+# dart_apitool CE01 parameter removed. A parameter counts as still present when the new signature has one
+# with the same name, or one at the same position (a positional rename is CE03, which is compatible).
+?[sym, detail] := *pubsym['old', sym], *param['old', sym, pos, name, _, _, _, _],
+    not *param['new', sym, _, name, _, _, _, _], not *param['new', sym, pos, _, _, _, _, _], detail = name
+
+%% PARAMETER_ADDED_REQUIRED
+# dart_apitool CE02 parameter added, breaking when the new parameter is required. A required parameter
+# with no old parameter of that name or position is breaking; one that replaces an old position is a rename.
+?[sym, detail] := *pubsym['old', sym], *pubsym['new', sym],
+    *param['new', sym, _, name, _, _, false, _],
+    not *param['old', sym, _, name, _, _, _, _], detail = name
+
+%% PARAMETER_CHANGED_REQUIRED
+# dart_apitool CE05 requiredness changed: optional before, required after (the reverse is compatible).
+?[sym, detail] := *pubsym['old', sym], *pubsym['new', sym],
+    *param['old', sym, pos, name, _, _, true, _], *param['new', sym, pos, name, _, _, false, _], detail = name
+
+%% PARAMETER_CHANGED_KIND
+# dart_apitool CE07 named status changed (positional to named or back), same name and position.
+?[sym, detail] := *pubsym['old', sym], *pubsym['new', sym],
+    *param['old', sym, pos, name, ok, _, _, _], *param['new', sym, pos, name, nk, _, _, _], ok != nk,
+    detail = concat(name, ': ', ok, ' -> ', nk)
+
+%% PARAMETER_REORDERED
+# dart_apitool CE04 parameters reordered: a positional parameter moved to another position.
+?[sym, detail] := *pubsym['old', sym], *pubsym['new', sym],
+    *param['old', sym, p, name, 'positional', _, _, _], *param['new', sym, q, name, 'positional', _, _, _],
+    p != q, detail = name
+
+%% PARAMETER_CHANGED_TYPE
+# dart_apitool CE08 parameter type changed, unless the new type accepts every old value (tok_in). A parameter
+# is matched by name, or by position when both are positional, as dart_apitool does.
+pc[sym, name, ot, nt] := *pubsym['old', sym], *pubsym['new', sym],
+    *param['old', sym, _, name, _, ot, _, _], *param['new', sym, _, name, _, nt, _, _], ot != nt
+pc[sym, name, ot, nt] := *pubsym['old', sym], *pubsym['new', sym],
+    *param['old', sym, p, name, 'positional', ot, _, _], *param['new', sym, p, _, 'positional', nt, _, _], ot != nt
+?[sym, detail] := pc[sym, name, ot, nt], not *tok_in[ot, nt], detail = concat(name, ': ', ot, ' -> ', nt)
+
+%% RETURN_CHANGED_TYPE
+# dart_apitool CE09 return type changed, unless every new value is still a valid old one (tok_out). Records
+# and function types compare by text, so any change to their shape is breaking.
+?[sym, detail] := *pubsym['old', sym], *pubsym['new', sym], *ret['old', sym, ot], *ret['new', sym, nt],
+    ot != nt, not *tok_out[ot, nt], detail = concat(ot, ' -> ', nt)
+
+%% FIELD_CHANGED_TYPE
+# dart_apitool CF04 field type changed. A field is read and written, so the type must be compatible both
+# ways: the old type must go in (tok_in) and the new one must come out (tok_out).
+fbad[sym, ot, nt] := *pubsym['old', sym], *pubsym['new', sym],
+    *attr['old', sym, ot, _], *attr['new', sym, nt, _], ot != nt, not *tok_in[ot, nt]
+fbad[sym, ot, nt] := *pubsym['old', sym], *pubsym['new', sym],
+    *attr['old', sym, ot, _], *attr['new', sym, nt, _], ot != nt, not *tok_out[ot, nt]
+?[sym, detail] := fbad[sym, ot, nt], detail = concat(ot, ' -> ', nt)
+
+%% FIELD_BECAME_FINAL
+# A public field gains `final`, so consumers that assign to it stop compiling.
+?[sym, detail] := *pubsym['old', sym], *pubsym['new', sym], *sym['new', sym, 'field', _, _, _, _],
+    *modif['new', sym, 'final'], not *modif['old', sym, 'final'], detail = 'final'
+
+%% MEMBER_BECAME_STATIC
+# A public instance member becomes static, so `obj.member` stops compiling and `Type.member` is needed.
+?[sym, detail] := *pubsym['old', sym], *pubsym['new', sym], *modif['new', sym, 'static'],
+    not *modif['old', sym, 'static'], detail = 'instance -> static'
+
+%% MEMBER_BECAME_INSTANCE
+# A public static member becomes an instance member, so `Type.member` stops compiling.
+?[sym, detail] := *pubsym['old', sym], *pubsym['new', sym], *modif['old', sym, 'static'],
+    not *modif['new', sym, 'static'], detail = 'static -> instance'
+
+%% CLASS_BECAME_ABSTRACT
+# A public class becomes abstract, so `ClassName()` stops compiling for consumers that construct it.
+?[sym, detail] := *pubsym['old', sym], *pubsym['new', sym], *sym['new', sym, 'class', _, _, _, _],
+    *modif['new', sym, 'abstract'], not *modif['old', sym, 'abstract'], detail = 'abstract'

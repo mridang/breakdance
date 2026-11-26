@@ -1,0 +1,627 @@
+{
+  "schema_version": 1,
+  "language": "swift",
+  "package": "DemoLib",
+  "source": {
+    "tool": "swift-symbolgraph-extract",
+    "tool_version": "Swift version 6.2.4 (swift-6.2.4-RELEASE)",
+    "format_version": "0.6.0"
+  },
+  "symbols": [
+    {
+      "id": "DemoLib.Cache",
+      "kind": "struct",
+      "name": "Cache",
+      "parent": null,
+      "visibility": "internal",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [
+        {
+          "relation": "conforms",
+          "ty": {
+            "text": "Swift.Sendable",
+            "origin": "builtin",
+            "target": null,
+            "args": [],
+            "nullable": null
+          }
+        },
+        {
+          "relation": "conforms",
+          "ty": {
+            "text": "Swift.SendableMetatype",
+            "origin": "builtin",
+            "target": null,
+            "args": [],
+            "nullable": null
+          }
+        }
+      ],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Module-internal helper, present in the internal-level symbol graph only.",
+      "annotations": [],
+      "ext": {
+        "access_level": "internal",
+        "declaration": "struct Cache",
+        "swift_kind": "swift.struct",
+        "usr": "s:7DemoLib5CacheV"
+      }
+    },
+    {
+      "id": "DemoLib.Cache.entries",
+      "kind": "property",
+      "name": "entries",
+      "parent": "DemoLib.Cache",
+      "visibility": "internal",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": {
+        "text": "[String : Int]",
+        "origin": "builtin",
+        "target": null,
+        "args": [
+          {
+            "text": "String",
+            "origin": "builtin",
+            "target": null,
+            "args": [],
+            "nullable": false
+          },
+          {
+            "text": "Int",
+            "origin": "builtin",
+            "target": null,
+            "args": [],
+            "nullable": false
+          }
+        ],
+        "nullable": false
+      },
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "access_level": "internal",
+        "declaration": "var entries: [String : Int]",
+        "swift_kind": "swift.property",
+        "usr": "s:7DemoLib5CacheV7entriesSDySSSiGvp"
+      }
+    },
+    {
+      "id": "DemoLib.Cache.init()",
+      "kind": "constructor",
+      "name": "init",
+      "parent": "DemoLib.Cache",
+      "visibility": "internal",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": null,
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "access_level": "internal",
+        "declaration": "init()",
+        "param_labels": [],
+        "swift_kind": "swift.init",
+        "usr": "s:7DemoLib5CacheVACycfc"
+      }
+    },
+    {
+      "id": "DemoLib.Cache.init(entries:)",
+      "kind": "constructor",
+      "name": "init",
+      "parent": "DemoLib.Cache",
+      "visibility": "internal",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "entries",
+            "kind": "keyword_only",
+            "ty": {
+              "text": "[String : Int]",
+              "origin": "builtin",
+              "target": null,
+              "args": [
+                {
+                  "text": "String",
+                  "origin": "builtin",
+                  "target": null,
+                  "args": [],
+                  "nullable": false
+                },
+                {
+                  "text": "Int",
+                  "origin": "builtin",
+                  "target": null,
+                  "args": [],
+                  "nullable": false
+                }
+              ],
+              "nullable": false
+            },
+            "optional": true,
+            "default": "[:]"
+          }
+        ],
+        "returns": null,
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "access_level": "internal",
+        "declaration": "init(entries: [String : Int] = [:])",
+        "param_labels": [
+          "entries"
+        ],
+        "swift_kind": "swift.init",
+        "usr": "s:7DemoLib5CacheV7entriesACSDySSSiG_tcfc"
+      }
+    },
+    {
+      "id": "DemoLib.Client",
+      "kind": "struct",
+      "name": "Client",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Public entry point.",
+      "annotations": [],
+      "ext": {
+        "access_level": "public",
+        "declaration": "struct Client",
+        "swift_kind": "swift.struct",
+        "usr": "s:7DemoLib6ClientV"
+      }
+    },
+    {
+      "id": "DemoLib.Client.fetch()",
+      "kind": "method",
+      "name": "fetch",
+      "parent": "DemoLib.Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Response",
+          "origin": "internal",
+          "target": "DemoLib.Response",
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Public result type (fine).",
+      "annotations": [],
+      "ext": {
+        "access_level": "public",
+        "declaration": "func fetch() -> Response",
+        "param_labels": [],
+        "swift_kind": "swift.method",
+        "usr": "s:7DemoLib6ClientV5fetchAA8ResponseVyF"
+      }
+    },
+    {
+      "id": "DemoLib.Client.headers()",
+      "kind": "method",
+      "name": "headers",
+      "parent": "DemoLib.Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "Headers",
+          "origin": "external",
+          "target": null,
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Leaks a type from the dependency package (external leak).",
+      "annotations": [],
+      "ext": {
+        "access_level": "public",
+        "declaration": "func headers() -> Headers",
+        "param_labels": [],
+        "swift_kind": "swift.method",
+        "usr": "s:7DemoLib6ClientV7headers3Dep7HeadersVyF"
+      }
+    },
+    {
+      "id": "DemoLib.Client.init(transport:)",
+      "kind": "constructor",
+      "name": "init",
+      "parent": "DemoLib.Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "transport",
+            "kind": "keyword_only",
+            "ty": {
+              "text": "any Transport",
+              "origin": "internal",
+              "target": "DemoLib.Transport",
+              "args": [],
+              "nullable": false
+            },
+            "optional": false,
+            "default": null
+          }
+        ],
+        "returns": null,
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "access_level": "public",
+        "declaration": "init(transport: any Transport)",
+        "param_labels": [
+          "transport"
+        ],
+        "swift_kind": "swift.init",
+        "usr": "s:7DemoLib6ClientV9transportAcA9Transport_p_tcfc"
+      }
+    },
+    {
+      "id": "DemoLib.Client.peek()",
+      "kind": "method",
+      "name": "peek",
+      "parent": "DemoLib.Client",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [],
+        "returns": {
+          "text": "_Internals",
+          "origin": "internal",
+          "target": "DemoLib._Internals",
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Leaks a type that is internal by convention: underscore name, not meant for callers (internal leak).",
+      "annotations": [],
+      "ext": {
+        "access_level": "public",
+        "declaration": "func peek() -> _Internals",
+        "param_labels": [],
+        "swift_kind": "swift.method",
+        "usr": "s:7DemoLib6ClientV4peekAA10_InternalsVyF"
+      }
+    },
+    {
+      "id": "DemoLib.Response",
+      "kind": "struct",
+      "name": "Response",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Public result type.",
+      "annotations": [],
+      "ext": {
+        "access_level": "public",
+        "declaration": "struct Response",
+        "swift_kind": "swift.struct",
+        "usr": "s:7DemoLib8ResponseV"
+      }
+    },
+    {
+      "id": "DemoLib.Response.init(status:)",
+      "kind": "constructor",
+      "name": "init",
+      "parent": "DemoLib.Response",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "status",
+            "kind": "keyword_only",
+            "ty": {
+              "text": "Int",
+              "origin": "builtin",
+              "target": null,
+              "args": [],
+              "nullable": false
+            },
+            "optional": false,
+            "default": null
+          }
+        ],
+        "returns": null,
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "access_level": "public",
+        "declaration": "init(status: Int)",
+        "param_labels": [
+          "status"
+        ],
+        "swift_kind": "swift.init",
+        "usr": "s:7DemoLib8ResponseV6statusACSi_tcfc"
+      }
+    },
+    {
+      "id": "DemoLib.Response.status",
+      "kind": "property",
+      "name": "status",
+      "parent": "DemoLib.Response",
+      "visibility": "public",
+      "modifiers": [
+        "let"
+      ],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": {
+        "text": "Int",
+        "origin": "builtin",
+        "target": null,
+        "args": [],
+        "nullable": false
+      },
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "access_level": "public",
+        "declaration": "let status: Int",
+        "swift_kind": "swift.property",
+        "usr": "s:7DemoLib8ResponseV6statusSivp"
+      }
+    },
+    {
+      "id": "DemoLib.Transport",
+      "kind": "protocol",
+      "name": "Transport",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": "Public protocol the caller implements.",
+      "annotations": [],
+      "ext": {
+        "access_level": "public",
+        "declaration": "protocol Transport",
+        "swift_kind": "swift.protocol",
+        "usr": "s:7DemoLib9TransportP"
+      }
+    },
+    {
+      "id": "DemoLib.Transport.send(_:)",
+      "kind": "method",
+      "name": "send",
+      "parent": "DemoLib.Transport",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "path",
+            "kind": "positional_only",
+            "ty": {
+              "text": "String",
+              "origin": "builtin",
+              "target": null,
+              "args": [],
+              "nullable": false
+            },
+            "optional": false,
+            "default": null
+          }
+        ],
+        "returns": {
+          "text": "Response",
+          "origin": "internal",
+          "target": "DemoLib.Response",
+          "args": [],
+          "nullable": false
+        },
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "access_level": "public",
+        "declaration": "func send(_ path: String) -> Response",
+        "param_labels": [
+          "_"
+        ],
+        "protocol_requirement": "required",
+        "swift_kind": "swift.method",
+        "usr": "s:7DemoLib9TransportP4sendyAA8ResponseVSSF"
+      }
+    },
+    {
+      "id": "DemoLib._Internals",
+      "kind": "struct",
+      "name": "_Internals",
+      "parent": null,
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": true,
+      "docs": "Public so the API can name it, but underscore-prefixed: internal by convention.",
+      "annotations": [],
+      "ext": {
+        "access_level": "public",
+        "declaration": "struct _Internals",
+        "swift_kind": "swift.struct",
+        "usr": "s:7DemoLib10_InternalsV"
+      }
+    },
+    {
+      "id": "DemoLib._Internals.id",
+      "kind": "property",
+      "name": "id",
+      "parent": "DemoLib._Internals",
+      "visibility": "public",
+      "modifiers": [
+        "let"
+      ],
+      "type_params": [],
+      "supertypes": [],
+      "signature": null,
+      "ty": {
+        "text": "Int",
+        "origin": "builtin",
+        "target": null,
+        "args": [],
+        "nullable": false
+      },
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "access_level": "public",
+        "declaration": "let id: Int",
+        "swift_kind": "swift.property",
+        "usr": "s:7DemoLib10_InternalsV2idSivp"
+      }
+    },
+    {
+      "id": "DemoLib._Internals.init(id:)",
+      "kind": "constructor",
+      "name": "init",
+      "parent": "DemoLib._Internals",
+      "visibility": "public",
+      "modifiers": [],
+      "type_params": [],
+      "supertypes": [],
+      "signature": {
+        "params": [
+          {
+            "name": "id",
+            "kind": "keyword_only",
+            "ty": {
+              "text": "Int",
+              "origin": "builtin",
+              "target": null,
+              "args": [],
+              "nullable": false
+            },
+            "optional": false,
+            "default": null
+          }
+        ],
+        "returns": null,
+        "throws": []
+      },
+      "ty": null,
+      "value": null,
+      "deprecated": null,
+      "internal": false,
+      "docs": null,
+      "annotations": [],
+      "ext": {
+        "access_level": "public",
+        "declaration": "init(id: Int)",
+        "param_labels": [
+          "id"
+        ],
+        "swift_kind": "swift.init",
+        "usr": "s:7DemoLib10_InternalsV2idACSi_tcfc"
+      }
+    }
+  ],
+  "unresolved": []
+}

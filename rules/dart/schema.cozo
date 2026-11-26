@@ -1,0 +1,16 @@
+# Dart-specific derived relations, materialised by dart/kinds.cozo. Each statement is separated by `---`.
+
+# tname: every written type text the rules compare, with its `?` and generic arguments removed.
+:create tname {t: String => n: String}
+---
+# tnull: a type text that admits null (a trailing `?`, `dynamic`, `Null`).
+:create tnull {t: String}
+---
+# subn: a is a subtype of b, by simple name (transitive, from declared supertypes, plus the builtin ladder).
+:create subn {a: String, b: String}
+---
+# tok_in: a value of type ot may be passed where nt is expected (a parameter, or a field written to).
+:create tok_in {ot: String, nt: String}
+---
+# tok_out: a value of type ot read where nt was declared is still accepted (a return, or a field read).
+:create tok_out {ot: String, nt: String}
