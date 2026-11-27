@@ -42,7 +42,7 @@ inventories and known gaps are in `research/<language>.md`; real outputs are in
 | Python | Griffe `griffe dump` | sources | stock tool |
 | Ruby | YARD + RBS emitter (`extractors/ruby`) | sources, `sig/*.rbs` | custom emitter |
 | TypeScript | TypeDoc `--json` | sources + tsconfig | stock tool |
-| Go | `go/packages` emitter (`extractors/go`) | module with deps downloaded | custom emitter |
+| Go | pkgsite HTML (`golang.org/x/pkgsite` v0.7.0, pkg.go.dev layout) | module served locally | stock tool |
 | Rust | rustdoc JSON | a lib crate, nightly or `RUSTC_BOOTSTRAP=1` | stock tool |
 | Swift | SwiftPM symbol graphs | a buildable SwiftPM package | stock tool |
 | Dart | analyzer emitter (`extractors/dart`) | `dart pub get` done | custom emitter |
@@ -94,10 +94,13 @@ The entry point must be inside the tsconfig `include`. One run per `package.json
 
 ### Go
 ```bash
-devbox run -- sh -c 'cd "$SUPER_AST/extractors/go" && go build -o ../../.gobin/apijson .'
-devbox run -- sh -c '"$SUPER_AST/.gobin/apijson" [-tags a,b] ./pkg/... > api.json'   # from the module root
+# pkgsite into a project-local GOBIN (gitignored), from a devbox that has go
+devbox run -- sh -c 'GOBIN="$PWD/.gobin" go install golang.org/x/pkgsite/cmd/pkgsite@v0.7.0'
+devbox run -- .gobin/pkgsite -http=localhost:8087 /path/to/module &
+curl "http://localhost:8087/<module path>" > pkg.html    # one page per package; repeat per package
+super-ast import go pkg.html
 ```
-Uses the host GOOS/GOARCH; run once per target platform if the API differs.
+Pages are the default input. pkgsite shows only exported API, so unexported types are not seen (see `src/adapters/go.rs`). `extractors/go` (a go/packages JSON dump) is no longer the default; it is kept only for comparison runs and is read when given a `.json` file. The host GOOS/GOARCH decides what pkgsite sees; run once per target platform if the API differs.
 
 ### Rust
 ```bash

@@ -128,6 +128,15 @@ mod tests {
     }
 
     #[test]
+    fn go_input_defaults_to_pkgsite_html() {
+        let page = r#"<html><head><title>p package - ex.com/m/p - Go Packages</title></head><body>
+<h3 id="F" data-kind="function">func F</h3><pre>func F() int</pre></body></html>"#;
+        assert_eq!(InputFormat::detect(None, page), InputFormat::Html);
+        let s = adapt("go", page).unwrap();
+        assert!(s.source.tool.contains("pkg.go.dev"), "{}", s.source.tool);
+    }
+
+    #[test]
     fn json_still_goes_through_the_json_adapter() {
         let s = adapt("go", include_str!("../../samples/go/leakdemo.json")).unwrap();
         assert!(s.source.tool.contains("extractors/go"));

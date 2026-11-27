@@ -1,5 +1,6 @@
-//! Go adapter: converts the output of `extractors/go` (go/packages + go/types + go/doc) into a
-//! [`Snapshot`].
+//! Go adapter: converts Go documentation into a [`Snapshot`]. The default input is pkgsite HTML
+//! (one pkg.go.dev-shaped page per package, see [`adapt_html`]); the `extractors/go` JSON dump
+//! (go/packages + go/types + go/doc) is still read by [`adapt`] for comparison runs only.
 //!
 //! Decisions:
 //! - Ids are built from names only: package `import/path`, top-level `import/path.Name`,
@@ -913,7 +914,13 @@ mod html {
                     i += 1;
                 }
                 let run: String = b[start..i].iter().collect();
-                out.push_str(&qualify_run(&run, own, links, scope));
+                // a name followed by `(` is an interface method, not a type
+                let calls = b[i..].iter().find(|c| !c.is_whitespace()) == Some(&'(');
+                if calls && !matches!(run.as_str(), "func") {
+                    out.push_str(&run);
+                } else {
+                    out.push_str(&qualify_run(&run, own, links, scope));
+                }
             } else if c.is_ascii_digit() {
                 while i < b.len() && b[i].is_alphanumeric() {
                     out.push(b[i]);
@@ -1112,16 +1119,28 @@ mod html {
         }
     }
 
-    /// The lines at the top level of `{ ... }`.
+    /// The top-level entries of `{ ... }`. An entry that spans several lines (a multi-line
+    /// interface or struct type) is joined into one line, so its nested lines stay with it.
     fn body_lines(body: &str) -> Vec<String> {
-        let (mut depth, mut out) = (0i32, vec![]);
+        let (mut depth, mut out, mut cur) = (0i32, vec![], String::new());
         for line in body.lines() {
-            let l = line.trim();
-            if depth == 0 && !l.is_empty() && !l.starts_with("//") {
-                out.push(l.to_string());
+            let l = strip_comment(line);
+            if l.is_empty() {
+                continue;
             }
-            depth += line.matches(['{', '(']).count() as i32;
-            depth -= line.matches(['}', ')']).count() as i32;
+            if !cur.is_empty() {
+                cur.push(' ');
+            }
+            cur.push_str(l);
+            depth += l.matches(['{', '(']).count() as i32;
+            depth -= l.matches(['}', ')']).count() as i32;
+            if depth <= 0 {
+                depth = 0;
+                out.push(std::mem::take(&mut cur));
+            }
+        }
+        if !cur.is_empty() {
+            out.push(cur);
         }
         out
     }
@@ -1268,14 +1287,15 @@ mod html {
     }
 
     fn untyped(value: &str) -> &'static str {
-        let v = value.trim();
+        // a signed literal (`-1`, `+2.5`) is still an untyped number
+        let v = value.trim().trim_start_matches(['-', '+']).trim_start();
         if v.starts_with('"') || v.starts_with('`') {
             "untyped string"
         } else if v.starts_with('\'') {
             "untyped rune"
         } else if v == "true" || v == "false" {
             "untyped bool"
-        } else if v.starts_with(|c: char| c.is_ascii_digit()) {
+        } else if v.starts_with(|c: char| c.is_ascii_digit()) || v.starts_with(".5") {
             if v.contains('.') {
                 "untyped float"
             } else {
@@ -1963,6 +1983,48 @@ mod tests {
             s.unresolved
                 .iter()
                 .all(|u| !u.reason.contains("not understood"))
+        );
+    }
+
+    #[test]
+    fn html_multi_line_entries_stay_whole() {
+        let page = r#"<html><head><title>p package - ex.com/m/p - Go Packages</title></head><body>
+<section class="Documentation-variables"><pre>var (
+	V9  interface{}
+	V10 interface {
+		M2()
+		M()
+	}
+)</pre></section></body></html>"#;
+        let s = adapt_html(&[page]).unwrap();
+        let v10 = find(&s, "ex.com/m/p.V10").ty.as_ref().unwrap();
+        assert_eq!(v10.text, "interface { M2() M() }");
+        assert!(find(&s, "ex.com/m/p.V9").ty.is_some());
+    }
+
+    #[test]
+    fn html_signed_untyped_constant_is_untyped() {
+        let page = r#"<html><head><title>p package - ex.com/m/p - Go Packages</title></head><body>
+<section class="Documentation-constants"><pre>const (
+	C1 = "1"
+	C2 = -1
+	C3 = +2.5
+)</pre></section></body></html>"#;
+        let s = adapt_html(&[page]).unwrap();
+        let ty = |id: &str| find(&s, id).ty.as_ref().unwrap().text.clone();
+        assert_eq!(ty("ex.com/m/p.C1"), "untyped string");
+        assert_eq!(ty("ex.com/m/p.C2"), "untyped int");
+        assert_eq!(ty("ex.com/m/p.C3"), "untyped float");
+    }
+
+    #[test]
+    fn html_interface_method_names_are_not_qualified() {
+        let page = r#"<html><head><title>p package - ex.com/m/p - Go Packages</title></head><body>
+<section class="Documentation-variables"><pre>var V11 interface{ M(<a href="/builtin#int">int</a>) }</pre></section></body></html>"#;
+        let s = adapt_html(&[page]).unwrap();
+        assert_eq!(
+            find(&s, "ex.com/m/p.V11").ty.as_ref().unwrap().text,
+            "interface{ M(int) }"
         );
     }
 
