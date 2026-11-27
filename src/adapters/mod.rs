@@ -27,7 +27,7 @@ pub const LANGUAGES: &[&str] = &[
 ];
 
 /// Languages whose documentation can also be read from HTML; every other language is JSON only.
-pub const HTML_LANGUAGES: &[&str] = &["go", "dart"];
+pub const HTML_LANGUAGES: &[&str] = &["go", "dart", "dotnet"];
 
 /// Languages whose tool writes XML documentation that is read directly (phpDocumentor's
 /// `structure.xml` for PHP).
@@ -75,8 +75,8 @@ pub fn adapt(language: &str, input: &str) -> Result<Snapshot> {
 }
 
 /// Convert `inputs` (all in `format`) for `language`. JSON takes one input, except swift, which
-/// merges several symbol graphs; HTML takes one page per package (go) or per documented
-/// declaration (dart).
+/// merges several symbol graphs; HTML takes one page per package (go), per documented
+/// declaration (dart) or per type (dotnet).
 pub fn adapt_with(language: &str, format: InputFormat, inputs: &[&str]) -> Result<Snapshot> {
     if !LANGUAGES.contains(&language) {
         bail!("unknown language {language}; expected one of {LANGUAGES:?}");
@@ -85,6 +85,7 @@ pub fn adapt_with(language: &str, format: InputFormat, inputs: &[&str]) -> Resul
         InputFormat::Html => match language {
             "go" => go::adapt_html(inputs),
             "dart" => dart::adapt_html(inputs),
+            "dotnet" => dotnet::adapt_html(inputs),
             other => bail!(
                 "{other} has no HTML input; give its JSON dump (HTML is supported for {HTML_LANGUAGES:?})"
             ),
@@ -168,6 +169,21 @@ mod tests {
         assert_eq!(InputFormat::detect(None, page), InputFormat::Html);
         let s = adapt("go", page).unwrap();
         assert!(s.source.tool.contains("pkg.go.dev"), "{}", s.source.tool);
+    }
+
+    #[test]
+    fn dotnet_html_goes_through_the_docfx_html_adapter() {
+        let page = r#"<html><body><article class="content wrap" data-uid="Lib.W">
+<h1 id="w" data-uid="Lib.W" class="text-break">Class W</h1>
+<h5 id="w_syntax">Syntax</h5><div class="codewrapper"><pre><code class="lang-csharp hljs">public class W</code></pre></div>
+</article></body></html>"#;
+        assert_eq!(
+            InputFormat::detect(Some("Lib.W.html"), page),
+            InputFormat::Html
+        );
+        let s = adapt("dotnet", page).unwrap();
+        assert_eq!(s.source.format_version.as_deref(), Some("docfx-html"));
+        assert_eq!(s.symbols[0].id, "Lib.W");
     }
 
     #[test]

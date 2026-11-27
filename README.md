@@ -64,8 +64,10 @@ devbox run -- dotnet build src/<Project> -c Release -f <tfm> -o bin
 devbox run -- docfx docfx.json
 super-ast import dotnet raw/api/*.raw.json -o api.json
 ```
-One run per target framework. The raw model is the JSON DocFX writes for the same model as its YAML
-and HTML, so those are not read. Visibility and EditorBrowsable filtering are applied by the adapter,
+One run per target framework. The raw model is the JSON DocFX writes for the same model as its YAML.
+The HTML from the same `docfx build` is also read: `super-ast import dotnet --format html site/api`
+(one page per type; enum member values are not in the HTML, see `src/adapters/dotnet.rs`). The JSON
+stays the default. Visibility and EditorBrowsable filtering are applied by the adapter,
 which is why the metadata run includes private members and disables DocFX's default filter.
 `extractors/dotnet` is a reflection emitter kept as a reference only; the default path does not use it.
 
