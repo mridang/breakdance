@@ -1,0 +1,5 @@
+module Demo
+  class Client
+    def greet: (String) -> String
+  end
+end
