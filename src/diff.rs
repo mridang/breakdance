@@ -13,7 +13,7 @@ use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
-mod dart;
+use crate::languages::dart::diff as dart;
 
 const SNIPPET_LINES: usize = 6;
 const WIDE: usize = 80;

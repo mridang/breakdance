@@ -1,6 +1,6 @@
 # .NET public API via DocFX raw JSON
 
-Commands: copy fixtures/leakdemo-dotnet, `devbox run -- dotnet build lib/lib.csproj -c Release -o bin`, `devbox run -- dotnet tool install docfx --local` (2.81.0), `devbox run -- dotnet tool run docfx docfx.json`. Metadata src `[{"files":["bin/Demo.Lib.dll"],"src":"."}]`, includePrivateMembers and disableDefaultFilter true; build exportRawModel true, rawModelOutputFolder raw.
+Commands: copy languages/dotnet/fixtures/leakdemo, `devbox run -- dotnet build lib/lib.csproj -c Release -o bin`, `devbox run -- dotnet tool install docfx --local` (2.81.0), `devbox run -- dotnet tool run docfx docfx.json`. Metadata src `[{"files":["bin/Demo.Lib.dll"],"src":"."}]`, includePrivateMembers and disableDefaultFilter true; build exportRawModel true, rawModelOutputFolder raw.
 Leak check: Client.Peek returns Demo.Lib.Internal.Plumbing, which has no record in the default-filtered run. Client.GetHeaders returns Dep.Headers, which has no record and no href even in the full run, so it is external.
 
 | Field | Where |
@@ -17,4 +17,4 @@ Leak check: Client.Peek returns Demo.Lib.Internal.Plumbing, which has no record 
 
 Verdict: sufficient with text parsing. Leak detection works from structured data alone; visibility, modifiers, constraints, nullability and constants need a C# signature parser over syntax.content.
 Effort: JSON adapter plus signature parser, about 2 to 3 days with tests (estimate, not measured).
-Sample: samples/dotnet/docfx-rawmodel-sample.json (Client record, bookkeeping keys removed). Correction: research/dotnet.md says attributes are lost; they are structured.
+Sample: languages/dotnet/fixtures/samples/docfx-rawmodel-sample.json (Client record, bookkeeping keys removed). Correction: research/dotnet.md says attributes are lost; they are structured.

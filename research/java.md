@@ -1,7 +1,7 @@
 # Java public-API extraction
 
 Verdict: stock Javadoc emits NO JSON (HTML only; the JDK has no JSON doclet). A ~110-line custom doclet
-(`extractors/java/JsonDoclet.java`, `jdk.javadoc.doclet` API, JDK 25) works and was run end to end. Verdict: needs custom emitter (small, stable, no deps).
+(`languages/java/code/extractor/JsonDoclet.java`, `jdk.javadoc.doclet` API, JDK 25) works and was run end to end. Verdict: needs custom emitter (small, stable, no deps).
 
 ## Tool
 OpenJDK Zulu 25.28 (`java 25`, `javadoc` 25) + Maven 3.9.9, both from devbox. Only Maven use is
@@ -15,7 +15,7 @@ OpenJDK Zulu 25.28 (`java 25`, `javadoc` 25) + Maven 3.9.9, both from devbox. On
 
 ## Commands (from project root, repo = zitadel/client-java @ cf0d25c8)
 ```bash
-devbox run -- /path/to/super-ast/extractors/java/run.sh /path/to/super-ast/extractors/java api.json
+devbox run -- /path/to/super-ast/languages/java/code/extractor/run.sh /path/to/super-ast/languages/java/code/extractor api.json
 ```
 run.sh does: `javac -d build JsonDoclet.java`; `mvn -q -B dependency:build-classpath -Dmdep.outputFile=build/cp.txt`;
 `find src/main/java -name '*.java' > build/sources.txt`;
@@ -29,7 +29,7 @@ Javadoc parses sources only, so generated sources must exist beforehand. `-prote
 
 ## Output
 Single file, path given by `-o`. Shape: `{"format":"java-api/1","types":[Type...]}` (format string is ours; versioned by us).
-Sample: `samples/java/api-sample.json` (34 KB, 7 types: enums, generics, nested builder, deprecated, interface).
+Sample: `languages/java/fixtures/samples/api-sample.json` (34 KB, 7 types: enums, generics, nested builder, deprecated, interface).
 
 ### Type
 `kind` (CLASS/INTERFACE/ENUM/RECORD/ANNOTATION_TYPE), `qualifiedName`, `nesting` (TOP_LEVEL/MEMBER), `modifiers[]`

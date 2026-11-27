@@ -1,7 +1,7 @@
 # .NET / C# public API extraction
 
 Sample: zitadel/client-dotnet (Zitadel.Client, net9.0;net10.0, 1453 public/protected types incl. nested).
-Verdict: **needs custom emitter.** DocFX works only from built DLLs, emits YAML (not JSON) and loses modifiers, attributes, constraints and nullability as structured data. A ~300-line reflection emitter (`extractors/dotnet/`) was written and verified.
+Verdict: **needs custom emitter.** DocFX works only from built DLLs, emits YAML (not JSON) and loses modifiers, attributes, constraints and nullability as structured data. A ~300-line reflection emitter (`languages/dotnet/code/extractor/`) was written and verified.
 
 ## Tooling
 - .NET SDK 10.0.300 (`dotnet-sdk_10@latest`), DocFX 2.78.4 (`docfx@latest`) - both from the repo's own devbox.json. Emitter uses NuGet `System.Reflection.MetadataLoadContext` 9.0.0 (restored by dotnet, not a global install).
@@ -14,14 +14,14 @@ Built DLL (+ its dependency DLLs in the same dir, + optional XML doc file). Sour
 ```bash
 devbox run -- dotnet publish src/Zitadel.Client -c Release -f net10.0 \
   -p:GenerateDocumentationFile=true -p:TreatWarningsAsErrors=false -o pub
-devbox run -- dotnet run --project <super-ast>/extractors/dotnet -- \
+devbox run -- dotnet run --project <super-ast>/languages/dotnet/code/extractor -- \
   pub/Zitadel.Client.dll api.json pub/Zitadel.Client.xml pub
 ```
 Args: `<assembly.dll> <out.json> [docs.xml|-] [extra reference dirs...]`. `publish` is used (not `build`) so dependency DLLs land next to the assembly for MetadataLoadContext. `GenerateDocumentationFile` is needed because the project does not emit XML docs by default; `TreatWarningsAsErrors=false` because the repo turns doc cref warnings (CS0419) into errors.
 DocFX comparison (works, but YAML): `devbox run -- docfx metadata docfx-dll.json` with `{"metadata":[{"src":[{"src":"src/Zitadel.Client/bin/Release/net10.0","files":["Zitadel.Client.dll"]}],"dest":"api"}]}` -> 1459 `*.yml` files, 45 MB.
 
 ## Output
-`api.json`, single file, 9.2 MB full for this repo (1267 classes, 183 enums, 3 interfaces; ~170 KB for 24 types in `samples/dotnet/api.sample.json`, structure unmodified, only the type list trimmed). Schema tag `dotnet-api-dump/1`. Only DeclaredOnly members; internal/private are excluded; protected / protected internal are kept.
+`api.json`, single file, 9.2 MB full for this repo (1267 classes, 183 enums, 3 interfaces; ~170 KB for 24 types in `languages/dotnet/fixtures/samples/api.sample.json`, structure unmodified, only the type list trimmed). Schema tag `dotnet-api-dump/1`. Only DeclaredOnly members; internal/private are excluded; protected / protected internal are kept.
 
 ## Field inventory (custom emitter)
 Root: `schema, assembly, version, targetFramework, references[], types[]`.

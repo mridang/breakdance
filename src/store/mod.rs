@@ -1050,9 +1050,14 @@ mod tests {
     use super::*;
 
     fn snapshot_files() -> Vec<std::path::PathBuf> {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/snapshots");
-        let mut v: Vec<_> = std::fs::read_dir(dir)
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("languages");
+        let mut v: Vec<_> = std::fs::read_dir(root)
             .unwrap()
+            .flat_map(|lang| {
+                std::fs::read_dir(lang.unwrap().path().join("fixtures/snapshots"))
+                    .into_iter()
+                    .flatten()
+            })
             .map(|e| e.unwrap().path())
             .filter(|p| p.extension().is_some_and(|e| e == "json"))
             .collect();
@@ -1100,8 +1105,11 @@ mod tests {
 
     #[test]
     fn raw_inputs_come_back_byte_equal_and_split_again() {
-        let snap = crate::adapters::adapt("java", include_str!("../../samples/java/leakdemo.json"))
-            .unwrap();
+        let snap = crate::adapters::adapt(
+            "java",
+            include_str!("../../languages/java/fixtures/samples/leakdemo.json"),
+        )
+        .unwrap();
         let inputs = vec![
             RawInput {
                 name: "a.json".into(),
@@ -1124,8 +1132,11 @@ mod tests {
 
     #[test]
     fn revisions_are_kept_apart() {
-        let snap = crate::adapters::adapt("java", include_str!("../../samples/java/leakdemo.json"))
-            .unwrap();
+        let snap = crate::adapters::adapt(
+            "java",
+            include_str!("../../languages/java/fixtures/samples/leakdemo.json"),
+        )
+        .unwrap();
         let mut store = Store::in_memory().unwrap();
         let a = store.put(&snap, InputFormat::Json, &[]).unwrap();
         let mut smaller = snap.clone();
@@ -1138,8 +1149,11 @@ mod tests {
 
     #[test]
     fn scalar_top_level_keys_become_snapshot_extras() {
-        let snap = crate::adapters::adapt("java", include_str!("../../samples/java/leakdemo.json"))
-            .unwrap();
+        let snap = crate::adapters::adapt(
+            "java",
+            include_str!("../../languages/java/fixtures/samples/leakdemo.json"),
+        )
+        .unwrap();
         let mut store = Store::in_memory().unwrap();
         let id = store.put(&snap, InputFormat::Json, &[]).unwrap();
         assert_eq!(

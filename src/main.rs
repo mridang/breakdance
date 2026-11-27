@@ -1,6 +1,7 @@
 mod adapters;
 mod check;
 mod diff;
+mod languages;
 mod model;
 mod rules;
 mod store;
@@ -27,8 +28,8 @@ const USAGE: &str = "usage:
   super-ast check-rules <old.snap> <new.snap> --language <lang>
     (runs the Cozo Datalog rules for python, go, php, java or rust over two snapshots and prints
      kind, symbol and detail per finding; exit 1 when a finding is of a breaking kind;
-     rules are read from $SUPER_AST_RULES_DIR, else a rules/ directory next to the binary,
-     else the copy embedded in the binary)
+     rules are read from $SUPER_AST_RULES_DIR (a checkout root holding rules/ and languages/), else
+     that checkout next to the binary, else the copy embedded in the binary)
   super-ast verify <input>... <language> [--format json|html|xml] [--examples N]
   super-ast verify --db store.db [--revision <id|latest>] [--examples N]
     (re-reads the stored raw input and lists every JSON leaf or HTML text node that no stored

@@ -3,11 +3,11 @@
 Sample repo: testcontainers-dart, `packages/testcontainers_core` (1 public library, 14 `export` lines, 53 classes, 1 enum, 2 typedefs, 19 functions).
 
 ## Verdict
-`dart doc` JSON is NOT sufficient (flat search index, no signatures). Use an analyzer-based emitter: `extractors/dart/bin/extract.dart` (~190 lines, verified running). It resolves the package entry library and dumps its export namespace (what a consumer can actually import) as JSON. Rich: signatures, params, defaults, bounds, nullability, annotations, docs. Gaps below are small.
+`dart doc` JSON is NOT sufficient (flat search index, no signatures). Use an analyzer-based emitter: `languages/dart/code/extractor/bin/extract.dart` (~190 lines, verified running). It resolves the package entry library and dumps its export namespace (what a consumer can actually import) as JSON. Rich: signatures, params, defaults, bounds, nullability, annotations, docs. Gaps below are small.
 
 ## Tools / versions / devbox
 - Dart SDK 3.13.0 (devbox `dart@latest`; the sample repo pins `dart@3.7.2`, so the extractor needs `sdk >=3.4`; analyzer 14.7.0 resolved with SDK 3.13, an older SDK will pull an older analyzer whose element API differs: pin per SDK).
-- devbox.json: `{"packages":["dart@latest"],"env":{"PUB_CACHE":"$PWD/.pub-cache"}}` (copy in extractors/dart/devbox.json).
+- devbox.json: `{"packages":["dart@latest"],"env":{"PUB_CACHE":"$PWD/.pub-cache"}}` (copy in languages/dart/code/extractor/devbox.json).
 - Extractor dependency: `analyzer: any` (14.7.0). No other deps.
 
 ## Commands (reproducible)
@@ -15,9 +15,9 @@ Sample repo: testcontainers-dart, `packages/testcontainers_core` (1 public libra
 # once, inside the target package (needs resolved deps for imports to type)
 devbox run -- bash -c 'cd <pkg> && dart pub get'
 # extractor deps
-devbox run -- bash -c 'cd extractors/dart && dart pub get'
+devbox run -- bash -c 'cd languages/dart/code/extractor && dart pub get'
 # emit
-devbox run -- bash -c 'cd extractors/dart && dart run bin/extract.dart <abs-or-rel pkg dir> [lib/entry.dart] > api.json'
+devbox run -- bash -c 'cd languages/dart/code/extractor && dart run bin/extract.dart <abs-or-rel pkg dir> [lib/entry.dart] > api.json'
 ```
 Input: package dir with pubspec.yaml (name read from it) after `pub get`; default entry `lib/<name>.dart`, a second arg selects another public library (multi-library packages need one run per entry or a loop; not built). Output: stdout, one JSON doc (full size 323 KB for testcontainers_core, 14 s incl. startup).
 
@@ -37,7 +37,7 @@ Every declaration has `declaredIn` (defining library URI), `exportedAs`, `name`,
 
 ## Inventory verified
 Verified on testcontainers_core: classes, enum, typedefs (incl. record typedefs), functions, getters, ctor kinds (generative 53, factory 32), named/positional/required-named params, defaults (64), `@immutable`, `@override`, `@visibleForTesting` (9), `@protected`, sealed, abstract, static, docs, type params (3).
-Verified on a synthetic fixture (samples/dart/fixture-features.json, built from a throwaway package): `@Deprecated` (+`deprecated:true`), type-param bounds (`T extends num`), `hide` combinator honoured in export namespace (Hidden excluded, Shown included), mixin with `on`, extension, extension type, enum with methods, generic method bounds, nullable `int?` optional positional with default, initializing formals, `@internal`.
+Verified on a synthetic fixture (languages/dart/fixtures/samples/fixture-features.json, built from a throwaway package): `@Deprecated` (+`deprecated:true`), type-param bounds (`T extends num`), `hide` combinator honoured in export namespace (Hidden excluded, Shown included), mixin with `on`, extension, extension type, enum with methods, generic method bounds, nullable `int?` optional positional with default, initializing formals, `@internal`.
 
 ## MISSING / lossy
 - Visibility annotations are only listed, not interpreted: `@visibleForTesting`/`@internal`/`@protected` members are public symbols and still emitted; the Rust side must filter or flag them. `@internal` classes exported from the entry are emitted too.

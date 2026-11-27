@@ -59,7 +59,7 @@ Usable as-is (TypeDoc JSON, `schemaVersion` 2.0 inside file; stable enough that 
 ## Format stability
 TypeDoc embeds `schemaVersion: "2.0"` (changed with major JSON changes, e.g. 0.26+); older TypeDoc versions use different shapes, so pin typedoc and check `schemaVersion` in the adapter. API Extractor uses `metadata.schemaVersion` 1011 with `oldestForwardsCompatibleVersion` 1001.
 
-## Samples (/Users/mridang/Junk/super-ast/samples/typescript/)
+## Samples (/Users/mridang/Junk/super-ast/languages/typescript/fixtures/samples/)
 - typedoc-eslint-defaults.json (11KB, full): real repo.
 - typedoc-probe-all-constructs.json (72KB, full): every construct above.
 - api-extractor-probe.api.json (105KB, full).

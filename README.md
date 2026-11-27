@@ -32,25 +32,25 @@ the snapshot goes to stdout. Snapshots follow `src/model.rs` (`schema_version` 1
 Run everything through devbox (`devbox run -- <cmd>`) so tool versions are pinned. Paths
 below assume this repository is checked out at `$SUPER_AST`. Per-language findings, field
 inventories and known gaps are in `research/<language>.md`; real outputs are in
-`samples/<language>/`.
+`languages/<language>/fixtures/samples/`.
 
 | Language | Tool | Needs as input | Verdict |
 |---|---|---|---|
-| Java | custom Javadoc doclet (`extractors/java`) | sources + dependency jars | custom emitter |
+| Java | custom Javadoc doclet (`languages/java/code/extractor`) | sources + dependency jars | custom emitter |
 | .NET | DocFX `exportRawModel` (`docfx`) | built DLLs (`dotnet build`) | stock tool |
-| PHP | BetterReflection emitter (`extractors/php`) | sources + the project's `vendor/` | custom emitter |
+| PHP | BetterReflection emitter (`languages/php/code/extractor`) | sources + the project's `vendor/` | custom emitter |
 | Python | Griffe `griffe dump` | sources | stock tool |
-| Ruby | YARD + RBS emitter (`extractors/ruby`) | sources, `sig/*.rbs` | custom emitter |
+| Ruby | YARD + RBS emitter (`languages/ruby/code/extractor`) | sources, `sig/*.rbs` | custom emitter |
 | TypeScript | TypeDoc `--json` | sources + tsconfig | stock tool |
 | Go | pkgsite HTML (`golang.org/x/pkgsite` v0.7.0, pkg.go.dev layout) | module served locally | stock tool |
 | Rust | rustdoc JSON, or the HTML of stable `cargo doc` | a lib crate; nightly only for JSON | stock tool |
 | Swift | SwiftPM symbol graphs | a buildable SwiftPM package | stock tool |
-| Dart | analyzer emitter (`extractors/dart`) | `dart pub get` done | custom emitter |
+| Dart | analyzer emitter (`languages/dart/code/extractor`) | `dart pub get` done | custom emitter |
 
 ### Java
 ```bash
 # project root; needs jdk and maven in devbox
-devbox run -- "$SUPER_AST/extractors/java/run.sh" "$SUPER_AST/extractors/java" api.json
+devbox run -- "$SUPER_AST/languages/java/code/extractor/run.sh" "$SUPER_AST/languages/java/code/extractor" api.json
 ```
 Compiles the doclet, resolves the classpath with Maven, runs `javadoc -doclet JsonDoclet -protected`.
 Generated sources must already exist.
@@ -65,16 +65,16 @@ does not print, `synchronized`/`native`, parameter annotations, an enum's sealed
 # project root; the .NET SDK and docfx come from devbox
 devbox run -- dotnet build src/<Project> -c Release -f <tfm> -o bin
 # docfx.json: metadata from bin/<Assembly>.dll with includePrivateMembers and disableDefaultFilter,
-# build with exportRawModel and rawModelOutputFolder "raw" (see fixtures/leakdemo-dotnet/docfx.json)
+# build with exportRawModel and rawModelOutputFolder "raw" (see languages/dotnet/fixtures/leakdemo/docfx.json)
 devbox run -- docfx docfx.json
 super-ast import dotnet raw/api/*.raw.json -o api.json
 ```
 One run per target framework. The raw model is the JSON DocFX writes for the same model as its YAML.
 The HTML from the same `docfx build` is also read: `super-ast import dotnet --format html site/api`
-(one page per type; enum member values are not in the HTML, see `src/adapters/dotnet.rs`). The JSON
+(one page per type; enum member values are not in the HTML, see `src/languages/dotnet/mod.rs`). The JSON
 stays the default. Visibility and EditorBrowsable filtering are applied by the adapter,
 which is why the metadata run includes private members and disables DocFX's default filter.
-`extractors/dotnet` is a reflection emitter kept as a reference only; the default path does not use it.
+`languages/dotnet/code/extractor` is a reflection emitter kept as a reference only; the default path does not use it.
 
 ### PHP
 ```bash
@@ -95,7 +95,7 @@ Static analysis, nothing is imported.
 ### Ruby
 ```bash
 # ruby in devbox; gem install yard rbs into a project-local GEM_HOME
-devbox run -- ruby "$SUPER_AST/extractors/ruby/emit.rb" <root> out.json [lib_glob] [sig_dir]
+devbox run -- ruby "$SUPER_AST/languages/ruby/code/extractor/emit.rb" <root> out.json [lib_glob] [sig_dir]
 ```
 The HTML path reads `yard doc` output instead (default template, YARD 0.9.x): `yard doc -o doc 'lib/**/*.rb'`
 then `super-ast import ruby doc --format html`. It has no RBS, so signatures, RBS-only types and overloads
@@ -113,7 +113,7 @@ The same run with `--html out/typedoc` (the same flags, no `--json`) writes Type
 `super-ast import typescript out/typedoc --format html` reads directly. JSON stays the default. HTML has no
 column numbers, and it does not print a location for some interface and namespace pages, the value of a
 literal-typed property, or an interface's call-signature location. The TypeDoc pin is the one in
-`fixtures/leakdemo-typescript/lib/package.json` (0.28.20); devbox does not pin npm packages.
+`languages/typescript/fixtures/leakdemo/lib/package.json` (0.28.20); devbox does not pin npm packages.
 
 ### Go
 ```bash
@@ -123,7 +123,7 @@ devbox run -- .gobin/pkgsite -http=localhost:8087 /path/to/module &
 curl "http://localhost:8087/<module path>" > pkg.html    # one page per package; repeat per package
 super-ast import go pkg.html
 ```
-Pages are the default input. pkgsite shows only exported API, so unexported types are not seen (see `src/adapters/go.rs`). `extractors/go` (a go/packages JSON dump) is no longer the default; it is kept only for comparison runs and is read when given a `.json` file. The host GOOS/GOARCH decides what pkgsite sees; run once per target platform if the API differs.
+Pages are the default input. pkgsite shows only exported API, so unexported types are not seen (see `src/languages/go/mod.rs`). `languages/go/code/extractor` (a go/packages JSON dump) is no longer the default; it is kept only for comparison runs and is read when given a `.json` file. The host GOOS/GOARCH decides what pkgsite sees; run once per target platform if the API differs.
 
 ### Rust
 ```bash
@@ -147,7 +147,7 @@ when the API needs them.
 
 ### Dart
 ```bash
-devbox run -- bash -c 'cd "$SUPER_AST/extractors/dart" && dart pub get && dart run bin/extract.dart <pkg_dir> > api.json'
+devbox run -- bash -c 'cd "$SUPER_AST/languages/dart/code/extractor" && dart pub get && dart run bin/extract.dart <pkg_dir> > api.json'
 ```
 Run `dart pub get` in the target package first. `dart doc` JSON is only a search index.
 
@@ -218,8 +218,11 @@ src/model.rs         shared snapshot schema
 src/check/           policy, SQLite engine (built with sea-query) and report for `super-ast check`
 examples/policy.toml sample policy
 tests/check.rs       CLI tests (spawn the built binary)
-src/adapters/<lang>.rs   tool JSON -> Snapshot (tests use samples/)
-extractors/<lang>/   small emitters where the stock tool has no usable JSON
-samples/<lang>/      real tool output, trimmed
-research/<lang>.md   how it was validated, field inventory, gaps
+src/adapters/mod.rs        dispatch by language and input format (shared)
+src/languages/<lang>/mod.rs  tool JSON or HTML -> Snapshot, plus any language-only helpers
+languages/<lang>/code/extractor  small emitters where the stock tool has no usable JSON
+languages/<lang>/rules/      Cozo rules and breaking kinds; shared rules stay in rules/shared
+languages/<lang>/fixtures/   the leak-demo package, its snapshots, and real tool output (samples/)
+languages/<lang>/benchmarks/ labels and results, where the language has them
+research/<lang>.md           how it was validated, field inventory, gaps
 ```

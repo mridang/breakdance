@@ -1,13 +1,13 @@
 # PHP public-API extraction (validated on zitadel/client-php, 1467 symbols: 1281 classes, 183 enums, 3 interfaces)
 
 ## Status (2026-11-28)
-- Default PHP input is now phpDocumentor's `structure.xml` (`src/adapters/phpdoc.rs`). The composer install of phpDocumentor 3.10.0 is blocked by Packagist security advisories on `league/flysystem` 1.x (PKSA-w9tt-7782-78jx covers all 1.x; PKSA-pwh8-d4fr-nywn below 1.1.4), so the XML adapter is written against a shaped fixture, not a real run. No flysystem 1.x release is unaffected, so there is no clean pin.
-- The JSON Twig template is in `extractors/php/phpdoc-json/` and has not been run. Its JSON adapter is not written.
+- Default PHP input is now phpDocumentor's `structure.xml` (`src/languages/php/phpdoc.rs`). The composer install of phpDocumentor 3.10.0 is blocked by Packagist security advisories on `league/flysystem` 1.x (PKSA-w9tt-7782-78jx covers all 1.x; PKSA-pwh8-d4fr-nywn below 1.1.4), so the XML adapter is written against a shaped fixture, not a real run. No flysystem 1.x release is unaffected, so there is no clean pin.
+- The JSON Twig template is in `languages/php/code/extractor/phpdoc-json/` and has not been run. Its JSON adapter is not written.
 - The BetterReflection emitter numbers below remain as a comparison only.
 
 ## Verdict
 - phpDocumentor 3.10.0: no JSON output at all (only HTML templates plus the bundled `xml` template -> structure.xml). Fast (3 s) but lossy: NEEDS XML reader and still misses native types.
-- roave/better-reflection 6.75.0 + a small custom emitter: WORKS, real native types, modifiers, attributes, defaults, docblocks. Slow (~4-5 min on 1467 files, 10 MB JSON). Verdict: **needs custom emitter** (source: extractors/php/dump-api.php, verified run). No ready-made JSON mode exists in either tool.
+- roave/better-reflection 6.75.0 + a small custom emitter: WORKS, real native types, modifiers, attributes, defaults, docblocks. Slow (~4-5 min on 1467 files, 10 MB JSON). Verdict: **needs custom emitter** (source: languages/php/code/extractor/dump-api.php, verified run). No ready-made JSON mode exists in either tool.
 
 ## Tooling
 - devbox packages: `php@8.5`, `php85Packages.composer@latest` (PHP 8.5.11, Composer 2.10.3). The project needs php ^8.5 and ext-uri; composer was run with `--ignore-platform-req=ext-uri`.
@@ -16,7 +16,7 @@
 ## Reproduce
 ```
 devbox run -- composer install --no-dev --ignore-platform-req=ext-uri       # in project root (needs vendor/)
-# tool dir (once): devbox run -- composer require roave/better-reflection --ignore-platform-reqs ; cp extractors/php/dump-api.php there
+# tool dir (once): devbox run -- composer require roave/better-reflection --ignore-platform-reqs ; cp languages/php/code/extractor/dump-api.php there
 devbox run -- php -d memory_limit=-1 dump-api.php <project-root> lib <out>/api.json
 ```
 phpDocumentor (alternative): `curl -sL -o phpDocumentor.phar https://github.com/phpDocumentor/phpDocumentor/releases/latest/download/phpDocumentor.phar` then
@@ -38,4 +38,4 @@ class/interface/trait/enum, extends/implements, method (final/abstract/static/vi
 ## Stability
 Both formats are ad hoc: phpDocumentor structure.xml is an internal intermediate (not a documented contract); the emitter schema is ours (stable by construction), BetterReflection API changes across majors (e.g. getImmediateReflectionConstants absent in 6.x, use getImmediateConstants). Pin versions. Output is deterministic (sorted).
 ## Samples
-samples/php/better-reflection.sample.json (57 KB subset of 10 MB, entries unmodified), samples/php/phpdocumentor-structure.sample.xml (head 150 KB of 8.7 MB, truncated).
+languages/php/fixtures/samples/better-reflection.sample.json (57 KB subset of 10 MB, entries unmodified), languages/php/fixtures/samples/phpdocumentor-structure.sample.xml (head 150 KB of 8.7 MB, truncated).

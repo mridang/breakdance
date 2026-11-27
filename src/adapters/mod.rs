@@ -1,17 +1,7 @@
+use crate::languages::php::phpdoc;
+use crate::languages::{dart, dotnet, go, java, php, python, ruby, rust, swift, typescript};
 use crate::model::Snapshot;
 use anyhow::{Result, bail};
-
-pub mod dart;
-pub mod dotnet;
-pub mod go;
-pub mod java;
-pub mod php;
-pub mod phpdoc;
-pub mod python;
-pub mod ruby;
-pub mod rust;
-pub mod swift;
-pub mod typescript;
 
 pub const LANGUAGES: &[&str] = &[
     "java",
@@ -27,7 +17,18 @@ pub const LANGUAGES: &[&str] = &[
 ];
 
 /// Languages whose documentation can also be read from HTML; every other language is JSON only.
-pub const HTML_LANGUAGES: &[&str] = &["go", "dart", "python", "typescript", "rust", "swift", "java", "ruby", "dotnet", "php"];
+pub const HTML_LANGUAGES: &[&str] = &[
+    "go",
+    "dart",
+    "python",
+    "typescript",
+    "rust",
+    "swift",
+    "java",
+    "ruby",
+    "dotnet",
+    "php",
+];
 
 /// Languages whose tool writes XML documentation that is read directly (phpDocumentor's
 /// `structure.xml` for PHP).
@@ -197,7 +198,11 @@ mod tests {
 
     #[test]
     fn json_still_goes_through_the_json_adapter() {
-        let s = adapt("go", include_str!("../../samples/go/leakdemo.json")).unwrap();
+        let s = adapt(
+            "go",
+            include_str!("../../languages/go/fixtures/samples/leakdemo.json"),
+        )
+        .unwrap();
         assert!(s.source.tool.contains("extractors/go"));
         assert!(adapt("go", "{}").is_err());
         assert!(adapt("cobol", "{}").is_err());

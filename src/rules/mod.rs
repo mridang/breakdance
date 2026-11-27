@@ -1,5 +1,5 @@
 //! Datalog breakage engine: loads two super_ast snapshots into an in-memory CozoDB and runs the
-//! rule files under `rules/` (shared prelude, then a language's prelude, then one query per kind).
+//! rule files (`rules/shared` and `languages/<lang>/rules`: shared prelude, then a language's prelude, then one query per kind).
 
 use anyhow::{Result, anyhow};
 use cozo::{DataValue, DbInstance, NamedRows, ScriptMutability};
@@ -344,51 +344,78 @@ pub enum RulesSource {
 }
 
 macro_rules! embed {
-    ($($p:literal),* $(,)?) => {
-        &[$(($p, include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/rules/", $p)))),*]
+    ($(($k:literal, $p:literal)),* $(,)?) => {
+        &[$(($k, include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/", $p)))),*]
     };
 }
 
 const EMBEDDED: &[(&str, &str)] = embed![
-    "shared/schema.cozo",
-    "shared/members.cozo",
-    "python/schema.cozo",
-    "python/kinds.cozo",
-    "python/breakages.cozo",
-    "python/breaking.txt",
-    "go/schema.cozo",
-    "go/kinds.cozo",
-    "go/breakages.cozo",
-    "go/breaking.txt",
-    "php/schema.cozo",
-    "php/kinds.cozo",
-    "php/breakages.cozo",
-    "php/breaking.txt",
-    "java/schema.cozo",
-    "java/kinds.cozo",
-    "java/breakages.cozo",
-    "java/breaking.txt",
-    "rust/schema.cozo",
-    "rust/kinds.cozo",
-    "rust/breakages.cozo",
-    "rust/breaking.txt",
-    "typescript/schema.cozo",
-    "typescript/kinds.cozo",
-    "typescript/breakages.cozo",
-    "typescript/breaking.txt",
-    "swift/schema.cozo",
-    "swift/kinds.cozo",
-    "swift/breakages.cozo",
-    "swift/breaking.txt",
-    "dart/schema.cozo",
-    "dart/kinds.cozo",
-    "dart/breakages.cozo",
-    "dart/breaking.txt",
+    ("shared/schema.cozo", "rules/shared/schema.cozo"),
+    ("shared/members.cozo", "rules/shared/members.cozo"),
+    ("python/schema.cozo", "languages/python/rules/schema.cozo"),
+    ("python/kinds.cozo", "languages/python/rules/kinds.cozo"),
+    (
+        "python/breakages.cozo",
+        "languages/python/rules/breakages.cozo"
+    ),
+    ("python/breaking.txt", "languages/python/rules/breaking.txt"),
+    ("go/schema.cozo", "languages/go/rules/schema.cozo"),
+    ("go/kinds.cozo", "languages/go/rules/kinds.cozo"),
+    ("go/breakages.cozo", "languages/go/rules/breakages.cozo"),
+    ("go/breaking.txt", "languages/go/rules/breaking.txt"),
+    ("php/schema.cozo", "languages/php/rules/schema.cozo"),
+    ("php/kinds.cozo", "languages/php/rules/kinds.cozo"),
+    ("php/breakages.cozo", "languages/php/rules/breakages.cozo"),
+    ("php/breaking.txt", "languages/php/rules/breaking.txt"),
+    ("java/schema.cozo", "languages/java/rules/schema.cozo"),
+    ("java/kinds.cozo", "languages/java/rules/kinds.cozo"),
+    ("java/breakages.cozo", "languages/java/rules/breakages.cozo"),
+    ("java/breaking.txt", "languages/java/rules/breaking.txt"),
+    ("rust/schema.cozo", "languages/rust/rules/schema.cozo"),
+    ("rust/kinds.cozo", "languages/rust/rules/kinds.cozo"),
+    ("rust/breakages.cozo", "languages/rust/rules/breakages.cozo"),
+    ("rust/breaking.txt", "languages/rust/rules/breaking.txt"),
+    (
+        "typescript/schema.cozo",
+        "languages/typescript/rules/schema.cozo"
+    ),
+    (
+        "typescript/kinds.cozo",
+        "languages/typescript/rules/kinds.cozo"
+    ),
+    (
+        "typescript/breakages.cozo",
+        "languages/typescript/rules/breakages.cozo"
+    ),
+    (
+        "typescript/breaking.txt",
+        "languages/typescript/rules/breaking.txt"
+    ),
+    ("swift/schema.cozo", "languages/swift/rules/schema.cozo"),
+    ("swift/kinds.cozo", "languages/swift/rules/kinds.cozo"),
+    (
+        "swift/breakages.cozo",
+        "languages/swift/rules/breakages.cozo"
+    ),
+    ("swift/breaking.txt", "languages/swift/rules/breaking.txt"),
+    ("dart/schema.cozo", "languages/dart/rules/schema.cozo"),
+    ("dart/kinds.cozo", "languages/dart/rules/kinds.cozo"),
+    ("dart/breakages.cozo", "languages/dart/rules/breakages.cozo"),
+    ("dart/breaking.txt", "languages/dart/rules/breaking.txt"),
 ];
 
+/// Maps a rule key to its file under a checkout root: `shared/x` is `rules/shared/x`, and `<lang>/x` is
+/// `languages/<lang>/rules/x`.
+fn rule_path(rel: &str) -> PathBuf {
+    match rel.split_once('/') {
+        Some(("shared", file)) => Path::new("rules/shared").join(file),
+        Some((lang, file)) => Path::new("languages").join(lang).join("rules").join(file),
+        None => PathBuf::from(rel),
+    }
+}
+
 impl RulesSource {
-    /// Locates the rules: `$SUPER_AST_RULES_DIR`, else a `rules/` directory next to the binary
-    /// (or two levels up, for `target/<profile>/super-ast` in a checkout), else the embedded copy.
+    /// Locates the rules: `$SUPER_AST_RULES_DIR` (a checkout root), else the checkout the binary runs from (`target/<profile>/super-ast` or an install next to `rules/` and `languages/`), else the embedded copy.
     pub fn locate() -> Self {
         if let Ok(d) = std::env::var("SUPER_AST_RULES_DIR") {
             return RulesSource::Dir(PathBuf::from(d));
@@ -397,8 +424,8 @@ impl RulesSource {
             .ok()
             .and_then(|e| e.parent().map(Path::to_path_buf))
         {
-            for cand in [dir.join("rules"), dir.join("../../rules")] {
-                if cand.join("shared/schema.cozo").is_file() {
+            for cand in [dir.clone(), dir.join("../..")] {
+                if cand.join("rules/shared/schema.cozo").is_file() {
                     return RulesSource::Dir(cand);
                 }
             }
@@ -408,7 +435,7 @@ impl RulesSource {
 
     fn read(&self, rel: &str) -> Result<String> {
         match self {
-            RulesSource::Dir(d) => Ok(fs::read_to_string(d.join(rel))?),
+            RulesSource::Dir(root) => Ok(fs::read_to_string(root.join(rule_path(rel)))?),
             RulesSource::Embedded => EMBEDDED
                 .iter()
                 .find(|(p, _)| *p == rel)

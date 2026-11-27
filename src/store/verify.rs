@@ -308,7 +308,7 @@ mod tests {
 
     #[test]
     fn a_value_found_nowhere_in_the_rows_is_reported_with_its_path() {
-        let text = include_str!("../../samples/java/leakdemo.json");
+        let text = include_str!("../../languages/java/fixtures/samples/leakdemo.json");
         let (store, id) = stored("java", InputFormat::Json, text);
         let report = audit(&store, id).unwrap();
         assert!(report.examined > 0);

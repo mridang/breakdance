@@ -1,6 +1,6 @@
 # Rust: public API JSON via rustdoc JSON
 
-Sample: peepee is a binary-only crate (crates/peepee/src/main.rs, no lib.rs), so a tiny lib crate `sample_api` was written to exercise the API surface (source: samples/rust/lib.rs.source). Output: samples/rust/sample_api.json (186 KB, untrimmed).
+Sample: peepee is a binary-only crate (crates/peepee/src/main.rs, no lib.rs), so a tiny lib crate `sample_api` was written to exercise the API surface (source: languages/rust/fixtures/samples/lib.rs.source). Output: languages/rust/fixtures/samples/sample_api.json (186 KB, untrimmed).
 
 ## Tool and versions
 - `cargo rustdoc` / `rustdoc --output-format json` (unstable, nightly-only flag `-Z unstable-options`).

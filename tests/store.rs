@@ -52,7 +52,7 @@ fn imported(name: &str) -> String {
     let o = run(&[
         "import",
         "java",
-        &path("samples/java/leakdemo.json"),
+        &path("languages/java/fixtures/samples/leakdemo.json"),
         "--db",
         &db,
     ]);
@@ -78,7 +78,11 @@ fn count_of(table: impl Iden + 'static) -> SelectStatement {
 #[test]
 fn stored_symbol_count_matches_the_snapshot() {
     let db = imported("count.db");
-    let o = run(&["import", "java", &path("samples/java/leakdemo.json")]);
+    let o = run(&[
+        "import",
+        "java",
+        &path("languages/java/fixtures/samples/leakdemo.json"),
+    ]);
     let snap: serde_json::Value = serde_json::from_str(&stdout(&o)).unwrap();
     let want = snap["symbols"].as_array().unwrap().len() as i64;
     assert!(want > 0);
@@ -94,7 +98,7 @@ fn stored_symbol_count_matches_the_snapshot() {
 #[test]
 fn raw_blob_is_byte_equal_to_the_input_and_hashed() {
     let db = imported("raw.db");
-    let input = std::fs::read(path("samples/java/leakdemo.json")).unwrap();
+    let input = std::fs::read(path("languages/java/fixtures/samples/leakdemo.json")).unwrap();
     let c = rusqlite::Connection::open(&db).unwrap();
     let (sql, values) = Query::select()
         .columns([Revision::RawBlob, Revision::Sha256])
@@ -114,7 +118,7 @@ fn a_second_import_is_a_new_revision() {
     let o = run(&[
         "import",
         "java",
-        &path("samples/java/api-sample.json"),
+        &path("languages/java/fixtures/samples/api-sample.json"),
         "--db",
         &db,
     ]);
@@ -136,7 +140,7 @@ fn check_from_the_store_gives_the_same_findings_as_file_mode() {
     ]);
     let file = run(&[
         "check",
-        &path("fixtures/snapshots/leakdemo-java.json"),
+        &path("languages/java/fixtures/snapshots/leakdemo-java.json"),
         "--format",
         "json",
     ]);
@@ -168,7 +172,8 @@ fn check_revision_needs_a_known_revision_and_a_db() {
 #[test]
 fn verify_names_the_unrepresented_json_keys_of_a_sample() {
     // A copy of the sample with one key the adapter has never heard of.
-    let raw = std::fs::read_to_string(path("samples/java/leakdemo.json")).unwrap();
+    let raw =
+        std::fs::read_to_string(path("languages/java/fixtures/samples/leakdemo.json")).unwrap();
     let mut json: serde_json::Value = serde_json::from_str(&raw).unwrap();
     json["types"][0]["zz_unmapped_field"] = serde_json::json!("not stored");
     let copy = std::env::temp_dir().join("super-ast-verify-unmapped.json");

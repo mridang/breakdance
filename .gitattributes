@@ -1,4 +1,4 @@
 # Real tool output and generated snapshots used as test inputs: collapsed in review, not diffed line by line.
-samples/** linguist-generated=true -diff
-fixtures/snapshots/** linguist-generated=true -diff
+languages/*/fixtures/samples/** linguist-generated=true -diff
+languages/*/fixtures/snapshots/** linguist-generated=true -diff
 spike/** linguist-generated=true -diff

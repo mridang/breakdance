@@ -16,10 +16,10 @@ Ruby 3.4.9, yard 0.9.45, rbs 4.2.0. devbox packages: `ruby@3.4`, `git@latest`. G
 ```
 devbox.json: {"packages":["ruby@3.4","git@latest"],"env":{"GEM_HOME":"$PWD/.gems","GEM_PATH":"$PWD/.gems"}}
 devbox run -- gem install --no-document yard rbs
-devbox run -- ruby extractors/ruby/emit.rb <project_root> <out.json> [lib_glob=lib/**/*.rb] [sig_dir=sig]
+devbox run -- ruby languages/ruby/code/extractor/emit.rb <project_root> <out.json> [lib_glob=lib/**/*.rb] [sig_dir=sig]
 ```
 Input: `lib/**/*.rb` (parsed statically, never loaded or run) and optional `sig/**/*.rbs`. Needs UTF-8 default encoding (the script forces it).
-Output: one JSON file `{format_version, yard_version, rbs_version, yard:[...], rbs:[...]}`. Full output for the sample: 6.2 MB (1437 yard objects, 8708 rbs decls, 0 parse errors after the UTF-8 fix). The sample at `samples/ruby/api.json` is a filtered subset (87 KB) of whole, unmodified entries (note at `_sample_note`); `extractors/ruby/trim_sample.rb` made it.
+Output: one JSON file `{format_version, yard_version, rbs_version, yard:[...], rbs:[...]}`. Full output for the sample: 6.2 MB (1437 yard objects, 8708 rbs decls, 0 parse errors after the UTF-8 fix). The sample at `languages/ruby/fixtures/samples/api.json` is a filtered subset (87 KB) of whole, unmodified entries (note at `_sample_note`); `languages/ruby/code/extractor/trim_sample.rb` made it.
 Warnings from YARD (e.g. unknown @param name) go to stderr; they do not fail the run.
 
 ## Field inventory

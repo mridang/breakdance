@@ -15,7 +15,7 @@ sample; one is advisable only if overloads / inherited members must be in the JS
 
 Output: one JSON file, `{ "<package>": <module object> }`. Full size for the sample: 22 MB (21 MB indented-free; 13k aliases,
 5.9k attributes, 1.4k classes, 1.4k modules, 969 functions). Sample trimmed (structure unmodified, members subsetted):
-`samples/python/zitadel_client.griffe.sample.json` (47 KB). `-s` is the search path (source root). `-f` full-dump flag not needed;
+`languages/python/fixtures/samples/zitadel_client.griffe.sample.json` (47 KB). `-s` is the search path (source root). `-f` full-dump flag not needed;
 by default docstrings are dumped (use `-d`/`--docstyle` to parse sections).
 
 ## Field inventory (verified on sample + a synthetic package)

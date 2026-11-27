@@ -197,43 +197,43 @@ mod tests {
     const LANGS: [(&str, &str); 10] = [
         (
             "java",
-            include_str!("../../fixtures/snapshots/leakdemo-java.json"),
+            include_str!("../../languages/java/fixtures/snapshots/leakdemo-java.json"),
         ),
         (
             "dotnet",
-            include_str!("../../fixtures/snapshots/leakdemo-dotnet.json"),
+            include_str!("../../languages/dotnet/fixtures/snapshots/leakdemo-dotnet.json"),
         ),
         (
             "php",
-            include_str!("../../fixtures/snapshots/leakdemo-php.json"),
+            include_str!("../../languages/php/fixtures/snapshots/leakdemo-php.json"),
         ),
         (
             "python",
-            include_str!("../../fixtures/snapshots/leakdemo-python.json"),
+            include_str!("../../languages/python/fixtures/snapshots/leakdemo-python.json"),
         ),
         (
             "ruby",
-            include_str!("../../fixtures/snapshots/leakdemo-ruby.json"),
+            include_str!("../../languages/ruby/fixtures/snapshots/leakdemo-ruby.json"),
         ),
         (
             "typescript",
-            include_str!("../../fixtures/snapshots/leakdemo-typescript.json"),
+            include_str!("../../languages/typescript/fixtures/snapshots/leakdemo-typescript.json"),
         ),
         (
             "go",
-            include_str!("../../fixtures/snapshots/leakdemo-go.json"),
+            include_str!("../../languages/go/fixtures/snapshots/leakdemo-go.json"),
         ),
         (
             "rust",
-            include_str!("../../fixtures/snapshots/leakdemo-rust.json"),
+            include_str!("../../languages/rust/fixtures/snapshots/leakdemo-rust.json"),
         ),
         (
             "swift",
-            include_str!("../../fixtures/snapshots/leakdemo-swift.json"),
+            include_str!("../../languages/swift/fixtures/snapshots/leakdemo-swift.json"),
         ),
         (
             "dart",
-            include_str!("../../fixtures/snapshots/leakdemo-dart.json"),
+            include_str!("../../languages/dart/fixtures/snapshots/leakdemo-dart.json"),
         ),
     ];
 

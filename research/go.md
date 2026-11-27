@@ -1,6 +1,6 @@
 # Go public-API extraction
 
-Verdict: write a small go/packages + go/types + go/doc program (extractors/go/main.go, ~270 lines). Works, fast (17s incl. module download for 107 pkgs), emits full type information. Recommended.
+Verdict: write a small go/packages + go/types + go/doc program (languages/go/code/extractor/main.go, ~270 lines). Works, fast (17s incl. module download for 107 pkgs), emits full type information. Recommended.
 
 ## Tool
 - Go 1.27.1 (devbox `go@latest`), golang.org/x/tools v0.53.0 (go/packages). Needs a build-capable toolchain and network/module cache for the target's deps (type-checking loads deps).
@@ -9,12 +9,12 @@ Verdict: write a small go/packages + go/types + go/doc program (extractors/go/ma
 ## Reproduce
 devbox.json: `{"packages":["go@latest"],"shell":{"init_hook":["export GOPATH=$PWD/.gopath GOBIN=$PWD/.gobin"]}}`
 ```
-cd extractors/go
+cd languages/go/code/extractor
 devbox run -- sh -c 'go build -o ../../.gobin/apijson .'
 cd <target module>   # must be a module root with go.mod
 devbox run -- sh -c 'apijson [-tags a,b] ./pkg/... > api.json'   # stdout = JSON, warnings on stderr
 ```
-Verified ran: output 12,135,900 bytes (full), 107 packages. Sample trimmed to 12 whole packages (120 KB; structure unmodified) at samples/go/zitadel-go-subset.json. Full size 12 MB indented (generated pb code dominates).
+Verified ran: output 12,135,900 bytes (full), 107 packages. Sample trimmed to 12 whole packages (120 KB; structure unmodified) at languages/go/fixtures/samples/zitadel-go-subset.json. Full size 12 MB indented (generated pb code dominates).
 
 ## Output format
 `{module, goos, goarch, tags, packages:[{importPath,name,doc,types[],funcs[],values[]}]}`, sorted by name.
