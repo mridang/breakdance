@@ -1,8 +1,11 @@
-//! Dart adapter: converts the JSON emitted by `extractors/dart/bin/extract.dart` (an
-//! analyzer-based dump of a package's entry-library export namespace) into a [`Snapshot`].
+//! Dart adapter. The input is the HTML `dart doc` writes ([`adapt_html`], the main path): the
+//! library page and one page per class, enum, mixin, extension or extension type, plus the
+//! member pages for annotations. The JSON dump of the analyzer-based extractor
+//! (`extractors/dart-analyzer/bin/extract.dart`, kept for reference) is read by [`adapt`], and
+//! the unit tests use it to check the HTML path against the same API. Both produce a [`Snapshot`].
 //! The dartdoc `index.json` is not supported (it has no signatures).
 //!
-//! Decisions:
+//! Decisions (both inputs):
 //! - Ids are `package:<pkg>/<entry-without-lib/>#Name` for top-level declarations (the entry
 //!   library, which is what consumers import, so moving a class between `src/` files is not a
 //!   change), `Owner.member` for members, `Owner.name=` for setters and `Owner.new` /
@@ -41,27 +44,41 @@
 //! - Deprecation comes from `deprecated` and the `Deprecated(...)` annotation text.
 //!
 //! HTML input ([`adapt_html`]): the pages `dart doc` writes. They are turned into the dump the
-//! JSON path reads, so every rule above applies unchanged.
+//! JSON path reads, so the rules above apply unchanged.
 //! - Pages: the library page (`<lib>/index.html`: package name, entry file from the breadcrumb,
-//!   top-level functions, properties, constants and typedefs) and the class pages
-//!   (`<Name>-class.html`, `-enum.html`, `-mixin.html`, `-extension.html`,
-//!   `-extension-type.html`). Member pages and sidebars are not read.
-//! - Declarations: the `<dt>` rows of the page's `section.summary` lists (`span.name`,
-//!   `span.signature` with `span.parameter` / `span.type-annotation` / `span.returntype`, the
-//!   `.feature` badges and the `deprecated` class), and `section.desc` for the docs. The
-//!   `<pre class="language-dart">` blocks on member pages are the implementation source, not
-//!   the declaration, so they are not used.
+//!   top-level functions, properties, constants and typedefs), the class pages (`<Name>-class`,
+//!   `-enum`, `-mixin`, `-extension`, `-extension-type`, or a bare `<Name>.html` for an enum,
+//!   extension or typedef, the kind is read from the heading) and the member pages
+//!   (`<Owner>/<member>.html`). The sidebars and search pages are ignored.
+//! - Declarations: the `<dt>` rows of each `section.summary` (`span.name`, `span.signature` with
+//!   `span.parameter` / `span.type-annotation` / `span.returntype`, the `deprecated` name and the
+//!   `.features` badges), and `section.desc` for the docs. Inherited members and members an
+//!   extension provides (`p.from-extension`) are not the declaration's own, so they are skipped.
+//!   Enum constants are the `values` section. A property with a read-only arrow is a getter unless
+//!   it has the `final` badge; a read-write one is a field. Named and optional parameters are read
+//!   from the braces and brackets between the parameter spans.
+//! - Annotations and `factory`: dartdoc's summary rows do not show `@visibleForTesting`,
+//!   `@internal` or `@Deprecated(...)`, and a class page carries no source. A member's own page
+//!   does: its `Implementation` block starts with the annotations and the `factory` keyword. Those
+//!   are read from the member pages in the input and attached to the member of the same owner.
 //! - Origin comes from the `href` of each type link: `api.dart.dev/.../dart-core/...` is
 //!   `dart:core`, `pub.dev/documentation/<pkg>/...` or `../<dir>/...` of another library is a
 //!   dependency, and the package's own library directories are its own types.
-//! - Limits: dartdoc documents only the exported public namespace and does not link types of
+//! - Limits, which the HTML does not carry (the ext fields and notes say which): a getter with a
+//!   setter and a plain field are both read-write (`↔`), so both are fields; a getter without a
+//!   setter and a final field are both read-only, told apart only by the `final` badge; the
+//!   annotations of a class itself (`@immutable`, `@visibleForTesting` on a class) are not on the
+//!   class page, so a class has none; the bounds of an extension's `on` clause are not read;
+//!   implicit constructors are not listed on the pages; an enum constant's docs are not kept,
+//!   because the model holds enum constants as names.
+//! - Limits of dartdoc: it documents only the exported public namespace and does not link types of
 //!   path dependencies, so an unlinked type is either unexported or a dependency and its origin
 //!   stays `Unknown` (listed in `unresolved`); an unlinked `_Name` is library-private and
 //!   becomes a stub class with `Visibility::Private` and `exported: false`, so a leak through it
-//!   stays visible, but its members are unknown. Getters without a setter are told from final
-//!   fields by the `final` badge only; implicit constructors are not listed on the pages; the
-//!   `extends` clause of an extension and the bounds of method type parameters are not read;
-//!   one library per snapshot (the others are skipped and noted).
+//!   stays visible, but its members are unknown. A name re-exported from another library (a
+//!   `src/` file) is documented on that library's pages, so it is not in the entry's snapshot;
+//!   one library per snapshot (the others are skipped and noted). A package whose `lib/` holds
+//!   two libraries with one name makes `dart doc` fail, so it has no HTML to read.
 
 use crate::model::*;
 use anyhow::{Result, anyhow, bail};
@@ -739,7 +756,7 @@ fn mark_scoped_type_params(syms: &mut [Symbol]) {
 /// Convert the raw dart tool output into a [`Snapshot`].
 pub fn adapt(input: &str) -> Result<Snapshot> {
     let v: Value = serde_json::from_str(input).map_err(|e| anyhow!("invalid dart JSON: {e}"))?;
-    adapt_value(&v, "extractors/dart/bin/extract.dart", Vec::new())
+    adapt_value(&v, "extractors/dart-analyzer/bin/extract.dart", Vec::new())
 }
 
 /// Convert `dart doc` HTML pages (the library page and one page per class, enum, mixin or
@@ -1023,15 +1040,30 @@ mod html {
         let path = href.split(['#', '?']).next()?;
         let segs: Vec<&str> = path.split('/').collect();
         let file = segs.last()?.strip_suffix(".html")?;
-        let (name, kind) = file.split_once('-')?;
-        if !matches!(
-            kind,
-            "class" | "enum" | "mixin" | "extension" | "extension-type" | "typedef"
-        ) {
-            return None;
-        }
         let dir = *segs.get(segs.len().checked_sub(2)?)?;
-        let lib = if path.starts_with("http://") || path.starts_with("https://") {
+        let external = path.starts_with("http://") || path.starts_with("https://");
+        // Classes, mixins and extension types are `Name-kind.html`; enums, extensions and
+        // typedefs are written as a bare `Name.html`. A bare name is a type only when it sits in
+        // a library directory (or dart:), never in a member's directory (`Repo/find.html`).
+        let name = match file.split_once('-') {
+            Some((name, kind)) => {
+                if !matches!(
+                    kind,
+                    "class" | "enum" | "mixin" | "extension" | "extension-type" | "typedef"
+                ) {
+                    return None;
+                }
+                name
+            }
+            None => {
+                let in_lib = cx.libs.contains_key(dir) || dir.starts_with("dart-");
+                if !in_lib || (external && !dir.starts_with("dart-")) {
+                    return None;
+                }
+                file
+            }
+        };
+        let lib = if external {
             if let Some(core) = dir.strip_prefix("dart-") {
                 format!("dart:{core}")
             } else {
@@ -1065,26 +1097,51 @@ mod html {
             let Some(t) = node.value().as_text() else {
                 continue;
             };
+            // Parameter names of a function type are not types.
+            let named = node.ancestors().any(|x| {
+                x.value()
+                    .as_element()
+                    .is_some_and(|el| el.attr("class").is_some_and(|c| c.contains("parameter-name")))
+            });
             let linked = node
                 .ancestors()
                 .any(|x| x.value().as_element().is_some_and(|el| el.name() == "a"));
-            if !linked {
+            if !linked && !named {
                 cx.unlinked.extend(idents(t));
             }
         }
-        text(e).trim_start_matches('\u{2192}').trim().to_string()
+        text(e)
+            .trim_start_matches(['\u{2192}', '\u{2194}'])
+            .trim()
+            .to_string()
     }
 
+    /// Feature badges of a row: `.feature` spans, or the text of a `.features` block that has
+    /// none (dartdoc writes `factory` as `<div class="constructor-modifier features">factory`).
     fn features(dt: ElementRef, dd: Option<ElementRef>) -> Vec<String> {
-        let f = sel(".features .feature");
-        let mut v: Vec<String> = dt.select(&f).map(text).collect();
-        if let Some(dd) = dd {
-            v.extend(dd.select(&f).map(text));
+        let blocks = sel(".features");
+        let badge = sel(".feature");
+        let mut v = vec![];
+        for row in std::iter::once(dt).chain(dd) {
+            for block in row.select(&blocks) {
+                let spans: Vec<String> = block.select(&badge).map(text).collect();
+                if spans.is_empty() {
+                    v.push(text(block));
+                } else {
+                    v.extend(spans);
+                }
+            }
         }
         v
     }
 
-    /// The summary of a member: its `dd` without the feature badges.
+    /// Whether a dartdoc row or its name is marked deprecated (`span.name.deprecated`).
+    fn is_deprecated(dt: ElementRef) -> bool {
+        has_class(&dt, "deprecated") || dt.select(&sel(".deprecated")).next().is_some()
+    }
+
+    /// The summary of a member: its `dd` without the feature badges, the "available on" line of
+    /// an extension member and the signature shown under an enum value.
     fn summary(dd: Option<ElementRef>) -> Option<String> {
         let dd = dd?;
         let mut out = String::new();
@@ -1092,10 +1149,13 @@ mod html {
             match n.value() {
                 Node::Text(t) => out.push_str(t),
                 Node::Element(_) => {
-                    if let Some(c) = ElementRef::wrap(n)
-                        && !has_class(&c, "features")
-                    {
-                        out.push_str(&c.text().collect::<String>());
+                    if let Some(c) = ElementRef::wrap(n) {
+                        let skip = has_class(&c, "features")
+                            || has_class(&c, "from-extension")
+                            || c.select(&sel(".signature")).next().is_some();
+                        if !skip {
+                            out.push_str(&c.text().collect::<String>());
+                        }
                     }
                 }
                 _ => {}
@@ -1112,20 +1172,36 @@ mod html {
             .join("\n")
     }
 
+    /// The parameters of a signature in document order. dartdoc writes the braces of named and
+    /// optional parameters as text between the `span.parameter` elements, so the walk tracks
+    /// them as it goes.
     fn params(sig: ElementRef, cx: &mut Cx) -> Vec<Value> {
         let (mut named, mut optional) = (false, false);
         let mut out = vec![];
-        for n in sig.children() {
+        for n in sig.descendants() {
+            // Inside a type or return type, braces belong to a function type.
+            let in_type = n.ancestors().any(|x| {
+                x.value()
+                    .as_element()
+                    .and_then(|el| el.attr("class"))
+                    .is_some_and(|c| {
+                        c.split_whitespace()
+                            .any(|k| matches!(k, "type-annotation" | "returntype"))
+                    })
+            });
             match n.value() {
                 Node::Text(t) => {
-                    named |= t.contains('{');
-                    optional |= t.contains('[');
+                    if in_type {
+                        continue;
+                    }
+                    named = (named || t.contains('{')) && !t.contains('}');
+                    optional = (optional || t.contains('[')) && !t.contains(']');
                 }
                 Node::Element(_) => {
                     let Some(p) = ElementRef::wrap(n) else {
                         continue;
                     };
-                    if !has_class(&p, "parameter") || has_class(&p, "returntype") {
+                    if !has_class(&p, "parameter") || has_class(&p, "returntype") || in_type {
                         continue;
                     }
                     let Some(name) = p.select(&sel(".parameter-name")).next().map(text) else {
@@ -1177,25 +1253,49 @@ mod html {
         owner: &str,
         cx: &mut Cx,
     ) -> Option<(Member, Obj)> {
-        if has_class(&dt, "inherited") {
+        // Inherited members and members an extension provides belong to another declaration.
+        let borrowed = dd.is_some_and(|d| {
+            has_class(&d, "inherited") || d.select(&sel(".from-extension")).next().is_some()
+        });
+        if has_class(&dt, "inherited") || borrowed {
             return None;
         }
         let feats = features(dt, dd);
         let id = dt.value().attr("id").unwrap_or("");
         let name_el = dt.select(&sel(".name")).next()?;
         let shown = text(name_el);
-        let sig = dt.select(&sel(".signature")).next();
+        // A method with type parameters has two signatures: `<R extends Object>` then the
+        // parameter list. The parameters are in the one that has them (or the only one).
+        // Signatures nested in a type (`Map<K, T>`) are not the member's own signature.
+        let sigs: Vec<ElementRef> = dt
+            .select(&sel(".signature"))
+            .filter(|s| {
+                !s.ancestors()
+                    .filter_map(ElementRef::wrap)
+                    .any(|a| has_class(&a, "signature"))
+            })
+            .collect();
+        let sig = sigs
+            .iter()
+            .copied()
+            .find(|s| text(*s).starts_with('(') || s.select(&sel(".parameter")).next().is_some())
+            .or_else(|| sigs.last().copied());
+        let generic = sigs.iter().copied().find(|s| text(*s).starts_with('<'));
         let ret = dt
             .select(&sel(".returntype"))
             .next()
             .map(|r| type_text(r, cx));
         let is_static = sec.starts_with("static") || feats.iter().any(|f| f == "static");
         let mut o = Obj::new();
+        // dartdoc marks a read-only property with an arrow (U+2192) and a read-write one with a
+        // double arrow (U+2194). A final field is read-only too, so `final` keeps it a field.
+        let read_only = sig.is_some_and(|s| text(s).starts_with('\u{2192}'));
+        let is_final = feats.iter().any(|f| f == "final");
         let kind = match sec {
             "constructors" => Member::Constructor,
-            "constants" => Member::Constant,
+            "constants" | "values" => Member::Constant,
             s if s.ends_with("properties") => {
-                if feats.iter().any(|f| f == "no setter") && !feats.iter().any(|f| f == "final") {
+                if read_only && !is_final {
                     Member::Getter
                 } else {
                     Member::Field
@@ -1216,7 +1316,7 @@ mod html {
         if let Some(d) = summary(dd) {
             o.insert("doc".into(), json!(doc_lines(&d)));
         }
-        if has_class(&dt, "deprecated") || feats.iter().any(|f| f == "deprecated") {
+        if is_deprecated(dt) || feats.iter().any(|f| f == "deprecated") {
             o.insert("deprecated".into(), json!(true));
         }
         let anns: Vec<&String> = feats
@@ -1225,6 +1325,12 @@ mod html {
             .collect();
         if !anns.is_empty() {
             o.insert("annotations".into(), json!(anns));
+        }
+        if let Some(g) = generic {
+            let tps = type_params_in(g, ".type-parameter");
+            if !tps.is_empty() {
+                o.insert("typeParameters".into(), Value::Array(tps));
+            }
         }
         if is_static {
             o.insert("static".into(), json!(true));
@@ -1299,7 +1405,8 @@ mod html {
         }
     }
 
-    /// What a page is: the library, or one declaration with its kind.
+    /// What a page is: the library, one declaration with its kind, a member's own page, or a
+    /// typedef (the library page already gives the typedef, so its page is not read).
     enum Page {
         Library {
             name: String,
@@ -1311,6 +1418,69 @@ mod html {
             name: String,
             library: String,
         },
+        /// A member's page. Its `Implementation` source is the declaration, which carries the
+        /// annotations (`@visibleForTesting`, `@internal`, `@Deprecated(...)`) and the `factory`
+        /// keyword that the summary rows leave out. `owner` is the class, mixin, enum, extension
+        /// or, for a top-level member, the library.
+        Member {
+            owner: String,
+            name: String,
+            source: String,
+        },
+        Typedef,
+    }
+
+    /// Drops `<...>` (type arguments and bounds) from a heading.
+    fn strip_generics(s: &str) -> String {
+        let mut out = String::new();
+        let mut depth = 0usize;
+        for c in s.chars() {
+            match c {
+                '<' => depth += 1,
+                '>' => depth = depth.saturating_sub(1),
+                _ if depth == 0 => out.push(c),
+                _ => {}
+            }
+        }
+        norm(&out)
+    }
+
+    /// Annotations written before a declaration in its source, without the `@` and with their
+    /// arguments (`Deprecated('use x')`), plus whether it is a `factory`.
+    fn leading_annotations(src: &str) -> (Vec<String>, bool) {
+        let mut rest = src.trim_start();
+        let mut anns = vec![];
+        while let Some(after_at) = rest.strip_prefix('@') {
+            let name_end = after_at
+                .find(|c: char| !(c.is_alphanumeric() || c == '_' || c == '.'))
+                .unwrap_or(after_at.len());
+            let mut ann = after_at[..name_end].to_string();
+            rest = after_at[name_end..].trim_start();
+            if rest.starts_with('(') {
+                let mut depth = 0usize;
+                let mut end = rest.len();
+                for (i, c) in rest.char_indices() {
+                    match c {
+                        '(' => depth += 1,
+                        ')' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                end = i + 1;
+                                break;
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                ann.push_str(&rest[..end]);
+                rest = rest[end..].trim_start();
+            }
+            if !ann.is_empty() {
+                anns.push(ann);
+            }
+        }
+        let factory = rest.split_whitespace().next() == Some("factory");
+        (anns, factory)
     }
 
     fn classify(doc: &Html) -> Option<Page> {
@@ -1321,19 +1491,30 @@ mod html {
             .and_then(|a| a.split('/').next())
             .unwrap_or("")
             .to_string();
-        let h1 = main.select(&sel("h1 > span")).next()?;
-        let class = h1.value().attr("class").unwrap_or("");
+        let h1 = main.select(&sel("h1")).next()?;
+        let span = h1.select(&sel("span")).next()?;
+        let class = span.value().attr("class").unwrap_or("");
         let kind = class
             .split_whitespace()
             .find_map(|c| c.strip_prefix("kind-"))?;
-        let name = text(h1);
+        let raw_span: String = span.text().collect();
+        let raw_h1: String = h1.text().collect();
+        let after = raw_h1
+            .split_once(raw_span.as_str())
+            .map(|(_, a)| a)
+            .unwrap_or("");
+        let heading = strip_generics(&raw_span);
         if kind == "library" {
             let entry = doc
                 .select(&sel(".self-crumb"))
                 .next()
                 .map(text)
                 .filter(|e| e.ends_with(".dart"));
-            return Some(Page::Library { name, dir, entry });
+            return Some(Page::Library {
+                name: heading,
+                dir,
+                entry,
+            });
         }
         let desc = doc
             .select(&sel("meta[name=description]"))
@@ -1346,15 +1527,71 @@ mod html {
             .and_then(|r| r.split(" library").next())
             .unwrap_or(&dir)
             .to_string();
-        Some(Page::Decl {
-            kind: kind.to_string(),
+        let word = norm(after);
+        let decl = if word.contains("extension type") {
+            Some("extension-type")
+        } else if word.contains("extension") {
+            Some("extension")
+        } else if word.contains("enum") {
+            Some("enum")
+        } else if word.contains("typedef") {
+            Some("typedef")
+        } else if word.contains("class") {
+            Some("class")
+        } else if word.contains("mixin") {
+            Some("mixin")
+        } else {
+            None
+        };
+        let is_decl = matches!(kind, "class" | "enum" | "mixin" | "extension" | "extension-type" | "typedef");
+        if is_decl {
+            return match decl.unwrap_or(kind) {
+                "typedef" => Some(Page::Typedef),
+                k => Some(Page::Decl {
+                    kind: k.to_string(),
+                    name: heading,
+                    library,
+                }),
+            };
+        }
+        // A member: `Owner.name` (constructors) or `name`; its owner is named in the description.
+        let owner = desc
+            .split(" from Class ")
+            .nth(1)
+            .or_else(|| desc.split(" from the ").nth(1))
+            .and_then(|r| r.split_whitespace().next())
+            .unwrap_or(&library)
+            .to_string();
+        let name = strip_generics(&raw_span);
+        let name = name
+            .strip_prefix("operator ")
+            .map(str::to_string)
+            .unwrap_or_else(|| name.rsplit('.').next().unwrap_or("").to_string());
+        let source = main
+            .select(&sel("pre"))
+            .next()
+            .map(|p| p.text().collect::<String>())
+            .unwrap_or_default();
+        Some(Page::Member {
+            owner,
             name,
-            library,
+            source,
         })
     }
 
     fn type_params(main: ElementRef) -> Vec<Value> {
-        main.select(&sel("h1 .type-parameter"))
+        type_params_in(main, "h1 .type-parameter")
+    }
+
+    /// The type parameters under `scope` (`h1` of a declaration, or a member's signature).
+    fn type_params_in(main: ElementRef, scope: &str) -> Vec<Value> {
+        main.select(&sel(scope))
+            // A bound names its own type parameters inside the outer span; those are not new.
+            .filter(|p| {
+                !p.ancestors()
+                    .filter_map(ElementRef::wrap)
+                    .any(|a| has_class(&a, "type-parameter"))
+            })
             .map(|p| {
                 let t = text(p);
                 let (name, bound) = match t.split_once(" extends ") {
@@ -1379,9 +1616,9 @@ mod html {
             "extension-type" => "extensionTypes",
             _ => return None,
         };
-        cx.tparams = main
-            .select(&sel("h1 .type-parameter"))
-            .filter_map(|p| text(p).split_whitespace().next().map(String::from))
+        cx.tparams = type_params(main)
+            .iter()
+            .filter_map(|t| t.get("name").and_then(Value::as_str).map(String::from))
             .collect();
         let mut o = Obj::new();
         o.insert("name".into(), json!(name));
@@ -1539,6 +1776,74 @@ mod html {
         }
     }
 
+    /// Puts the annotations and the `factory` keyword that a member's own page declares onto the
+    /// member. Class members are keyed by their class, top-level ones by the library.
+    fn attach_member_source(
+        root: &mut Obj,
+        src: &BTreeMap<(String, String), (Vec<String>, bool)>,
+        lib: &str,
+    ) {
+        for list in ["classes", "mixins", "enums", "extensions", "extensionTypes"] {
+            let Some(decls) = root.get_mut(list).and_then(Value::as_array_mut) else {
+                continue;
+            };
+            for d in decls.iter_mut() {
+                let Some(owner) = d.get("name").and_then(Value::as_str).map(String::from) else {
+                    continue;
+                };
+                let Some(d) = d.as_object_mut() else {
+                    continue;
+                };
+                for members in ["constructors", "methods", "getters", "fields"] {
+                    let Some(ms) = d.get_mut(members).and_then(Value::as_array_mut) else {
+                        continue;
+                    };
+                    for m in ms.iter_mut() {
+                        apply_member_source(m, src, &owner, members == "constructors");
+                    }
+                }
+            }
+        }
+        for members in ["functions", "getters", "variables"] {
+            let Some(ms) = root.get_mut(members).and_then(Value::as_array_mut) else {
+                continue;
+            };
+            for m in ms.iter_mut() {
+                apply_member_source(m, src, lib, false);
+            }
+        }
+    }
+
+    fn apply_member_source(
+        m: &mut Value,
+        src: &BTreeMap<(String, String), (Vec<String>, bool)>,
+        owner: &str,
+        ctor: bool,
+    ) {
+        let Some(m) = m.as_object_mut() else {
+            return;
+        };
+        let Some(name) = m.get("name").and_then(Value::as_str).map(String::from) else {
+            return;
+        };
+        let Some((anns, factory)) = src.get(&(owner.to_string(), name)) else {
+            return;
+        };
+        if !anns.is_empty() {
+            let slot = m.entry("annotations").or_insert_with(|| json!([]));
+            if let Some(a) = slot.as_array_mut() {
+                for ann in anns {
+                    if !a.contains(&json!(ann)) {
+                        a.push(json!(ann));
+                    }
+                }
+            }
+        }
+        if ctor && *factory {
+            m.insert("ctorKind".into(), json!("factory"));
+        }
+    }
+
     pub(super) fn dump(pages: &[&str]) -> Result<(Value, Vec<Unresolved>)> {
         if pages.is_empty() {
             bail!("no dart HTML pages given");
@@ -1588,6 +1893,8 @@ mod html {
         root.insert("package".into(), json!(package));
         root.insert("entry".into(), json!(format!("lib/{entry_file}")));
         root.insert("exports".into(), json!([]));
+        // Member pages by (owner, name): the annotations and `factory` their source declares.
+        let mut member_src: BTreeMap<(String, String), (Vec<String>, bool)> = BTreeMap::new();
         for (doc, kind) in docs.iter().zip(&kinds) {
             match kind {
                 Some(Page::Library { dir, .. }) if dir == lib_dir => {
@@ -1602,24 +1909,28 @@ mod html {
                         o.insert("declaredIn".into(), json!(prefix));
                         o.insert("exportedAs".into(), json!(name));
                         arr(&mut root, section, o);
-                    } else {
-                        notes.push(Unresolved {
-                            symbol: Some(format!("{prefix}#{name}")),
-                            reason: format!("page kind `{kind}` is not read"),
-                        });
                     }
+                }
+                Some(Page::Member {
+                    owner,
+                    name,
+                    source,
+                }) => {
+                    let (anns, factory) = leading_annotations(source);
+                    member_src
+                        .entry((owner.clone(), name.clone()))
+                        .or_insert((anns, factory));
                 }
                 Some(Page::Decl { name, library, .. }) => notes.push(Unresolved {
                     symbol: None,
                     reason: format!("{name} skipped: it belongs to library {library}"),
                 }),
-                Some(Page::Library { .. }) => {}
-                None => notes.push(Unresolved {
-                    symbol: None,
-                    reason: "a page without the dartdoc main content was skipped".into(),
-                }),
+                // Typedefs are read from the library page; a sidebar, search or 404 page has
+                // no declaration to read.
+                Some(Page::Library { .. } | Page::Typedef) | None => {}
             }
         }
+        attach_member_source(&mut root, &member_src, lib_name);
         // Names the pages declare, to tell stubs and notes apart from real types.
         let declared: BTreeSet<String> = [
             "classes",
@@ -2257,6 +2568,228 @@ mod tests {
         assert!(adapt_html(&[]).is_err());
         assert!(adapt_html(&["<html><body>hi</body></html>"]).is_err());
         assert!(adapt_html(&[H_CLIENT]).is_err());
+    }
+
+    /// A dartdoc page: `body` is the main content, `desc` the meta description.
+    fn page(desc: &str, body: &str) -> String {
+        format!(
+            r#"<!DOCTYPE html><html><head><meta name="description" content="{desc}"></head><body>
+<div class="package-name">demo_lib</div><ol><li class="self-crumb">demo_lib.dart</li></ol>
+<div id="dartdoc-main-content" data-below-sidebar="demo_lib/">{body}</div></body></html>"#
+        )
+    }
+
+    fn library(body: &str) -> String {
+        page(
+            "API docs for the demo_lib library, for the Dart programming language.",
+            &format!(r#"<h1><span class="kind-library">demo_lib</span> library</h1>{body}"#),
+        )
+    }
+
+    fn snap(pages: &[String]) -> Snapshot {
+        let refs: Vec<&str> = pages.iter().map(String::as_str).collect();
+        adapt_html(&refs).unwrap()
+    }
+
+    const API_DESC: &str =
+        "API docs for the Api class from the demo_lib library, for the Dart programming language.";
+
+    #[test]
+    fn html_named_and_optional_parameters_and_typedef_names() {
+        let lib = library(
+            r#"<section class="summary" id="typedefs"><dl>
+<dt id="Callback" class="callable"><span class="name"><a href="Callback.html">Callback</a></span><span class="signature"><span class="returntype parameter">= void Function<span class="signature">(<span class="parameter" id="param-message"><span class="type-annotation"><a href="https://api.dart.dev/stable/3.13.0/dart-core/String-class.html">String</a></span> <span class="parameter-name">message</span></span>)</span></span></span></dt>
+<dd>Callback type.</dd></dl></section>"#,
+        );
+        let class = page(
+            API_DESC,
+            r#"<h1><span class="kind-class">Api</span> class</h1>
+<section class="summary offset-anchor" id="instance-methods"><h2>Methods</h2><dl class="callables">
+<dt id="find" class="callable"><span class="name"><a href="../demo_lib/Api/find.html">find</a></span><span class="signature">(<wbr><span class="parameter" id="find-param-key"><span class="type-annotation">String</span> <span class="parameter-name">key</span>, {</span><span class="parameter" id="find-param-limit"><span>required</span> <span class="type-annotation"><a href="https://api.dart.dev/stable/3.13.0/dart-core/int-class.html">int</a></span> <span class="parameter-name">limit</span>, </span><span class="parameter" id="find-param-offset"><span class="type-annotation"><a href="https://api.dart.dev/stable/3.13.0/dart-core/int-class.html">int</a></span> <span class="parameter-name">offset</span> = <span class="default-value">0</span></span>}) <span class="returntype parameter">&#8594; String?</span></span></dt>
+<dd>Find one.</dd>
+<dt id="pick" class="callable"><span class="name"><a href="../demo_lib/Api/pick.html">pick</a></span><span class="signature">([<span class="parameter" id="pick-param-x"><span class="type-annotation">int</span> <span class="parameter-name">x</span></span>]) <span class="returntype parameter">&#8594; void</span></span></dt>
+<dd>Pick.</dd>
+</dl></section>"#,
+        );
+        let s = snap(&[lib, class]);
+        let find = get(&s, "package:demo_lib/demo_lib.dart#Api.find");
+        let params = &find.signature.as_ref().unwrap().params;
+        let shape: Vec<_> = params
+            .iter()
+            .map(|p| (p.name.as_str(), p.kind, p.optional, p.default.as_deref()))
+            .collect();
+        assert_eq!(
+            shape,
+            vec![
+                ("key", ParamKind::Positional, false, None),
+                ("limit", ParamKind::KeywordOnly, false, None),
+                ("offset", ParamKind::KeywordOnly, true, Some("0")),
+            ]
+        );
+        let pick = get(&s, "package:demo_lib/demo_lib.dart#Api.pick");
+        let p = &pick.signature.as_ref().unwrap().params[0];
+        assert_eq!((p.kind, p.optional), (ParamKind::Positional, true));
+        // The parameter name of a function type is not a type that could leak.
+        assert!(s.unresolved.iter().all(|u| !u.reason.contains("`message`")));
+    }
+
+    #[test]
+    fn html_constructor_modifier_deprecation_and_property_kinds() {
+        let class = page(
+            API_DESC,
+            r#"<h1><span class="kind-class">Api</span> class</h1>
+<section class="summary offset-anchor" id="constructors"><dl class="constructor-summary-list">
+<dt id="Api.empty" class="callable"><span class="name"><a href="../demo_lib/Api/Api.empty.html">Api.empty</a></span><span class="signature">()</span></dt>
+<dd>Empty.<div class="constructor-modifier features">factory</div></dd></dl></section>
+<section class="summary offset-anchor" id="instance-methods"><h2>Methods</h2><dl class="callables">
+<dt id="old" class="callable"><span class="name deprecated"><a class="deprecated" href="../demo_lib/Api/old.html">old</a></span><span class="signature">() <span class="returntype parameter">&#8594; void</span></span></dt>
+<dd>Old.</dd></dl></section>
+<section class="summary offset-anchor" id="instance-properties"><h2>Properties</h2><dl class="properties">
+<dt id="count" class="property"><span class="name"><a href="../demo_lib/Api/count.html">count</a></span> <span class="signature">&#8594; int</span></dt>
+<dd>Read only.</dd>
+<dt id="value" class="property"><span class="name"><a href="../demo_lib/Api/value.html">value</a></span> <span class="signature">&#8596; int</span></dt>
+<dd>Read write.<div class="features"><span class="feature">getter/setter pair</span></div></dd>
+<dt id="store" class="property"><span class="name"><a href="../demo_lib/Api/store.html">store</a></span> <span class="signature">&#8594; String</span></dt>
+<dd>Final.<div class="features"><span class="feature">final</span></div></dd></dl></section>"#,
+        );
+        let s = snap(&[library(""), class]);
+        let id = "package:demo_lib/demo_lib.dart#Api";
+        let empty = get(&s, &format!("{id}.empty"));
+        assert_eq!(empty.kind, Kind::Constructor);
+        assert_eq!(empty.ext["ctorKind"], json!("factory"));
+        assert!(get(&s, &format!("{id}.old")).deprecated.is_some());
+        assert_eq!(get(&s, &format!("{id}.count")).kind, Kind::Property);
+        let value = get(&s, &format!("{id}.value"));
+        assert_eq!(value.kind, Kind::Field);
+        assert_eq!(value.ty.as_ref().unwrap().text, "int");
+        assert_eq!(get(&s, &format!("{id}.store")).kind, Kind::Field);
+    }
+
+    #[test]
+    fn html_inherited_and_extension_members_are_not_declared_here() {
+        let class = page(
+            API_DESC,
+            r#"<h1><span class="kind-class">Api</span> class</h1>
+<section class="summary offset-anchor" id="instance-methods"><h2>Methods</h2><dl class="callables">
+<dt id="toString" class="callable inherited"><span class="name">toString</span><span class="signature">() <span class="returntype parameter">&#8594; String</span></span></dt>
+<dd class="inherited">Inherited.</dd>
+<dt id="name" class="property"><span class="name">name</span><span class="signature">&#8594; String</span></dt>
+<dd><p class="from-extension"><span>Available on Enum, provided by the EnumName extension</span></p>The name.</dd>
+<dt id="shout" class="callable"><span class="name">shout</span><span class="signature">() <span class="returntype parameter">&#8594; String</span></span></dt>
+<dd>Shouts.<div class="features"><span class="feature">inherited</span></div></dd></dl></section>"#,
+        );
+        let s = snap(&[library(""), class]);
+        assert!(s.symbols.iter().all(|x| !x.id.ends_with("#Api.toString")));
+        assert!(s.symbols.iter().all(|x| !x.id.ends_with("#Api.name")));
+        let shout = get(&s, "package:demo_lib/demo_lib.dart#Api.shout");
+        assert_eq!(shout.docs.as_deref(), Some("Shouts."));
+    }
+
+    #[test]
+    fn html_enum_values_generic_names_and_kinds_from_the_heading() {
+        let lib = library(
+            r#"<section class="summary offset-anchor" id="extensions"><dl>
+<dt id="StringExt" class=""><span class="name">StringExt</span></dt><dd>Ext.</dd></dl></section>"#,
+        );
+        let level = page(
+            "API docs for the Level enum from the demo_lib library, for the Dart programming language.",
+            r#"<h1><span class="kind-enum">Level</span> enum</h1>
+<section class="desc markdown"><p>Levels.</p></section>
+<section class="summary offset-anchor" id="values"><h2>Values</h2><dl class="properties">
+<dt id="low" class="constant"><span class="name">low</span> <span class="signature">&#8594; const <a href="../demo_lib/Level.html">Level</a></span></dt>
+<dd><p>Low.</p><div><span class="signature"><code>const Level(1)</code></span></div></dd></dl></section>"#,
+        );
+        let repo = page(
+            "API docs for the Repo class from the demo_lib library, for the Dart programming language.",
+            r#"<h1><span class="kind-class">Repo&lt;<wbr><span class="type-parameter">T extends Comparable&lt;<wbr><span class="type-parameter">T</span>&gt;</span>, <span class="type-parameter">K</span>&gt;</span> class</h1>"#,
+        );
+        let ext = page(
+            "API docs for the StringExt extension from the demo_lib library, for the Dart programming language.",
+            r#"<h1><span class="kind-class">StringExt</span> extension</h1>"#,
+        );
+        let ext_type = page(
+            "API docs for the UserId extension type from the demo_lib library, for the Dart programming language.",
+            r#"<h1><span class="kind-class">UserId</span> extension type</h1>"#,
+        );
+        let s = snap(&[lib, level, repo, ext, ext_type]);
+        let low = get(&s, "package:demo_lib/demo_lib.dart#Level.low");
+        assert_eq!(low.kind, Kind::EnumCase);
+        // Enum constants are kept as names in the shared model, so their docs are not carried.
+        assert!(low.docs.is_none());
+        let repo = get(&s, "package:demo_lib/demo_lib.dart#Repo");
+        assert_eq!(repo.kind, Kind::Class);
+        let names: Vec<_> = repo.type_params.iter().map(|t| t.name.as_str()).collect();
+        assert_eq!(names, ["T", "K"]);
+        assert_eq!(repo.type_params[0].bounds[0].text, "Comparable<T>");
+        assert_eq!(
+            get(&s, "package:demo_lib/demo_lib.dart#StringExt").kind,
+            Kind::Extension
+        );
+        let user = get(&s, "package:demo_lib/demo_lib.dart#UserId");
+        assert_eq!(user.kind, Kind::Other);
+        assert_eq!(user.ext["dartKind"], json!("extension_type"));
+    }
+
+    #[test]
+    fn html_bare_links_to_this_library_resolve_to_its_declarations() {
+        let class = page(
+            API_DESC,
+            r#"<h1><span class="kind-class">Api</span> class</h1>
+<section class="summary offset-anchor" id="instance-methods"><h2>Methods</h2><dl class="callables">
+<dt id="level" class="callable"><span class="name">level</span><span class="signature">() <span class="returntype parameter">&#8594; <a href="../demo_lib/Level.html">Level</a></span></span></dt>
+<dd>Level.</dd></dl></section>"#,
+        );
+        let level = page(
+            "API docs for the Level enum from the demo_lib library, for the Dart programming language.",
+            r#"<h1><span class="kind-enum">Level</span> enum</h1>"#,
+        );
+        let s = snap(&[library(""), class, level]);
+        let ret = ret_of(&s, "package:demo_lib/demo_lib.dart#Api.level");
+        assert_eq!(ret.origin, Origin::Internal);
+        assert_eq!(
+            ret.target.as_deref(),
+            Some("package:demo_lib/demo_lib.dart#Level")
+        );
+    }
+
+    #[test]
+    fn html_member_pages_give_annotations_factory_and_visibility() {
+        let lib = library(
+            r#"<section class="summary offset-anchor" id="functions"><h2>Functions</h2><dl class="callables">
+<dt id="helper" class="callable"><span class="name"><a href="../demo_lib/helper.html">helper</a></span><span class="signature">() <span class="returntype parameter">&#8594; String</span></span></dt>
+<dd>Helper.</dd></dl></section>"#,
+        );
+        let class = page(
+            API_DESC,
+            r#"<h1><span class="kind-class">Api</span> class</h1>
+<section class="summary offset-anchor" id="constructors"><dl class="constructor-summary-list">
+<dt id="Api.empty" class="callable"><span class="name"><a href="../demo_lib/Api/Api.empty.html">Api.empty</a></span><span class="signature">()</span></dt><dd>Empty.</dd></dl></section>
+<section class="summary offset-anchor" id="instance-methods"><h2>Methods</h2><dl class="callables">
+<dt id="p" class="callable"><span class="name"><a href="../demo_lib/Api/p.html">p</a></span><span class="signature">() <span class="returntype parameter">&#8594; void</span></span></dt>
+<dd>P.</dd></dl></section>"#,
+        );
+        let helper = page(
+            "API docs for the helper function from the demo_lib library, for the Dart programming language.",
+            r#"<h1><span class="kind-function">helper</span> function</h1>
+<section class="summary source-code" id="source"><pre class="language-dart"><code class="language-dart">@visibleForTesting String helper() =&gt; 'x';</code></pre></section>"#,
+        );
+        let p = page(
+            "API docs for the p method from the Api class, for the Dart programming language.",
+            r#"<h1><span class="kind-method">p</span> method</h1>
+<section class="summary source-code" id="source"><pre class="language-dart"><code class="language-dart">@protected void p() {}</code></pre></section>"#,
+        );
+        let empty = page(
+            "API docs for the Api.empty constructor from Class Api from the demo_lib library, for the Dart programming language.",
+            r#"<h1><span class="kind-constructor">Api.empty</span> constructor</h1>
+<section class="summary source-code" id="source"><pre class="language-dart"><code class="language-dart">factory Api.empty() =&gt; Api();</code></pre></section>"#,
+        );
+        let s = snap(&[lib, class, helper, p, empty]);
+        let id = "package:demo_lib/demo_lib.dart";
+        let h = get(&s, &format!("{id}#helper"));
+        assert!(h.internal);
+        assert_eq!(h.annotations, ["visibleForTesting"]);
+        assert_eq!(get(&s, &format!("{id}#Api.p")).visibility, Visibility::Protected);
+        assert_eq!(get(&s, &format!("{id}#Api.empty")).ext["ctorKind"], json!("factory"));
     }
 
     #[test]
