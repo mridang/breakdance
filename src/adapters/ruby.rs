@@ -1033,6 +1033,7 @@ pub fn adapt(input: &str) -> Result<Snapshot> {
 /// `notes` are the facts the input carries about itself, kept as unresolved entries.
 fn build(inp: Input, tool: String, notes: Vec<Unresolved>) -> Result<Snapshot> {
     let mut un: Vec<Unresolved> = notes;
+    let html = inp.html;
     let yards: Vec<&YObj> = inp
         .yard
         .iter()
@@ -1357,7 +1358,10 @@ fn build(inp: Input, tool: String, notes: Vec<Unresolved>) -> Result<Snapshot> {
             }
             (None, r) => vis(r),
         };
-        if s.visibility == Visibility::Unknown {
+        // The JSON names every method's visibility, so a missing one is public there. A HTML page
+        // states visibility only on the member's summary entry or heading; without either it is
+        // unknown, not public.
+        if s.visibility == Visibility::Unknown && !html {
             s.visibility = Visibility::Public;
         }
         let (sig, tps) = build_signature(&ctx, &a.owner, id, a.yard, &a.rbs, ctor, &mut un);
@@ -1835,8 +1839,9 @@ mod html {
         }
     }
 
-    /// Summary entries by heading anchor: visibility and whether the member is deprecated.
-    fn summary(content: ElementRef) -> BTreeMap<String, (String, bool)> {
+    /// Summary entries by heading anchor: the visibility class the entry carries (none when it
+    /// carries no visibility class), and whether the member is deprecated.
+    fn summary(content: ElementRef) -> BTreeMap<String, (Option<&'static str>, bool)> {
         let mut out = BTreeMap::new();
         for li in content.select(&sel("ul.summary > li")) {
             let Some(href) = li
@@ -1848,11 +1853,10 @@ mod html {
             };
             let vis = ["public", "protected", "private"]
                 .into_iter()
-                .find(|v| has_class(&li, v))
-                .unwrap_or("public");
+                .find(|v| has_class(&li, v));
             out.insert(
                 href.trim_start_matches('#').to_string(),
-                (vis.to_string(), has_class(&li, "deprecated")),
+                (vis, has_class(&li, "deprecated")),
             );
         }
         out
@@ -1910,16 +1914,18 @@ mod html {
                 .map(text)
                 .unwrap_or_default();
             let has = |w: &str| extras.split(|c: char| !c.is_alphanumeric()).any(|x| x == w);
-            let (vis, listed_deprecated) = match vis_of.get(&id) {
-                Some((v, dep)) => (v.clone(), *dep),
-                None => {
-                    let v = ["private", "protected"]
-                        .into_iter()
-                        .find(|w| has(w))
-                        .unwrap_or("public");
-                    (v.to_string(), false)
-                }
+            // The summary entry states the visibility; a heading note (`private`, `protected`)
+            // is the fallback. Neither means the page does not say, so it stays unknown.
+            let (listed_vis, listed_deprecated) = match vis_of.get(&id) {
+                Some((v, dep)) => (*v, *dep),
+                None => (None, false),
             };
+            let vis: Option<String> = listed_vis.map(str::to_string).or_else(|| {
+                ["private", "protected"]
+                    .into_iter()
+                    .find(|w| has(w))
+                    .map(str::to_string)
+            });
             let docstring = kid(d, "docstring");
             let doc = docstring.and_then(doc_text);
             let mut tags = kid(d, "tags").map(tag_sections).unwrap_or_default();
@@ -1948,7 +1954,7 @@ mod html {
                             path: Some(format!("{name}{sep}{n}")),
                             name: n,
                             scope: Some(scope.into()),
-                            visibility: Some(vis.clone()),
+                            visibility: vis.clone(),
                             file: file.clone(),
                             line,
                             attr: true,
@@ -1967,7 +1973,7 @@ mod html {
                 path: Some(format!("{name}{sep}{member}")),
                 name: member.clone(),
                 scope: Some(scope.into()),
-                visibility: Some(vis.clone()),
+                visibility: vis.clone(),
                 file,
                 line,
                 params: heading_params(&rest),
@@ -2103,7 +2109,7 @@ pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
         },
         Unresolved {
             symbol: None,
-            reason: "yard doc lists public members unless run with --protected --private; a member's visibility is read from its summary entry".into(),
+            reason: "yard doc lists public members unless run with --protected --private; a member's visibility is read from its summary entry, and a member with neither a summary entry nor a heading note is unknown; YARD marks no constant visibility, so constants are read as public".into(),
         },
     ];
     build(inp, tool, notes)
@@ -2250,6 +2256,31 @@ mod tests {
         );
         let build = sym(&s, "Outer::Inner.build").signature.as_ref().unwrap();
         assert!(build.returns.as_ref().unwrap().text.contains("Array"));
+    }
+
+    #[test]
+    fn html_visibility_is_read_from_the_page_not_from_absence() {
+        // `a` is listed public, `b` protected, `c` has a summary entry with no visibility class and
+        // no heading note, `d` has no summary entry and a `private` note in its heading.
+        const Z: &str = r##"<html><head><title>Class: Z (YARD 0.9.45)</title></head><body><div id="content">
+<h1>Class: Z</h1>
+<ul class="summary">
+<li class="public "><span class="summary_signature"><a href="#a-instance_method">#a</a></span></li>
+<li class="protected "><span class="summary_signature"><a href="#b-instance_method">#b</a></span></li>
+<li><span class="summary_signature"><a href="#c-instance_method">#c</a></span></li>
+</ul>
+<div id="instance_method_details" class="method_details_list">
+<div class="method_details"><h3 class="signature" id="a-instance_method"><strong>a</strong></h3></div>
+<div class="method_details"><h3 class="signature" id="b-instance_method"><strong>b</strong></h3></div>
+<div class="method_details"><h3 class="signature" id="c-instance_method"><strong>c</strong></h3></div>
+<div class="method_details"><h3 class="signature" id="d-instance_method"><strong>d</strong> <span class="extras">private</span></h3></div>
+</div>
+</div></body></html>"##;
+        let s = adapt_html(&[Z]).unwrap();
+        assert_eq!(sym(&s, "Z#a").visibility, Visibility::Public);
+        assert_eq!(sym(&s, "Z#b").visibility, Visibility::Protected);
+        assert_eq!(sym(&s, "Z#c").visibility, Visibility::Unknown);
+        assert_eq!(sym(&s, "Z#d").visibility, Visibility::Private);
     }
 
     #[test]
