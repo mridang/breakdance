@@ -35,8 +35,12 @@
 //!   `inheritance`, which DocFX lists root first.
 //! - The raw model carries no assembly version, target framework or reference list; this is
 //!   recorded as one informational `unresolved` entry.
-//! - HTML is not read: DocFX's HTML pages render the same model, and the raw model is the JSON
-//!   DocFX emits for it.
+//! - HTML input (`docfx build`, one `api/*.html` page per type, see [`adapt_html`]) is read into
+//!   the same node shape and goes through the same code. Each member heading carries the full
+//!   uid in `data-uid`, so parameter type ids come from it exactly. Declarations are the rendered
+//!   C# text, so modifiers, attributes (with their `NullableContext`) and constraints are read
+//!   the same way. HTML has no enum member values (`ext.value_unrendered`), no assembly version,
+//!   and no typed attribute arguments: `Obsolete("m", error: true)` is read from its text.
 
 use crate::model::*;
 use anyhow::{Context, Result, bail};
@@ -61,6 +65,9 @@ struct Node {
     summary: Option<String>,
     #[serde(rename = "isExtensionMethod")]
     is_extension_method: bool,
+    /// Set for HTML input, which does not render enum member values.
+    #[serde(skip)]
+    values_unrendered: bool,
 }
 
 #[derive(Deserialize, Default)]
@@ -818,15 +825,31 @@ pub fn adapt_many(inputs: &[&str]) -> Result<Snapshot> {
     if types.is_empty() {
         bail!("no types in the DocFX raw model input");
     }
-    let package = types
-        .iter()
-        .find_map(|t| t.assemblies.first().cloned())
-        .unwrap_or_default();
     unresolved.push(Unresolved {
         symbol: None,
         reason: "DocFX raw model has no assembly version, target framework or reference list"
             .into(),
     });
+    build(
+        types,
+        unresolved,
+        ("docfx (exportRawModel)", "docfx-raw-model"),
+        false,
+    )
+}
+
+/// Builds the snapshot from declarations read from JSON or HTML. `source` is the tool and the
+/// format version; `html` marks every symbol with `ext.source`.
+fn build(
+    types: Vec<Node>,
+    mut unresolved: Vec<Unresolved>,
+    source: (&str, &str),
+    html: bool,
+) -> Result<Snapshot> {
+    let package = types
+        .iter()
+        .find_map(|t| t.assemblies.first().cloned())
+        .unwrap_or_default();
 
     let by_uid: BTreeMap<&str, &Node> = types.iter().map(|t| (t.uid.as_str(), t)).collect();
     let ctx = Ctx {
@@ -1035,7 +1058,13 @@ pub fn adapt_many(inputs: &[&str]) -> Result<Snapshot> {
             }
         }
         if kind == Kind::Enum {
-            number_enum_cases(&mut members);
+            if t.values_unrendered {
+                for m in members.iter_mut().filter(|m| m.kind == Kind::EnumCase) {
+                    m.ext.insert("value_unrendered".into(), json!(true));
+                }
+            } else {
+                number_enum_cases(&mut members);
+            }
         }
         symbols.extend(members);
     }
@@ -1054,19 +1083,789 @@ pub fn adapt_many(inputs: &[&str]) -> Result<Snapshot> {
         }
     }
     unresolved.sort_by(|a, b| (&a.symbol, &a.reason).cmp(&(&b.symbol, &b.reason)));
+    if html {
+        for s in &mut unique {
+            s.ext.insert("source".into(), json!("html"));
+        }
+    }
 
     Ok(Snapshot {
         schema_version: SCHEMA_VERSION,
         language: "dotnet".into(),
         package,
         source: SourceInfo {
-            tool: "docfx (exportRawModel)".into(),
+            tool: source.0.into(),
             tool_version: None,
-            format_version: Some("docfx-raw-model".into()),
+            format_version: Some(source.1.into()),
         },
         symbols: unique,
         unresolved,
     })
+}
+
+/// Convert DocFX HTML pages (`docfx build`, one page per type under `api/`) into a [`Snapshot`].
+/// Namespace pages, the table of contents and the index are skipped. Members come from the
+/// sections of each type page, with parameter ids taken from the member's `data-uid`.
+pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
+    if pages.is_empty() {
+        bail!("no DocFX HTML input given");
+    }
+    let parsed: Vec<html::Page> = pages.iter().filter_map(|p| html::page(p)).collect();
+    if parsed.is_empty() {
+        bail!("no DocFX type page in the HTML input; pass the api/*.html pages of docfx build");
+    }
+    let (types, mut unresolved) = html::nodes(&parsed);
+    unresolved.push(Unresolved {
+        symbol: None,
+        reason: "DocFX HTML has no assembly version, target framework or reference list; enum \
+                 member values are not rendered (ext.value_unrendered); attribute arguments \
+                 are read untyped from the declaration text"
+            .into(),
+    });
+    build(
+        types,
+        unresolved,
+        ("docfx build (HTML)", "docfx-html"),
+        true,
+    )
+}
+
+mod html {
+    use super::*;
+    use scraper::{ElementRef, Html, Selector};
+
+    /// Link text to uid, for every linked type on the page and the page's own type.
+    pub(super) type Links = BTreeMap<String, String>;
+
+    #[derive(Clone, Copy, Default, PartialEq)]
+    pub(super) enum Pending {
+        #[default]
+        Nothing,
+        Decl,
+        Syntax,
+        TypeParams,
+        Other,
+    }
+
+    /// One member heading (`h4` with `data-uid`), or one enum case row (no uid).
+    pub(super) struct Member {
+        uid: Option<String>,
+        kind: Option<&'static str>,
+        decl: String,
+        docs: String,
+        tparams: Vec<String>,
+    }
+
+    /// One DocFX type page.
+    pub(super) struct Page {
+        uid: String,
+        kind: &'static str,
+        decl: String,
+        docs: String,
+        tparams: Vec<String>,
+        namespace: String,
+        assembly: String,
+        /// Base types, root first, without the type itself.
+        inherits: Vec<String>,
+        implements: Vec<String>,
+        members: Vec<Member>,
+        links: Links,
+    }
+
+    fn sel(s: &str) -> Selector {
+        Selector::parse(s).expect("static selector")
+    }
+
+    fn all<'a>(e: ElementRef<'a>, s: &str) -> Vec<ElementRef<'a>> {
+        let s = sel(s);
+        e.select(&s).collect()
+    }
+
+    fn first<'a>(e: ElementRef<'a>, s: &str) -> Option<ElementRef<'a>> {
+        let s = sel(s);
+        e.select(&s).next()
+    }
+
+    fn text_of(e: ElementRef) -> String {
+        e.text()
+            .collect::<String>()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    fn raw_text(e: ElementRef) -> String {
+        e.text().collect::<String>().trim().to_string()
+    }
+
+    fn lang(v: &str) -> Lang {
+        Lang {
+            lang: "csharp".into(),
+            value: v.into(),
+        }
+    }
+
+    fn nonempty(s: &str) -> Option<String> {
+        (!s.is_empty()).then(|| s.to_string())
+    }
+
+    fn section_kind(id: &str) -> Option<&'static str> {
+        Some(match id {
+            "constructors" => "constructor",
+            "methods" => "method",
+            "properties" => "property",
+            "fields" => "field",
+            "events" => "event",
+            "operators" => "operator",
+            _ => return None,
+        })
+    }
+
+    fn capitalize(s: &str) -> String {
+        let mut c = s.chars();
+        match c.next() {
+            Some(f) => f.to_uppercase().chain(c).collect(),
+            None => String::new(),
+        }
+    }
+
+    /// `Name-2` becomes `Name` with arity `` `2 ``.
+    fn split_arity(s: &str) -> (&str, String) {
+        if let Some((base, n)) = s.rsplit_once('-')
+            && !n.is_empty()
+            && n.chars().all(|c| c.is_ascii_digit())
+        {
+            return (base, format!("`{n}"));
+        }
+        (s, String::new())
+    }
+
+    /// Uid of a link target. Pages in the same folder are named after the uid (generic arity
+    /// `` ` `` becomes `-`), so they are exact. Microsoft Learn links are lower case, so the
+    /// namespace segments are capitalized and the last segment takes the link text's case.
+    fn href_uid(href: &str, text: &str) -> Option<String> {
+        let href = href.split('#').next().unwrap_or("");
+        if let Some(path) = href.strip_prefix("https://learn.microsoft.com/dotnet/api/") {
+            let (stem, arity) = split_arity(path);
+            let segs: Vec<&str> = stem.split('.').collect();
+            let last = segs.last()?;
+            let last = if last.eq_ignore_ascii_case(text) {
+                text.to_string()
+            } else {
+                capitalize(last)
+            };
+            let mut parts: Vec<String> = segs[..segs.len() - 1]
+                .iter()
+                .map(|s| capitalize(s))
+                .collect();
+            parts.push(format!("{last}{arity}"));
+            return Some(parts.join("."));
+        }
+        if href.contains("://") {
+            return None;
+        }
+        let stem = href.strip_suffix(".html")?;
+        let (stem, arity) = split_arity(stem);
+        Some(format!("{stem}{arity}"))
+    }
+
+    fn keyword_uid(k: &str) -> Option<&'static str> {
+        Some(match k {
+            "bool" => "System.Boolean",
+            "byte" => "System.Byte",
+            "sbyte" => "System.SByte",
+            "char" => "System.Char",
+            "decimal" => "System.Decimal",
+            "double" => "System.Double",
+            "float" => "System.Single",
+            "int" => "System.Int32",
+            "uint" => "System.UInt32",
+            "long" => "System.Int64",
+            "ulong" => "System.UInt64",
+            "short" => "System.Int16",
+            "ushort" => "System.UInt16",
+            "nint" => "System.IntPtr",
+            "nuint" => "System.UIntPtr",
+            "object" | "dynamic" => "System.Object",
+            "string" => "System.String",
+            "void" => "System.Void",
+            _ => return None,
+        })
+    }
+
+    /// A C# type as displayed (`Dictionary<string, List<int?>>[]`) in the CLR uid form the
+    /// JSON path uses (`{}` for type arguments). Nullable markers are dropped here; the caller
+    /// keeps the displayed text for annotation. Names not resolved by a link stay as written.
+    pub(super) fn to_uid(text: &str, links: &Links, scope: &[String]) -> String {
+        let chars: Vec<char> = text.chars().filter(|c| *c != '?').collect();
+        let mut p = 0;
+        parse_type(&chars, &mut p, links, scope)
+    }
+
+    fn skip_ws(c: &[char], p: &mut usize) {
+        while c.get(*p).is_some_and(|x| x.is_whitespace()) {
+            *p += 1;
+        }
+    }
+
+    fn parse_type(c: &[char], p: &mut usize, links: &Links, scope: &[String]) -> String {
+        skip_ws(c, p);
+        let mut out = if c.get(*p) == Some(&'(') {
+            *p += 1;
+            let items = parse_list(c, p, ')', links, scope);
+            if items.len() == 1 {
+                items[0].clone()
+            } else {
+                format!("System.ValueTuple{{{}}}", items.join(","))
+            }
+        } else {
+            let start = *p;
+            while c
+                .get(*p)
+                .is_some_and(|x| x.is_alphanumeric() || matches!(*x, '_' | '.' | '@'))
+            {
+                *p += 1;
+            }
+            let ident: String = c[start..*p].iter().collect();
+            if ident.is_empty() {
+                return String::new();
+            }
+            let base = if let Some(k) = keyword_uid(&ident) {
+                k.to_string()
+            } else if scope.contains(&ident) {
+                ident
+            } else {
+                links.get(&ident).cloned().unwrap_or(ident)
+            };
+            if c.get(*p) == Some(&'<') {
+                *p += 1;
+                let args = parse_list(c, p, '>', links, scope);
+                let base = if base.contains('`') {
+                    base
+                } else {
+                    format!("{base}`{}", args.len())
+                };
+                format!("{base}{{{}}}", args.join(","))
+            } else {
+                base
+            }
+        };
+        while c.get(*p) == Some(&'[') {
+            while let Some(&x) = c.get(*p) {
+                *p += 1;
+                out.push(x);
+                if x == ']' {
+                    break;
+                }
+            }
+        }
+        out
+    }
+
+    fn parse_list(
+        c: &[char],
+        p: &mut usize,
+        close: char,
+        links: &Links,
+        scope: &[String],
+    ) -> Vec<String> {
+        let mut items = vec![];
+        loop {
+            skip_ws(c, p);
+            match c.get(*p) {
+                None => break,
+                Some(&x) if x == close => {
+                    *p += 1;
+                    break;
+                }
+                Some(&',') => *p += 1,
+                Some(_) => {
+                    let before = *p;
+                    items.push(parse_type(c, p, links, scope));
+                    if *p == before {
+                        *p += 1;
+                    }
+                }
+            }
+        }
+        items
+    }
+
+    /// Attribute name as the JSON path spells it (`System.ObsoleteAttribute`), so the existing
+    /// checks on attribute types apply to the declaration text too.
+    fn attr_type(name: &str) -> String {
+        match name {
+            "NullableContext" | "Nullable" | "CompilerGenerated" | "IsReadOnly" => {
+                format!("System.Runtime.CompilerServices.{name}Attribute")
+            }
+            "Obsolete" => "System.ObsoleteAttribute".into(),
+            "Flags" => "System.FlagsAttribute".into(),
+            "EditorBrowsable" => "System.ComponentModel.EditorBrowsableAttribute".into(),
+            "DefaultMember" => "System.Reflection.DefaultMemberAttribute".into(),
+            n if n.contains('.') || n.ends_with("Attribute") => n.to_string(),
+            n => format!("{n}Attribute"),
+        }
+    }
+
+    /// Argument as text: a named argument (`error: true`) gives its value, a string loses its
+    /// quotes and an enum member its type name.
+    fn attr_value(a: &str) -> String {
+        let v = match a.split_once(':') {
+            Some((k, v))
+                if !k.trim().is_empty()
+                    && k.trim().chars().all(|c| c.is_alphanumeric() || c == '_') =>
+            {
+                v.trim()
+            }
+            _ => a.trim(),
+        };
+        if let Some(q) = v.strip_prefix('"').and_then(|x| x.strip_suffix('"')) {
+            return q.replace("\\\"", "\"");
+        }
+        match v.rsplit_once('.') {
+            Some((_, last)) if !v.contains('"') => last.to_string(),
+            _ => v.to_string(),
+        }
+    }
+
+    fn attr_of(item: &str) -> RawAttr {
+        let item = item.trim();
+        let (name, args) = match item.find('(') {
+            Some(i) => (
+                item[..i].trim(),
+                split_args(item[i + 1..].trim_end().trim_end_matches(')')),
+            ),
+            None => (item, vec![]),
+        };
+        RawAttr {
+            ty: attr_type(name),
+            arguments: args
+                .iter()
+                .map(|a| AttrArg {
+                    value: Value::String(attr_value(a)),
+                })
+                .collect(),
+        }
+    }
+
+    /// Attributes written in front of a declaration, as rendered by DocFX.
+    pub(super) fn leading_attrs(s: &str) -> Vec<RawAttr> {
+        let mut out = vec![];
+        let mut s = s.trim_start();
+        while s.starts_with('[') {
+            let Some(end) = close_index(s, '[', ']') else {
+                break;
+            };
+            for item in split_args(&s[1..end - 1]) {
+                out.push(attr_of(&item));
+            }
+            s = s[end..].trim_start();
+        }
+        out
+    }
+
+    /// Parameter uids of a member uid (`Ns.T.M(System.Int32,System.String)`); `None` when the
+    /// uid has no parameter list.
+    fn uid_params(uid: &str) -> Option<Vec<String>> {
+        let open = uid.find('(')?;
+        let close = uid.rfind(')')?;
+        (close > open).then(|| split_args(&uid[open + 1..close]))
+    }
+
+    /// Modifier, displayed type and name of one parameter of a declaration.
+    fn item_parts(item: &str) -> (Option<String>, String, String) {
+        let s = skip_attrs(item).trim();
+        let mut s = top_level_eq(s).map_or(s, |e| s[..e].trim_end());
+        let mut modifier = None;
+        loop {
+            let end = s.find(char::is_whitespace).unwrap_or(s.len());
+            let tok = &s[..end];
+            if !matches!(tok, "ref" | "out" | "in" | "params" | "this" | "scoped") {
+                break;
+            }
+            modifier.get_or_insert_with(|| tok.to_string());
+            s = s[end..].trim_start();
+        }
+        let (ty, name) = match s.rfind(char::is_whitespace) {
+            Some(i) => (s[..i].trim(), s[i..].trim()),
+            None => ("", s),
+        };
+        (
+            modifier,
+            ty.to_string(),
+            name.trim_start_matches('@').to_string(),
+        )
+    }
+
+    /// Displayed return type of a declaration (after its access and modifier keywords), or
+    /// `None` for constructors and for members without one.
+    fn return_text(rest: &str, kind: &str) -> Option<String> {
+        let s = rest.trim();
+        match kind {
+            "constructor" => None,
+            "operator" => {
+                let i = s.find("operator ")?;
+                let before = s[..i].trim();
+                if before.is_empty() || before == "implicit" || before == "explicit" {
+                    let after = &s[i + "operator ".len()..];
+                    let end = after.find('(').unwrap_or(after.len());
+                    Some(after[..end].trim().to_string()).filter(|t| !t.is_empty())
+                } else {
+                    Some(before.to_string())
+                }
+            }
+            _ => {
+                let s = s.strip_prefix("event ").unwrap_or(s);
+                let end = s.find(['(', '{', ';', '=', '[']).unwrap_or(s.len());
+                let head = s[..end].trim();
+                let ty = if kind == "property" && s[end..].starts_with('[') {
+                    head.strip_suffix("this").unwrap_or(head).trim()
+                } else {
+                    head.rfind(char::is_whitespace)
+                        .map_or("", |i| head[..i].trim())
+                };
+                (!ty.is_empty()).then(|| ty.to_string())
+            }
+        }
+    }
+
+    /// Whether the member takes a parameter list, and its parameters with ids from the uid
+    /// where the counts agree, else from the displayed types.
+    fn params_of(
+        uid: &str,
+        kind: &str,
+        rest: &str,
+        p: &Page,
+        scope: &[String],
+    ) -> (bool, Vec<RawParam>) {
+        let takes = matches!(kind, "constructor" | "method" | "operator")
+            || (kind == "property" && rest.contains("this["));
+        let items = match takes.then(|| param_list(rest).map(split_args)).flatten() {
+            Some(items) => items,
+            None => return (false, vec![]),
+        };
+        let from_uid = uid_params(uid).filter(|u| u.len() == items.len());
+        let mut is_ext = false;
+        let mut params = vec![];
+        for (i, item) in items.iter().enumerate() {
+            let (modifier, ty, name) = item_parts(item);
+            if i == 0 && modifier.as_deref() == Some("this") {
+                is_ext = true;
+            }
+            let uid_text = match &from_uid {
+                Some(u) => u[i].clone(),
+                None => to_uid(&ty, &p.links, scope),
+            };
+            params.push(RawParam {
+                id: name,
+                ty: Some(TypeObj {
+                    uid: uid_text,
+                    full_name: vec![lang(&ty)],
+                }),
+            });
+        }
+        (is_ext, params)
+    }
+
+    fn member_node(p: &Page, m: &Member, uid: &str, kind: &'static str) -> Node {
+        let mut scope = p.tparams.clone();
+        scope.extend(m.tparams.iter().cloned());
+        let (_, _, rest) = leading(skip_attrs(&m.decl));
+        let (is_ext, params) = params_of(uid, kind, rest, p, &scope);
+        // A void member has no return section, as in the raw model.
+        let ret = return_text(rest, kind)
+            .filter(|t| t != "void")
+            .map(|t| RawReturn {
+                ty: Some(TypeObj {
+                    uid: to_uid(&t, &p.links, &scope),
+                    full_name: vec![lang(&t)],
+                }),
+            });
+        Node {
+            uid: uid.into(),
+            kind: kind.into(),
+            parent: json!(p.uid),
+            syntax: Some(Syntax {
+                content: vec![lang(&m.decl)],
+                parameters: params,
+                ret,
+                type_params: m.tparams.iter().map(|t| TpId { id: t.clone() }).collect(),
+            }),
+            attributes: leading_attrs(&m.decl),
+            summary: nonempty(&m.docs),
+            is_extension_method: is_ext,
+            ..Default::default()
+        }
+    }
+
+    /// The `Invoke` of a delegate page, from its declaration (`public delegate void D(int x)`).
+    fn invoke_node(p: &Page) -> Option<Node> {
+        let (_, _, rest) = leading(skip_attrs(&p.decl));
+        let rest = rest.strip_prefix("delegate ")?.trim_start();
+        let paren = rest.find('(')?;
+        let head = rest[..paren].trim();
+        let ret = head
+            .rfind(char::is_whitespace)
+            .map_or("", |i| head[..i].trim());
+        let content = format!("public {ret} Invoke{}", &rest[paren..]);
+        let uid = format!("{}.Invoke", p.uid);
+        let (_, _, sig) = leading(&content);
+        let scope = p.tparams.clone();
+        let (is_ext, params) = params_of(&uid, "method", sig, p, &scope);
+        Some(Node {
+            uid: uid.clone(),
+            kind: "method".into(),
+            parent: json!(p.uid),
+            syntax: Some(Syntax {
+                content: vec![lang(&content)],
+                parameters: params,
+                ret: (!ret.is_empty() && ret != "void").then(|| RawReturn {
+                    ty: Some(TypeObj {
+                        uid: to_uid(ret, &p.links, &scope),
+                        full_name: vec![lang(ret)],
+                    }),
+                }),
+                type_params: vec![],
+            }),
+            is_extension_method: is_ext,
+            ..Default::default()
+        })
+    }
+
+    fn names_in(e: ElementRef) -> Vec<String> {
+        all(e, "span.parametername")
+            .into_iter()
+            .map(text_of)
+            .collect()
+    }
+
+    /// Reads one type page. Returns `None` for pages that are not a type (namespace, toc,
+    /// index).
+    pub(super) fn page(source: &str) -> Option<Page> {
+        let doc = Html::parse_document(source);
+        let article = first(doc.root_element(), "article.content")?;
+        let uid = article.value().attr("data-uid")?.to_string();
+        let title = text_of(first(article, "h1")?);
+        let kind = match title.split_once(' ').map_or(title.as_str(), |(k, _)| k) {
+            "Class" => "class",
+            "Struct" => "struct",
+            "Interface" => "interface",
+            "Enum" => "enum",
+            "Delegate" => "delegate",
+            _ => return None,
+        };
+
+        let mut links = Links::new();
+        for a in all(article, "a.xref") {
+            let text = text_of(a);
+            if text.is_empty() || !text.chars().all(|c| c.is_alphanumeric() || c == '_') {
+                continue;
+            }
+            if let Some(u) = a.value().attr("href").and_then(|h| href_uid(h, &text)) {
+                links.entry(text).or_insert(u);
+            }
+        }
+        let own = uid
+            .rsplit('.')
+            .next()
+            .unwrap_or(&uid)
+            .split('`')
+            .next()
+            .unwrap_or("")
+            .to_string();
+        links.entry(own).or_insert(uid.clone());
+
+        let mut namespace = String::new();
+        let mut assembly = String::new();
+        for h6 in all(article, "h6") {
+            let t = text_of(h6);
+            if let Some(v) = t.strip_prefix("Namespace:") {
+                namespace = v.trim().to_string();
+            } else if let Some(v) = t.strip_prefix("Assembly:") {
+                assembly = v.trim().trim_end_matches(".dll").to_string();
+            }
+        }
+
+        // Root first, up to the type itself, which DocFX writes as an unlinked `span`. Types
+        // derived from it follow that entry, so the walk stops there.
+        let mut inherits: Vec<String> = vec![];
+        for d in all(article, "div.inheritance > div") {
+            if first(d, "span.xref").is_some() {
+                break;
+            }
+            inherits.push(to_uid(&text_of(d), &links, &[]));
+        }
+        let implements: Vec<String> = all(article, "div.implements > div")
+            .into_iter()
+            .map(|d| to_uid(&text_of(d), &links, &[]))
+            .collect();
+
+        let mut decl = String::new();
+        let mut docs = String::new();
+        let mut tparams = vec![];
+        let mut members: Vec<Member> = vec![];
+        let mut section: Option<&'static str> = None;
+        let mut current: Option<usize> = None;
+        let mut pending = Pending::Nothing;
+        for el in all(article, "h3, h4, h5, pre, table, div.summary") {
+            match el.value().name() {
+                "h3" => {
+                    section = section_kind(el.value().attr("id").unwrap_or(""));
+                    current = None;
+                    pending = Pending::Nothing;
+                }
+                "h4" => {
+                    let Some(u) = el.value().attr("data-uid") else {
+                        continue;
+                    };
+                    members.push(Member {
+                        uid: Some(u.to_string()),
+                        kind: section,
+                        decl: String::new(),
+                        docs: String::new(),
+                        tparams: vec![],
+                    });
+                    current = Some(members.len() - 1);
+                    pending = Pending::Nothing;
+                }
+                "h5" => {
+                    let class = el.value().attr("class").unwrap_or("");
+                    pending = if class.split_whitespace().any(|c| c == "declaration") {
+                        Pending::Decl
+                    } else if el
+                        .value()
+                        .attr("id")
+                        .is_some_and(|i| i.ends_with("_syntax"))
+                    {
+                        Pending::Syntax
+                    } else if class.split_whitespace().any(|c| c == "typeParameters") {
+                        Pending::TypeParams
+                    } else {
+                        Pending::Other
+                    };
+                }
+                "pre" => match std::mem::take(&mut pending) {
+                    Pending::Decl => {
+                        if let Some(i) = current {
+                            members[i].decl = raw_text(el);
+                        }
+                    }
+                    Pending::Syntax => decl = raw_text(el),
+                    _ => {}
+                },
+                "table" => {
+                    let p = std::mem::take(&mut pending);
+                    if p == Pending::TypeParams {
+                        let names = names_in(el);
+                        match current {
+                            Some(i) => members[i].tparams = names,
+                            None => tparams = names,
+                        }
+                    } else if p == Pending::Nothing && current.is_none() && section == Some("field")
+                    {
+                        // Enum cases: the table lists names only, with no values.
+                        for td in all(el, "td:first-child") {
+                            members.push(Member {
+                                uid: None,
+                                kind: Some("field"),
+                                decl: text_of(td),
+                                docs: String::new(),
+                                tparams: vec![],
+                            });
+                        }
+                    }
+                }
+                _ => {
+                    let t = text_of(el);
+                    match current {
+                        Some(i) => members[i].docs = t,
+                        None => docs = t,
+                    }
+                }
+            }
+        }
+
+        Some(Page {
+            uid,
+            kind,
+            decl,
+            docs,
+            tparams,
+            namespace,
+            assembly,
+            inherits,
+            implements,
+            members,
+            links,
+        })
+    }
+
+    /// Nodes for the JSON path's builder, one per type, with members nested as DocFX has them.
+    pub(super) fn nodes(pages: &[Page]) -> (Vec<Node>, Vec<Unresolved>) {
+        let uids: Vec<&str> = pages.iter().map(|p| p.uid.as_str()).collect();
+        let mut out = vec![];
+        let mut unresolved = vec![];
+        for p in pages {
+            // The enclosing type is the longest other type uid that prefixes this one.
+            let parent = uids
+                .iter()
+                .copied()
+                .filter(|u: &&str| {
+                    p.uid.len() > u.len()
+                        && p.uid.starts_with(*u)
+                        && p.uid[u.len()..].starts_with('.')
+                })
+                .max_by_key(|u| u.len());
+            let mut children = vec![];
+            if p.kind == "delegate" {
+                children.extend(invoke_node(p));
+            } else {
+                for m in &p.members {
+                    let Some(kind) = m.kind else {
+                        unresolved.push(Unresolved {
+                            symbol: m.uid.clone(),
+                            reason: "DocFX HTML section not read, member skipped".into(),
+                        });
+                        continue;
+                    };
+                    match &m.uid {
+                        Some(u) => children.push(member_node(p, m, u, kind)),
+                        None => children.push(Node {
+                            uid: format!("{}.{}", p.uid, m.decl),
+                            kind: "field".into(),
+                            parent: json!(p.uid),
+                            syntax: Some(Syntax {
+                                content: vec![lang(&m.decl)],
+                                ..Default::default()
+                            }),
+                            ..Default::default()
+                        }),
+                    }
+                }
+            }
+            out.push(Node {
+                uid: p.uid.clone(),
+                kind: p.kind.into(),
+                parent: parent.map_or(Value::Null, |x| json!(x)),
+                namespace: nonempty(&p.namespace).map_or(Value::Null, |ns| json!({"uid": ns})),
+                syntax: Some(Syntax {
+                    content: vec![lang(&p.decl)],
+                    parameters: vec![],
+                    ret: None,
+                    type_params: p.tparams.iter().map(|t| TpId { id: t.clone() }).collect(),
+                }),
+                children,
+                attributes: leading_attrs(&p.decl),
+                inheritance: p.inherits.iter().map(|x| json!(x)).collect(),
+                implements: p.implements.iter().map(|x| json!(x)).collect(),
+                assemblies: nonempty(&p.assembly).into_iter().collect(),
+                summary: nonempty(&p.docs),
+                values_unrendered: p.kind == "enum",
+                ..Default::default()
+            });
+        }
+        (out, unresolved)
+    }
 }
 
 /// Last segment of a type uid, without its arity; nested types lose their owner's prefix.
@@ -1743,5 +2542,220 @@ mod tests {
         assert!(adapt_many(&[]).is_err());
         assert!(adapt_many(&["not json"]).is_err());
         assert!(adapt_many(&[r#"{"type":"namespace","uid":"A"}"#]).is_err());
+    }
+
+    /// A real `docfx build` page for `Rich.Repo<T>` (generic, abstract, nullable members).
+    const REPO_PAGE: &str = include_str!("../../samples/dotnet/docfx-html/Rich.Repo-1.html");
+
+    /// A minimal DocFX type page: its title, namespace and syntax, then `body`.
+    fn type_page(kind_word: &str, name: &str, uid: &str, decl: &str, body: &str) -> String {
+        format!(
+            r#"<html><body><article class="content wrap" id="_content" data-uid="{uid}">
+<h1 id="t" data-uid="{uid}" class="text-break">{kind_word} {name}</h1>
+<h6><strong>Namespace</strong>: <a class="xref" href="Lib.html">Lib</a></h6>
+<h6><strong>Assembly</strong>: Lib.dll</h6>
+<h5 id="t_syntax">Syntax</h5>
+<div class="codewrapper"><pre><code class="lang-csharp hljs">{decl}</code></pre></div>
+{body}
+</article></body></html>"#
+        )
+    }
+
+    /// One member heading with its declaration, as DocFX writes it.
+    fn member_block(uid: &str, decl: &str) -> String {
+        format!(
+            r#"<h4 id="m" data-uid="{uid}">Name</h4>
+<h5 class="declaration">Declaration</h5>
+<div class="codewrapper"><pre><code class="lang-csharp hljs">{decl}</code></pre></div>"#
+        )
+    }
+
+    fn html_snapshot(pages: &[&str]) -> Snapshot {
+        adapt_html(pages).unwrap()
+    }
+
+    #[test]
+    fn html_generic_type_members_come_from_the_page() {
+        let s = html_snapshot(&[REPO_PAGE]);
+        assert_eq!(s.source.format_version.as_deref(), Some("docfx-html"));
+        let repo = get(&s, "Rich.Repo`1");
+        assert_eq!(repo.kind, Kind::Class);
+        assert_eq!(repo.modifiers, vec!["abstract"]);
+        assert_eq!(repo.type_params[0].name, "T");
+        assert_eq!(repo.ext.get("source"), Some(&serde_json::json!("html")));
+        assert_eq!(repo.supertypes[0].relation, "implements");
+        assert_eq!(repo.supertypes[0].ty.origin, Origin::Internal);
+
+        // Parameter ids come from the member's data-uid; `System.Int32[]` is the variadic.
+        let create = get(&s, "Rich.Repo`1#Create(System.String,System.Int32[])");
+        assert!(create.modifiers.contains(&"static".to_string()));
+        let sig = create.signature.as_ref().unwrap();
+        assert_eq!(sig.params[1].kind, ParamKind::Variadic);
+        assert_eq!(sig.params[1].ty.as_ref().unwrap().text, "System.Int32[]");
+        // `Repo<T>?` is annotated from its `?` in the rendered return type.
+        assert_eq!(sig.returns.as_ref().unwrap().nullable, Some(true));
+
+        // A `string?` property is annotated; the indexer returns the type parameter.
+        assert_eq!(
+            get(&s, "Rich.Repo`1#Label").ty.as_ref().unwrap().nullable,
+            Some(true)
+        );
+        let item = get(&s, "Rich.Repo`1#Item(System.Int32)");
+        assert_eq!(item.kind, Kind::Property);
+        assert_eq!(
+            item.signature
+                .as_ref()
+                .unwrap()
+                .returns
+                .as_ref()
+                .unwrap()
+                .origin,
+            Origin::TypeParam
+        );
+
+        let limit = get(&s, "Rich.Repo`1#Limit");
+        assert_eq!(limit.kind, Kind::Constant);
+        assert_eq!(limit.value.as_deref(), Some("10"));
+        assert_eq!(
+            get(&s, "Rich.Repo`1#.ctor()").visibility,
+            Visibility::Protected
+        );
+    }
+
+    #[test]
+    fn html_nullable_context_and_extension_and_obsolete_come_from_the_declarations() {
+        let body = format!(
+            "<h3 id=\"methods\">Methods</h3>{}{}",
+            member_block(
+                "Lib.Ext.Shout(System.String)",
+                "[NullableContext(1)]\npublic static string Shout(this string s)"
+            ),
+            member_block(
+                "Lib.Ext.Old",
+                "[Obsolete(&quot;use Save2&quot;, error: true)]\npublic void Old()"
+            ),
+        );
+        let page = type_page("Class", "Ext", "Lib.Ext", "public static class Ext", &body);
+        let s = html_snapshot(&[&page]);
+
+        let shout = get(&s, "Lib.Ext#Shout(System.String)");
+        assert_eq!(shout.ext.get("extension"), Some(&serde_json::json!(true)));
+        // Not-annotated under NullableContext(1): the return is not nullable.
+        assert_eq!(
+            shout
+                .signature
+                .as_ref()
+                .unwrap()
+                .returns
+                .as_ref()
+                .unwrap()
+                .nullable,
+            Some(false)
+        );
+
+        let old = get(&s, "Lib.Ext#Old()");
+        let dep = old.deprecated.as_ref().unwrap();
+        assert_eq!(dep.message.as_deref(), Some("use Save2"));
+        assert!(dep.for_removal);
+        // A void member has no return, as in the JSON path.
+        assert!(old.signature.as_ref().unwrap().returns.is_none());
+    }
+
+    #[test]
+    fn html_enum_cases_have_no_values_and_say_so() {
+        let body = r#"<h3 id="fields">Fields</h3>
+<table><thead><tr><th>Name</th><th>Description</th></tr></thead><tbody>
+<tr><td id="Lib_Color_Red">Red</td><td></td></tr>
+<tr><td id="Lib_Color_Green">Green</td><td></td></tr>
+</tbody></table>"#;
+        let page = type_page("Enum", "Color", "Lib.Color", "public enum Color", body);
+        let s = html_snapshot(&[&page]);
+        let red = get(&s, "Lib.Color#Red");
+        assert_eq!(red.kind, Kind::EnumCase);
+        assert_eq!(red.value, None);
+        assert_eq!(
+            red.ext.get("value_unrendered"),
+            Some(&serde_json::json!(true))
+        );
+        assert!(
+            s.unresolved
+                .iter()
+                .any(|u| u.reason.contains("enum member values are not rendered"))
+        );
+    }
+
+    #[test]
+    fn html_delegate_invoke_signature_is_read_from_the_declaration() {
+        let body = r#"<h5 class="parameters">Parameters</h5>
+<table><tbody><tr><td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.eventargs">EventArgs</a></td><td><span class="parametername">e</span></td><td></td></tr></tbody></table>"#;
+        let page = type_page(
+            "Delegate",
+            "Handler",
+            "Lib.Handler",
+            "public delegate void Handler(object sender, EventArgs e)",
+            body,
+        );
+        let s = html_snapshot(&[&page]);
+        let h = get(&s, "Lib.Handler");
+        assert_eq!(h.ext.get("delegate"), Some(&serde_json::json!(true)));
+        let sig = h.signature.as_ref().unwrap();
+        assert_eq!(sig.params.len(), 2);
+        assert_eq!(sig.params[0].ty.as_ref().unwrap().origin, Origin::Builtin);
+        assert_eq!(sig.params[1].ty.as_ref().unwrap().text, "System.EventArgs");
+        assert_eq!(sig.params[1].ty.as_ref().unwrap().origin, Origin::Builtin);
+        assert!(sig.returns.is_none());
+    }
+
+    #[test]
+    fn html_nested_type_takes_its_parent_from_the_uid() {
+        let outer = type_page("Class", "Outer", "Lib.Outer", "public class Outer", "");
+        let inner = type_page(
+            "Class",
+            "Outer.Inner",
+            "Lib.Outer.Inner",
+            "public class Outer.Inner",
+            "",
+        );
+        let s = html_snapshot(&[&outer, &inner]);
+        assert_eq!(
+            get(&s, "Lib.Outer.Inner").parent.as_deref(),
+            Some("Lib.Outer")
+        );
+        assert_eq!(get(&s, "Lib.Outer").parent, None);
+    }
+
+    #[test]
+    fn html_skips_namespace_pages_and_fails_without_a_type() {
+        let namespace = r#"<html><body><article class="content wrap" data-uid="Lib">
+<h1 id="n" data-uid="Lib" class="text-break">Namespace Lib</h1></article></body></html>"#;
+        let e = adapt_html(&[namespace]).unwrap_err();
+        assert!(e.to_string().contains("no DocFX type page"), "{e}");
+        assert!(adapt_html(&[]).is_err());
+
+        let class = type_page("Class", "Widget", "Lib.Widget", "public class Widget", "");
+        let s = html_snapshot(&[namespace, &class]);
+        assert_eq!(s.symbols.len(), 1);
+        assert_eq!(s.symbols[0].id, "Lib.Widget");
+    }
+
+    #[test]
+    fn html_member_in_a_section_not_read_is_reported_not_dropped() {
+        let body = format!(
+            "<h3 id=\"explicit-interface-implementations\">Explicit</h3>{}",
+            member_block("Lib.Widget.Lib#IThing#Run", "void IThing.Run()"),
+        );
+        let page = type_page(
+            "Class",
+            "Widget",
+            "Lib.Widget",
+            "public class Widget",
+            &body,
+        );
+        let s = html_snapshot(&[&page]);
+        assert!(s.symbols.iter().all(|x| !x.id.contains("Run")));
+        assert!(s.unresolved.iter().any(|u| {
+            u.symbol.as_deref() == Some("Lib.Widget.Lib#IThing#Run")
+                && u.reason.contains("section not read")
+        }));
     }
 }
