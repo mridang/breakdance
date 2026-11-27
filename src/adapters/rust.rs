@@ -1,6 +1,18 @@
-//! Adapter for rustdoc JSON (`cargo +nightly rustdoc -- -Z unstable-options --output-format json`).
+//! Adapter for rustdoc JSON (`cargo +nightly rustdoc -- -Z unstable-options --output-format json`)
+//! and for the HTML that stable `cargo doc --no-deps --lib` writes ([`adapt_html`]).
 //!
-//! Only `format_version` 61 is accepted; any other value is rejected with an error naming it.
+//! # HTML input
+//! The pages of one crate (`target/doc/<crate>/`). Item pages (`struct.X.html` and the other kinds)
+//! give the declaration, fields, variants, members, impls and docs; module pages give the module
+//! and its re-exports. Types are resolved through the page's links (`title` gives the item's path),
+//! so origin and target match the JSON path where the page links to the item. Trait impls become
+//! `implements` supertypes as in JSON. Auto-trait and blanket impls are listed by name in
+//! `ext["auto_traits"]` and `ext["blanket_impls"]`. The root's `ext["html_gaps"]` lists what the
+//! HTML cannot give (doc(hidden), derive markers, impls of local traits for foreign types, cfg
+//! features beyond the rendered note, `as _` re-exports). Pages are read by their rustdoc
+//! `generator` meta tag, so `all.html`, `help.html` and the source pages are skipped.
+//!
+//! JSON input: only `format_version` 61 is accepted; any other value is rejected with an error naming it.
 //! The input is read as `serde_json::Value`, so no `rustdoc-types` dependency is needed.
 //!
 //! # Ids
@@ -1924,6 +1936,1380 @@ impl Ctx<'_> {
 // Tests
 // ---------------------------------------------------------------------------------------
 
+/// Convert the HTML pages stable `cargo doc` writes for one crate into a [`Snapshot`]. Pass every
+/// `.html` file under `target/doc/<crate>/`; pages that are not rustdoc pages are skipped.
+pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
+    html::adapt(pages)
+}
+
+mod html {
+    use super::*;
+    use scraper::{ElementRef, Html, Selector};
+    use std::collections::{BTreeSet, HashMap};
+
+    /// Body classes of rustdoc's item pages.
+    const ITEM_KINDS: &[&str] = &[
+        "struct",
+        "enum",
+        "union",
+        "trait",
+        "traitalias",
+        "fn",
+        "type",
+        "constant",
+        "static",
+        "macro",
+        "derive",
+        "attr",
+    ];
+    /// Kind words rustdoc puts in the `title` of a link to an item.
+    const LINK_KINDS: &[&str] = &[
+        "struct",
+        "enum",
+        "union",
+        "trait",
+        "traitalias",
+        "fn",
+        "type",
+        "constant",
+        "static",
+        "macro",
+        "derive",
+        "attr",
+        "mod",
+        "primitive",
+    ];
+    const PRIMITIVES: &[&str] = &[
+        "bool", "char", "str", "f32", "f64", "i8", "i16", "i32", "i64", "i128", "isize", "u8",
+        "u16", "u32", "u64", "u128", "usize", "never",
+    ];
+    const STD_CRATES: &[&str] = &["std", "core", "alloc", "proc_macro", "test"];
+    /// What the rendered HTML cannot give. Recorded on the crate root as `ext["html_gaps"]`.
+    const GAPS: &[&str] = &[
+        "doc(hidden) items are not rendered",
+        "derives appear as plain trait implementations with no derive marker",
+        "trait implementations of a local trait for foreign types are only in the trait's JavaScript data",
+        "cfg features appear only as the rendered portability note (ext portability)",
+        "`pub use x as _` re-exports are not rendered",
+    ];
+
+    fn sel(s: &str) -> Selector {
+        Selector::parse(s).expect("static selector")
+    }
+
+    fn ws(s: &str) -> String {
+        s.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
+    fn has_class(e: &ElementRef, class: &str) -> bool {
+        e.value()
+            .attr("class")
+            .is_some_and(|v| v.split_whitespace().any(|x| x == class))
+    }
+
+    fn attr_of(e: &ElementRef, name: &str) -> String {
+        e.value().attr(name).unwrap_or("").to_string()
+    }
+
+    fn keep(_: &ElementRef) -> bool {
+        false
+    }
+
+    fn skip_where(e: &ElementRef) -> bool {
+        has_class(e, "where")
+    }
+
+    /// Elements that are page chrome inside a signature or heading: where-clauses, comments,
+    /// anchors, the source link and stability badges.
+    fn skip_chrome(e: &ElementRef) -> bool {
+        ["where", "comment", "anchor", "rightside", "src", "since"]
+            .iter()
+            .any(|c| has_class(e, c))
+            || e.value().name() == "button"
+    }
+
+    /// Text under `e` with the descendants `skip` names left out. Not whitespace-normalised.
+    fn raw_text(e: ElementRef, skip: fn(&ElementRef) -> bool) -> String {
+        let mut out = String::new();
+        push_text(e, skip, &mut out);
+        out
+    }
+
+    fn push_text(e: ElementRef, skip: fn(&ElementRef) -> bool, out: &mut String) {
+        for child in e.children() {
+            if let Some(t) = child.value().as_text() {
+                out.push_str(t);
+            } else if let Some(c) = ElementRef::wrap(child)
+                && !skip(&c)
+            {
+                push_text(c, skip, out);
+            }
+        }
+    }
+
+    /// The first `.where` block under `e`, as text.
+    fn where_of(e: ElementRef) -> String {
+        e.select(&sel(".where"))
+            .next()
+            .map(|w| ws(&raw_text(w, keep)))
+            .unwrap_or_default()
+    }
+
+    /// True when `e` sits inside a member section (anything but the page's main section).
+    fn in_member(e: ElementRef) -> bool {
+        e.ancestors()
+            .filter_map(ElementRef::wrap)
+            .any(|a| a.value().name() == "section" && a.value().attr("id") != Some("main-content"))
+    }
+
+    /// The first match of `selector` that belongs to the item itself, not to a member.
+    fn item_level<'a>(doc: &'a Html, selector: &str) -> Option<ElementRef<'a>> {
+        doc.select(&sel(selector)).find(|e| !in_member(*e))
+    }
+
+    /// The docblock that follows a member (or a field). Members in a `<details>` have their
+    /// docblock after the `<summary>` that wraps them.
+    fn docs_of(e: ElementRef) -> Option<String> {
+        let anchor = match e.parent().and_then(ElementRef::wrap) {
+            Some(p) if p.value().name() == "summary" => p,
+            _ => e,
+        };
+        let next = anchor.next_siblings().find_map(ElementRef::wrap)?;
+        has_class(&next, "docblock").then(|| ws(&raw_text(next, keep)))
+    }
+
+    /// Deprecation badge of a member, if the member carries one.
+    fn dep_of(e: ElementRef) -> Option<Deprecation> {
+        e.select(&sel(".stab.deprecated"))
+            .next()
+            .map(|d| deprecation(&ws(&raw_text(d, keep))))
+    }
+
+    /// `Deprecated since 1.2.0: use x` or `Deprecated: x`.
+    fn deprecation(text: &str) -> Deprecation {
+        let rest = text.trim_start_matches("Deprecated").trim_start();
+        let (since, message) = match rest.strip_prefix("since ") {
+            Some(r) => match r.split_once(':') {
+                Some((s, m)) => (Some(s.trim().to_string()), non_empty(m)),
+                None => (Some(r.trim().to_string()), None),
+            },
+            None => (None, non_empty(rest.strip_prefix(':').unwrap_or(""))),
+        };
+        Deprecation {
+            message,
+            since,
+            for_removal: false,
+        }
+    }
+
+    fn non_empty(s: &str) -> Option<String> {
+        let t = s.trim();
+        (!t.is_empty()).then(|| t.to_string())
+    }
+
+    /// Anchors that name a documented item: text to (origin, path). Built per page so a type name
+    /// in a signature resolves to the item it links to.
+    fn names_of(doc: &Html, krate: &str) -> HashMap<String, (Origin, Option<String>)> {
+        let mut m = HashMap::new();
+        for a in doc.select(&sel("a[title]")) {
+            let title = attr_of(&a, "title");
+            let Some((kind, path)) = title.split_once(' ') else {
+                continue;
+            };
+            if !LINK_KINDS.contains(&kind) {
+                continue;
+            }
+            let text = ws(&raw_text(a, keep));
+            if text.is_empty() || m.contains_key(&text) {
+                continue;
+            }
+            let (origin, target) = origin_of_path(path, krate);
+            m.insert(text, (origin, target));
+        }
+        m
+    }
+
+    fn origin_of_path(path: &str, krate: &str) -> (Origin, Option<String>) {
+        let first = path.split("::").next().unwrap_or(path);
+        if first == krate {
+            (Origin::Internal, Some(path.to_string()))
+        } else if STD_CRATES.contains(&first) {
+            (Origin::Builtin, Some(path.to_string()))
+        } else {
+            (Origin::External, Some(path.to_string()))
+        }
+    }
+
+    #[derive(Clone)]
+    struct Scope<'a> {
+        krate: &'a str,
+        names: &'a HashMap<String, (Origin, Option<String>)>,
+        /// Generic parameters in scope (type, lifetime and const names).
+        params: Vec<String>,
+        self_id: Option<String>,
+    }
+
+    impl<'a> Scope<'a> {
+        fn with(&self, extra: &[String]) -> Scope<'a> {
+            let mut s = self.clone();
+            s.params.extend(extra.iter().cloned());
+            s
+        }
+    }
+
+    /// Symbols and gaps collected for the whole input.
+    #[derive(Default)]
+    struct Acc {
+        symbols: Vec<Symbol>,
+        unresolved: Vec<Unresolved>,
+        /// (documented target id, public path it is re-exported as).
+        reexports: Vec<(String, String)>,
+    }
+
+    impl Acc {
+        fn gap(&mut self, symbol: &str, reason: &str) {
+            self.unresolved.push(Unresolved {
+                symbol: Some(symbol.to_string()),
+                reason: reason.to_string(),
+            });
+        }
+    }
+
+    /// One parsed rustdoc page.
+    struct Page {
+        doc: Html,
+        /// `mod` for modules and the crate root, else rustdoc's item kind (`struct`, `fn`, ...).
+        kind: String,
+        is_crate: bool,
+        /// The module path of a module page, or of the module that holds an item.
+        module: String,
+        /// The item's name (for a module page, its last path segment).
+        name: String,
+        /// The rustdoc version, from the `rustdoc-vars` meta tag.
+        version: Option<String>,
+    }
+
+    impl Page {
+        fn parse(src: &str) -> Option<Page> {
+            let doc = Html::parse_document(src);
+            let generator = doc.select(&sel("meta[name=generator]")).next()?;
+            if generator.value().attr("content") != Some("rustdoc") {
+                return None;
+            }
+            let body = doc.select(&sel("body")).next()?;
+            let classes: Vec<String> = body
+                .value()
+                .attr("class")
+                .unwrap_or("")
+                .split_whitespace()
+                .map(str::to_string)
+                .collect();
+            let is_crate = classes.iter().any(|c| c == "crate");
+            let kind = classes
+                .iter()
+                .find(|c| c.as_str() != "rustdoc" && c.as_str() != "crate")?
+                .clone();
+            let title_el = doc.select(&sel("title")).next()?;
+            let title = ws(&raw_text(title_el, keep));
+            let title = title.strip_suffix(" - Rust").unwrap_or(&title).to_string();
+            let version = doc
+                .select(&sel("meta[name=rustdoc-vars]"))
+                .next()
+                .map(|m| attr_of(&m, "data-rustdoc-version"))
+                .and_then(|v| v.split_whitespace().next().map(str::to_string));
+            let (name, module) = if kind == "mod" {
+                if title.contains(' ') {
+                    return None;
+                }
+                let name = title.rsplit("::").next().unwrap_or(&title).to_string();
+                (name, title)
+            } else {
+                // Item titles read `Name in module::path - Rust`.
+                let (name, module) = title.split_once(" in ")?;
+                (name.trim().to_string(), module.trim().to_string())
+            };
+            Some(Page {
+                doc,
+                kind,
+                is_crate,
+                module,
+                name,
+                version,
+            })
+        }
+    }
+
+    pub fn adapt(pages: &[&str]) -> Result<Snapshot> {
+        let parsed: Vec<Page> = pages.iter().filter_map(|p| Page::parse(p)).collect();
+        if parsed.is_empty() {
+            bail!(
+                "rust: no rustdoc HTML pages in the input (pass the .html files `cargo doc` writes)"
+            );
+        }
+        let root = parsed
+            .iter()
+            .find(|p| p.is_crate)
+            .context("rust: no crate root page (index.html) among the pages")?;
+        let krate = root.module.clone();
+        let version = root.version.clone();
+        let mut acc = Acc::default();
+        for p in &parsed {
+            if p.kind == "mod" {
+                module(p, &mut acc, &krate);
+            } else if ITEM_KINDS.contains(&p.kind.as_str()) {
+                item(p, &mut acc, &krate);
+            }
+        }
+        let mut symbols = std::mem::take(&mut acc.symbols);
+        let mut unresolved = std::mem::take(&mut acc.unresolved);
+        for (target, export) in std::mem::take(&mut acc.reexports) {
+            match symbols.iter_mut().find(|s| s.id == target) {
+                Some(s) => {
+                    if export != target {
+                        let list = s
+                            .ext
+                            .entry("reexported_as".into())
+                            .or_insert_with(|| json!([]));
+                        if let Some(a) = list.as_array_mut() {
+                            a.push(json!(export));
+                        }
+                    }
+                }
+                None => unresolved.push(Unresolved {
+                    symbol: Some(export),
+                    reason: format!("re-export of `{target}`, which has no documented page"),
+                }),
+            }
+        }
+        symbols.sort_by(|a, b| a.id.cmp(&b.id));
+        // Two items of different kinds can share a path (a macro and a struct); the later one
+        // takes a `#kind` suffix, as the JSON path does.
+        let mut seen = BTreeSet::new();
+        for s in symbols.iter_mut() {
+            if !seen.insert(s.id.clone()) {
+                s.id = format!("{}#{}", s.id, format!("{:?}", s.kind).to_lowercase());
+                seen.insert(s.id.clone());
+            }
+        }
+        unresolved.sort_by(|a, b| (&a.symbol, &a.reason).cmp(&(&b.symbol, &b.reason)));
+        unresolved.dedup_by(|a, b| a.symbol == b.symbol && a.reason == b.reason);
+        Ok(Snapshot {
+            schema_version: SCHEMA_VERSION,
+            language: "rust".into(),
+            package: krate,
+            source: SourceInfo {
+                tool: "rustdoc-html".into(),
+                tool_version: version,
+                format_version: None,
+            },
+            symbols,
+            unresolved,
+        })
+    }
+
+    fn module(page: &Page, acc: &mut Acc, krate: &str) {
+        let doc = &page.doc;
+        let path = page.module.clone();
+        let is_root = path == krate;
+        let mut sym = Symbol::new(path.clone(), Kind::Package, page.name.clone());
+        sym.visibility = Visibility::Public;
+        sym.parent = if is_root {
+            None
+        } else {
+            path.rsplit_once("::").map(|(p, _)| p.to_string())
+        };
+        sym.ext.insert(
+            "rust_kind".into(),
+            json!(if is_root { "crate" } else { "module" }),
+        );
+        sym.docs = doc
+            .select(&sel("details.top-doc .docblock"))
+            .next()
+            .map(|d| ws(&raw_text(d, keep)));
+        if is_root {
+            if let Some(v) = doc.select(&sel(".sidebar-crate .version")).next() {
+                sym.ext
+                    .insert("crate_version".into(), json!(ws(&raw_text(v, keep))));
+            }
+            sym.ext.insert("html_gaps".into(), json!(GAPS));
+        }
+        for dt in doc.select(&sel("dl.reexports > dt")) {
+            let spec = ws(&raw_text(dt, keep));
+            let spec = spec
+                .trim_start_matches("pub ")
+                .trim_start_matches("use ")
+                .trim_end_matches(';')
+                .trim()
+                .to_string();
+            if spec.ends_with('*') {
+                continue;
+            }
+            let (src, alias) = match spec.split_once(" as ") {
+                Some((s, a)) => (s.trim().to_string(), Some(a.trim().to_string())),
+                None => (spec.clone(), None),
+            };
+            let last = src.rsplit("::").next().unwrap_or(&src).to_string();
+            let export_name = alias.unwrap_or(last.clone());
+            let export = format!("{path}::{export_name}");
+            let target = dt
+                .select(&sel("a[title]"))
+                .next()
+                .map(|a| attr_of(&a, "title"))
+                .and_then(|t| t.split_once(' ').map(|(_, p)| p.to_string()));
+            match target {
+                Some(t) if t.split("::").next() == Some(krate) => acc.reexports.push((t, export)),
+                Some(t) => {
+                    let mut s = Symbol::new(export.clone(), Kind::Other, export_name);
+                    s.parent = Some(path.clone());
+                    s.visibility = Visibility::Public;
+                    s.ext.insert("reexport_of".into(), json!(t));
+                    acc.symbols.push(s);
+                }
+                None => acc.gap(&export, "re-export without a link to its item"),
+            }
+        }
+        acc.symbols.push(sym);
+    }
+
+    fn item_kind(kind: &str) -> Kind {
+        match kind {
+            "struct" => Kind::Struct,
+            "enum" => Kind::Enum,
+            "union" => Kind::Union,
+            "trait" | "traitalias" => Kind::Trait,
+            "type" => Kind::TypeAlias,
+            "constant" => Kind::Constant,
+            "static" => Kind::Variable,
+            "macro" | "derive" | "attr" => Kind::Macro,
+            _ => Kind::Function,
+        }
+    }
+
+    fn item(page: &Page, acc: &mut Acc, krate: &str) {
+        let doc = &page.doc;
+        let names = names_of(doc, krate);
+        let id = format!("{}::{}", page.module, page.name);
+        let mut sym = Symbol::new(id.clone(), item_kind(&page.kind), page.name.clone());
+        sym.parent = Some(page.module.clone());
+        sym.visibility = Visibility::Public;
+        sym.internal = page.name.starts_with("__");
+        sym.docs = doc
+            .select(&sel("details.top-doc .docblock"))
+            .next()
+            .map(|d| ws(&raw_text(d, keep)));
+        sym.deprecated =
+            item_level(doc, ".stab.deprecated").map(|d| deprecation(&ws(&raw_text(d, keep))));
+        if let Some(p) = item_level(doc, ".stab.portability") {
+            sym.ext
+                .insert("portability".into(), json!(ws(&raw_text(p, keep))));
+        }
+        let decl_el = doc.select(&sel("pre.item-decl code")).next();
+        let raw = decl_el.map(|e| raw_text(e, skip_where)).unwrap_or_default();
+        let decl = ws(&raw);
+        let wheres = decl_el.map(where_of).unwrap_or_default();
+        if raw.contains("private fields") || raw.contains("fields omitted") {
+            sym.ext.insert("has_stripped_fields".into(), json!(true));
+        }
+        for line in raw.lines().map(str::trim).filter(|l| l.starts_with("#[")) {
+            let ann = line
+                .trim_start_matches("#[")
+                .trim_end_matches(']')
+                .to_string();
+            if ann == "non_exhaustive" {
+                sym.modifiers.push("non_exhaustive".into());
+            }
+            sym.annotations.push(ann);
+        }
+
+        let mut members = Acc::default();
+        let base = Scope {
+            krate,
+            names: &names,
+            params: vec![],
+            self_id: None,
+        };
+        match page.kind.as_str() {
+            "struct" | "enum" | "union" | "trait" | "traitalias" | "type" => {
+                let kw = if page.kind == "traitalias" {
+                    "trait"
+                } else {
+                    page.kind.as_str()
+                };
+                let head = format!("{kw} {}", page.name);
+                let rest = decl
+                    .split_once(&head)
+                    .map(|x| x.1)
+                    .unwrap_or("")
+                    .trim_start();
+                let (gens, after) = leading_generics(rest);
+                let after = after.trim_start();
+                let sc = Scope {
+                    params: gens.iter().map(|g| g.name.clone()).collect(),
+                    self_id: Some(id.clone()),
+                    ..base.clone()
+                };
+                set_generics(&mut sym, &gens, &wheres, &sc);
+                match kw {
+                    "struct" => {
+                        let shape = if after.starts_with('{') {
+                            "plain"
+                        } else if after.starts_with('(') {
+                            "tuple"
+                        } else {
+                            "unit"
+                        };
+                        sym.ext.insert("struct_kind".into(), json!(shape));
+                        fields(doc, &sc, &id, &mut members);
+                    }
+                    "union" => fields(doc, &sc, &id, &mut members),
+                    "enum" => variants(doc, &sc, &id, &mut members),
+                    "trait" => {
+                        if let Some(body) = after.strip_prefix(':') {
+                            for t in split_top(body.split('{').next().unwrap_or(""), '+') {
+                                sym.supertypes.push(Supertype {
+                                    relation: "extends".into(),
+                                    ty: type_ref(&t, &sc),
+                                });
+                            }
+                        }
+                        if decl.contains("unsafe trait") {
+                            sym.modifiers.push("unsafe".into());
+                        }
+                        if decl.contains("auto trait") {
+                            sym.modifiers.push("auto".into());
+                        }
+                        for m in doc.select(&sel("div.methods > section")) {
+                            let provided = attr_of(&m, "id").starts_with("method.");
+                            assoc(m, &sc, &id, None, provided, &mut members);
+                        }
+                        if let Some(d) = doc.select(&sel(".dyn-compatibility-info")).next() {
+                            let t = ws(&raw_text(d, keep));
+                            if t.contains("not dyn compatible") || t.contains("not object safe") {
+                                sym.ext.insert("dyn_compatible".into(), json!(false));
+                            } else if t.contains("dyn compatible") || t.contains("object safe") {
+                                sym.ext.insert("dyn_compatible".into(), json!(true));
+                            }
+                        }
+                    }
+                    _ => {
+                        if let Some(t) = after.strip_prefix('=') {
+                            sym.ty = Some(type_ref(t.trim().trim_end_matches(';'), &sc));
+                        }
+                    }
+                }
+                if kw != "type" {
+                    impls(doc, &sc, &id, &mut sym, &mut members);
+                }
+            }
+            "fn" => match callable(&decl) {
+                Some(c) => {
+                    let sc = Scope {
+                        params: c.generics.iter().map(|g| g.name.clone()).collect(),
+                        ..base.clone()
+                    };
+                    apply_callable(&mut sym, &c, &sc);
+                    set_generics(&mut sym, &c.generics, &wheres, &sc);
+                }
+                None => acc.gap(&id, "function signature not parsed"),
+            },
+            "constant" | "static" => {
+                let rest = decl
+                    .split_once(&format!(" {}", page.name))
+                    .map(|x| x.1)
+                    .unwrap_or("");
+                let body = rest.trim_start().trim_start_matches(':').trim_start();
+                let (ty, value) = match find_top(body, " = ") {
+                    Some(i) => (
+                        body[..i].trim().to_string(),
+                        Some(
+                            body[i + 3..]
+                                .trim()
+                                .trim_end_matches(';')
+                                .trim()
+                                .to_string(),
+                        ),
+                    ),
+                    None => (body.trim().trim_end_matches(';').trim().to_string(), None),
+                };
+                if !ty.is_empty() {
+                    sym.ty = Some(type_ref(&ty, &base));
+                }
+                sym.value = value;
+                if page.kind == "static" {
+                    sym.modifiers.push("static".into());
+                    if decl.contains("static mut") {
+                        sym.modifiers.push("mut".into());
+                    }
+                }
+            }
+            _ => {}
+        }
+        acc.symbols.push(sym);
+        acc.symbols.append(&mut members.symbols);
+        acc.unresolved.append(&mut members.unresolved);
+    }
+
+    /// Struct and union fields: `span#structfield.NAME` with the field's `name: Type` in a `code`.
+    fn fields(doc: &Html, sc: &Scope, path: &str, out: &mut Acc) {
+        for s in doc.select(&sel("span.structfield")) {
+            let fname = attr_of(&s, "id")
+                .strip_prefix("structfield.")
+                .unwrap_or("")
+                .to_string();
+            let Some(code) = s.select(&sel("code")).next() else {
+                continue;
+            };
+            let text = ws(&raw_text(code, skip_chrome));
+            let ty = split_colon(&text).map_or(text.clone(), |(_, t)| t);
+            let mut f = Symbol::new(format!("{path}.{fname}"), Kind::Field, fname);
+            f.parent = Some(path.to_string());
+            f.visibility = Visibility::Public;
+            f.ty = Some(type_ref(&ty, sc));
+            f.docs = docs_of(s);
+            f.deprecated = dep_of(s);
+            out.symbols.push(f);
+        }
+    }
+
+    /// Enum variants (`section.variant`), their tuple fields (from the heading) and struct fields
+    /// (`div.sub-variant` blocks).
+    fn variants(doc: &Html, sc: &Scope, path: &str, out: &mut Acc) {
+        for v in doc.select(&sel("section.variant")) {
+            let vname = attr_of(&v, "id")
+                .strip_prefix("variant.")
+                .unwrap_or("")
+                .to_string();
+            let head = v
+                .select(&sel("h3.code-header"))
+                .next()
+                .map(|h| ws(&raw_text(h, skip_chrome)))
+                .unwrap_or_default();
+            let id = format!("{path}::{vname}");
+            let mut s = Symbol::new(id.clone(), Kind::EnumCase, vname);
+            s.parent = Some(path.to_string());
+            s.visibility = Visibility::Public;
+            s.docs = docs_of(v);
+            if let Some(i) = find_top(&head, " = ") {
+                s.value = Some(head[i + 3..].trim().to_string());
+            }
+            if let Some(open) = head.find('(')
+                && let Some(close) = matching(&head, open)
+            {
+                // A hidden tuple field is shown as ; it is no field, but its position is kept.
+                let mut stripped = vec![];
+                for (i, ty) in split_top(&head[open + 1..close], ',').iter().enumerate() {
+                    if ty == "_" {
+                        stripped.push(i);
+                        continue;
+                    }
+                    let mut f = Symbol::new(format!("{id}.{i}"), Kind::Field, i.to_string());
+                    f.parent = Some(id.clone());
+                    f.visibility = Visibility::Public;
+                    f.ty = Some(type_ref(ty, sc));
+                    out.symbols.push(f);
+                }
+                if !stripped.is_empty() {
+                    s.ext.insert("has_stripped_fields".into(), json!(true));
+                    s.ext.insert("stripped_positions".into(), json!(stripped));
+                }
+            }
+            out.symbols.push(s);
+        }
+        for block in doc.select(&sel("div.sub-variant")) {
+            let bid = attr_of(&block, "id");
+            let Some(vname) = bid
+                .strip_prefix("variant.")
+                .and_then(|x| x.strip_suffix(".fields"))
+            else {
+                continue;
+            };
+            let id = format!("{path}::{vname}");
+            for code in block.select(&sel(".sub-variant-field code")) {
+                let text = ws(&raw_text(code, skip_chrome));
+                if let Some((name, ty)) = split_colon(&text) {
+                    let mut f = Symbol::new(format!("{id}.{name}"), Kind::Field, name);
+                    f.parent = Some(id.clone());
+                    f.visibility = Visibility::Public;
+                    f.ty = Some(type_ref(&ty, sc));
+                    out.symbols.push(f);
+                }
+            }
+        }
+    }
+
+    /// Inherent impls become members of the type; trait impls become supertypes (`implements`)
+    /// and detail in `ext["trait_impls"]`. Auto-trait and blanket impls are listed by name in
+    /// `ext["auto_traits"]` and `ext["blanket_impls"]`, the JSON path drops them.
+    fn impls(doc: &Html, sc: &Scope, path: &str, sym: &mut Symbol, out: &mut Acc) {
+        for sec in doc.select(&sel("#implementations-list section.impl")) {
+            inherent(sec, sc, path, out);
+        }
+        let mut list = vec![];
+        for sec in doc.select(&sel("#trait-implementations-list section.impl")) {
+            trait_impl(sec, sc, sym, &mut list);
+        }
+        if !list.is_empty() {
+            sym.ext.insert("trait_impls".into(), Value::Array(list));
+        }
+        let mut autos = vec![];
+        for sec in doc.select(&sel("#synthetic-implementations-list section.impl")) {
+            let Some(header) = header_of(sec) else {
+                continue;
+            };
+            let (_, rest) = impl_header(&header);
+            if let Some(i) = find_top(&rest, " for ") {
+                autos.push(rest[..i].trim().to_string());
+            }
+        }
+        if !autos.is_empty() {
+            sym.ext.insert("auto_traits".into(), json!(autos));
+        }
+        let blankets: Vec<String> = doc
+            .select(&sel("#blanket-implementations-list section.impl"))
+            .filter_map(header_of)
+            .collect();
+        if !blankets.is_empty() {
+            sym.ext.insert("blanket_impls".into(), json!(blankets));
+        }
+    }
+
+    fn header_of(sec: ElementRef) -> Option<String> {
+        sec.select(&sel("h3.code-header"))
+            .next()
+            .map(|h| ws(&raw_text(h, skip_where)))
+    }
+
+    /// Member sections of an impl. rustdoc wraps each impl in a `details` whose `.impl-items` block
+    /// holds the members, so they are not descendants of the `section.impl` itself.
+    fn impl_members(sec: ElementRef) -> Vec<ElementRef> {
+        let members = "section.method, section.associatedtype, section.associatedconstant";
+        let details = sec
+            .ancestors()
+            .filter_map(ElementRef::wrap)
+            .find(|a| a.value().name() == "details");
+        match details {
+            Some(d) => d
+                .select(&sel(&format!(
+                    ".impl-items {}",
+                    members.replace(", ", ", .impl-items ")
+                )))
+                .collect(),
+            None => sec
+                .next_siblings()
+                .filter_map(ElementRef::wrap)
+                .find(|a| has_class(a, "impl-items"))
+                .map(|items| items.select(&sel(members)).collect())
+                .unwrap_or_default(),
+        }
+    }
+
+    fn inherent(sec: ElementRef, sc: &Scope, path: &str, out: &mut Acc) {
+        let Some(h3) = sec.select(&sel("h3.code-header")).next() else {
+            return;
+        };
+        let header = ws(&raw_text(h3, skip_where));
+        let (igen, rest) = impl_header(&header);
+        let isc = sc.with(
+            &generic_list(&igen)
+                .iter()
+                .map(|g| g.name.clone())
+                .collect::<Vec<_>>(),
+        );
+        let iwhere = where_of(h3);
+        for m in impl_members(sec) {
+            assoc(
+                m,
+                &isc,
+                path,
+                Some((rest.as_str(), igen.as_str(), iwhere.as_str())),
+                false,
+                out,
+            );
+        }
+    }
+
+    fn trait_impl(sec: ElementRef, sc: &Scope, sym: &mut Symbol, list: &mut Vec<Value>) {
+        let Some(h3) = sec.select(&sel("h3.code-header")).next() else {
+            return;
+        };
+        let header = ws(&raw_text(h3, skip_where));
+        let (igen, rest) = impl_header(&header);
+        let negative = rest.starts_with('!');
+        let rest = rest.trim_start_matches('!').trim_start();
+        let Some(i) = find_top(rest, " for ") else {
+            return;
+        };
+        let trait_text = rest[..i].trim().to_string();
+        let isc = sc.with(
+            &generic_list(&igen)
+                .iter()
+                .map(|g| g.name.clone())
+                .collect::<Vec<_>>(),
+        );
+        sym.supertypes.push(Supertype {
+            relation: if negative {
+                "not_implements".into()
+            } else {
+                "implements".into()
+            },
+            ty: type_ref(&trait_text, &isc),
+        });
+        let items: Vec<String> = impl_members(sec)
+            .into_iter()
+            .map(|m| {
+                attr_of(&m, "id")
+                    .split_once('.')
+                    .map_or(String::new(), |x| x.1.to_string())
+            })
+            .collect();
+        list.push(json!({
+            "trait": trait_text,
+            "generics": igen,
+            "where": where_of(h3),
+            "items": items,
+        }));
+    }
+
+    /// An associated item (method, function, type or constant) of an impl or a trait. `ext` is
+    /// the impl's `(for, generics, where)` for impl members; `provided` marks a trait's default.
+    fn assoc(
+        m: ElementRef,
+        sc: &Scope,
+        path: &str,
+        ext: Option<(&str, &str, &str)>,
+        provided: bool,
+        out: &mut Acc,
+    ) {
+        let mid = attr_of(&m, "id");
+        let name_part = mid
+            .split_once('.')
+            .map_or(mid.as_str(), |x| x.1)
+            .to_string();
+        let Some(h4) = m.select(&sel("h4.code-header")).next() else {
+            return;
+        };
+        let text = ws(&raw_text(h4, skip_where));
+        let wheres = where_of(h4);
+        let owner = format!("{path}::{name_part}");
+        let mut s = if mid.starts_with("associatedtype.") {
+            let body = text
+                .trim_start_matches("type ")
+                .trim_end_matches(';')
+                .trim();
+            let name = ident(body);
+            let after = body[name.len()..].trim_start();
+            let mut s = Symbol::new(format!("{path}::{name}"), Kind::TypeAlias, name);
+            if let Some(b) = after.strip_prefix(':') {
+                s.ext
+                    .insert("assoc_bounds".into(), json!(split_top(b, '+')));
+            } else if let Some(t) = after.strip_prefix('=') {
+                s.ty = Some(type_ref(t.trim(), sc));
+            }
+            s
+        } else if mid.starts_with("associatedconstant.") {
+            let body = text
+                .trim_start_matches("const ")
+                .trim_end_matches(';')
+                .trim();
+            let name = ident(body);
+            let after = body[name.len()..].trim_start();
+            let rest = after.strip_prefix(':').unwrap_or(after).trim();
+            let (ty, value) = match find_top(rest, " = ") {
+                Some(i) => (rest[..i].trim(), Some(rest[i + 3..].trim().to_string())),
+                None => (rest, None),
+            };
+            let mut s = Symbol::new(format!("{path}::{name}"), Kind::Constant, name);
+            if !ty.is_empty() {
+                s.ty = Some(type_ref(ty, sc));
+            }
+            s.value = value;
+            s
+        } else {
+            let Some(c) = callable(&text) else {
+                out.gap(&owner, "member signature not parsed");
+                return;
+            };
+            let msc = sc.with(
+                &c.generics
+                    .iter()
+                    .map(|g| g.name.clone())
+                    .collect::<Vec<_>>(),
+            );
+            let mut s = Symbol::new(
+                format!("{path}::{}", c.name),
+                Kind::Function,
+                c.name.clone(),
+            );
+            apply_callable(&mut s, &c, &msc);
+            set_generics(&mut s, &c.generics, &wheres, &msc);
+            s
+        };
+        s.parent = Some(path.to_string());
+        s.visibility = Visibility::Public;
+        if provided {
+            s.modifiers.push("default".into());
+        }
+        if let Some((for_, gens, wh)) = ext {
+            s.ext.insert("impl_for".into(), json!(for_));
+            if !gens.is_empty() {
+                s.ext.insert("impl_generics".into(), json!(gens));
+            }
+            if !wh.is_empty() {
+                s.ext.insert("impl_where".into(), json!(wh));
+            }
+        }
+        s.docs = docs_of(m);
+        s.deprecated = dep_of(m);
+        out.symbols.push(s);
+    }
+
+    /// Sets the signature, the kind (`Method` with a receiver, else `Function`), the modifiers and
+    /// the receiver in `ext["self_receiver"]`.
+    fn apply_callable(sym: &mut Symbol, c: &Callable, sc: &Scope) {
+        let mut params = vec![];
+        let mut recv: Option<(&'static str, String)> = None;
+        for p in &c.params {
+            if let Some(kind) = receiver_kind(p) {
+                recv = Some((kind, p.clone()));
+                continue;
+            }
+            if p == "..." {
+                params.push(Param {
+                    name: "...".into(),
+                    kind: ParamKind::Variadic,
+                    ty: None,
+                    optional: false,
+                    default: None,
+                });
+                continue;
+            }
+            let (name, ty) = split_colon(p).unwrap_or_else(|| (p.clone(), String::new()));
+            params.push(Param {
+                name: name.trim_start_matches("mut ").to_string(),
+                kind: ParamKind::Positional,
+                ty: (!ty.is_empty()).then(|| type_ref(&ty, sc)),
+                optional: false,
+                default: None,
+            });
+        }
+        sym.kind = if recv.is_some() {
+            Kind::Method
+        } else {
+            Kind::Function
+        };
+        sym.signature = Some(Signature {
+            params,
+            returns: c.ret.as_deref().map(|r| type_ref(r, sc)),
+            throws: vec![],
+        });
+        sym.modifiers.extend(c.modifiers.iter().cloned());
+        if let Some((kind, text)) = recv {
+            sym.ext.insert(
+                "self_receiver".into(),
+                json!({ "kind": kind, "text": text }),
+            );
+        }
+    }
+
+    fn receiver_kind(p: &str) -> Option<&'static str> {
+        // `&'a self` reads as `& self` once the lifetime is dropped.
+        let words: Vec<String> = p
+            .split_whitespace()
+            .map(|w| {
+                if w.starts_with("&'") {
+                    "&".to_string()
+                } else {
+                    w.to_string()
+                }
+            })
+            .collect();
+        let s = words.join(" ");
+        match s.as_str() {
+            "self" | "mut self" => Some("value"),
+            "&self" | "& self" => Some("ref"),
+            "&mut self" | "& mut self" => Some("ref_mut"),
+            _ if s.starts_with("self:") || s.starts_with("mut self:") => Some("typed"),
+            _ => None,
+        }
+    }
+
+    /// Adds declared generics to `sym`. Where-clauses on a declared parameter merge into its
+    /// bounds, the rest go to `ext["where"]`, and const parameter types to `ext["const_params"]`.
+    fn set_generics(sym: &mut Symbol, gs: &[Generic], wheres: &str, sc: &Scope) {
+        let mut consts = serde_json::Map::new();
+        for g in gs {
+            if let Some(ty) = &g.konst {
+                consts.insert(g.name.clone(), json!(ty));
+            }
+            sym.type_params.push(TypeParam {
+                name: g.name.clone(),
+                bounds: g.bounds.iter().map(|b| type_ref(b, sc)).collect(),
+                variance: None,
+                default: g.default.as_deref().map(|d| type_ref(d, sc)),
+            });
+        }
+        let mut rest = vec![];
+        for (lhs, bounds) in where_pairs(wheres) {
+            match sym.type_params.iter_mut().find(|t| t.name == lhs) {
+                Some(tp) => {
+                    for b in bounds {
+                        let r = type_ref(&b, sc);
+                        if !tp.bounds.iter().any(|x| x.text == r.text) {
+                            tp.bounds.push(r);
+                        }
+                    }
+                }
+                None => rest.push(format!("{lhs}: {}", bounds.join(" + "))),
+            }
+        }
+        if !consts.is_empty() {
+            sym.ext.insert("const_params".into(), Value::Object(consts));
+        }
+        if !rest.is_empty() {
+            sym.ext.insert("where".into(), json!(rest));
+        }
+    }
+
+    fn where_pairs(wheres: &str) -> Vec<(String, Vec<String>)> {
+        let t = wheres.trim();
+        let body = t.strip_prefix("where").unwrap_or(t);
+        split_top(body, ',')
+            .iter()
+            .filter_map(|p| {
+                let (lhs, rhs) = split_colon(p)?;
+                Some((lhs, split_top(&rhs, '+')))
+            })
+            .collect()
+    }
+
+    struct Generic {
+        name: String,
+        bounds: Vec<String>,
+        default: Option<String>,
+        /// Type of a const parameter.
+        konst: Option<String>,
+    }
+
+    fn generic_list(inner: &str) -> Vec<Generic> {
+        split_top(inner, ',')
+            .iter()
+            .map(|p| {
+                if let Some(rest) = p.strip_prefix("const ") {
+                    let (name, ty) = split_colon(rest)
+                        .unwrap_or_else(|| (rest.trim().to_string(), String::new()));
+                    let ty = ty.split(" = ").next().unwrap_or("").to_string();
+                    Generic {
+                        name,
+                        bounds: vec![],
+                        default: None,
+                        konst: Some(ty),
+                    }
+                } else if p.starts_with('\'') {
+                    let name = p
+                        .split(|c: char| c == ':' || c.is_whitespace())
+                        .next()
+                        .unwrap_or("")
+                        .to_string();
+                    Generic {
+                        name,
+                        bounds: vec![],
+                        default: None,
+                        konst: None,
+                    }
+                } else {
+                    let (head, default) = match find_top(p, " = ") {
+                        Some(i) => (p[..i].to_string(), Some(p[i + 3..].trim().to_string())),
+                        None => (p.clone(), None),
+                    };
+                    let (name, bounds) = match split_colon(&head) {
+                        Some((n, b)) => (n, split_top(&b, '+')),
+                        None => (head.trim().to_string(), vec![]),
+                    };
+                    Generic {
+                        name,
+                        bounds,
+                        default,
+                        konst: None,
+                    }
+                }
+            })
+            .collect()
+    }
+
+    /// The `<...>` after an item name, and what follows it.
+    fn leading_generics(s: &str) -> (Vec<Generic>, &str) {
+        let s = s.trim_start();
+        if !s.starts_with('<') {
+            return (vec![], s);
+        }
+        match matching(s, 0) {
+            Some(close) => (generic_list(&s[1..close]), &s[close + 1..]),
+            None => (vec![], s),
+        }
+    }
+
+    /// `(for, generics, where)` of an impl header: `impl<T> Clone for Pt<T>` gives the generics
+    /// `T` and the rest `Clone for Pt<T>`.
+    fn impl_header(t: &str) -> (String, String) {
+        let s = t
+            .trim()
+            .strip_prefix("impl")
+            .unwrap_or(t.trim())
+            .trim_start();
+        if s.starts_with('<')
+            && let Some(close) = matching(s, 0)
+        {
+            return (s[1..close].to_string(), s[close + 1..].trim().to_string());
+        }
+        (String::new(), s.to_string())
+    }
+
+    struct Callable {
+        modifiers: Vec<String>,
+        name: String,
+        generics: Vec<Generic>,
+        params: Vec<String>,
+        ret: Option<String>,
+    }
+
+    /// A function declaration or a method heading, with `pub`, `fn` and the rest parsed out.
+    fn callable(decl: &str) -> Option<Callable> {
+        let t = ws(decl);
+        let (head, rest) = match t.strip_prefix("fn ") {
+            Some(r) => ("", r),
+            None => t.split_once(" fn ")?,
+        };
+        let mut modifiers = vec![];
+        let mut words = head.split_whitespace();
+        while let Some(w) = words.next() {
+            match w {
+                "const" | "async" | "unsafe" | "default" => modifiers.push(w.to_string()),
+                "extern" => {
+                    let abi = words.next().unwrap_or("\"C\"");
+                    modifiers.push(format!("extern {abi}"));
+                }
+                _ => {}
+            }
+        }
+        let name_len = rest
+            .find(|c: char| !(c.is_alphanumeric() || c == '_'))
+            .unwrap_or(rest.len());
+        let name = rest[..name_len].to_string();
+        let (generics, after) = leading_generics(&rest[name_len..]);
+        let after = after.trim_start();
+        if !after.starts_with('(') {
+            return None;
+        }
+        let close = matching(after, 0)?;
+        let params = split_top(&after[1..close], ',');
+        let tail = after[close + 1..].trim_start();
+        let ret = tail
+            .strip_prefix("->")
+            .map(|x| x.trim().to_string())
+            .filter(|x| !x.is_empty());
+        Some(Callable {
+            modifiers,
+            name,
+            generics,
+            params,
+            ret,
+        })
+    }
+
+    /// `pat: Type` in a parameter list, split at the first single colon.
+    fn split_colon(s: &str) -> Option<(String, String)> {
+        let b = s.as_bytes();
+        let mut depth = 0i32;
+        for i in 0..b.len() {
+            match b[i] {
+                b'(' | b'[' | b'<' => depth += 1,
+                b')' | b']' => depth -= 1,
+                b'>' if i == 0 || b[i - 1] != b'-' => depth -= 1,
+                b':' if depth == 0
+                    && b.get(i + 1) != Some(&b':')
+                    && (i == 0 || b[i - 1] != b':') =>
+                {
+                    return Some((s[..i].trim().to_string(), s[i + 1..].trim().to_string()));
+                }
+                _ => {}
+            }
+        }
+        None
+    }
+
+    /// Index of the bracket that closes the one at `open`. A `->` is not a closing bracket.
+    fn matching(s: &str, open: usize) -> Option<usize> {
+        let b = s.as_bytes();
+        let mut depth = 0i32;
+        for (i, &c) in b.iter().enumerate().skip(open) {
+            match c {
+                b'(' | b'[' | b'<' => depth += 1,
+                b')' | b']' => depth -= 1,
+                b'>' if i == 0 || b[i - 1] != b'-' => depth -= 1,
+                _ => {}
+            }
+            if depth == 0 {
+                return Some(i);
+            }
+        }
+        None
+    }
+
+    /// Byte index of `pat` where no bracket is open.
+    fn find_top(s: &str, pat: &str) -> Option<usize> {
+        let b = s.as_bytes();
+        let p = pat.as_bytes();
+        let mut depth = 0i32;
+        for i in 0..b.len() {
+            match b[i] {
+                b'(' | b'[' | b'<' => depth += 1,
+                b')' | b']' => depth -= 1,
+                b'>' if i == 0 || b[i - 1] != b'-' => depth -= 1,
+                _ => {}
+            }
+            if depth == 0 && b[i..].starts_with(p) {
+                return Some(i);
+            }
+        }
+        None
+    }
+
+    /// Splits at `sep` where no bracket is open.
+    fn split_top(s: &str, sep: char) -> Vec<String> {
+        let mut out = vec![];
+        let mut depth = 0i32;
+        let mut cur = String::new();
+        let mut prev = ' ';
+        for c in s.chars() {
+            match c {
+                '(' | '[' | '<' => depth += 1,
+                ')' | ']' => depth -= 1,
+                '>' if prev != '-' => depth -= 1,
+                _ => {}
+            }
+            if c == sep && depth == 0 {
+                out.push(cur.trim().to_string());
+                cur.clear();
+            } else {
+                cur.push(c);
+            }
+            prev = c;
+        }
+        out.push(cur.trim().to_string());
+        out.retain(|x| !x.is_empty());
+        out
+    }
+
+    fn ident(s: &str) -> String {
+        s.chars()
+            .take_while(|c| c.is_alphanumeric() || *c == '_')
+            .collect()
+    }
+
+    /// The type as a [`TypeRef`]. Origin and target come from the page's links when it has one,
+    /// and from the primitive and generic names otherwise.
+    fn type_ref(text: &str, sc: &Scope) -> TypeRef {
+        let t = ws(text);
+        let (origin, target) = head(&t, sc);
+        let args = generic_args(&t).iter().map(|a| type_ref(a, sc)).collect();
+        TypeRef {
+            text: t,
+            origin,
+            target,
+            args,
+            nullable: None,
+        }
+    }
+
+    /// `t` without the reference, pointer and qualifier words in front of its head type.
+    fn strip_qualifiers(mut t: &str) -> &str {
+        loop {
+            let before = t;
+            t = t.trim_start();
+            if let Some(r) = t.strip_prefix('&').or_else(|| t.strip_prefix('*')) {
+                t = r;
+            } else if t.starts_with('\'') {
+                t = t.split_once(' ').map_or("", |x| x.1);
+            }
+            for kw in ["mut ", "dyn ", "impl ", "const ", "unsafe "] {
+                if let Some(r) = t.strip_prefix(kw) {
+                    t = r;
+                    break;
+                }
+            }
+            if t == before {
+                return t;
+            }
+        }
+    }
+
+    fn head(t: &str, sc: &Scope) -> (Origin, Option<String>) {
+        let s = strip_qualifiers(t);
+        if s.starts_with('(')
+            || s.starts_with('[')
+            || s.starts_with('!')
+            || s.starts_with("fn(")
+            || s.starts_with("fn ")
+        {
+            return (Origin::Builtin, None);
+        }
+        let name = ident_path(s);
+        if name.is_empty() {
+            return (Origin::Unknown, None);
+        }
+        if name == "Self" {
+            return (Origin::Internal, sc.self_id.clone());
+        }
+        if name.contains("::") {
+            return origin_of_path(&name, sc.krate);
+        }
+        if sc.params.iter().any(|p| *p == name) {
+            return (Origin::TypeParam, None);
+        }
+        if PRIMITIVES.contains(&name.as_str()) {
+            return (Origin::Builtin, None);
+        }
+        match sc.names.get(&name) {
+            Some((o, t)) => (*o, t.clone()),
+            None => (Origin::Unknown, None),
+        }
+    }
+
+    /// The leading path (`a::b::C`) of a type.
+    fn ident_path(s: &str) -> String {
+        s.chars()
+            .take_while(|c| c.is_alphanumeric() || *c == '_' || *c == ':')
+            .collect()
+    }
+
+    /// Generic arguments of a type (`Option<Box<T>>` gives `Box<T>`), lifetimes dropped. A tuple
+    /// gives its elements and an array its element type.
+    fn generic_args(t: &str) -> Vec<String> {
+        let s = strip_qualifiers(t);
+        let (open, parts_of_array) = if s.starts_with('(') {
+            (0, false)
+        } else if s.starts_with('[') {
+            (0, true)
+        } else {
+            let n = ident_path(s).len();
+            if !s[n..].starts_with('<') {
+                return vec![];
+            }
+            (n, false)
+        };
+        let Some(close) = matching(s, open) else {
+            return vec![];
+        };
+        let inner = &s[open + 1..close];
+        let parts = if parts_of_array {
+            split_top(inner, ';').into_iter().take(1).collect()
+        } else {
+            split_top(inner, ',')
+        };
+        parts.into_iter().filter(|p| !p.starts_with('\'')).collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2405,5 +3791,224 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(e.contains("root"), "{e}");
+    }
+
+    /// One rustdoc page: the skeleton `cargo doc` writes around `body`.
+    fn rd_page(kind: &str, title: &str, body: &str) -> String {
+        format!(
+            r##"<!DOCTYPE html><html><head><meta name="generator" content="rustdoc"><meta name="rustdoc-vars" data-rustdoc-version="1.96.0 (ac68faa20 2026-05-25)"><title>{title}</title></head><body class="rustdoc {kind}"><nav class="sidebar"><div class="sidebar-crate"><h2><a href="#">demo</a><span class="version">0.2.0</span></h2></div></nav><main><section id="main-content" class="content">{body}</section></main></body></html>"##
+        )
+    }
+
+    const HTML_ROOT: &str = r##"<dl class="item-table reexports"><dt><code>pub use inner::<a class="struct" href="inner/struct.Pt.html" title="struct demo::inner::Pt">Pt</a> as Renamed;</code></dt></dl><dl class="item-table reexports"><dt><code>pub use <a class="trait" href="https://doc.rust-lang.org/1.96.0/core/clone/trait.Clone.html" title="trait core::clone::Clone">Clone</a>;</code></dt></dl>"##;
+
+    const HTML_PT: &str = r##"<pre class="rust item-decl"><code>pub struct Pt&lt;T&gt; <div class="where">where T: Copy + 'static,</div>{
+    pub x: T,
+    <span class="comment">/* private fields */</span>
+}</code></pre>
+<h2 id="fields">Fields</h2>
+<span id="structfield.x" class="structfield section-header"><a href="#structfield.x" class="anchor field">§</a><code>x: T</code></span>
+<div class="docblock"><p>The x.</p></div>
+<h2 id="implementations">Implementations</h2>
+<div id="implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-Pt%3CT%3E" class="impl"><h3 class="code-header">impl&lt;T&gt; <a class="struct" href="struct.Pt.html" title="struct demo::inner::Pt">Pt</a>&lt;T&gt;</h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.get" class="method"><h4 class="code-header">pub fn <a href="#method.get" class="fn">get</a>(&amp;self, n: <a class="primitive" href="https://doc.rust-lang.org/1.96.0/std/primitive.usize.html">usize</a>) -&gt; T</h4></section></summary><div class="docblock"><p>Gets.</p></div></details></div></details></div>
+<h2 id="trait-implementations">Trait Implementations</h2>
+<div id="trait-implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-Clone-for-Pt%3CT%3E" class="impl"><h3 class="code-header">impl&lt;T: Clone&gt; <a class="trait" href="https://doc.rust-lang.org/1.96.0/core/clone/trait.Clone.html" title="trait core::clone::Clone">Clone</a> for <a class="struct" href="struct.Pt.html" title="struct demo::inner::Pt">Pt</a>&lt;T&gt;</h3></section></summary></details></div>"##;
+
+    #[test]
+    fn html_struct_fields_methods_and_impls() {
+        let root = rd_page("mod crate", "demo - Rust", HTML_ROOT);
+        let module = rd_page("mod", "demo::inner - Rust", "");
+        let pt = rd_page("struct", "Pt in demo::inner - Rust", HTML_PT);
+        let s = adapt_html(&[&root, &module, &pt]).unwrap();
+        assert_eq!(s.package, "demo");
+        assert_eq!(s.source.tool, "rustdoc-html");
+        assert_eq!(s.source.tool_version.as_deref(), Some("1.96.0"));
+        assert_eq!(get(&s, "demo").ext["crate_version"], "0.2.0");
+        assert_eq!(get(&s, "demo::inner").kind, Kind::Package);
+        let st = get(&s, "demo::inner::Pt");
+        assert_eq!(
+            (st.kind, st.parent.as_deref()),
+            (Kind::Struct, Some("demo::inner"))
+        );
+        assert_eq!(st.ext["struct_kind"], "plain");
+        assert_eq!(st.ext["has_stripped_fields"], true);
+        assert_eq!(st.type_params[0].bounds[0].text, "Copy");
+        assert_eq!(st.type_params[0].bounds[1].text, "'static");
+        assert_eq!(st.supertypes[0].relation, "implements");
+        assert_eq!(st.supertypes[0].ty.text, "Clone");
+        assert_eq!(st.supertypes[0].ty.origin, Origin::Builtin);
+        assert_eq!(st.ext["reexported_as"], json!(["demo::Renamed"]));
+        let f = get(&s, "demo::inner::Pt.x");
+        assert_eq!(
+            (f.kind, f.ty.as_ref().unwrap().origin),
+            (Kind::Field, Origin::TypeParam)
+        );
+        let m = get(&s, "demo::inner::Pt::get");
+        assert_eq!(m.kind, Kind::Method);
+        assert_eq!(m.docs.as_deref(), Some("Gets."));
+        assert_eq!(m.ext["self_receiver"]["kind"], "ref");
+        let sig = m.signature.as_ref().unwrap();
+        assert_eq!(sig.params[0].ty.as_ref().unwrap().text, "usize");
+        assert_eq!(sig.params[0].ty.as_ref().unwrap().origin, Origin::Builtin);
+        assert_eq!(sig.returns.as_ref().unwrap().text, "T");
+        assert_eq!(m.ext["impl_for"], "Pt<T>");
+    }
+
+    #[test]
+    fn html_reexports_of_external_items_are_other_symbols() {
+        let root = rd_page("mod crate", "demo - Rust", HTML_ROOT);
+        let pt = rd_page("struct", "Pt in demo::inner - Rust", HTML_PT);
+        let s = adapt_html(&[&root, &pt]).unwrap();
+        let c = get(&s, "demo::Clone");
+        assert_eq!(c.kind, Kind::Other);
+        assert_eq!(c.ext["reexport_of"], "core::clone::Clone");
+    }
+
+    #[test]
+    fn html_trait_items_supertraits_and_dyn_compatibility() {
+        let tr = rd_page(
+            "trait",
+            "Tr in demo - Rust",
+            r##"<pre class="rust item-decl"><code>pub trait Tr&lt;X&gt;: Clone + Send <div class="where">where X: Sized,</div>{
+    type Out: Default;
+    fn req(&amp;self, a: X) -&gt; Self::Out;
+    fn prov(&amp;mut self) where Self: Sized { ... }
+}</code></pre>
+<div class="methods"><section id="associatedtype.Out" class="method"><h4 class="code-header">type Out: Default</h4></section></div>
+<div class="methods"><section id="tymethod.req" class="method"><h4 class="code-header">fn req(&amp;self, a: X) -&gt; Self::Out</h4></section></div>
+<div class="methods"><section id="method.prov" class="method"><h4 class="code-header">fn prov(&amp;mut self)<div class="where">where Self: Sized,</div></h4></section></div>
+<h2 id="dyn-compatibility">Dyn Compatibility</h2><div class="dyn-compatibility-info"><p>This trait is <b>not</b> dyn compatible.</p></div>"##,
+        );
+        let root = rd_page("mod crate", "demo - Rust", "");
+        let s = adapt_html(&[&root, &tr]).unwrap();
+        let t = get(&s, "demo::Tr");
+        assert_eq!(t.kind, Kind::Trait);
+        assert_eq!(t.type_params[0].name, "X");
+        assert_eq!(t.type_params[0].bounds[0].text, "Sized");
+        let rels: Vec<_> = t
+            .supertypes
+            .iter()
+            .map(|x| (x.relation.as_str(), x.ty.text.as_str()))
+            .collect();
+        assert_eq!(rels, [("extends", "Clone"), ("extends", "Send")]);
+        assert_eq!(t.ext["dyn_compatible"], false);
+        let req = get(&s, "demo::Tr::req");
+        assert_eq!(req.kind, Kind::Method);
+        assert!(req.modifiers.is_empty());
+        assert_eq!(
+            req.signature
+                .as_ref()
+                .unwrap()
+                .returns
+                .as_ref()
+                .unwrap()
+                .text,
+            "Self::Out"
+        );
+        assert!(
+            get(&s, "demo::Tr::prov")
+                .modifiers
+                .contains(&"default".to_string())
+        );
+        assert_eq!(get(&s, "demo::Tr::Out").kind, Kind::TypeAlias);
+    }
+
+    #[test]
+    fn html_enum_variants_and_their_fields() {
+        let e = rd_page(
+            "enum",
+            "E in demo - Rust",
+            r##"<pre class="rust item-decl"><code>pub enum E {
+    A,
+    B(u32, &amp;'static str),
+    C {
+        k: i64,
+    },
+    D,
+}</code></pre>
+<h2 id="variants">Variants</h2><div class="variants">
+<section id="variant.A" class="variant"><h3 class="code-header">A</h3></section>
+<section id="variant.B" class="variant"><h3 class="code-header">B(u32, &amp;'static str)</h3></section>
+<section id="variant.C" class="variant"><h3 class="code-header">C</h3></section>
+<div class="sub-variant" id="variant.C.fields"><h4>Fields</h4><div class="sub-variant-field">§<code>k: i64</code></div></div>
+<section id="variant.D" class="variant"><h3 class="code-header">D = 5</h3></section></div>"##,
+        );
+        let root = rd_page("mod crate", "demo - Rust", "");
+        let s = adapt_html(&[&root, &e]).unwrap();
+        assert_eq!(get(&s, "demo::E::A").kind, Kind::EnumCase);
+        assert_eq!(get(&s, "demo::E::D").value.as_deref(), Some("5"));
+        assert_eq!(
+            get(&s, "demo::E::B.1").ty.as_ref().unwrap().text,
+            "&'static str"
+        );
+        assert_eq!(
+            get(&s, "demo::E::B.0").ty.as_ref().unwrap().origin,
+            Origin::Builtin
+        );
+        assert_eq!(get(&s, "demo::E::C.k").ty.as_ref().unwrap().text, "i64");
+    }
+
+    #[test]
+    fn html_hidden_tuple_variant_field_is_stripped_not_retyped() {
+        let root = rd_page("mod crate", "demo - Rust", "");
+        let e = rd_page(
+            "enum",
+            "E in demo - Rust",
+            r##"<pre class="rust item-decl"><code>pub enum E {
+    B(u8, /* private fields */),
+}</code></pre>
+<h2 id="variants">Variants</h2><div class="variants">
+<section id="variant.B" class="variant"><h3 class="code-header">B(u8, _)</h3></section></div>"##,
+        );
+        let s = adapt_html(&[&root, &e]).unwrap();
+        assert_eq!(get(&s, "demo::E::B.0").ty.as_ref().unwrap().text, "u8");
+        assert!(s.symbols.iter().all(|x| x.id != "demo::E::B.1"));
+        assert_eq!(get(&s, "demo::E::B").ext["stripped_positions"], json!([1]));
+    }
+
+    #[test]
+    fn html_free_function_signature_and_bounds() {
+        let f = rd_page(
+            "fn",
+            "make in demo - Rust",
+            r##"<pre class="rust item-decl"><code>pub const unsafe fn make&lt;T, U&gt;(x: T, f: impl Fn(&amp;T) -&gt; U, ...) -&gt; Option&lt;U&gt;<div class="where">where T: Clone,
+    U: Default,</div></code></pre>"##,
+        );
+        let root = rd_page("mod crate", "demo - Rust", "");
+        let s = adapt_html(&[&root, &f]).unwrap();
+        let m = get(&s, "demo::make");
+        assert_eq!(m.kind, Kind::Function);
+        assert_eq!(m.modifiers, ["const", "unsafe"]);
+        let sig = m.signature.as_ref().unwrap();
+        assert_eq!(sig.params[1].ty.as_ref().unwrap().text, "impl Fn(&T) -> U");
+        assert_eq!(sig.returns.as_ref().unwrap().text, "Option<U>");
+        assert_eq!(m.type_params[0].bounds[0].text, "Clone");
+        assert_eq!(m.type_params[1].bounds[0].text, "Default");
+    }
+
+    #[test]
+    fn html_rejects_input_that_is_not_rustdoc() {
+        let e = adapt_html(&[]).unwrap_err().to_string();
+        assert!(e.contains("no rustdoc HTML pages"), "{e}");
+        let e = adapt_html(&["<html><body>plain</body></html>"])
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains("no rustdoc HTML pages"), "{e}");
+        let module = rd_page("mod", "demo::inner - Rust", "");
+        let e = adapt_html(&[&module]).unwrap_err().to_string();
+        assert!(e.contains("crate root"), "{e}");
+    }
+
+    #[test]
+    fn html_skips_the_all_items_page() {
+        let root = rd_page("mod crate", "demo - Rust", "");
+        let all = rd_page(
+            "mod",
+            "List of all items in this crate - Rust",
+            "<h1>All</h1>",
+        );
+        let s = adapt_html(&[&root, &all]).unwrap();
+        assert_eq!(s.symbols.len(), 1);
+        assert_eq!(s.symbols[0].id, "demo");
     }
 }

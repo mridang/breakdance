@@ -43,7 +43,7 @@ inventories and known gaps are in `research/<language>.md`; real outputs are in
 | Ruby | YARD + RBS emitter (`extractors/ruby`) | sources, `sig/*.rbs` | custom emitter |
 | TypeScript | TypeDoc `--json` | sources + tsconfig | stock tool |
 | Go | pkgsite HTML (`golang.org/x/pkgsite` v0.7.0, pkg.go.dev layout) | module served locally | stock tool |
-| Rust | rustdoc JSON | a lib crate, nightly or `RUSTC_BOOTSTRAP=1` | stock tool |
+| Rust | rustdoc JSON, or the HTML of stable `cargo doc` | a lib crate; nightly only for JSON | stock tool |
 | Swift | SwiftPM symbol graphs | a buildable SwiftPM package | stock tool |
 | Dart | analyzer emitter (`extractors/dart`) | `dart pub get` done | custom emitter |
 
@@ -116,6 +116,10 @@ devbox run -- cargo +nightly rustdoc --lib -- -Z unstable-options --output-forma
 ```
 Binary-only crates have no API. The rustdoc JSON `format_version` must match what the adapter
 supports (61 at the time of writing).
+
+The HTML that stable `cargo doc` writes is read too, with no nightly: `cargo doc --no-deps --lib`,
+then `super-ast import rust target/doc/<crate>/` (the directory, not `index.html`). Crates that need
+a nightly feature to build cannot be documented on stable, so they still need the JSON path.
 
 ### Swift
 ```bash
