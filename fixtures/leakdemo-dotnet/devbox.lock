@@ -1,6 +1,44 @@
 {
   "lockfile_version": "1",
   "packages": {
+    "docfx@latest": {
+      "last_modified": "2026-10-03T07:08:11Z",
+      "resolved": "github:NixOS/nixpkgs/73e728ddb6b7a12d18808f510813a13ee1fe4cce#docfx",
+      "source": "devbox-search",
+      "version": "2.81.0",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/8vbrxjnyvq8ri443rlznaqr1kkmyr4sw-docfx-2.81.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/8vbrxjnyvq8ri443rlznaqr1kkmyr4sw-docfx-2.81.0"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/bhq8j15ns2gw4a4bjr2grmsfvk47yqvc-docfx-2.81.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/bhq8j15ns2gw4a4bjr2grmsfvk47yqvc-docfx-2.81.0"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/xakdhq1xd3fpc5r5lg3sjr781cc33zwr-docfx-2.81.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/xakdhq1xd3fpc5r5lg3sjr781cc33zwr-docfx-2.81.0"
+        }
+      }
+    },
     "dotnet-sdk_10@latest": {
       "last_modified": "2026-10-02T22:55:44Z",
       "resolved": "github:NixOS/nixpkgs/55ba7f49ef2962b42cbd126522b7df5f95037679#dotnet-sdk_10",

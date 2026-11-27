@@ -37,7 +37,7 @@ inventories and known gaps are in `research/<language>.md`; real outputs are in
 | Language | Tool | Needs as input | Verdict |
 |---|---|---|---|
 | Java | custom Javadoc doclet (`extractors/java`) | sources + dependency jars | custom emitter |
-| .NET | custom reflection emitter (`extractors/dotnet`) | built DLLs (`dotnet publish`) | custom emitter |
+| .NET | DocFX `exportRawModel` (`docfx`) | built DLLs (`dotnet build`) | stock tool |
 | PHP | BetterReflection emitter (`extractors/php`) | sources + the project's `vendor/` | custom emitter |
 | Python | Griffe `griffe dump` | sources | stock tool |
 | Ruby | YARD + RBS emitter (`extractors/ruby`) | sources, `sig/*.rbs` | custom emitter |
@@ -57,10 +57,17 @@ Generated sources must already exist.
 
 ### .NET
 ```bash
-devbox run -- dotnet publish src/<Project> -c Release -f <tfm> -p:GenerateDocumentationFile=true -p:TreatWarningsAsErrors=false -o pub
-devbox run -- dotnet run --project "$SUPER_AST/extractors/dotnet" -- pub/<Assembly>.dll api.json pub/<Assembly>.xml pub
+# project root; the .NET SDK and docfx come from devbox
+devbox run -- dotnet build src/<Project> -c Release -f <tfm> -o bin
+# docfx.json: metadata from bin/<Assembly>.dll with includePrivateMembers and disableDefaultFilter,
+# build with exportRawModel and rawModelOutputFolder "raw" (see fixtures/leakdemo-dotnet/docfx.json)
+devbox run -- docfx docfx.json
+super-ast import dotnet raw/api/*.raw.json -o api.json
 ```
-One run per target framework. DocFX was evaluated and rejected (YAML only).
+One run per target framework. The raw model is the JSON DocFX writes for the same model as its YAML
+and HTML, so those are not read. Visibility and EditorBrowsable filtering are applied by the adapter,
+which is why the metadata run includes private members and disables DocFX's default filter.
+`extractors/dotnet` is a reflection emitter kept as a reference only; the default path does not use it.
 
 ### PHP
 ```bash

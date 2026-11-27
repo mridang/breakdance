@@ -1,86 +1,113 @@
-//! Adapter for the `dotnet-api-dump/1` JSON produced by `extractors/dotnet` (a reflection
-//! emitter over a compiled assembly).
+//! Adapter for the DocFX raw model (`exportRawModel`), the JSON that `docfx` writes for a built
+//! assembly: one `*.raw.json` file per type (its members are nested under `children`), one per
+//! namespace and a `toc.raw.json`. Pass every file of one run; namespaces and the table of
+//! contents are skipped.
 //!
 //! Decisions:
-//! - Ids are built from CLR names only: types use `FullName` (generic arity as `` `N``, nested
-//!   types dot-joined); members use `Type#Name(paramTypes)` with `Type#.ctor(...)` for
-//!   constructors, `ref `/`out `/`in ` prefixed on by-reference parameters, ``Name``N`` for
-//!   generic methods and `->Return` appended for `op_Implicit`/`op_Explicit`.
-//! - Visibility is the effective one: a member is never more visible than its containing type
-//!   (nested types in non-public types are flattened down), and a `protected` member of a
-//!   sealed or static type is reported `internal` since nobody can reach it. The raw
-//!   accessibility is kept in `ext.accessibility` when it was not plain `public`.
-//!   `protected internal` maps to `protected`; `private protected` to `private`.
-//! - Tool noise is dropped: compiler-synthesised members (names containing `<` or `$`, e.g.
-//!   record `<Clone>$`), `System.Object`/`System.ValueType`/`System.Enum` base types, and the
-//!   blanket interface list of enums (`IComparable`, `IConvertible`, ...).
-//! - The interface list is already flattened (inherited ones included) and cannot be split
-//!   into direct and inherited; this is flagged in `ext.interfaces_flattened`.
-//! - `async` and `isExtension` are implementation details of the signature, so they live in
-//!   `ext` rather than `modifiers`. `in` parameters are `ByRef` with the name recorded in
-//!   `ext.in_params`.
-//! - Types are parsed into `TypeRef.args` (generics, arrays as one element arg, `T?` keeps the
-//!   text and takes origin/target from the inner type). Origin is `Internal` for types in the
-//!   dump or under the assembly's name (`target` only when the dump has them, since the dump
-//!   may be a subset), `Builtin` for `System.*`/`Microsoft.*`, `External` for other dotted
-//!   names, `TypeParam` for a generic parameter in scope (also inside `args`), `Unknown` only
-//!   when a bare name cannot be attributed to any of these.
-//! - Nullability is only top-level in the input; nested nullability cannot be recovered.
-//! - Assembly version, target framework and references have no slot and are recorded as an
-//!   informational `unresolved` entry.
+//! - Ids are built from the CLR names in each `uid`, not from DocFX's display names. Types use
+//!   their uid (generic arity as `` `N ``, nested types dot-joined). Members use
+//!   `Type#Name(paramTypes)`, `Type#.ctor(...)` for constructors, ``Name``N`` for generic methods
+//!   and `->Return` on `op_Implicit`/`op_Explicit`. Positional references in a uid (`` `0 ``,
+//!   ``` ``0 ```) become the containing type's or method's own parameter names.
+//! - By-reference parameters are prefixed `ref `, `out ` or `in `. The raw model only marks them
+//!   with `@`, so the keyword comes from the C# text in `syntax.content`.
+//! - The raw model has no structured visibility, modifiers, constant values, default values,
+//!   enum underlying types or generic constraints. They are read from the C# declaration in
+//!   `syntax.content`, after the attribute lines. A declaration with no access keyword takes the
+//!   C# default: `public` for interface and enum members, `internal` for top-level types and
+//!   `private` for other members. `ext.default_visibility` records that the default was used.
+//! - Visibility is the effective one: a member is never more visible than its containing type,
+//!   and a `protected` member of a sealed or static type is reported `internal`. The raw keyword
+//!   is kept in `ext.accessibility` when it is not plain `public`.
+//! - Nullability: a `?` in the C# text gives annotated. A reference type without `?` under a
+//!   `NullableContext(1)` gives not-annotated. Everything else is unknown (`null`). Nullability
+//!   nested inside a type argument is not decoded.
+//! - Attributes come from the structured `attributes` list. Compiler-only `Nullable`,
+//!   `NullableContext` and `CompilerGenerated` attributes are dropped from `annotations`.
+//! - `ObsoleteAttribute` gives `deprecated` (`error: true` is `for_removal`).
+//!   `EditorBrowsable(Never)` sets `internal`.
+//! - Enum members without `= n` count on from the previous value, as C# does
+//!   (`ext.implicit_value`).
+//! - A delegate's `Invoke` signature goes on the delegate symbol. Its compiler-generated
+//!   `BeginInvoke`, `EndInvoke` and constructor are dropped.
+//! - DocFX `implements` lists inherited interfaces too, so the list is flattened
+//!   (`ext.interfaces_flattened`). The base type is the last non-`System.Object` entry of
+//!   `inheritance`, which DocFX lists root first.
+//! - The raw model carries no assembly version, target framework or reference list; this is
+//!   recorded as one informational `unresolved` entry.
+//! - HTML is not read: DocFX's HTML pages render the same model, and the raw model is the JSON
+//!   DocFX emits for it.
 
 use crate::model::*;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Deserialize, Default)]
 #[serde(default)]
-struct Dump {
-    schema: String,
-    assembly: String,
-    version: Option<String>,
-    #[serde(rename = "targetFramework")]
-    target_framework: Option<String>,
-    references: Vec<String>,
-    types: Vec<RawType>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct RawType {
+struct Node {
+    uid: String,
+    #[serde(rename = "type")]
     kind: String,
-    name: String,
-    #[serde(rename = "fullName")]
-    full_name: String,
-    namespace: Option<String>,
-    #[serde(rename = "declaringType")]
-    declaring_type: Option<String>,
-    visibility: String,
-    modifiers: Vec<String>,
-    #[serde(rename = "isReadonlyStruct")]
-    is_readonly_struct: bool,
-    generics: Vec<RawGeneric>,
-    #[serde(rename = "baseType")]
-    base_type: Option<String>,
-    interfaces: Vec<String>,
+    parent: Value,
+    namespace: Value,
+    syntax: Option<Syntax>,
+    children: Vec<Node>,
     attributes: Vec<RawAttr>,
-    obsolete: Option<String>,
-    doc: Option<String>,
-    #[serde(rename = "underlyingType")]
-    underlying_type: Option<String>,
-    #[serde(rename = "isFlags")]
-    is_flags: bool,
-    members: Vec<RawMember>,
+    inheritance: Vec<Value>,
+    implements: Vec<Value>,
+    assemblies: Vec<String>,
+    summary: Option<String>,
+    #[serde(rename = "isExtensionMethod")]
+    is_extension_method: bool,
 }
 
 #[derive(Deserialize, Default)]
 #[serde(default)]
-struct RawGeneric {
-    name: String,
-    variance: String,
-    constraints: Vec<String>,
+struct Syntax {
+    content: Vec<Lang>,
+    parameters: Vec<RawParam>,
+    #[serde(rename = "return")]
+    ret: Option<RawReturn>,
+    #[serde(rename = "typeParameters")]
+    type_params: Vec<TpId>,
+}
+
+#[derive(Deserialize, Default, Clone)]
+#[serde(default)]
+struct Lang {
+    lang: String,
+    value: String,
+}
+
+#[derive(Deserialize, Default, Clone)]
+#[serde(default)]
+struct RawParam {
+    id: String,
+    #[serde(rename = "type")]
+    ty: Option<TypeObj>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct RawReturn {
+    #[serde(rename = "type")]
+    ty: Option<TypeObj>,
+}
+
+#[derive(Deserialize, Default, Clone)]
+#[serde(default)]
+struct TypeObj {
+    uid: String,
+    #[serde(rename = "fullName")]
+    full_name: Vec<Lang>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct TpId {
+    id: String,
 }
 
 #[derive(Deserialize, Default)]
@@ -88,54 +115,240 @@ struct RawGeneric {
 struct RawAttr {
     #[serde(rename = "type")]
     ty: String,
-    args: Vec<String>,
-    named: BTreeMap<String, String>,
+    arguments: Vec<AttrArg>,
 }
 
 #[derive(Deserialize, Default)]
 #[serde(default)]
-struct RawParam {
-    name: String,
-    position: Option<i64>,
-    #[serde(rename = "type")]
-    ty: String,
-    modifier: String,
-    nullable: Option<String>,
-    #[serde(rename = "hasDefault")]
-    has_default: bool,
-    default: Option<String>,
+struct AttrArg {
+    value: Value,
 }
 
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct RawMember {
-    id: Option<String>,
-    kind: String,
-    name: String,
-    visibility: String,
-    modifiers: Vec<String>,
-    generics: Vec<RawGeneric>,
-    parameters: Vec<RawParam>,
-    #[serde(rename = "returnType")]
-    return_type: Option<String>,
-    #[serde(rename = "returnNullable")]
-    return_nullable: Option<String>,
-    #[serde(rename = "isExtension")]
-    is_extension: bool,
-    #[serde(rename = "isAsync")]
-    is_async: bool,
-    #[serde(rename = "type")]
-    ty: Option<String>,
-    nullable: Option<String>,
-    getter: Option<String>,
-    setter: Option<String>,
-    #[serde(rename = "setterIsInit")]
-    setter_is_init: bool,
-    #[serde(rename = "constantValue")]
-    constant_value: Option<String>,
-    attributes: Vec<RawAttr>,
-    obsolete: Option<String>,
-    doc: Option<String>,
+const VIS: &[&str] = &["public", "protected", "internal", "private"];
+const MODS: &[&str] = &[
+    "static", "abstract", "virtual", "override", "sealed", "const", "readonly", "new", "extern",
+    "partial", "async", "unsafe", "volatile", "required", "file", "ref",
+];
+/// Common value types, so a missing `?` on them is not read as not-annotated.
+const VALUE_TYPES: &[&str] = &[
+    "System.Boolean",
+    "System.Byte",
+    "System.SByte",
+    "System.Char",
+    "System.Decimal",
+    "System.Double",
+    "System.Single",
+    "System.Int16",
+    "System.Int32",
+    "System.Int64",
+    "System.UInt16",
+    "System.UInt32",
+    "System.UInt64",
+    "System.Int128",
+    "System.UInt128",
+    "System.IntPtr",
+    "System.UIntPtr",
+    "System.Half",
+    "System.Guid",
+    "System.DateTime",
+    "System.DateTimeOffset",
+    "System.TimeSpan",
+    "System.DateOnly",
+    "System.TimeOnly",
+    "System.ValueTuple",
+    "System.Nullable",
+    "System.Void",
+];
+
+fn csharp(lang: &[Lang]) -> &str {
+    lang.iter()
+        .find(|l| l.lang == "csharp")
+        .map_or("", |l| l.value.as_str())
+}
+
+fn content_csharp(syntax: &Option<Syntax>) -> &str {
+    syntax.as_ref().map_or("", |s| csharp(&s.content))
+}
+
+fn uid_of(v: &Value) -> Option<&str> {
+    match v {
+        Value::String(s) => Some(s),
+        Value::Object(o) => o.get("uid").and_then(Value::as_str),
+        _ => None,
+    }
+}
+
+fn arg_text(v: &Value) -> String {
+    match v {
+        Value::String(s) => s.clone(),
+        other => other.to_string(),
+    }
+}
+
+/// Skips leading `[...]` attribute groups.
+fn skip_attrs(mut s: &str) -> &str {
+    loop {
+        s = s.trim_start();
+        if !s.starts_with('[') {
+            return s;
+        }
+        match close_index(s, '[', ']') {
+            Some(e) => s = &s[e..],
+            None => return s,
+        }
+    }
+}
+
+/// Byte index just past the `close` that matches the `open` at the start of `s`, skipping
+/// string literals.
+fn close_index(s: &str, open: char, close: char) -> Option<usize> {
+    let mut depth = 0i32;
+    let mut in_str = false;
+    let mut escaped = false;
+    for (i, c) in s.char_indices() {
+        if in_str {
+            if escaped {
+                escaped = false;
+            } else if c == '\\' {
+                escaped = true;
+            } else if c == '"' {
+                in_str = false;
+            }
+            continue;
+        }
+        if c == '"' {
+            in_str = true;
+        } else if c == open {
+            depth += 1;
+        } else if c == close {
+            depth -= 1;
+            if depth == 0 {
+                return Some(i + c.len_utf8());
+            }
+        }
+    }
+    None
+}
+
+/// Splits on commas outside brackets and string literals.
+fn split_args(s: &str) -> Vec<String> {
+    let mut out = vec![];
+    let mut cur = String::new();
+    let mut depth = 0i32;
+    let mut in_str = false;
+    let mut escaped = false;
+    for c in s.chars() {
+        if in_str {
+            cur.push(c);
+            if escaped {
+                escaped = false;
+            } else if c == '\\' {
+                escaped = true;
+            } else if c == '"' {
+                in_str = false;
+            }
+            continue;
+        }
+        match c {
+            '"' => {
+                in_str = true;
+                cur.push(c);
+            }
+            '<' | '(' | '[' | '{' => {
+                depth += 1;
+                cur.push(c);
+            }
+            '>' | ')' | ']' | '}' => {
+                depth -= 1;
+                cur.push(c);
+            }
+            ',' if depth == 0 => {
+                out.push(cur.trim().to_string());
+                cur.clear();
+            }
+            _ => cur.push(c),
+        }
+    }
+    if !cur.trim().is_empty() {
+        out.push(cur.trim().to_string());
+    }
+    out
+}
+
+/// Byte index of the first `=` outside brackets and strings that is not part of a comparison
+/// or lambda operator.
+fn top_level_eq(s: &str) -> Option<usize> {
+    let chars: Vec<(usize, char)> = s.char_indices().collect();
+    let mut depth = 0i32;
+    let mut in_str = false;
+    let mut escaped = false;
+    for (k, &(byte, c)) in chars.iter().enumerate() {
+        if in_str {
+            if escaped {
+                escaped = false;
+            } else if c == '\\' {
+                escaped = true;
+            } else if c == '"' {
+                in_str = false;
+            }
+            continue;
+        }
+        match c {
+            '"' => in_str = true,
+            '<' | '(' | '[' | '{' => depth += 1,
+            '>' | ')' | ']' | '}' => depth -= 1,
+            '=' if depth == 0 => {
+                let prev = if k > 0 { chars[k - 1].1 } else { ' ' };
+                let next = chars.get(k + 1).map_or(' ', |x| x.1);
+                if !matches!(prev, '=' | '<' | '>' | '!') && next != '=' && next != '>' {
+                    return Some(byte);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Modifiers and the access keyword at the front of a declaration, and the text after them.
+fn leading(s: &str) -> (Option<String>, Vec<String>, &str) {
+    let mut vis = None;
+    let mut mods = vec![];
+    let mut s = s.trim_start();
+    loop {
+        let end = s.find(char::is_whitespace).unwrap_or(s.len());
+        let tok = &s[..end];
+        if VIS.contains(&tok) {
+            let after = s[end..].trim_start();
+            let next_end = after.find(char::is_whitespace).unwrap_or(after.len());
+            let next = &after[..next_end];
+            if (tok, next) == ("protected", "internal") {
+                vis = Some("protected internal".to_string());
+                s = after[next_end..].trim_start();
+            } else if (tok, next) == ("private", "protected") {
+                vis = Some("private protected".to_string());
+                s = after[next_end..].trim_start();
+            } else {
+                vis = Some(tok.to_string());
+                s = after;
+            }
+        } else if MODS.contains(&tok) {
+            mods.push(tok.to_string());
+            s = s[end..].trim_start();
+        } else {
+            return (vis, mods, s);
+        }
+    }
+}
+
+fn vis_of(s: &str) -> Visibility {
+    match s {
+        "public" => Visibility::Public,
+        "protected" | "protected internal" => Visibility::Protected,
+        "internal" => Visibility::Internal,
+        "private" | "private protected" => Visibility::Private,
+        _ => Visibility::Unknown,
+    }
 }
 
 fn rank(v: Visibility) -> u8 {
@@ -147,19 +360,192 @@ fn rank(v: Visibility) -> u8 {
     }
 }
 
-fn map_vis(s: &str) -> Option<Visibility> {
-    Some(match s {
-        "public" => Visibility::Public,
-        "protected" | "protected internal" => Visibility::Protected,
-        "internal" => Visibility::Internal,
-        "private" | "private protected" => Visibility::Private,
-        _ => return None,
-    })
+/// Parameter list of a callable declaration, or the bracketed list of an indexer.
+fn param_list(rest: &str) -> Option<&str> {
+    if let Some(i) = rest.find("this[") {
+        let open = i + 4;
+        let end = close_index(&rest[open..], '[', ']')?;
+        return Some(&rest[open + 1..open + end - 1]);
+    }
+    let mut angle = 0i32;
+    let mut prev_nonspace: Option<char> = None;
+    for (i, c) in rest.char_indices() {
+        match c {
+            '<' => angle += 1,
+            '>' => angle -= 1,
+            // A `(` that follows a name (or an operator symbol) opens the parameter list; a
+            // leading `(` is a tuple return type.
+            '(' if angle == 0 && prev_nonspace.is_some_and(|p| p != '(' && p != ',') => {
+                let end = close_index(&rest[i..], '(', ')')?;
+                return Some(&rest[i + 1..i + end - 1]);
+            }
+            _ => {}
+        }
+        if !c.is_whitespace() {
+            prev_nonspace = Some(c);
+        }
+    }
+    None
+}
+
+#[derive(Default, Clone)]
+struct CParam {
+    modifier: Option<String>,
+    default: Option<String>,
+    this: bool,
+}
+
+/// One parameter of the C# text: its modifier, receiver flag and default value.
+fn c_param(item: &str) -> CParam {
+    let mut s = skip_attrs(item).trim();
+    let mut p = CParam::default();
+    loop {
+        let end = s.find(char::is_whitespace).unwrap_or(s.len());
+        let tok = &s[..end];
+        match tok {
+            "ref" | "out" | "in" | "params" if p.modifier.is_none() => {
+                p.modifier = Some(tok.to_string());
+            }
+            "this" => p.this = true,
+            "scoped" | "readonly" => {}
+            _ => break,
+        }
+        s = s[end..].trim_start();
+    }
+    if let Some(eq) = top_level_eq(s) {
+        p.default = Some(s[eq + 1..].trim().to_string());
+    }
+    p
+}
+
+/// `where T : a, b where U : c` clauses, as (parameter name, constraints).
+fn where_clauses(rest: &str) -> Vec<(String, Vec<String>)> {
+    let Some(i) = rest.find("where ") else {
+        return vec![];
+    };
+    rest[i + 6..]
+        .split(" where ")
+        .filter_map(|clause| {
+            let (name, bounds) = clause.split_once(':')?;
+            let bounds = split_args(bounds)
+                .into_iter()
+                .filter(|b| !b.is_empty())
+                .collect();
+            Some((name.trim().to_string(), bounds))
+        })
+        .collect()
+}
+
+/// The `<...>` that directly follows a type name, with its `in`/`out` variance per parameter.
+fn type_variance(rest: &str) -> Vec<Option<String>> {
+    let after_kw = rest.split_once(' ').map_or("", |(_, r)| r).trim_start();
+    let name_len = after_kw
+        .find(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .unwrap_or(after_kw.len());
+    let generics = &after_kw[name_len..];
+    if !generics.starts_with('<') {
+        return vec![];
+    }
+    let Some(end) = close_index(generics, '<', '>') else {
+        return vec![];
+    };
+    split_args(&generics[1..end - 1])
+        .iter()
+        .map(|p| {
+            if p.starts_with("in ") {
+                Some("in".to_string())
+            } else if p.starts_with("out ") {
+                Some("out".to_string())
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+/// The enum's underlying type from `enum Name : byte`, as a CLR name.
+fn enum_underlying(rest: &str) -> String {
+    let head = rest.split('{').next().unwrap_or(rest);
+    let Some((_, under)) = head.split_once(':') else {
+        return "System.Int32".into();
+    };
+    match under.trim() {
+        "byte" => "System.Byte",
+        "sbyte" => "System.SByte",
+        "short" => "System.Int16",
+        "ushort" => "System.UInt16",
+        "uint" => "System.UInt32",
+        "long" => "System.Int64",
+        "ulong" => "System.UInt64",
+        _ => "System.Int32",
+    }
+    .into()
+}
+
+/// Converts a DocFX uid type reference to CLR text: `{` `}` to `<` `>`, `{T}` to the name `T`,
+/// and positional `` `N `` / ``` ``N ``` to the scope's names. The by-ref `@` is dropped.
+fn clr_text(uid: &str, tps: &[String], mps: &[String]) -> String {
+    let chars: Vec<char> = uid.chars().filter(|c| *c != '@').collect();
+    let mut out = String::new();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        let prev = if i > 0 { chars[i - 1] } else { ' ' };
+        if c == '{' && (prev.is_alphanumeric() || matches!(prev, '_' | '.' | '`' | '>')) {
+            out.push('<');
+        } else if c == '{' {
+            // A bare `{name}` is a type parameter reference.
+            let end = chars[i..]
+                .iter()
+                .position(|&x| x == '}')
+                .map_or(chars.len(), |p| i + p);
+            let name: String = chars[i + 1..end].iter().collect();
+            out.push_str(&positional(&name, tps, mps));
+            i = end + 1;
+            continue;
+        } else if c == '}' {
+            out.push('>');
+        } else if c == '`' && (i == 0 || matches!(prev, '(' | ',' | '<' | '{' | ' ')) {
+            let double = chars.get(i + 1) == Some(&'`');
+            let start = if double { i + 2 } else { i + 1 };
+            let digits: String = chars[start..]
+                .iter()
+                .take_while(|x| x.is_ascii_digit())
+                .collect();
+            let pool = if double { mps } else { tps };
+            match digits.parse::<usize>().ok().and_then(|n| pool.get(n)) {
+                Some(name) => out.push_str(name),
+                None => out.extend(&chars[i..start + digits.len()]),
+            }
+            i = start + digits.len();
+            continue;
+        } else {
+            out.push(c);
+        }
+        i += 1;
+    }
+    out
+}
+
+fn positional(name: &str, tps: &[String], mps: &[String]) -> String {
+    let (pool, digits) = if let Some(d) = name.strip_prefix("``") {
+        (mps, d)
+    } else if let Some(d) = name.strip_prefix('`') {
+        (tps, d)
+    } else {
+        return name.to_string();
+    };
+    digits
+        .parse::<usize>()
+        .ok()
+        .and_then(|n| pool.get(n).cloned())
+        .unwrap_or_else(|| name.to_string())
 }
 
 struct Ctx<'a> {
     assembly: &'a str,
     known: BTreeSet<&'a str>,
+    kinds: BTreeMap<&'a str, &'a str>,
 }
 
 impl Ctx<'_> {
@@ -211,7 +597,7 @@ impl Ctx<'_> {
         if text.ends_with('>')
             && let Some(lt) = text.find('<')
         {
-            let args = split_top(&text[lt + 1..text.len() - 1]);
+            let args = split_args(&text[lt + 1..text.len() - 1]);
             base = format!("{}`{}", &text[..lt], args.len());
             t.args = args.iter().map(|a| self.parse(a, scope)).collect();
         }
@@ -220,96 +606,96 @@ impl Ctx<'_> {
         t.target = target;
         t
     }
-}
 
-fn split_top(s: &str) -> Vec<String> {
-    let (mut out, mut depth, mut cur) = (vec![], 0i32, String::new());
-    for c in s.chars() {
-        match c {
-            '<' | '[' => depth += 1,
-            '>' | ']' => depth -= 1,
-            ',' if depth == 0 => {
-                out.push(cur.trim().to_string());
-                cur.clear();
-                continue;
-            }
-            _ => {}
-        }
-        cur.push(c);
-    }
-    if !cur.trim().is_empty() {
-        out.push(cur.trim().to_string());
-    }
-    out
-}
-
-fn strip_arity(name: &str) -> &str {
-    name.split('`').next().unwrap_or(name)
-}
-
-fn nullable_of(n: &Option<String>) -> Option<bool> {
-    match n.as_deref() {
-        Some("annotated") => Some(true),
-        Some("notAnnotated") => Some(false),
-        _ => None,
+    fn is_value_type(&self, t: &TypeRef) -> bool {
+        let base = t.text.split(['<', '?', '[', '*']).next().unwrap_or("");
+        VALUE_TYPES.contains(&base)
+            || t.target
+                .as_deref()
+                .and_then(|x| self.kinds.get(x))
+                .is_some_and(|k| *k == "struct" || *k == "enum")
     }
 }
 
-fn typed(c: &Ctx, text: &str, null: &Option<String>, scope: &[String]) -> TypeRef {
-    let mut t = c.parse(text, scope);
-    if t.nullable.is_none() {
-        t.nullable = nullable_of(null);
+/// Type parameters in scope: the enclosing types' (outermost first), then the declaration's
+/// own (`mps`, for generic methods).
+#[derive(Clone, Default)]
+struct Scope {
+    tps: Vec<String>,
+    mps: Vec<String>,
+}
+
+impl Scope {
+    fn names(&self) -> Vec<String> {
+        self.tps.iter().chain(&self.mps).cloned().collect()
     }
+}
+
+fn names_of(tps: &[TpId]) -> Vec<String> {
+    tps.iter().map(|t| t.id.clone()).collect()
+}
+
+fn type_ref(c: &Ctx, obj: &TypeObj, scope: &Scope, context: Option<u8>) -> TypeRef {
+    let annotated = csharp(&obj.full_name).trim_end().ends_with('?');
+    let uid = obj
+        .uid
+        .strip_prefix("System.Nullable{")
+        .and_then(|s| s.strip_suffix('}'))
+        .unwrap_or(&obj.uid);
+    let mut text = clr_text(uid, &scope.tps, &scope.mps);
+    if annotated {
+        text.push('?');
+    }
+    let mut t = c.parse(&text, &scope.names());
+    t.nullable = if annotated {
+        Some(true)
+    } else if c.is_value_type(&t) || t.origin == Origin::TypeParam {
+        None
+    } else if context == Some(1) {
+        Some(false)
+    } else {
+        None
+    };
     t
 }
 
-fn type_params(c: &Ctx, gens: &[RawGeneric], scope: &[String]) -> Vec<TypeParam> {
-    gens.iter()
-        .map(|g| TypeParam {
-            name: g.name.clone(),
-            bounds: g
-                .constraints
-                .iter()
-                .map(|b| {
-                    let mut t = c.parse(b, scope);
-                    if matches!(b.as_str(), "class" | "struct" | "new()") {
-                        t.origin = Origin::Builtin;
-                    }
-                    t
-                })
-                .collect(),
-            variance: (!g.variance.is_empty()).then(|| g.variance.clone()),
-            default: None,
-        })
-        .collect()
+fn nullable_context(attrs: &[RawAttr]) -> Option<u8> {
+    attrs
+        .iter()
+        .find(|a| a.ty.ends_with("NullableContextAttribute"))
+        .and_then(|a| a.arguments.first())
+        .and_then(|a| arg_text(&a.value).parse().ok())
 }
 
 fn annotation(a: &RawAttr) -> String {
-    let mut parts: Vec<String> = a.args.clone();
-    parts.extend(a.named.iter().map(|(k, v)| format!("{k}={v}")));
-    if parts.is_empty() {
+    let args: Vec<String> = a.arguments.iter().map(|x| arg_text(&x.value)).collect();
+    if args.is_empty() {
         a.ty.clone()
     } else {
-        format!("{}({})", a.ty, parts.join(", "))
+        format!("{}({})", a.ty, args.join(", "))
     }
 }
 
-fn deprecation(obsolete: &Option<String>, attrs: &[RawAttr]) -> Option<Deprecation> {
-    let msg = obsolete.as_ref()?;
-    let for_removal = attrs
-        .iter()
-        .find(|a| a.ty.ends_with("ObsoleteAttribute"))
-        .map(|a| {
-            a.args
-                .get(1)
-                .is_some_and(|v| v.eq_ignore_ascii_case("true"))
-                || a.named
-                    .get("error")
-                    .is_some_and(|v| v.eq_ignore_ascii_case("true"))
-        })
-        .unwrap_or(false);
+fn is_compiler_noise(a: &RawAttr) -> bool {
+    a.ty.starts_with("System.Runtime.CompilerServices.")
+        && (a.ty.ends_with("NullableAttribute")
+            || a.ty.ends_with("NullableContextAttribute")
+            || a.ty.ends_with("CompilerGeneratedAttribute"))
+}
+
+fn deprecation(attrs: &[RawAttr]) -> Option<Deprecation> {
+    let a = attrs.iter().find(|a| a.ty.ends_with("ObsoleteAttribute"))?;
+    let message = a
+        .arguments
+        .first()
+        .map(|x| arg_text(&x.value))
+        .filter(|m| !m.is_empty());
+    let for_removal = a
+        .arguments
+        .get(1)
+        .is_some_and(|x| arg_text(&x.value).eq_ignore_ascii_case("true"));
     Some(Deprecation {
-        message: (!msg.is_empty()).then(|| msg.clone()),
+        message,
         since: None,
         for_removal,
     })
@@ -318,162 +704,222 @@ fn deprecation(obsolete: &Option<String>, attrs: &[RawAttr]) -> Option<Deprecati
 fn hidden_from_editor(attrs: &[RawAttr]) -> bool {
     attrs.iter().any(|a| {
         a.ty.ends_with("EditorBrowsableAttribute")
-            && a.args
+            && a.arguments
                 .first()
-                .is_some_and(|v| v == "1" || v.ends_with("Never"))
+                .is_some_and(|x| matches!(arg_text(&x.value).as_str(), "1" | "Never"))
     })
 }
 
-fn split_mods(mods: &[String]) -> Vec<String> {
-    let mut out: Vec<String> = mods
-        .iter()
-        .flat_map(|m| m.split(' ').map(String::from))
-        .collect();
-    out.dedup();
+/// Member name from its uid: the part after the owner, without the parameter list or the
+/// generic arity, with constructors as `.ctor`.
+fn member_name(uid: &str, owner: &str) -> String {
+    let rest = uid
+        .strip_prefix(owner)
+        .and_then(|r| r.strip_prefix('.'))
+        .unwrap_or(uid);
+    let head = rest.split('(').next().unwrap_or(rest);
+    match head {
+        "#ctor" => ".ctor".into(),
+        other => other.split('`').next().unwrap_or(other).to_string(),
+    }
+}
+
+fn param_id(modifier: &Option<String>, ty: &str) -> String {
+    match modifier.as_deref() {
+        Some(m @ ("ref" | "out" | "in")) => format!("{m} {ty}"),
+        _ => ty.to_string(),
+    }
+}
+
+/// Parameters of a callable, with by-ref keywords and defaults taken from the C# text.
+struct Callable {
+    params: Vec<Param>,
+    ids: Vec<String>,
+    in_params: Vec<String>,
+    param_ext: Vec<Value>,
+    matched: bool,
+}
+
+fn callable(c: &Ctx, node: &Node, scope: &Scope, context: Option<u8>) -> Callable {
+    let raw: Vec<RawParam> = node
+        .syntax
+        .as_ref()
+        .map(|s| s.parameters.clone())
+        .unwrap_or_default();
+    let (_, _, rest) = leading(skip_attrs(content_csharp(&node.syntax)));
+    let cps: Vec<CParam> = param_list(rest)
+        .map(|inner| split_args(inner).iter().map(|i| c_param(i)).collect())
+        .unwrap_or_default();
+    let matched = cps.len() == raw.len();
+    let mut out = Callable {
+        params: vec![],
+        ids: vec![],
+        in_params: vec![],
+        param_ext: vec![],
+        matched,
+    };
+    for (i, p) in raw.iter().enumerate() {
+        let cp = if matched {
+            cps[i].clone()
+        } else {
+            CParam::default()
+        };
+        let ty = p.ty.as_ref().map(|t| type_ref(c, t, scope, context));
+        let ty_clr =
+            p.ty.as_ref()
+                .map(|t| clr_text(&t.uid, &scope.tps, &scope.mps))
+                .unwrap_or_default();
+        out.ids.push(param_id(&cp.modifier, &ty_clr));
+        if cp.modifier.as_deref() == Some("in") {
+            out.in_params.push(p.id.clone());
+        }
+        let kind = match cp.modifier.as_deref() {
+            Some("ref" | "in") => ParamKind::ByRef,
+            Some("out") => ParamKind::Out,
+            Some("params") => ParamKind::Variadic,
+            _ => ParamKind::Positional,
+        };
+        out.param_ext.push(json!({
+            "name": p.id,
+            "modifier": cp.modifier,
+            "this": cp.this,
+            "nullable": ty.as_ref().and_then(|t| t.nullable),
+        }));
+        out.params.push(Param {
+            name: p.id.clone(),
+            kind,
+            ty,
+            optional: cp.default.is_some(),
+            default: cp.default,
+        });
+    }
     out
 }
 
-fn effective_type_vis(full: &str, by_name: &BTreeMap<&str, &RawType>, depth: usize) -> Visibility {
-    let Some(t) = by_name.get(full) else {
-        return Visibility::Unknown;
-    };
-    let own = map_vis(&t.visibility).unwrap_or(Visibility::Unknown);
-    match &t.declaring_type {
-        Some(p) if depth < 32 && by_name.contains_key(p.as_str()) => {
-            let po = effective_type_vis(p, by_name, depth + 1);
-            if rank(po) < rank(own) { po } else { own }
-        }
-        _ => own,
+/// Convert the DocFX raw model files of one run into a [`Snapshot`].
+pub fn adapt_many(inputs: &[&str]) -> Result<Snapshot> {
+    if inputs.is_empty() {
+        bail!("no DocFX raw model input given");
     }
-}
-
-fn param_id(p: &RawParam) -> String {
-    match p.modifier.as_str() {
-        "ref" | "out" | "in" => format!("{} {}", p.modifier, p.ty),
-        _ => p.ty.clone(),
-    }
-}
-
-fn member_id(type_id: &str, m: &RawMember) -> String {
-    let name = if m.kind == "constructor" {
-        ".ctor".to_string()
-    } else {
-        m.name.clone()
-    };
-    let arity = if m.generics.is_empty() {
-        String::new()
-    } else {
-        format!("``{}", m.generics.len())
-    };
-    let callable = matches!(
-        m.kind.as_str(),
-        "constructor" | "method" | "operator" | "indexer"
-    );
-    let params = if callable || !m.parameters.is_empty() {
-        format!(
-            "({})",
-            m.parameters
-                .iter()
-                .map(param_id)
-                .collect::<Vec<_>>()
-                .join(",")
-        )
-    } else {
-        String::new()
-    };
-    let ret = match (m.name.as_str(), &m.return_type) {
-        ("op_Implicit" | "op_Explicit", Some(r)) => format!("->{r}"),
-        _ => String::new(),
-    };
-    format!("{type_id}#{name}{arity}{params}{ret}")
-}
-
-/// Convert the raw dotnet tool output into a [`Snapshot`].
-pub fn adapt(input: &str) -> Result<Snapshot> {
-    let dump: Dump = serde_json::from_str(input).context("invalid dotnet api dump JSON")?;
-    if !dump.schema.starts_with("dotnet-api-dump/") {
-        bail!("unsupported dotnet dump schema {:?}", dump.schema);
-    }
-    let by_name: BTreeMap<&str, &RawType> = dump
-        .types
-        .iter()
-        .map(|t| (t.full_name.as_str(), t))
-        .collect();
-    let ctx = Ctx {
-        assembly: &dump.assembly,
-        known: by_name.keys().copied().collect(),
-    };
-    let mut symbols: Vec<Symbol> = vec![];
+    let mut types: Vec<Node> = vec![];
     let mut unresolved = vec![];
+    for (i, text) in inputs.iter().enumerate() {
+        let node: Node = serde_json::from_str(text)
+            .with_context(|| format!("invalid DocFX raw model JSON (input {i})"))?;
+        match node.kind.as_str() {
+            "class" | "struct" | "interface" | "enum" | "delegate" => types.push(node),
+            "namespace" | "" => {}
+            other => unresolved.push(Unresolved {
+                symbol: Some(node.uid.clone()),
+                reason: format!("unknown DocFX type kind {other:?}, skipped"),
+            }),
+        }
+    }
+    if types.is_empty() {
+        bail!("no types in the DocFX raw model input");
+    }
+    let package = types
+        .iter()
+        .find_map(|t| t.assemblies.first().cloned())
+        .unwrap_or_default();
+    unresolved.push(Unresolved {
+        symbol: None,
+        reason: "DocFX raw model has no assembly version, target framework or reference list"
+            .into(),
+    });
 
-    let mut info = vec![];
-    if let Some(v) = &dump.version {
-        info.push(format!("assemblyVersion={v}"));
-    }
-    if let Some(f) = &dump.target_framework {
-        info.push(format!("targetFramework={f}"));
-    }
-    if !dump.references.is_empty() {
-        info.push(format!("references={}", dump.references.join(";")));
-    }
-    if !info.is_empty() {
-        unresolved.push(Unresolved {
-            symbol: None,
-            reason: format!("no snapshot slot for assembly metadata: {}", info.join(" ")),
-        });
-    }
+    let by_uid: BTreeMap<&str, &Node> = types.iter().map(|t| (t.uid.as_str(), t)).collect();
+    let ctx = Ctx {
+        assembly: &package,
+        known: by_uid.keys().copied().collect(),
+        kinds: types
+            .iter()
+            .map(|t| (t.uid.as_str(), t.kind.as_str()))
+            .collect(),
+    };
 
-    for t in &dump.types {
-        let id = t.full_name.clone();
+    let mut symbols: Vec<Symbol> = vec![];
+    for t in &types {
+        let decl = skip_attrs(content_csharp(&t.syntax));
+        let (vis_kw, mods, rest) = leading(decl);
+        let parent_type = uid_of(&t.parent).filter(|p| by_uid.contains_key(p));
+        let is_record = rest.starts_with("record ");
         let kind = match t.kind.as_str() {
             "class" => Kind::Class,
             "struct" => Kind::Struct,
             "interface" => Kind::Interface,
             "enum" => Kind::Enum,
-            "delegate" => Kind::Other,
-            other => {
-                unresolved.push(Unresolved {
-                    symbol: Some(id.clone()),
-                    reason: format!("unknown type kind {other:?}, mapped to other"),
-                });
-                Kind::Other
-            }
+            _ => Kind::Other,
         };
-        let raw_vis = map_vis(&t.visibility);
-        if raw_vis.is_none() {
-            unresolved.push(Unresolved {
-                symbol: Some(id.clone()),
-                reason: format!("unknown visibility {:?}", t.visibility),
-            });
-        }
-        let tvis = effective_type_vis(&id, &by_name, 0);
-        let mut scope: Vec<String> = t.generics.iter().map(|g| g.name.clone()).collect();
-        let mut p = t.declaring_type.as_deref();
-        while let Some(parent) = p.and_then(|n| by_name.get(n)) {
-            scope.extend(parent.generics.iter().map(|g| g.name.clone()));
-            p = parent.declaring_type.as_deref();
-        }
 
-        let mut s = Symbol::new(id.clone(), kind, strip_arity(&t.name));
-        s.parent = t
-            .declaring_type
-            .clone()
-            .filter(|p| by_name.contains_key(p.as_str()));
-        s.visibility = tvis;
-        s.modifiers = split_mods(&t.modifiers);
-        if t.is_readonly_struct {
-            s.modifiers.push("readonly".into());
+        // Scope: enclosing types' parameters (outermost first), then this type's own.
+        let mut chain: Vec<&str> = vec![];
+        let mut p = parent_type;
+        while let Some(pu) = p {
+            if chain.len() > 32 {
+                break;
+            }
+            chain.push(pu);
+            p = by_uid
+                .get(pu)
+                .and_then(|n| uid_of(&n.parent))
+                .filter(|x| by_uid.contains_key(x));
         }
-        s.type_params = type_params(&ctx, &t.generics, &scope);
-        if let Some(b) = &t.base_type
-            && !matches!(
-                b.as_str(),
-                "System.Object" | "System.ValueType" | "System.Enum"
-            )
+        let mut scope = Scope::default();
+        for pu in chain.iter().rev() {
+            if let Some(n) = by_uid.get(pu) {
+                scope.tps.extend(
+                    n.syntax
+                        .as_ref()
+                        .map(|s| names_of(&s.type_params))
+                        .unwrap_or_default(),
+                );
+            }
+        }
+        scope.tps.extend(
+            t.syntax
+                .as_ref()
+                .map(|s| names_of(&s.type_params))
+                .unwrap_or_default(),
+        );
+        let context = nullable_context(&t.attributes).or_else(|| {
+            parent_type
+                .and_then(|p| by_uid.get(p))
+                .and_then(|n| nullable_context(&n.attributes))
+        });
+
+        let vis_defaulted = vis_kw.is_none();
+        let raw_vis = vis_kw.clone().unwrap_or_else(|| {
+            if parent_type.is_none() {
+                "internal".into()
+            } else {
+                "private".into()
+            }
+        });
+        let own = vis_of(&raw_vis);
+        let tvis = match parent_type {
+            Some(pt) => {
+                let up = effective_vis(&by_uid, Some(pt), 0);
+                if rank(up) < rank(own) { up } else { own }
+            }
+            None => own,
+        };
+
+        let mut s = Symbol::new(t.uid.clone(), kind, strip_arity(&t.uid, parent_type));
+        s.parent = parent_type.map(|p| p.to_string());
+        s.visibility = tvis;
+        s.modifiers = mods.clone();
+        s.type_params = type_params(&ctx, t.syntax.as_ref(), rest, &scope, &type_variance(rest));
+        if let Some(base) = t
+            .inheritance
+            .iter()
+            .filter_map(uid_of)
+            .rfind(|b| !matches!(*b, "System.Object" | "System.ValueType" | "System.Enum"))
         {
+            let clr = clr_text(base, &scope.tps, &scope.mps);
             s.supertypes.push(Supertype {
                 relation: "extends".into(),
-                ty: ctx.parse(b, &scope),
+                ty: ctx.parse(&clr, &scope.names()),
             });
         }
         if kind != Kind::Enum {
@@ -482,189 +928,116 @@ pub fn adapt(input: &str) -> Result<Snapshot> {
             } else {
                 "implements"
             };
-            s.supertypes.extend(t.interfaces.iter().map(|i| Supertype {
-                relation: rel.into(),
-                ty: ctx.parse(i, &scope),
-            }));
-            if !t.interfaces.is_empty() {
+            for i in t.implements.iter().filter_map(uid_of) {
+                s.supertypes.push(Supertype {
+                    relation: rel.into(),
+                    ty: ctx.parse(&clr_text(i, &scope.tps, &scope.mps), &scope.names()),
+                });
+            }
+            if !t.implements.is_empty() {
                 s.ext.insert("interfaces_flattened".into(), json!(true));
             }
         }
-        s.deprecated = deprecation(&t.obsolete, &t.attributes);
+        s.deprecated = deprecation(&t.attributes);
         s.internal = hidden_from_editor(&t.attributes);
-        s.docs = t.doc.clone().filter(|d| !d.is_empty());
-        s.annotations = t.attributes.iter().map(annotation).collect();
-        if let Some(ns) = &t.namespace {
+        s.docs = t.summary.clone().filter(|d| !d.is_empty());
+        s.annotations = t
+            .attributes
+            .iter()
+            .filter(|a| !is_compiler_noise(a))
+            .map(annotation)
+            .collect();
+        if let Some(ns) = uid_of(&t.namespace) {
             s.ext.insert("namespace".into(), json!(ns));
         }
-        if t.visibility != "public" {
-            s.ext.insert("accessibility".into(), json!(t.visibility));
+        if raw_vis != "public" {
+            s.ext.insert("accessibility".into(), json!(raw_vis));
+        }
+        if vis_defaulted {
+            s.ext.insert("default_visibility".into(), json!(true));
         }
         s.ext.insert("kind".into(), json!(t.kind));
-        s.ext.insert("visibility".into(), json!(t.visibility));
-        if let Some(b) = &t.base_type {
+        s.ext.insert("visibility".into(), json!(raw_vis));
+        if is_record {
+            s.ext.insert("record".into(), json!(true));
+        }
+        if let Some(b) = t
+            .inheritance
+            .iter()
+            .filter_map(uid_of)
+            .rfind(|b| *b != "System.Object")
+        {
             s.ext.insert("baseType".into(), json!(b));
         }
-        if !t.interfaces.is_empty() {
-            s.ext.insert("interfaces".into(), json!(t.interfaces));
+        let ifaces: Vec<&str> = t.implements.iter().filter_map(uid_of).collect();
+        if !ifaces.is_empty() {
+            s.ext.insert("interfaces".into(), json!(ifaces));
+        }
+        if kind == Kind::Enum {
+            s.ext
+                .insert("underlying_type".into(), json!(enum_underlying(rest)));
+            if t.attributes.iter().any(|a| a.ty == "System.FlagsAttribute") {
+                s.ext.insert("flags".into(), json!(true));
+            }
         }
         if t.kind == "delegate" {
             s.ext.insert("delegate".into(), json!(true));
         }
-        if kind == Kind::Enum {
-            if let Some(u) = &t.underlying_type {
-                s.ext.insert("underlying_type".into(), json!(u));
-            }
-            if t.is_flags {
-                s.ext.insert("flags".into(), json!(true));
-            }
-        }
         symbols.push(s);
 
+        if t.kind == "delegate" {
+            if let Some(inv) = t
+                .children
+                .iter()
+                .find(|m| member_name(&m.uid, &t.uid) == "Invoke")
+            {
+                let call = callable(&ctx, inv, &scope, context);
+                let returns = inv
+                    .syntax
+                    .as_ref()
+                    .and_then(|sy| sy.ret.as_ref())
+                    .and_then(|r| r.ty.as_ref())
+                    .filter(|r| r.uid != "System.Void")
+                    .map(|r| type_ref(&ctx, r, &scope, context));
+                if let Some(last) = symbols.last_mut() {
+                    last.signature = Some(Signature {
+                        params: call.params,
+                        returns,
+                        throws: vec![],
+                    });
+                }
+            }
+            continue;
+        }
+
         let sealed_or_static =
-            t.modifiers.iter().any(|m| m == "sealed" || m == "static") || t.kind == "struct";
-        for m in &t.members {
-            if m.name.contains('<') || m.name.contains('$') {
+            mods.iter().any(|m| m == "sealed" || m == "static") || kind == Kind::Struct;
+        let mut members = vec![];
+        for m in &t.children {
+            let name = member_name(&m.uid, &t.uid);
+            if name.contains('<') || name.contains('$') || name == ".cctor" {
                 continue;
             }
-            let mid = member_id(&id, m);
-            let kind = match m.kind.as_str() {
-                "constructor" => Kind::Constructor,
-                "method" | "operator" => Kind::Method,
-                "property" | "indexer" => Kind::Property,
-                "field" if m.modifiers.iter().any(|x| x == "const") => Kind::Constant,
-                "field" => Kind::Field,
-                "enumMember" => Kind::EnumCase,
-                "event" => Kind::Event,
-                other => {
-                    unresolved.push(Unresolved {
-                        symbol: Some(mid.clone()),
-                        reason: format!("unknown member kind {other:?}, mapped to other"),
-                    });
-                    Kind::Other
-                }
-            };
-            let mut mscope = scope.clone();
-            mscope.extend(m.generics.iter().map(|g| g.name.clone()));
-            let mut s = Symbol::new(mid.clone(), kind, m.name.clone());
-            s.parent = Some(id.clone());
-            let mv = map_vis(&m.visibility).unwrap_or_else(|| {
-                unresolved.push(Unresolved {
-                    symbol: Some(mid.clone()),
-                    reason: format!("unknown visibility {:?}", m.visibility),
-                });
-                Visibility::Unknown
-            });
-            let mut vis = if rank(tvis) < rank(mv) { tvis } else { mv };
-            if vis == Visibility::Protected && sealed_or_static {
-                vis = Visibility::Internal;
+            if let Some(sym) = member_symbol(
+                &ctx,
+                MemberSite {
+                    owner: t,
+                    scope: &scope,
+                    context,
+                    type_vis: tvis,
+                    sealed_or_static,
+                    type_kind: kind,
+                },
+                m,
+                &mut unresolved,
+            ) {
+                members.push(sym);
             }
-            s.visibility = vis;
-            if m.visibility != "public" {
-                s.ext.insert("accessibility".into(), json!(m.visibility));
-            }
-            s.ext.insert("kind".into(), json!(m.kind));
-            s.ext.insert("visibility".into(), json!(m.visibility));
-            if let Some(i) = &m.id {
-                s.ext.insert("id".into(), json!(i));
-            }
-            if let Some(n) = &m.return_nullable {
-                s.ext.insert("returnNullable".into(), json!(n));
-            }
-            if let Some(n) = &m.nullable {
-                s.ext.insert("nullable".into(), json!(n));
-            }
-            if let Some(r) = &m.return_type {
-                s.ext.insert("returnType".into(), json!(r));
-            }
-            if !m.parameters.is_empty() {
-                let raw: Vec<serde_json::Value> = m
-                    .parameters
-                    .iter()
-                    .map(|p| {
-                        json!({
-                            "name": p.name,
-                            "position": p.position,
-                            "modifier": p.modifier,
-                            "nullable": p.nullable,
-                        })
-                    })
-                    .collect();
-                s.ext.insert("parameters".into(), json!(raw));
-            }
-            s.modifiers = split_mods(&m.modifiers);
-            s.type_params = type_params(&ctx, &m.generics, &mscope);
-            let is_callable = matches!(m.kind.as_str(), "constructor" | "method" | "operator");
-            if is_callable || m.kind == "indexer" || !m.parameters.is_empty() {
-                let mut in_params = vec![];
-                let params: Vec<Param> = m
-                    .parameters
-                    .iter()
-                    .map(|p| {
-                        if p.modifier == "in" {
-                            in_params.push(p.name.clone());
-                        }
-                        Param {
-                            name: p.name.clone(),
-                            kind: match p.modifier.as_str() {
-                                "ref" | "in" => ParamKind::ByRef,
-                                "out" => ParamKind::Out,
-                                "params" => ParamKind::Variadic,
-                                _ => ParamKind::Positional,
-                            },
-                            ty: Some(typed(&ctx, &p.ty, &p.nullable, &mscope)),
-                            optional: p.has_default,
-                            default: p.default.clone().filter(|_| p.has_default),
-                        }
-                    })
-                    .collect();
-                if !in_params.is_empty() {
-                    s.ext.insert("in_params".into(), json!(in_params));
-                }
-                let returns = if is_callable {
-                    m.return_type
-                        .as_deref()
-                        .filter(|r| *r != "System.Void")
-                        .map(|r| typed(&ctx, r, &m.return_nullable, &mscope))
-                } else {
-                    None
-                };
-                s.signature = Some(Signature {
-                    params,
-                    returns,
-                    throws: vec![],
-                });
-            }
-            if let Some(ty) = &m.ty {
-                s.ty = Some(typed(&ctx, ty, &m.nullable, &mscope));
-            }
-            if matches!(kind, Kind::Constant | Kind::EnumCase) {
-                s.value = m.constant_value.clone();
-            } else if let Some(v) = &m.constant_value {
-                s.value = Some(v.clone());
-            }
-            if m.kind == "property" || m.kind == "indexer" {
-                s.ext.insert("getter".into(), json!(m.getter));
-                s.ext.insert("setter".into(), json!(m.setter));
-                if m.setter_is_init {
-                    s.ext.insert("init_only".into(), json!(true));
-                }
-            }
-            if m.is_async {
-                s.ext.insert("async".into(), json!(true));
-            }
-            if m.is_extension {
-                s.ext.insert("extension".into(), json!(true));
-            }
-            if m.kind == "operator" {
-                s.ext.insert("operator".into(), json!(true));
-            }
-            s.deprecated = deprecation(&m.obsolete, &m.attributes);
-            s.internal = hidden_from_editor(&m.attributes);
-            s.docs = m.doc.clone().filter(|d| !d.is_empty());
-            s.annotations = m.attributes.iter().map(annotation).collect();
-            symbols.push(s);
         }
+        if kind == Kind::Enum {
+            number_enum_cases(&mut members);
+        }
+        symbols.extend(members);
     }
 
     symbols.sort_by(|a, b| a.id.cmp(&b.id));
@@ -685,25 +1058,345 @@ pub fn adapt(input: &str) -> Result<Snapshot> {
     Ok(Snapshot {
         schema_version: SCHEMA_VERSION,
         language: "dotnet".into(),
-        package: dump.assembly.clone(),
+        package,
         source: SourceInfo {
-            tool: "ApiDump (System.Reflection.MetadataLoadContext)".into(),
+            tool: "docfx (exportRawModel)".into(),
             tool_version: None,
-            format_version: Some(dump.schema.clone()),
+            format_version: Some("docfx-raw-model".into()),
         },
         symbols: unique,
         unresolved,
     })
 }
 
+/// Last segment of a type uid, without its arity; nested types lose their owner's prefix.
+fn strip_arity(uid: &str, parent: Option<&str>) -> String {
+    let own = match parent {
+        Some(p) => uid
+            .strip_prefix(p)
+            .and_then(|r| r.strip_prefix('.'))
+            .unwrap_or(uid),
+        None => uid.rsplit('.').next().unwrap_or(uid),
+    };
+    own.split('`').next().unwrap_or(own).to_string()
+}
+
+/// Effective visibility of a type: its own, capped by every enclosing type's.
+fn effective_vis(by_uid: &BTreeMap<&str, &Node>, uid: Option<&str>, depth: usize) -> Visibility {
+    let Some(n) = uid.and_then(|u| by_uid.get(u)) else {
+        return Visibility::Public;
+    };
+    let parent = uid_of(&n.parent).filter(|p| by_uid.contains_key(p));
+    let (vis, _, _) = leading(skip_attrs(content_csharp(&n.syntax)));
+    let own = match vis {
+        Some(v) => vis_of(&v),
+        None if parent.is_none() => Visibility::Internal,
+        None => Visibility::Private,
+    };
+    if depth >= 32 || parent.is_none() {
+        return own;
+    }
+    let up = effective_vis(by_uid, parent, depth + 1);
+    if rank(up) < rank(own) { up } else { own }
+}
+
+fn type_params(
+    c: &Ctx,
+    syntax: Option<&Syntax>,
+    rest: &str,
+    scope: &Scope,
+    variance: &[Option<String>],
+) -> Vec<TypeParam> {
+    let Some(sy) = syntax else {
+        return vec![];
+    };
+    let clauses = where_clauses(rest);
+    sy.type_params
+        .iter()
+        .enumerate()
+        .map(|(i, tp)| {
+            let bounds = clauses
+                .iter()
+                .find(|(n, _)| *n == tp.id)
+                .map(|(_, bs)| {
+                    bs.iter()
+                        .map(|b| {
+                            let mut t = c.parse(b, &scope.names());
+                            if matches!(
+                                b.as_str(),
+                                "class" | "struct" | "new()" | "notnull" | "unmanaged" | "default"
+                            ) {
+                                t.origin = Origin::Builtin;
+                            }
+                            t
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            TypeParam {
+                name: tp.id.clone(),
+                bounds,
+                variance: variance.get(i).cloned().flatten(),
+                default: None,
+            }
+        })
+        .collect()
+}
+
+/// Gives enum members without an explicit value the value C# would give them: the previous
+/// value plus one, starting from zero.
+fn number_enum_cases(members: &mut [Symbol]) {
+    let mut next: Option<i64> = Some(0);
+    for m in members.iter_mut().filter(|m| m.kind == Kind::EnumCase) {
+        match m.value.as_deref().map(|v| v.parse::<i64>()) {
+            Some(Ok(v)) => next = Some(v + 1),
+            Some(Err(_)) => next = None,
+            None => {
+                m.value = next.map(|v| v.to_string());
+                m.ext.insert("implicit_value".into(), json!(true));
+                next = next.map(|v| v + 1);
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct MemberSite<'a> {
+    owner: &'a Node,
+    scope: &'a Scope,
+    context: Option<u8>,
+    type_vis: Visibility,
+    sealed_or_static: bool,
+    type_kind: Kind,
+}
+
+/// Builds the symbol for one member, or `None` when the member kind is not known.
+fn member_symbol(
+    c: &Ctx,
+    site: MemberSite,
+    m: &Node,
+    unresolved: &mut Vec<Unresolved>,
+) -> Option<Symbol> {
+    let owner = site.owner.uid.as_str();
+    let name = member_name(&m.uid, owner);
+    let (vis_kw, mods, rest) = leading(skip_attrs(content_csharp(&m.syntax)));
+    let is_enum = site.type_kind == Kind::Enum;
+    let is_interface = site.type_kind == Kind::Interface;
+    let member_ctx = nullable_context(&m.attributes).or(site.context);
+
+    let kind = match m.kind.as_str() {
+        "constructor" => Kind::Constructor,
+        "method" | "operator" => Kind::Method,
+        "property" => Kind::Property,
+        "field" if is_enum => Kind::EnumCase,
+        "field" if mods.iter().any(|x| x == "const") => Kind::Constant,
+        "field" => Kind::Field,
+        "event" => Kind::Event,
+        other => {
+            unresolved.push(Unresolved {
+                symbol: Some(m.uid.clone()),
+                reason: format!("unknown DocFX member kind {other:?}, skipped"),
+            });
+            return None;
+        }
+    };
+
+    let mut mscope = site.scope.clone();
+    mscope.mps = m
+        .syntax
+        .as_ref()
+        .map(|s| names_of(&s.type_params))
+        .unwrap_or_default();
+    let arity = mscope.mps.len();
+
+    let vis_defaulted = vis_kw.is_none();
+    let raw_vis = vis_kw.unwrap_or_else(|| {
+        if is_enum || is_interface {
+            "public".into()
+        } else {
+            "private".into()
+        }
+    });
+    let mv = vis_of(&raw_vis);
+    let mut vis = if rank(site.type_vis) < rank(mv) {
+        site.type_vis
+    } else {
+        mv
+    };
+    if vis == Visibility::Protected && site.sealed_or_static {
+        vis = Visibility::Internal;
+    }
+
+    let callable_kind = matches!(kind, Kind::Constructor | Kind::Method);
+    let indexer = m.kind == "property" && rest.contains("this[");
+    let sig =
+        (callable_kind || indexer || m.syntax.as_ref().is_some_and(|s| !s.parameters.is_empty()))
+            .then(|| callable(c, m, &mscope, member_ctx));
+
+    let ret_uid = m
+        .syntax
+        .as_ref()
+        .and_then(|s| s.ret.as_ref())
+        .and_then(|r| r.ty.as_ref());
+    let ret_clr = ret_uid.map(|t| clr_text(&t.uid, &mscope.tps, &mscope.mps));
+    let ret_suffix = match (name.as_str(), &ret_clr) {
+        ("op_Implicit" | "op_Explicit", Some(r)) => format!("->{r}"),
+        _ => String::new(),
+    };
+    let arity_suffix = if arity > 0 {
+        format!("``{arity}")
+    } else {
+        String::new()
+    };
+    let params_part = match &sig {
+        Some(cs) => format!("({})", cs.ids.join(",")),
+        None => String::new(),
+    };
+    let mid = format!("{owner}#{name}{arity_suffix}{params_part}{ret_suffix}");
+
+    let mut s = Symbol::new(mid.clone(), kind, name.clone());
+    s.parent = Some(owner.to_string());
+    s.visibility = vis;
+    s.modifiers = mods
+        .iter()
+        .filter(|x| x.as_str() != "async")
+        .cloned()
+        .collect();
+    if mods.iter().any(|x| x == "async") {
+        s.ext.insert("async".into(), json!(true));
+    }
+    if m.is_extension_method {
+        s.ext.insert("extension".into(), json!(true));
+    }
+    if m.kind == "operator" {
+        s.ext.insert("operator".into(), json!(true));
+    }
+    if m.kind == "property" {
+        let (getter, setter, init) = accessors(rest, &raw_vis);
+        s.ext.insert("getter".into(), json!(getter));
+        s.ext.insert("setter".into(), json!(setter));
+        if init {
+            s.ext.insert("init_only".into(), json!(true));
+        }
+    }
+    if raw_vis != "public" {
+        s.ext.insert("accessibility".into(), json!(raw_vis));
+    }
+    if vis_defaulted {
+        s.ext.insert("default_visibility".into(), json!(true));
+    }
+    s.ext.insert("kind".into(), json!(m.kind));
+    s.ext.insert("id".into(), json!(m.uid));
+    s.ext.insert("visibility".into(), json!(raw_vis));
+    if m.attributes
+        .iter()
+        .any(|a| a.ty.ends_with("CompilerGeneratedAttribute"))
+    {
+        s.ext.insert("compiler_generated".into(), json!(true));
+    }
+    s.docs = m.summary.clone().filter(|d| !d.is_empty());
+    s.annotations = m
+        .attributes
+        .iter()
+        .filter(|a| !is_compiler_noise(a))
+        .map(annotation)
+        .collect();
+    s.deprecated = deprecation(&m.attributes);
+    s.internal = hidden_from_editor(&m.attributes);
+    s.type_params = type_params(c, m.syntax.as_ref(), rest, &mscope, &[]);
+
+    let returns = ret_uid.map(|r| type_ref(c, r, &mscope, member_ctx));
+    if let Some(r) = &returns {
+        s.ext.insert("returnNullable".into(), json!(r.nullable));
+    }
+    if let Some(cs) = &sig {
+        if !cs.param_ext.is_empty() {
+            s.ext.insert("parameters".into(), json!(cs.param_ext));
+        }
+        if !cs.in_params.is_empty() {
+            s.ext.insert("in_params".into(), json!(cs.in_params));
+        }
+        if !cs.matched {
+            unresolved.push(Unresolved {
+                symbol: Some(mid.clone()),
+                reason: "C# parameter list does not match the DocFX parameters; modifiers and defaults not applied".into(),
+            });
+        }
+    }
+
+    match kind {
+        Kind::Constructor | Kind::Method => {
+            if let Some(cs) = sig {
+                let void = ret_uid.is_none_or(|r| r.uid == "System.Void");
+                s.signature = Some(Signature {
+                    params: cs.params,
+                    returns: if void { None } else { returns },
+                    throws: vec![],
+                });
+            }
+        }
+        Kind::Property if indexer => {
+            if let Some(cs) = sig {
+                s.signature = Some(Signature {
+                    params: cs.params,
+                    returns: returns.clone(),
+                    throws: vec![],
+                });
+            }
+            s.ty = returns;
+        }
+        Kind::Property | Kind::Field | Kind::Constant | Kind::Event => {
+            s.ty = returns;
+        }
+        Kind::EnumCase => {}
+        _ => {}
+    }
+    if matches!(kind, Kind::Constant | Kind::EnumCase) {
+        s.value = top_level_eq(rest).map(|e| rest[e + 1..].trim().to_string());
+    }
+    Some(s)
+}
+
+/// Accessor visibility of a property (`get`, `set` or `init`). Missing accessors give `None`;
+/// an accessor with no keyword takes the property's visibility.
+fn accessors(rest: &str, prop_vis: &str) -> (Option<String>, Option<String>, bool) {
+    let Some(open) = rest.find('{') else {
+        return (None, None, false);
+    };
+    let close = rest.rfind('}').unwrap_or(rest.len());
+    let mut getter = None;
+    let mut setter = None;
+    let mut init = false;
+    for stmt in rest[open + 1..close].split(';') {
+        let toks: Vec<&str> = stmt.split_whitespace().collect();
+        let Some(last) = toks.last() else {
+            continue;
+        };
+        let vis = toks
+            .iter()
+            .find(|t| VIS.contains(t))
+            .map_or_else(|| prop_vis.to_string(), |t| t.to_string());
+        match *last {
+            "get" => getter = Some(vis),
+            "set" => setter = Some(vis),
+            "init" => {
+                setter = Some(vis);
+                init = true;
+            }
+            _ => {}
+        }
+    }
+    (getter, setter, init)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    const SAMPLE: &str = include_str!("../../samples/dotnet/api.sample.json");
+    const CLIENT: &str = include_str!("../../samples/dotnet/docfx-rawmodel-sample.json");
 
-    fn snap() -> Snapshot {
-        adapt(SAMPLE).unwrap()
+    fn one(json: &str) -> Snapshot {
+        adapt_many(&[json]).unwrap()
     }
 
     fn get<'a>(s: &'a Snapshot, id: &str) -> &'a Symbol {
@@ -714,311 +1407,285 @@ mod tests {
     }
 
     #[test]
-    fn counts_and_header() {
-        let s = snap();
+    fn sample_client_members_and_header() {
+        let s = one(CLIENT);
         assert_eq!(s.language, "dotnet");
-        assert_eq!(s.package, "Zitadel.Client");
-        assert_eq!(
-            s.source.format_version.as_deref(),
-            Some("dotnet-api-dump/1")
-        );
-        let n = |k: Kind| s.symbols.iter().filter(|x| x.kind == k).count();
-        assert_eq!(n(Kind::Class), 18);
-        assert_eq!(n(Kind::Interface), 3);
-        assert_eq!(n(Kind::Enum), 3);
-        assert_eq!(n(Kind::Method), 92);
-        assert_eq!(n(Kind::Property), 43);
-        assert_eq!(n(Kind::Constructor), 20);
-        assert_eq!(n(Kind::EnumCase), 25);
-        assert_eq!(n(Kind::Constant), 1);
-        assert_eq!(s.symbols.len(), 24 + 181);
-        let ids: Vec<_> = s.symbols.iter().map(|x| x.id.clone()).collect();
-        let mut sorted = ids.clone();
-        sorted.sort();
-        assert_eq!(ids, sorted);
-    }
-
-    #[test]
-    fn async_method_fully_mapped() {
-        let s = snap();
-        let m = get(
-            &s,
-            "Zitadel.Client.Api.ActionServiceApi#ActivatePublicKeyAsync(Zitadel.Client.Models.ActionServiceActivatePublicKeyRequest)",
-        );
-        assert_eq!(m.kind, Kind::Method);
-        assert_eq!(m.name, "ActivatePublicKeyAsync");
-        assert_eq!(
-            m.parent.as_deref(),
-            Some("Zitadel.Client.Api.ActionServiceApi")
-        );
-        assert_eq!(m.visibility, Visibility::Public);
-        assert_eq!(m.docs.as_deref(), Some("Activate Public Key"));
-        assert_eq!(m.ext["async"], json!(true));
-        let sig = m.signature.as_ref().unwrap();
-        assert_eq!(sig.params.len(), 1);
-        let p = &sig.params[0];
-        assert_eq!(p.name, "actionServiceActivatePublicKeyRequest");
+        assert_eq!(s.package, "Demo.Lib");
+        assert_eq!(s.source.format_version.as_deref(), Some("docfx-raw-model"));
+        let c = get(&s, "Demo.Lib.Client");
+        assert_eq!(c.kind, Kind::Class);
+        assert_eq!(c.visibility, Visibility::Public);
+        let ctor = get(&s, "Demo.Lib.Client#.ctor(Demo.Lib.ITransport)");
+        assert_eq!(ctor.kind, Kind::Constructor);
+        assert_eq!(ctor.visibility, Visibility::Public);
+        let p = ctor.signature.as_ref().unwrap().params[0].clone();
+        assert_eq!(p.name, "transport");
         assert_eq!(p.kind, ParamKind::Positional);
-        assert!(!p.optional);
-        let pt = p.ty.as_ref().unwrap();
-        assert_eq!(pt.origin, Origin::Internal);
-        assert_eq!(pt.nullable, Some(false));
-        let r = sig.returns.as_ref().unwrap();
-        assert_eq!(
-            r.text,
-            "System.Threading.Tasks.Task<Zitadel.Client.Models.ActionServiceActivatePublicKeyResponse>"
-        );
-        assert_eq!(r.origin, Origin::Builtin);
-        assert_eq!(r.args.len(), 1);
-        assert_eq!(r.args[0].origin, Origin::Internal);
+        // ITransport is not in this single-file input, so it is own-package but has no target.
+        assert_eq!(p.ty.as_ref().unwrap().origin, Origin::Internal);
+        assert_eq!(p.ty.as_ref().unwrap().target, None);
     }
 
     #[test]
-    fn nested_generic_args_parsed() {
-        let s = snap();
-        let m = get(
-            &s,
-            "Zitadel.Client.Api.ActionServiceApi#ActivatePublicKeyWithHttpInfoAsync(Zitadel.Client.Models.ActionServiceActivatePublicKeyRequest)",
-        );
-        let r = m.signature.as_ref().unwrap().returns.as_ref().unwrap();
-        assert_eq!(
-            r.args[0].text,
-            "Zitadel.Client.ApiResult<Zitadel.Client.Models.ActionServiceActivatePublicKeyResponse>"
-        );
-        assert_eq!(
-            r.args[0].target.as_deref(),
-            Some("Zitadel.Client.ApiResult`1")
-        );
-        assert_eq!(r.args[0].args.len(), 1);
+    fn leak_return_type_is_kept_with_origin() {
+        let s = one(CLIENT);
+        let peek = get(&s, "Demo.Lib.Client#Peek()");
+        let ret = peek.signature.as_ref().unwrap().returns.as_ref().unwrap();
+        assert_eq!(ret.text, "Demo.Lib.Internal.Plumbing");
+        assert_eq!(ret.origin, Origin::Internal);
+        assert!(s.symbols.iter().all(|x| x.id != "Dep.Headers"));
     }
 
     #[test]
-    fn generic_class_and_params() {
-        let s = snap();
-        let c = get(&s, "Zitadel.Client.Auth.OAuthAuthenticatorBuilder`1");
-        assert_eq!(c.name, "OAuthAuthenticatorBuilder");
-        assert_eq!(c.modifiers, vec!["abstract"]);
-        assert_eq!(c.type_params[0].name, "T");
-        assert_eq!(
-            c.type_params[0].bounds[0].text,
-            "Zitadel.Client.Auth.OAuthAuthenticatorBuilder<T>"
-        );
-        let m = get(
-            &s,
-            "Zitadel.Client.Auth.OAuthAuthenticatorBuilder`1#Scopes(System.String[])",
-        );
-        let sig = m.signature.as_ref().unwrap();
-        assert_eq!(sig.params[0].kind, ParamKind::Variadic);
-        assert_eq!(
-            sig.params[0].ty.as_ref().unwrap().args[0].text,
-            "System.String"
-        );
-        let r = sig.returns.as_ref().unwrap();
-        assert_eq!(r.text, "T");
-        assert_eq!(r.origin, Origin::TypeParam);
-        assert_eq!(r.target, None);
+    fn external_return_type_is_external() {
+        let s = one(CLIENT);
+        let ret = get(&s, "Demo.Lib.Client#GetHeaders()")
+            .signature
+            .clone()
+            .unwrap()
+            .returns
+            .unwrap();
+        assert_eq!(ret.text, "Dep.Headers");
+        assert_eq!(ret.origin, Origin::External);
     }
 
     #[test]
-    fn generic_parameter_reference_is_type_param() {
-        let s = snap();
-        let b = get(&s, "Zitadel.Client.Auth.OAuthAuthenticatorBuilder`1");
-        let bound = &b.type_params[0].bounds[0];
-        assert_eq!(bound.origin, Origin::Internal);
-        assert_eq!(bound.args.len(), 1);
-        assert_eq!(bound.args[0].text, "T");
-        assert_eq!(bound.args[0].origin, Origin::TypeParam);
-        assert_eq!(bound.args[0].target, None);
-        let m = get(
-            &s,
-            "Zitadel.Client.Auth.OAuthAuthenticatorBuilder`1#Scopes(System.String[])",
-        );
-        let r = m.signature.as_ref().unwrap().returns.as_ref().unwrap();
-        assert_eq!(r.origin, Origin::TypeParam);
-    }
-
-    #[test]
-    fn own_package_type_missing_from_dump_is_internal() {
-        let s = snap();
-        assert!(
-            !s.symbols
-                .iter()
-                .any(|x| x.id == "Zitadel.Client.Api.BaseApi")
-        );
-        let cls = get(&s, "Zitadel.Client.Api.ActionServiceApi");
-        let base = &cls.supertypes[0].ty;
-        assert_eq!(base.text, "Zitadel.Client.Api.BaseApi");
-        assert_eq!(base.origin, Origin::Internal);
-        assert_eq!(base.target, None);
-    }
-
-    #[test]
-    fn foreign_builtin_type_stays_builtin() {
-        let s = snap();
-        let m = get(
-            &s,
-            "Zitadel.Client.Auth.OAuthAuthenticatorBuilder`1#Scopes(System.String[])",
-        );
-        let p = m.signature.as_ref().unwrap().params[0].ty.as_ref().unwrap();
-        assert_eq!(p.origin, Origin::Builtin);
-        assert_eq!(p.target, None);
-        assert_eq!(p.args[0].origin, Origin::Builtin);
-    }
-
-    #[test]
-    fn own_missing_generic_and_foreign_types_classified() {
-        let raw = r#"{"schema":"dotnet-api-dump/1","assembly":"Acme.Lib","types":[
-          {"kind":"class","name":"Known","fullName":"Acme.Lib.Known","visibility":"public","members":[
-            {"kind":"method","name":"Pick","visibility":"public","generics":[{"name":"K","variance":"","constraints":[]}],
-             "parameters":[{"name":"a","type":"Acme.Lib.Missing","modifier":""},
-                           {"name":"b","type":"Acme.Lib.Known","modifier":""},
-                           {"name":"c","type":"Newtonsoft.Json.Linq.JToken","modifier":""},
-                           {"name":"d","type":"System.Collections.Generic.List<K>","modifier":""},
-                           {"name":"e","type":"Acme.Lib.Missing<K>","modifier":""}],
-             "returnType":"K?","returnNullable":"annotated"}]}]}"#;
-        let s = adapt(raw).unwrap();
-        let sig = get(&s, "Acme.Lib.Known#Pick``1(Acme.Lib.Missing,Acme.Lib.Known,Newtonsoft.Json.Linq.JToken,System.Collections.Generic.List<K>,Acme.Lib.Missing<K>)").signature.as_ref().unwrap();
-        let t = |i: usize| sig.params[i].ty.as_ref().unwrap();
-        assert_eq!((t(0).origin, t(0).target.clone()), (Origin::Internal, None));
-        assert_eq!(
-            (t(1).origin, t(1).target.clone()),
-            (Origin::Internal, Some("Acme.Lib.Known".into()))
-        );
-        assert_eq!(t(2).origin, Origin::External);
-        assert_eq!(t(2).target, None);
-        assert_eq!(t(3).origin, Origin::Builtin);
-        assert_eq!(t(3).args[0].origin, Origin::TypeParam);
-        assert_eq!(t(4).origin, Origin::Internal);
-        assert_eq!(t(4).target, None);
-        assert_eq!(t(4).args[0].origin, Origin::TypeParam);
-        assert_eq!(t(4).args[0].target, None);
-        let r = sig.returns.as_ref().unwrap();
+    fn modifiers_and_visibility_come_from_csharp_text() {
+        let raw = r#"{"type":"class","uid":"A.Box`1","assemblies":["A"],"namespace":{"uid":"A"},
+          "syntax":{"content":[{"lang":"csharp","value":"[NullableContext(1)]\npublic abstract class Box<T> where T : class, new()"}],
+            "typeParameters":[{"id":"T"}]},
+          "children":[
+            {"uid":"A.Box`1.Get(`0)","type":"method",
+             "syntax":{"content":[{"lang":"csharp","value":"protected abstract T? Get(T key)"}],
+               "parameters":[{"id":"key","type":{"uid":"{T}","fullName":[{"lang":"csharp","value":"T"}]}}],
+               "return":{"type":{"uid":"{T}","fullName":[{"lang":"csharp","value":"T?"}]}}}},
+            {"uid":"A.Box`1.Limit","type":"field",
+             "syntax":{"content":[{"lang":"csharp","value":"public const int Limit = 10"}],
+               "return":{"type":{"uid":"System.Int32","fullName":[{"lang":"csharp","value":"int"}]}}}},
+            {"uid":"A.Box`1.Count","type":"property",
+             "syntax":{"content":[{"lang":"csharp","value":"public static int Count { get; private set; }"}],
+               "return":{"type":{"uid":"System.Int32","fullName":[{"lang":"csharp","value":"int"}]}}}}
+          ]}"#;
+        let s = one(raw);
+        let b = get(&s, "A.Box`1");
+        assert_eq!(b.name, "Box");
+        assert_eq!(b.visibility, Visibility::Public);
+        assert_eq!(b.modifiers, vec!["abstract"]);
+        assert_eq!(b.type_params[0].name, "T");
+        assert_eq!(b.type_params[0].bounds[0].text, "class");
+        assert_eq!(b.type_params[0].bounds[0].origin, Origin::Builtin);
+        assert_eq!(b.type_params[0].bounds[1].text, "new()");
+        let g = get(&s, "A.Box`1#Get(T)");
+        assert_eq!(g.visibility, Visibility::Protected);
+        assert_eq!(g.modifiers, vec!["abstract"]);
+        let r = g.signature.as_ref().unwrap().returns.as_ref().unwrap();
+        assert_eq!(r.text, "T?");
         assert_eq!(r.origin, Origin::TypeParam);
         assert_eq!(r.nullable, Some(true));
+        let limit = get(&s, "A.Box`1#Limit");
+        assert_eq!(limit.kind, Kind::Constant);
+        assert_eq!(limit.modifiers, vec!["const"]);
+        assert_eq!(limit.value.as_deref(), Some("10"));
+        assert_eq!(limit.visibility, Visibility::Public);
+        let count = get(&s, "A.Box`1#Count");
+        assert_eq!(count.modifiers, vec!["static"]);
+        assert_eq!(count.ext["setter"], json!("private"));
+        assert_eq!(count.ext["getter"], json!("public"));
     }
 
     #[test]
-    fn defaults_and_nullability() {
-        let s = snap();
-        let c = get(
+    fn by_ref_keywords_and_defaults_come_from_text() {
+        let raw = r#"{"type":"class","uid":"A.K","assemblies":["A"],"namespace":{"uid":"A"},
+          "syntax":{"content":[{"lang":"csharp","value":"public class K"}]},
+          "children":[
+            {"uid":"A.K.Run(System.Int32@,System.Int32@,System.String)","type":"method",
+             "syntax":{"content":[{"lang":"csharp","value":"public void Run(ref int a, out int b, string s = \"x,y\")"}],
+               "parameters":[
+                 {"id":"a","type":{"uid":"System.Int32@","fullName":[{"lang":"csharp","value":"int"}]}},
+                 {"id":"b","type":{"uid":"System.Int32@","fullName":[{"lang":"csharp","value":"int"}]}},
+                 {"id":"s","type":{"uid":"System.String","fullName":[{"lang":"csharp","value":"string"}]}}]}}]}"#;
+        let s = one(raw);
+        let m = get(
             &s,
-            "Zitadel.Client.Configuration#.ctor(System.String,System.Collections.Generic.Dictionary<System.String,System.String>)",
+            "A.K#Run(ref System.Int32,out System.Int32,System.String)",
         );
-        assert_eq!(c.kind, Kind::Constructor);
-        let ps = &c.signature.as_ref().unwrap().params;
-        assert!(ps[0].optional);
-        assert_eq!(ps[0].default.as_deref(), Some("\"https://zitadel.com\""));
-        assert_eq!(ps[1].ty.as_ref().unwrap().nullable, Some(true));
+        let ps = &m.signature.as_ref().unwrap().params;
+        assert_eq!(ps[0].kind, ParamKind::ByRef);
+        assert_eq!(ps[1].kind, ParamKind::Out);
+        assert_eq!(ps[2].kind, ParamKind::Positional);
+        assert!(ps[2].optional);
+        assert_eq!(ps[2].default.as_deref(), Some("\"x,y\""));
+        assert_eq!(m.visibility, Visibility::Public);
     }
 
     #[test]
-    fn enum_and_constants() {
-        let s = snap();
-        let e = get(
-            &s,
-            "Zitadel.Client.Models.ActionServiceConnectError.CodeEnum",
-        );
-        assert_eq!(e.kind, Kind::Enum);
-        assert_eq!(
-            e.parent.as_deref(),
-            Some("Zitadel.Client.Models.ActionServiceConnectError")
-        );
-        assert!(e.supertypes.is_empty());
-        assert_eq!(e.ext["underlying_type"], json!("System.Int32"));
-        let c = get(
-            &s,
-            "Zitadel.Client.Models.ActionServiceConnectError.CodeEnum#Unknown",
-        );
-        assert_eq!(c.kind, Kind::EnumCase);
-        assert_eq!(c.value.as_deref(), Some("1"));
-        let k = get(&s, "Zitadel.Client.Auth.OAuthAuthenticator#DefaultScope");
-        assert_eq!(k.kind, Kind::Constant);
-        assert!(k.value.as_deref().unwrap().starts_with("\"openid"));
+    fn defaults_follow_csharp_rules() {
+        let raw = r#"{"type":"interface","uid":"A.I","assemblies":["A"],"namespace":{"uid":"A"},
+          "syntax":{"content":[{"lang":"csharp","value":"public interface I"}]},
+          "children":[
+            {"uid":"A.I.Value","type":"property","syntax":{"content":[{"lang":"csharp","value":"int Value { get; }"}],
+               "return":{"type":{"uid":"System.Int32","fullName":[{"lang":"csharp","value":"int"}]}}}},
+            {"uid":"A.I.Run","type":"method","syntax":{"content":[{"lang":"csharp","value":"void Run()"}]}}]}"#;
+        let s = one(raw);
+        let v = get(&s, "A.I#Value");
+        assert_eq!(v.visibility, Visibility::Public);
+        assert_eq!(v.ext["default_visibility"], json!(true));
+        assert_eq!(v.ext["getter"], json!("public"));
+        assert_eq!(v.ext["setter"], json!(null));
+        let r = get(&s, "A.I#Run()");
+        assert_eq!(r.visibility, Visibility::Public);
+        assert!(r.signature.as_ref().unwrap().returns.is_none());
     }
 
     #[test]
-    fn properties_and_interfaces() {
-        let s = snap();
-        let p = get(
-            &s,
-            "Zitadel.Client.Models.ActionServiceActivatePublicKeyRequest#TargetId",
-        );
-        assert_eq!(p.kind, Kind::Property);
-        assert_eq!(p.ty.as_ref().unwrap().nullable, Some(true));
-        assert_eq!(p.ext["setter"], json!("public"));
-        assert_eq!(
-            p.annotations[0],
-            "System.Text.Json.Serialization.JsonPropertyNameAttribute(\"targetId\")"
-        );
-        let i = get(&s, "Zitadel.Client.Auth.IAuthenticator");
-        assert_eq!(i.kind, Kind::Interface);
-        let cls = get(&s, "Zitadel.Client.Api.ActionServiceApi");
-        assert_eq!(cls.supertypes[0].relation, "extends");
-        assert_eq!(cls.supertypes[0].ty.text, "Zitadel.Client.Api.BaseApi");
+    fn enum_values_and_flags() {
+        let raw = r#"{"type":"enum","uid":"A.Flags","assemblies":["A"],"namespace":{"uid":"A"},
+          "attributes":[{"type":"System.FlagsAttribute","arguments":[]}],
+          "syntax":{"content":[{"lang":"csharp","value":"[Flags]\npublic enum Flags : byte"}]},
+          "children":[
+            {"uid":"A.Flags.None","type":"field","syntax":{"content":[{"lang":"csharp","value":"None = 0"}]}},
+            {"uid":"A.Flags.A","type":"field","syntax":{"content":[{"lang":"csharp","value":"A = 4"}]}},
+            {"uid":"A.Flags.B","type":"field","syntax":{"content":[{"lang":"csharp","value":"B"}]}}]}"#;
+        let s = one(raw);
+        let e = get(&s, "A.Flags");
+        assert_eq!(e.ext["underlying_type"], json!("System.Byte"));
+        assert_eq!(e.ext["flags"], json!(true));
+        assert_eq!(get(&s, "A.Flags#A").value.as_deref(), Some("4"));
+        let b = get(&s, "A.Flags#B");
+        assert_eq!(b.kind, Kind::EnumCase);
+        assert_eq!(b.value.as_deref(), Some("5"));
+        assert_eq!(b.ext["implicit_value"], json!(true));
     }
 
     #[test]
-    fn visibility_and_obsolete_mapping() {
-        let raw = r#"{"schema":"dotnet-api-dump/1","assembly":"A","types":[
-          {"kind":"class","name":"Outer","fullName":"A.Outer","visibility":"internal","modifiers":["sealed"],"members":[]},
-          {"kind":"class","name":"In","fullName":"A.Outer.In","declaringType":"A.Outer","visibility":"public","members":[
-            {"kind":"method","name":"M","visibility":"protected","parameters":[],"returnType":"System.Void",
-             "obsolete":"use N","attributes":[{"type":"System.ObsoleteAttribute","args":["\"use N\"","True"],"named":{}}]},
-            {"kind":"method","name":"<Clone>$","visibility":"public","parameters":[]}]},
-          {"kind":"class","name":"P","fullName":"A.P","visibility":"public","members":[
-            {"kind":"method","name":"Q","visibility":"protected internal","parameters":[
-              {"name":"x","type":"System.Int32","modifier":"in"}],"returnType":"System.Int32?"}]}]}"#;
-        let s = adapt(raw).unwrap();
-        assert_eq!(get(&s, "A.Outer").visibility, Visibility::Internal);
-        assert_eq!(get(&s, "A.Outer.In").visibility, Visibility::Internal);
-        let m = get(&s, "A.Outer.In#M()");
-        assert_eq!(m.visibility, Visibility::Internal);
-        let d = m.deprecated.as_ref().unwrap();
-        assert_eq!(d.message.as_deref(), Some("use N"));
+    fn obsolete_and_editor_browsable_map_to_flags() {
+        let raw = r#"{"type":"class","uid":"A.C","assemblies":["A"],"namespace":{"uid":"A"},
+          "syntax":{"content":[{"lang":"csharp","value":"public class C"}]},
+          "children":[
+            {"uid":"A.C.Old","type":"method","syntax":{"content":[{"lang":"csharp","value":"[Obsolete(\"use New\", true)]\npublic void Old()"}]},
+             "attributes":[{"type":"System.ObsoleteAttribute","arguments":[{"type":"System.String","value":"use New"},{"type":"System.Boolean","value":true}]}]},
+            {"uid":"A.C.Hidden","type":"method","syntax":{"content":[{"lang":"csharp","value":"[EditorBrowsable(EditorBrowsableState.Never)]\npublic void Hidden()"}]},
+             "attributes":[{"type":"System.ComponentModel.EditorBrowsableAttribute","arguments":[{"type":"System.ComponentModel.EditorBrowsableState","value":1}]}]}]}"#;
+        let s = one(raw);
+        let o = get(&s, "A.C#Old()");
+        let d = o.deprecated.as_ref().unwrap();
+        assert_eq!(d.message.as_deref(), Some("use New"));
         assert!(d.for_removal);
-        assert!(m.signature.as_ref().unwrap().returns.is_none());
-        assert!(!s.symbols.iter().any(|x| x.name.contains('<')));
-        let q = get(&s, "A.P#Q(in System.Int32)");
-        assert_eq!(q.visibility, Visibility::Protected);
-        assert_eq!(q.ext["accessibility"], json!("protected internal"));
-        assert_eq!(
-            q.signature.as_ref().unwrap().params[0].kind,
-            ParamKind::ByRef
-        );
-        assert_eq!(
-            q.signature
-                .as_ref()
-                .unwrap()
-                .returns
-                .as_ref()
-                .unwrap()
-                .nullable,
-            Some(true)
-        );
+        assert!(o.annotations[0].starts_with("System.ObsoleteAttribute("));
+        assert!(get(&s, "A.C#Hidden()").internal);
     }
 
     #[test]
-    fn errors_on_malformed_input() {
-        assert!(adapt("not json").is_err());
-        assert!(adapt(r#"{"schema":"other/1","assembly":"A","types":[]}"#).is_err());
+    fn nested_types_and_compiler_members() {
+        let outer = r#"{"type":"class","uid":"A.Outer","assemblies":["A"],"namespace":{"uid":"A"},
+          "syntax":{"content":[{"lang":"csharp","value":"public class Outer"}]},"children":[]}"#;
+        let inner = r#"{"type":"class","uid":"A.Outer.Inner","assemblies":["A"],"parent":{"uid":"A.Outer"},"namespace":{"uid":"A"},
+          "syntax":{"content":[{"lang":"csharp","value":"internal class Inner"}]},
+          "children":[{"uid":"A.Outer.Inner.<Clone>$","type":"method","syntax":{"content":[{"lang":"csharp","value":"public void <Clone>$()"}]}}]}"#;
+        let s = adapt_many(&[outer, inner]).unwrap_or_else(|e| panic!("{e:#}"));
+        let inner = get(&s, "A.Outer.Inner");
+        assert_eq!(inner.parent.as_deref(), Some("A.Outer"));
+        assert_eq!(inner.name, "Inner");
+        assert_eq!(inner.visibility, Visibility::Internal);
+        assert!(s.symbols.iter().all(|x| !x.id.contains('<')));
     }
 
-    const LEAK: &str = include_str!("../../samples/dotnet/leakdemo.json");
+    #[test]
+    fn delegate_invoke_goes_on_the_type() {
+        let raw = r#"{"type":"delegate","uid":"A.Handler","assemblies":["A"],"namespace":{"uid":"A"},
+          "syntax":{"content":[{"lang":"csharp","value":"public delegate void Handler(object sender, int n)"}]},
+          "children":[
+            {"uid":"A.Handler.Invoke(System.Object,System.Int32)","type":"method",
+             "syntax":{"content":[{"lang":"csharp","value":"public virtual void Invoke(object sender, int n)"}],
+               "parameters":[{"id":"sender","type":{"uid":"System.Object"}},{"id":"n","type":{"uid":"System.Int32"}}]}},
+            {"uid":"A.Handler.BeginInvoke(System.Object)","type":"method","syntax":{"content":[{"lang":"csharp","value":"public virtual IAsyncResult BeginInvoke(object sender)"}]}}]}"#;
+        let s = one(raw);
+        assert_eq!(s.symbols.len(), 1);
+        let d = get(&s, "A.Handler");
+        assert_eq!(d.kind, Kind::Other);
+        assert_eq!(d.signature.as_ref().unwrap().params.len(), 2);
+    }
+
+    #[test]
+    fn generic_method_and_positional_references() {
+        let raw = r#"{"type":"class","uid":"A.Repo`1","assemblies":["A"],"namespace":{"uid":"A"},
+          "syntax":{"content":[{"lang":"csharp","value":"public class Repo<T>"}],"typeParameters":[{"id":"T"}]},
+          "children":[
+            {"uid":"A.Repo`1.Make``1(``0,System.Collections.Generic.List{`0})","type":"method",
+             "syntax":{"content":[{"lang":"csharp","value":"public TOut Make<TOut>(TOut x, List<T> y) where TOut : notnull"}],
+               "typeParameters":[{"id":"TOut"}],
+               "parameters":[
+                 {"id":"x","type":{"uid":"``0","fullName":[{"lang":"csharp","value":"TOut"}]}},
+                 {"id":"y","type":{"uid":"System.Collections.Generic.List{`0}","fullName":[{"lang":"csharp","value":"List<T>"}]}}],
+               "return":{"type":{"uid":"``0","fullName":[{"lang":"csharp","value":"TOut"}]}}}}]}"#;
+        let s = one(raw);
+        let m = get(
+            &s,
+            "A.Repo`1#Make``1(TOut,System.Collections.Generic.List<T>)",
+        );
+        assert_eq!(m.name, "Make");
+        assert_eq!(m.type_params[0].name, "TOut");
+        assert_eq!(m.type_params[0].bounds[0].text, "notnull");
+        let sig = m.signature.as_ref().unwrap();
+        assert_eq!(
+            sig.params[1].ty.as_ref().unwrap().args[0].origin,
+            Origin::TypeParam
+        );
+        assert_eq!(sig.returns.as_ref().unwrap().origin, Origin::TypeParam);
+    }
+
+    #[test]
+    fn nullability_uses_question_mark_and_context() {
+        let raw = r#"{"type":"class","uid":"A.N","assemblies":["A"],"namespace":{"uid":"A"},
+          "attributes":[{"type":"System.Runtime.CompilerServices.NullableContextAttribute","arguments":[{"type":"System.Byte","value":1}]}],
+          "syntax":{"content":[{"lang":"csharp","value":"public class N"}]},
+          "children":[
+            {"uid":"A.N.Pick(System.String,System.String)","type":"method",
+             "syntax":{"content":[{"lang":"csharp","value":"public string? Pick(string a, int? b)"}],
+               "parameters":[
+                 {"id":"a","type":{"uid":"System.String","fullName":[{"lang":"csharp","value":"string"}]}},
+                 {"id":"b","type":{"uid":"System.Nullable{System.Int32}","fullName":[{"lang":"csharp","value":"int?"}]}}],
+               "return":{"type":{"uid":"System.String","fullName":[{"lang":"csharp","value":"string?"}]}}}}]}"#;
+        let s = one(raw);
+        let m = get(&s, "A.N#Pick(System.String,System.Nullable<System.Int32>)");
+        let sig = m.signature.as_ref().unwrap();
+        assert_eq!(sig.params[0].ty.as_ref().unwrap().nullable, Some(false));
+        assert_eq!(sig.params[1].ty.as_ref().unwrap().nullable, Some(true));
+        assert_eq!(sig.params[1].ty.as_ref().unwrap().text, "System.Int32?");
+        assert_eq!(sig.returns.as_ref().unwrap().nullable, Some(true));
+    }
+
+    /// `docfx metadata` + `build` with `exportRawModel` on fixtures/leakdemo-dotnet (all members
+    /// and types, no default filter).
+    const LEAK: [&str; 8] = [
+        include_str!("../../samples/dotnet/leakdemo-docfx/Demo.Lib.Client.raw.json"),
+        include_str!("../../samples/dotnet/leakdemo-docfx/Demo.Lib.Internal.Cache.raw.json"),
+        include_str!("../../samples/dotnet/leakdemo-docfx/Demo.Lib.Internal.Plumbing.raw.json"),
+        include_str!("../../samples/dotnet/leakdemo-docfx/Demo.Lib.Internal.raw.json"),
+        include_str!("../../samples/dotnet/leakdemo-docfx/Demo.Lib.ITransport.raw.json"),
+        include_str!("../../samples/dotnet/leakdemo-docfx/Demo.Lib.Response.raw.json"),
+        include_str!("../../samples/dotnet/leakdemo-docfx/Demo.Lib.raw.json"),
+        include_str!("../../samples/dotnet/leakdemo-docfx/toc.raw.json"),
+    ];
+
+    fn leak() -> Snapshot {
+        adapt_many(&LEAK).unwrap()
+    }
 
     #[test]
     fn leak_demo_hidden_type_is_flagged_internal() {
-        let s = adapt(LEAK).unwrap();
+        let s = leak();
         let p = get(&s, "Demo.Lib.Internal.Plumbing");
         assert!(p.internal, "EditorBrowsable(Never) must set internal");
-        assert_eq!(
-            get(&s, "Demo.Lib.Internal.Cache").visibility,
-            Visibility::Internal
-        );
+        assert_eq!(p.deprecated, None);
+        let c = get(&s, "Demo.Lib.Internal.Cache");
+        assert_eq!(c.visibility, Visibility::Internal);
+        assert!(c.modifiers.contains(&"sealed".to_string()));
     }
 
     #[test]
     fn leak_demo_peek_returns_hidden_type() {
-        let s = adapt(LEAK).unwrap();
+        let s = leak();
         let peek = get(&s, "Demo.Lib.Client#Peek()");
         assert_eq!(peek.visibility, Visibility::Public);
         let ret = peek.signature.as_ref().unwrap().returns.as_ref().unwrap();
@@ -1029,16 +1696,15 @@ mod tests {
 
     #[test]
     fn leak_demo_internal_member_is_kept_with_visibility() {
-        let s = adapt(LEAK).unwrap();
-        assert_eq!(
-            get(&s, "Demo.Lib.Client#Warm()").visibility,
-            Visibility::Internal
-        );
+        let s = leak();
+        let warm = get(&s, "Demo.Lib.Client#Warm()");
+        assert_eq!(warm.visibility, Visibility::Internal);
+        assert_eq!(warm.ext["accessibility"], json!("internal"));
     }
 
     #[test]
     fn leak_demo_dependency_type_is_external() {
-        let s = adapt(LEAK).unwrap();
+        let s = leak();
         let ret = get(&s, "Demo.Lib.Client#GetHeaders()")
             .signature
             .clone()
@@ -1051,8 +1717,8 @@ mod tests {
     }
 
     #[test]
-    fn leak_demo_transport_interface_is_exposed() {
-        let s = adapt(LEAK).unwrap();
+    fn leak_demo_transport_interface_is_exposed_and_namespaces_skipped() {
+        let s = leak();
         assert_eq!(get(&s, "Demo.Lib.ITransport").kind, Kind::Interface);
         let ctor = get(&s, "Demo.Lib.Client#.ctor(Demo.Lib.ITransport)");
         assert_eq!(
@@ -1064,22 +1730,18 @@ mod tests {
                 .as_deref(),
             Some("Demo.Lib.ITransport")
         );
+        assert!(
+            s.symbols
+                .iter()
+                .all(|x| x.id != "Demo.Lib" && x.id != "Demo.Lib.Internal")
+        );
+        assert!(s.symbols.iter().all(|x| x.kind != Kind::Package));
     }
 
     #[test]
-    fn dropped_fields_are_kept_in_ext() {
-        let s = snap();
-        let ctor = s
-            .symbols
-            .iter()
-            .find(|x| x.ext.get("kind") == Some(&json!("constructor")))
-            .unwrap();
-        assert_eq!(ctor.ext["visibility"], json!("public"));
-        assert!(ctor.ext["id"].as_str().unwrap().starts_with("M:"));
-        let any_nullable = s
-            .symbols
-            .iter()
-            .any(|x| x.ext.contains_key("returnNullable"));
-        assert!(any_nullable);
+    fn errors_and_empty_inputs() {
+        assert!(adapt_many(&[]).is_err());
+        assert!(adapt_many(&["not json"]).is_err());
+        assert!(adapt_many(&[r#"{"type":"namespace","uid":"A"}"#]).is_err());
     }
 }

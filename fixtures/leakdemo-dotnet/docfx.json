@@ -1,0 +1,16 @@
+{
+  "metadata": [
+    {
+      "src": [{ "files": ["bin/Demo.Lib.dll"], "src": "." }],
+      "dest": "api",
+      "includePrivateMembers": true,
+      "disableDefaultFilter": true
+    }
+  ],
+  "build": {
+    "content": [{ "files": ["api/**.yml"] }],
+    "dest": "site",
+    "exportRawModel": true,
+    "rawModelOutputFolder": "raw"
+  }
+}
