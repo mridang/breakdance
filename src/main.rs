@@ -1,6 +1,7 @@
 mod adapters;
 mod check;
 mod diff;
+mod ir;
 mod languages;
 mod model;
 mod rules;
