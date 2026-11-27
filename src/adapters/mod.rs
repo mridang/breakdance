@@ -27,7 +27,7 @@ pub const LANGUAGES: &[&str] = &[
 ];
 
 /// Languages whose documentation can also be read from HTML; every other language is JSON only.
-pub const HTML_LANGUAGES: &[&str] = &["go", "dart"];
+pub const HTML_LANGUAGES: &[&str] = &["go", "dart", "java"];
 
 /// Languages whose tool writes XML documentation that is read directly (phpDocumentor's
 /// `structure.xml` for PHP).
@@ -76,7 +76,7 @@ pub fn adapt(language: &str, input: &str) -> Result<Snapshot> {
 
 /// Convert `inputs` (all in `format`) for `language`. JSON takes one input, except swift, which
 /// merges several symbol graphs; HTML takes one page per package (go) or per documented
-/// declaration (dart).
+/// declaration (dart), and for java the class pages (plus `constant-values.html`) of a `javadoc -d` run.
 pub fn adapt_with(language: &str, format: InputFormat, inputs: &[&str]) -> Result<Snapshot> {
     if !LANGUAGES.contains(&language) {
         bail!("unknown language {language}; expected one of {LANGUAGES:?}");
@@ -85,6 +85,7 @@ pub fn adapt_with(language: &str, format: InputFormat, inputs: &[&str]) -> Resul
         InputFormat::Html => match language {
             "go" => go::adapt_html(inputs),
             "dart" => dart::adapt_html(inputs),
+            "java" => java::adapt_html(inputs),
             other => bail!(
                 "{other} has no HTML input; give its JSON dump (HTML is supported for {HTML_LANGUAGES:?})"
             ),

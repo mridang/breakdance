@@ -55,6 +55,11 @@ devbox run -- "$SUPER_AST/extractors/java/run.sh" "$SUPER_AST/extractors/java" a
 Compiles the doclet, resolves the classpath with Maven, runs `javadoc -doclet JsonDoclet -protected`.
 Generated sources must already exist.
 
+The HTML that `javadoc -d` writes is read too, with no doclet: `javadoc -quiet -package -d html-out <sources>`
+then `super-ast import java html-out`. The directory's class pages and `constant-values.html` are read, and
+`ext.html_omits` on each symbol lists what the pages do not show (`@hidden`/`@internal` tags, annotations javadoc
+does not print, `synchronized`/`native`, parameter annotations, an enum's sealed flag).
+
 ### .NET
 ```bash
 # project root; the .NET SDK and docfx come from devbox
