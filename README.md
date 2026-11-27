@@ -44,7 +44,7 @@ inventories and known gaps are in `research/<language>.md`; real outputs are in
 | TypeScript | TypeDoc `--json` | sources + tsconfig | stock tool |
 | Go | pkgsite HTML (`golang.org/x/pkgsite` v0.7.0, pkg.go.dev layout) | module served locally | stock tool |
 | Rust | rustdoc JSON | a lib crate, nightly or `RUSTC_BOOTSTRAP=1` | stock tool |
-| Swift | SwiftPM symbol graphs | a buildable SwiftPM package | stock tool |
+| Swift | SwiftPM symbol graphs (or rendered DocC HTML) | a buildable SwiftPM package | stock tool |
 | Dart | analyzer emitter (`extractors/dart`) | `dart pub get` done | custom emitter |
 
 ### Java
@@ -124,6 +124,12 @@ devbox run -- swift package dump-symbol-graph --skip-synthesized-members --skip-
 ```
 Add `--include-spi-symbols`, `--emit-extension-block-symbols` or `--minimum-access-level package`
 when the API needs them.
+
+HTML input (DocC pages): build the same symbol graphs into a static site with
+`xcrun docc convert <Module>.docc --additional-symbol-graph-dir <dir> --output-path <out> --transform-for-static-hosting`
+(one catalog per module, with an empty `<Module>.docc` directory). The static pages are a script shell,
+so render each `documentation/**/index.html` in a browser after its scripts run and save the DOM, then
+`super-ast import swift <rendered dir> --format html`. USRs and default implementations are not in the pages.
 
 ### Dart
 ```bash

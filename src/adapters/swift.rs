@@ -1369,6 +1369,446 @@ fn deprecation(avail: &[Value]) -> Option<Deprecation> {
     found
 }
 
+/// HTML input ([`adapt_html`]): the pages DocC writes, rendered by a browser (the DocC static
+/// site is a script shell; its declarations exist only after the client renderer has run).
+///
+/// Each symbol page (`.topictitle` with an eyebrow such as `Instance Method`) becomes one symbol.
+/// Its path comes from the breadcrumb (`a.parent` items) plus the title, so the module is the
+/// first breadcrumb item. The declaration is rebuilt as fragments from the token classes of the
+/// rendered `pre.source`, `Conforms To` and `Inherits From` lists become supertype relationships
+/// (resolved through the page links when the target is in the input), and a `Required` badge on
+/// a protocol member becomes `requirementOf`. The result is a symbol graph with synthetic
+/// identifiers (`html:<Module>/<path>`) that goes through [`adapt_many`], so everything the JSON
+/// path does (signatures, generics, deprecation, relationships) applies unchanged.
+///
+/// What HTML cannot give is recorded in `ext["html_gaps"]` on the first symbol; see [`html`].
+pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
+    let graphs = html::graphs(pages)?;
+    let texts: Vec<String> = graphs.iter().map(Value::to_string).collect();
+    let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
+    let mut snap = adapt_many(&refs)?;
+    snap.source = SourceInfo {
+        tool: "docc-html".into(),
+        tool_version: None,
+        format_version: None,
+    };
+    html::finish(&mut snap);
+    Ok(snap)
+}
+
+mod html {
+    use super::*;
+    use scraper::{ElementRef, Html, Selector, node::Node};
+    use std::collections::{BTreeMap, BTreeSet};
+
+    /// What the rendered pages cannot say, attached to the first symbol as `ext["html_gaps"]`.
+    const GAPS: &[&str] = &[
+        "usr: pages carry no USRs; ids and identifiers are html keys (Module/Path/member)",
+        "type references: no preciseIdentifier, so cross-module type origins are by name only",
+        "access level: DocC pages document public symbols; accessLevel is inferred as public",
+        "attributes: only those DocC renders (@frozen, @discardableResult); @inlinable and @_spi are absent",
+        "default implementations: not in the declaration or relationships (only a section link)",
+        "docs: rendered prose only; markdown and code spans are flattened, parameter docs dropped",
+        "deprecation message: not read; the badge alone marks a symbol unconditionally deprecated",
+        "requirement-of: the Required badge only; the protocol is the parent page",
+    ];
+
+    /// A rendered page that documents a module or a symbol.
+    struct Page {
+        /// Canonical names: the module, the breadcrumb, then the title.
+        path: Vec<String>,
+        /// `module`, or a `swift.*` kind from the eyebrow.
+        kind: &'static str,
+        /// Lowercase path of the canonical URL (`documentation/` onward), used to match links.
+        url: String,
+        decl: Vec<Value>,
+        availability: Vec<Value>,
+        requirement: Option<&'static str>,
+        docs: String,
+        /// (relationship kind, link to an input page if any, text as shown).
+        supers: Vec<(&'static str, Option<String>, String)>,
+    }
+
+    fn sel(s: &str) -> Selector {
+        Selector::parse(s).expect("static selector")
+    }
+
+    fn text_of(e: ElementRef) -> String {
+        norm(&e.text().collect::<String>())
+    }
+
+    /// Lowercase path below `documentation/` for a DocC URL or href (percent-decoded).
+    fn url_key(url: &str) -> Option<String> {
+        let (_, tail) = url.split_once("/documentation/")?;
+        let tail = tail.split(['?', '#']).next().unwrap_or(tail);
+        Some(pct_decode(tail.trim_matches('/')).to_lowercase())
+    }
+
+    fn pct_decode(s: &str) -> String {
+        let b = s.as_bytes();
+        let mut out = Vec::with_capacity(b.len());
+        let mut i = 0;
+        while i < b.len() {
+            let hex = (b[i] == b'%' && i + 2 < b.len())
+                .then(|| std::str::from_utf8(&b[i + 1..i + 3]).ok())
+                .flatten()
+                .and_then(|h| u8::from_str_radix(h, 16).ok());
+            match hex {
+                Some(v) => {
+                    out.push(v);
+                    i += 3;
+                }
+                None => {
+                    out.push(b[i]);
+                    i += 1;
+                }
+            }
+        }
+        String::from_utf8_lossy(&out).into_owned()
+    }
+
+    /// The `swift.*` kind for a DocC eyebrow, or `None` for pages that are not symbols
+    /// (API collections, articles).
+    fn kind_for(eyebrow: &str, has_parent: bool, decl: &str) -> Option<&'static str> {
+        Some(match eyebrow {
+            "Framework" => "module",
+            "Structure" => "swift.struct",
+            "Class" | "Actor" => "swift.class",
+            "Enumeration" => "swift.enum",
+            "Protocol" => "swift.protocol",
+            "Case" => "swift.enum.case",
+            "Associated Type" => "swift.associatedtype",
+            "Type Alias" => "swift.typealias",
+            "Initializer" => "swift.init",
+            "Instance Method" => "swift.method",
+            "Type Method" => "swift.type.method",
+            "Instance Property" => "swift.property",
+            "Type Property" => "swift.type.property",
+            "Instance Subscript" => "swift.subscript",
+            "Type Subscript" => "swift.type.subscript",
+            "Function" => "swift.func",
+            "Operator" if !has_parent => "swift.func.op",
+            "Operator" if decl.split_whitespace().any(|w| w == "static") => "swift.type.method",
+            "Operator" => "swift.method",
+            "Global Variable" | "Variable" | "Constant" | "Global Constant" => "swift.var",
+            "Macro" => "swift.macro",
+            _ => return None,
+        })
+    }
+
+    /// Declaration fragments from the token classes DocC puts on the rendered code.
+    fn fragments(e: ElementRef, out: &mut Vec<Value>) {
+        for child in e.children() {
+            match child.value() {
+                Node::Text(t) => push(out, "text", &t.text.to_string()),
+                Node::Element(_) => {
+                    let Some(c) = ElementRef::wrap(child) else {
+                        continue;
+                    };
+                    let class = c.value().attr("class").unwrap_or("");
+                    match token_kind(class) {
+                        Some(k) => push(out, k, &c.text().collect::<String>()),
+                        None => fragments(c, out),
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn token_kind(class: &str) -> Option<&'static str> {
+        let known = class.split_whitespace().find_map(|c| match c {
+            "token-keyword" => Some("keyword"),
+            "token-identifier" => Some("identifier"),
+            "token-externalParam" => Some("externalParam"),
+            "token-internalParam" => Some("internalParam"),
+            "token-genericParameter" => Some("genericParameter"),
+            "token-attribute" => Some("attribute"),
+            "type-identifier-link" | "token-typeIdentifier" => Some("typeIdentifier"),
+            _ => None,
+        });
+        known.or_else(|| class.contains("token-").then_some("text"))
+    }
+
+    fn push(out: &mut Vec<Value>, kind: &str, spelling: &str) {
+        if !spelling.is_empty() {
+            out.push(json!({"kind": kind, "spelling": spelling}));
+        }
+    }
+
+    /// `macOS 12.0+` becomes an availability entry; anything else is skipped.
+    fn platform(text: &str) -> Option<Value> {
+        let (domain, rest) = text.split_once(' ')?;
+        let version: String = rest
+            .chars()
+            .take_while(|c| c.is_ascii_digit() || *c == '.')
+            .collect();
+        let mut parts = version.split('.').map(|p| p.parse::<u64>().ok());
+        let major = parts.next()??;
+        let minor = parts.next().flatten().unwrap_or(0);
+        Some(json!({"domain": domain, "introduced": {"major": major, "minor": minor}}))
+    }
+
+    fn parse_page(src: &str) -> Option<Page> {
+        let doc = Html::parse_document(src);
+        let eyebrow = doc
+            .select(&sel(".topictitle .eyebrow"))
+            .next()
+            .map(text_of)?;
+        let title = doc
+            .select(&sel(".topictitle h1.title"))
+            .next()
+            .map(text_of)?;
+        let url = doc
+            .select(&sel("meta[property='og:url']"))
+            .next()
+            .and_then(|m| m.value().attr("content"))
+            .and_then(url_key)?;
+        let ancestors: Vec<String> = doc
+            .select(&sel(".hierarchy-item a.parent"))
+            .map(text_of)
+            .collect();
+        // Cases and members are titled with their container (`Mode.fast`); the path has the
+        // member's own name, so the container prefix goes.
+        let containers = ancestors.iter().skip(1).cloned().collect::<Vec<_>>();
+        let own = [
+            containers.join("."),
+            containers.last().cloned().unwrap_or_default(),
+        ]
+        .iter()
+        .filter(|p| !p.is_empty())
+        .find_map(|p| title.strip_prefix(&format!("{p}.")))
+        .map(str::to_string)
+        .unwrap_or(title);
+        let mut path = ancestors;
+        path.push(own);
+
+        let decl_el = doc
+            .select(&sel("section.declaration pre.source code"))
+            .next();
+        let mut decl = Vec::new();
+        if let Some(c) = decl_el {
+            fragments(c, &mut decl);
+        }
+        let decl_text = decl
+            .iter()
+            .filter_map(|f| f.get("spelling").and_then(Value::as_str))
+            .collect::<String>();
+        let kind = kind_for(&eyebrow, path.len() > 1, &decl_text)?;
+
+        let mut availability: Vec<Value> = doc
+            .select(&sel(".availability .platform"))
+            .filter_map(|p| platform(&text_of(p)))
+            .collect();
+        // The page's own badge follows its current breadcrumb item; the topic list has badges too.
+        let deprecated = doc
+            .select(&sel(".current ~ .badge-deprecated"))
+            .next()
+            .is_some();
+        if deprecated {
+            availability.push(json!({"domain": "*", "isUnconditionallyDeprecated": true}));
+        }
+        let requirement = doc
+            .select(&sel(".requirement-metadata strong"))
+            .next()
+            .map(text_of)
+            .and_then(|t| match t.as_str() {
+                "Required" => Some("requirementOf"),
+                "Optional" => Some("optionalRequirementOf"),
+                _ => None,
+            });
+
+        let mut docs: Vec<String> = doc
+            .select(&sel(".abstract"))
+            .next()
+            .map(text_of)
+            .into_iter()
+            .collect();
+        for p in doc.select(&sel(".primary-content .content p")) {
+            let inside_list = p
+                .ancestors()
+                .filter_map(ElementRef::wrap)
+                .any(|a| matches!(a.value().name(), "dl" | "aside"));
+            if !inside_list {
+                docs.push(text_of(p));
+            }
+        }
+
+        let mut supers = Vec::new();
+        for section in doc.select(&sel(".contenttable-section")) {
+            let Some(title) = section.select(&sel("h3.contenttable-title")).next() else {
+                continue;
+            };
+            let rel = match text_of(title).as_str() {
+                "Conforms To" => "conformsTo",
+                "Inherits From" => "inheritsFrom",
+                _ => continue,
+            };
+            for item in section.select(&sel("li.relationships-item")) {
+                let link = item
+                    .select(&sel("a"))
+                    .next()
+                    .and_then(|a| a.value().attr("href"))
+                    .and_then(url_key);
+                supers.push((rel, link, text_of(item)));
+            }
+        }
+
+        Some(Page {
+            path,
+            kind,
+            url,
+            decl,
+            availability,
+            requirement,
+            docs: docs
+                .iter()
+                .filter(|d| !d.is_empty())
+                .cloned()
+                .collect::<Vec<_>>()
+                .join("\n"),
+            supers,
+        })
+    }
+
+    /// One symbol graph per module, in the shape `adapt_many` reads.
+    pub(super) fn graphs(pages: &[&str]) -> Result<Vec<Value>> {
+        let parsed: Vec<Page> = pages.iter().filter_map(|p| parse_page(p)).collect();
+        // Canonical key per lowercase URL, so links resolve to the page they name.
+        let mut by_url: BTreeMap<String, String> = BTreeMap::new();
+        let mut keys: BTreeMap<String, &Page> = BTreeMap::new();
+        for p in &parsed {
+            let key = p.path.join("/");
+            by_url.entry(p.url.clone()).or_insert_with(|| key.clone());
+            keys.entry(key).or_insert(p);
+        }
+        let symbol_keys: BTreeSet<&String> = keys
+            .iter()
+            .filter(|(_, p)| p.kind != "module")
+            .map(|(k, _)| k)
+            .collect();
+        if parsed.is_empty() {
+            bail!("no DocC pages among the inputs (rendered documentation/<module>/... pages)");
+        }
+
+        let usr = |key: &str| format!("html:{key}");
+        // A module with no public API renders only its module page: it is an empty graph, not an error.
+        let mut per_module: BTreeMap<String, (Vec<Value>, Vec<Value>)> = BTreeMap::new();
+        for p in parsed.iter().filter(|p| p.kind == "module") {
+            per_module.entry(p.path[0].clone()).or_default();
+        }
+        for (key, p) in &keys {
+            if p.kind == "module" {
+                continue;
+            }
+            let module = p.path[0].clone();
+            let mut rels = Vec::new();
+            if p.path.len() > 2 {
+                let parent = p.path[..p.path.len() - 1].join("/");
+                if symbol_keys.contains(&parent) {
+                    rels.push(
+                        json!({"kind": "memberOf", "source": usr(key), "target": usr(&parent)}),
+                    );
+                    if let Some(req) = p.requirement {
+                        rels.push(json!({"kind": req, "source": usr(key), "target": usr(&parent)}));
+                    }
+                }
+            }
+            for (rel, link, text) in &p.supers {
+                let resolved = link.as_ref().and_then(|l| by_url.get(l));
+                match resolved {
+                    Some(target) => {
+                        rels.push(json!({"kind": rel, "source": usr(key), "target": usr(target)}))
+                    }
+                    None => rels.push(json!({
+                        "kind": rel, "source": usr(key), "target": usr(text), "targetFallback": text
+                    })),
+                }
+            }
+            let mut sym = json!({
+                "kind": {"identifier": p.kind},
+                "identifier": {"precise": usr(key)},
+                "pathComponents": p.path[1..],
+                "accessLevel": "public",
+                "declarationFragments": p.decl,
+                "availability": p.availability,
+            });
+            if let Some(generics) = generics(&p.decl) {
+                sym["swiftGenerics"] = generics;
+            }
+            if !p.docs.is_empty() {
+                sym["docComment"] = json!({"lines": p.docs.lines().map(|l| json!({"text": l})).collect::<Vec<_>>()});
+            }
+            let entry = per_module.entry(module).or_default();
+            entry.0.push(sym);
+            entry.1.extend(rels);
+        }
+        Ok(per_module
+            .into_iter()
+            .map(|(module, (symbols, relationships))| {
+                json!({
+                    "metadata": {"formatVersion": {"major": 0, "minor": 6, "patch": 0}, "generator": "docc-html"},
+                    "module": {"name": module, "platform": {}},
+                    "symbols": symbols,
+                    "relationships": relationships,
+                })
+            })
+            .collect())
+    }
+
+    /// `swiftGenerics` from the rendered declaration: the generic parameter tokens (`<T, U>`) and
+    /// the `where` clause, which DocC writes in full (`where T : Hashable`, `where T == U`).
+    fn generics(decl: &[Value]) -> Option<Value> {
+        let mut names: Vec<&str> = Vec::new();
+        for f in decl.iter().filter(|f| f["kind"] == "genericParameter") {
+            let name = f["spelling"].as_str().unwrap_or_default();
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+        let text: String = decl.iter().filter_map(|f| f["spelling"].as_str()).collect();
+        let constraints: Vec<Value> = text
+            .split_once(" where ")
+            .map(|(_, clause)| clause.split(", ").filter_map(constraint).collect())
+            .unwrap_or_default();
+        if names.is_empty() && constraints.is_empty() {
+            return None;
+        }
+        let parameters: Vec<Value> = names
+            .iter()
+            .enumerate()
+            .map(|(i, n)| json!({"name": n, "index": i, "depth": 0}))
+            .collect();
+        Some(json!({"parameters": parameters, "constraints": constraints}))
+    }
+
+    /// `T : Hashable` is a conformance, `T == U` a same-type requirement.
+    fn constraint(text: &str) -> Option<Value> {
+        let (kind, lhs, rhs) = match text.split_once(" == ") {
+            Some((l, r)) => ("sameType", l, r),
+            None => {
+                let (l, r) = text.split_once(" : ")?;
+                ("conformance", l, r)
+            }
+        };
+        Some(json!({"kind": kind, "lhs": lhs.trim(), "rhs": rhs.trim()}))
+    }
+
+    /// Turns the HTML-only facts into ext entries: the synthetic identifier becomes `html_key`
+    /// (there is no USR), and the gap list goes on the first symbol.
+    pub(super) fn finish(snap: &mut Snapshot) {
+        for sym in &mut snap.symbols {
+            if let Some(usr) = sym.ext.remove("usr") {
+                let key = usr.as_str().unwrap_or_default().trim_start_matches("html:");
+                sym.ext.insert("html_key".into(), json!(key));
+            }
+        }
+        if let Some(first) = snap.symbols.first_mut() {
+            first.ext.insert("html_gaps".into(), json!(GAPS));
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1955,5 +2395,223 @@ mod tests {
         let s = adapt(g).unwrap();
         assert!(s.symbols.is_empty());
         assert_eq!(s.source.format_version.as_deref(), Some("0.9.0"));
+    }
+
+    /// A rendered DocC page: breadcrumb `crumbs`, eyebrow, title, the badge after the title, and
+    /// `body` (the content of `<main>` after the title block).
+    fn docc_page(
+        url: &str,
+        crumbs: &[&str],
+        eyebrow: &str,
+        title: &str,
+        badge: &str,
+        body: &str,
+    ) -> String {
+        let items: String = crumbs
+            .iter()
+            .map(|c| {
+                format!(
+                    r#"<li class="nav-menu-item hierarchy-item"><a class="parent item" href="/documentation/x">{c}</a></li>"#
+                )
+            })
+            .collect();
+        format!(
+            r#"<html><head><meta property="og:url" content="https://docs.example/documentation/{url}/"></head><body><main><ul>{items}<li class="nav-menu-item hierarchy-item"><span class="current item">{title}</span>{badge}</li></ul><div class="topictitle"><span class="eyebrow">{eyebrow}</span><h1 class="title"><span>{title}</span></h1></div>{body}</main></body></html>"#
+        )
+    }
+
+    fn html_decl(tokens: &str) -> String {
+        format!(
+            r#"<section class="declaration"><pre class="source"><code>{tokens}</code></pre></section>"#
+        )
+    }
+
+    const GREET_TOKENS: &str = r#"<span class="token-keyword">func</span> <span class="token-identifier">greet</span>(<span class="token-externalParam">_</span> <span class="token-internalParam">other</span>: <span class="type-identifier-link"><span>String</span></span>, <span class="token-externalParam">times</span>: <span class="type-identifier-link"><span>Int</span></span> = 1) <span class="token-keyword">throws</span> -&gt; <span class="type-identifier-link"><span>String</span></span>"#;
+
+    fn html_symbol<'a>(s: &'a Snapshot, id: &str) -> &'a Symbol {
+        s.symbols
+            .iter()
+            .find(|x| x.id == id)
+            .unwrap_or_else(|| panic!("no symbol {id}"))
+    }
+
+    #[test]
+    fn html_method_page_gives_labels_defaults_and_return() {
+        let module = docc_page("lib", &[], "Framework", "Lib", "", "");
+        let user = docc_page("lib/user", &["Lib"], "Structure", "User", "", "");
+        let body = format!(
+            r#"<div class="summary-section availability"><span class="platform">macOS 12.0+</span></div>{}<div class="primary-content"><div class="content"><p>Greets someone.</p></div></div>"#,
+            html_decl(GREET_TOKENS)
+        );
+        let greet = docc_page(
+            "lib/user/greet%28_%3Atimes%3A%29",
+            &["Lib", "User"],
+            "Instance Method",
+            "greet(_:times:)",
+            "",
+            &body,
+        );
+        let s = adapt_html(&[&module, &user, &greet]).unwrap();
+        let g = html_symbol(&s, "Lib.User.greet(_:times:)");
+        assert_eq!(g.kind, Kind::Method);
+        assert_eq!(g.visibility, Visibility::Public);
+        let sig = g.signature.as_ref().expect("callable signature");
+        assert_eq!(
+            sig.params
+                .iter()
+                .map(|p| p.name.as_str())
+                .collect::<Vec<_>>(),
+            ["other", "times"]
+        );
+        assert_eq!(
+            sig.params[0].ty.as_ref().map(|t| t.text.as_str()),
+            Some("String")
+        );
+        assert_eq!(sig.params[1].default.as_deref(), Some("1"));
+        assert_eq!(
+            sig.returns.as_ref().map(|t| t.text.as_str()),
+            Some("String")
+        );
+        assert_eq!(sig.throws.len(), 1);
+        assert_eq!(g.docs.as_deref(), Some("Greets someone."));
+        assert_eq!(g.ext["html_key"], "Lib/User/greet(_:times:)");
+        assert!(!g.ext.contains_key("usr"), "HTML has no USR");
+        assert_eq!(s.source.tool, "docc-html");
+        assert!(s.symbols.iter().any(|x| x.ext.contains_key("html_gaps")));
+    }
+
+    #[test]
+    fn html_conformances_resolve_to_builtin_and_local_types() {
+        let module = docc_page("lib", &[], "Framework", "Lib", "", "");
+        let store = docc_page("lib/store", &["Lib"], "Protocol", "Store", "", "");
+        let conforms = r#"<section class="contenttable"><div class="contenttable-section"><div class="section-title"><h3 class="contenttable-title">Conforms To</h3></div><div class="section-content"><ul><li class="relationships-item"><code>Swift<wbr>.Equatable</code></li><li class="relationships-item"><a href="/documentation/lib/store"><code>Store</code></a></li></ul></div></div></section>"#;
+        let tag = docc_page("lib/tag", &["Lib"], "Structure", "Tag", "", conforms);
+        let s = adapt_html(&[&module, &store, &tag]).unwrap();
+        let t = html_symbol(&s, "Lib.Tag");
+        let got: Vec<(&str, Option<&str>)> = t
+            .supertypes
+            .iter()
+            .map(|x| (x.ty.text.as_str(), x.ty.target.as_deref()))
+            .collect();
+        assert_eq!(
+            got,
+            [("Store", Some("Lib.Store")), ("Swift.Equatable", None)]
+        );
+        assert_eq!(t.supertypes[0].ty.origin, Origin::Internal);
+        assert_eq!(t.supertypes[1].ty.origin, Origin::Builtin);
+    }
+
+    #[test]
+    fn html_case_title_drops_its_container_prefix() {
+        let module = docc_page("lib", &[], "Framework", "Lib", "", "");
+        let mode = docc_page("lib/mode", &["Lib"], "Enumeration", "Mode", "", "");
+        let fast = docc_page(
+            "lib/mode/fast",
+            &["Lib", "Mode"],
+            "Case",
+            "Mode.fast",
+            "",
+            &html_decl(
+                r#"<span class="token-keyword">case</span> <span class="token-identifier">fast</span>"#,
+            ),
+        );
+        let s = adapt_html(&[&module, &mode, &fast]).unwrap();
+        let c = html_symbol(&s, "Lib.Mode.fast");
+        assert_eq!(c.kind, Kind::EnumCase);
+        assert_eq!(c.parent.as_deref(), Some("Lib.Mode"));
+    }
+
+    #[test]
+    fn html_deprecated_badge_marks_only_its_own_page() {
+        let module = docc_page("lib", &[], "Framework", "Lib", "", "");
+        let user = docc_page(
+            "lib/user",
+            &["Lib"],
+            "Structure",
+            "User",
+            "",
+            r#"<section class="contenttable"><div class="contenttable-section"><div class="section-title"><h3 class="contenttable-title">Type Methods</h3></div><div class="section-content"><a class="link" href="/documentation/lib/user/old%28%29"><code>old()</code></a><span class="badge badge-deprecated">Deprecated</span></div></div></section>"#,
+        );
+        let old = docc_page(
+            "lib/user/old%28%29",
+            &["Lib", "User"],
+            "Type Method",
+            "old()",
+            r#"<span class="badge badge-deprecated">Deprecated</span>"#,
+            &html_decl(
+                r#"<span class="token-keyword">static</span> <span class="token-keyword">func</span> <span class="token-identifier">old</span>()"#,
+            ),
+        );
+        let s = adapt_html(&[&module, &user, &old]).unwrap();
+        assert!(html_symbol(&s, "Lib.User.old()").deprecated.is_some());
+        assert!(html_symbol(&s, "Lib.User").deprecated.is_none());
+    }
+
+    #[test]
+    fn html_required_member_is_a_protocol_requirement() {
+        let module = docc_page("lib", &[], "Framework", "Lib", "", "");
+        let store = docc_page("lib/store", &["Lib"], "Protocol", "Store", "", "");
+        let save = docc_page(
+            "lib/store/save%28_%3A%29",
+            &["Lib", "Store"],
+            "Instance Method",
+            "save(_:)",
+            "",
+            &format!(
+                r#"{}<div class="primary-content"><div class="description"><p class="requirement-metadata"><strong>Required</strong></p></div></div>"#,
+                html_decl(
+                    r#"<span class="token-keyword">func</span> <span class="token-identifier">save</span>(<span class="token-externalParam">_</span> <span class="token-internalParam">item</span>: <span class="type-identifier-link"><span>Item</span></span>)"#
+                )
+            ),
+        );
+        let s = adapt_html(&[&module, &store, &save]).unwrap();
+        let m = html_symbol(&s, "Lib.Store.save(_:)");
+        assert_eq!(m.parent.as_deref(), Some("Lib.Store"));
+        assert_eq!(m.ext["protocol_requirement"], "required");
+    }
+
+    #[test]
+    fn html_skips_collections_and_needs_a_symbol_page() {
+        let module = docc_page("lib", &[], "Framework", "Lib", "", "");
+        let collection = docc_page("lib/things", &["Lib"], "API Collection", "Things", "", "");
+        let tag = docc_page("lib/tag", &["Lib"], "Structure", "Tag", "", "");
+        let s = adapt_html(&[&module, &collection, &tag]).unwrap();
+        assert_eq!(
+            s.symbols.iter().map(|x| x.id.as_str()).collect::<Vec<_>>(),
+            ["Lib.Tag"]
+        );
+    }
+
+    #[test]
+    fn html_generic_parameters_and_where_clause_become_type_params() {
+        let module = docc_page("lib", &[], "Framework", "Lib", "", "");
+        let tokens = r#"<span class="token-keyword">func</span> <span class="token-identifier">h</span>&lt;<span class="token-genericParameter">T</span>&gt;(<span class="token-externalParam">_</span> <span class="token-internalParam">t</span>: <span class="type-identifier-link"><span>T</span></span>) -&gt; <span class="type-identifier-link"><span>T</span></span> where T : Hashable"#;
+        let h = docc_page(
+            "lib/h(_:)",
+            &["Lib"],
+            "Function",
+            "h(_:)",
+            "",
+            &html_decl(tokens),
+        );
+        let s = adapt_html(&[&module, &h]).unwrap();
+        let f = html_symbol(&s, "Lib.h(_:)");
+        assert_eq!(f.type_params.len(), 1);
+        assert_eq!(f.type_params[0].name, "T");
+        let bounds: Vec<&str> = f.type_params[0]
+            .bounds
+            .iter()
+            .map(|b| b.text.as_str())
+            .collect();
+        assert_eq!(bounds, ["Hashable"]);
+    }
+
+    #[test]
+    fn html_module_without_public_api_is_empty_and_no_pages_is_an_error() {
+        let module = docc_page("lib", &[], "Framework", "Lib", "", "");
+        let s = adapt_html(&[&module]).unwrap();
+        assert!(s.symbols.is_empty());
+        assert_eq!(s.package, "Lib");
+        assert!(adapt_html(&[]).is_err());
     }
 }
