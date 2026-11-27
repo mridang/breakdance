@@ -2029,6 +2029,29 @@ mod tests {
     }
 
     #[test]
+    fn html_unexported_type_chain_is_not_in_the_page() {
+        // pkgsite drops unexported declarations, so z's change is unrecoverable.
+        let page = r#"<html><head><title>p package - ex.com/m/p - Go Packages</title></head><body>
+<section class="Documentation-variables"><pre>var Z w</pre></section></body></html>"#;
+        let s = adapt_html(&[page]).unwrap();
+        let ty = find(&s, "ex.com/m/p.Z").ty.clone().unwrap();
+        assert_eq!(ty.text, "ex.com/m/p.w");
+        assert!(s.symbols.iter().all(|x| x.id != ty.text));
+    }
+
+    #[test]
+    fn html_interface_satisfaction_is_not_modelled() {
+        // pkgsite v0.7.0 has no implements section, so no type gains an interface.
+        let page = r#"<html><head><title>p package - ex.com/m/p - Go Packages</title></head><body>
+<h3 id="I" data-kind="type">type I</h3>
+<pre>type I interface{ M() }</pre>
+<h3 id="S" data-kind="type">type S</h3>
+<pre>type S struct{}</pre></body></html>"#;
+        let s = adapt_html(&[page]).unwrap();
+        assert!(find(&s, "ex.com/m/p.S").supertypes.is_empty());
+    }
+
+    #[test]
     fn html_without_an_import_path_errors() {
         assert!(adapt_html(&["<html><head><title>x</title></head></html>"]).is_err());
         assert!(adapt_html(&[]).is_err());
