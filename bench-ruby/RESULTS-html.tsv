@@ -4,7 +4,7 @@ id	label	status	predicted	outcome	diff_exit	note
 03-added-required-param	BREAKING	RUN	BREAKING	TP	1	
 04-added-optional-keyword	COMPATIBLE	RUN	NOT_BREAKING	TN	0	
 05-added-required-keyword	BREAKING	RUN	BREAKING	TP	1	
-06-public-to-private	BREAKING	RUN	BREAKING	TP	1	absent from default yard doc (private members hidden); caught as a removal, not by visibility
+06-public-to-private	BREAKING	RUN	NOT_BREAKING	FN	0	yard --private lists it as private; the native diff has no visibility-narrowing rule, so it is not flagged
 07-removed-class	BREAKING	RUN	BREAKING	TP	1	
 08-added-public-method	COMPATIBLE	RUN	NOT_BREAKING	TN	0	
 09-default-value-changed	COMPATIBLE	RUN	NOT_BREAKING	TN	0	
@@ -15,10 +15,10 @@ id	label	status	predicted	outcome	diff_exit	note
 14-attr-reader-to-accessor	COMPATIBLE	RUN	NOT_BREAKING	TN	0	
 15-accessor-to-reader	BREAKING	RUN	NOT_BREAKING	FN	0	
 16-deprecated-tag-added	COMPATIBLE	RUN	NOT_BREAKING	TN	0	
-17-public-to-protected	BREAKING	RUN	BREAKING	TP	1	absent from default yard doc (protected members hidden); caught as a removal, not by visibility
+17-public-to-protected	BREAKING	RUN	NOT_BREAKING	FN	0	yard --protected lists it as protected; the native diff has no visibility-narrowing rule, so it is not flagged
 18-private-to-public	COMPATIBLE	RUN	NOT_BREAKING	TN	0	
 19-class-to-module	BREAKING	RUN	NOT_BREAKING	FN	0	
 20-keyword-removed	BREAKING	RUN	NOT_BREAKING	FN	0	
-21-method-moved-to-superclass	COMPATIBLE	RUN	BREAKING	FP	1	
+21-method-moved-to-superclass	COMPATIBLE	RUN	BREAKING	FP	1	inherited method is absent from the subclass page; the diff reads the removal as breaking
 22-rbs-param-type-narrowed	BREAKING	RUN	NOT_BREAKING	FN	0	
-# ran=22 not_run=0 TP=7 FN=6 FP=1 TN=8 precision=0.875 recall=0.538 (HTML path: yard doc pages; native diff; no Ruby rules exist)
+# ran=22 not_run=0 TP=5 FN=8 FP=1 TN=8 precision=0.833 recall=0.385 (HTML path: yard doc --protected --private pages; native diff; no Ruby rules exist)
