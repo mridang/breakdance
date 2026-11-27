@@ -27,7 +27,7 @@ pub const LANGUAGES: &[&str] = &[
 ];
 
 /// Languages whose documentation can also be read from HTML; every other language is JSON only.
-pub const HTML_LANGUAGES: &[&str] = &["go", "dart", "python", "typescript", "rust", "swift", "java", "ruby", "dotnet"];
+pub const HTML_LANGUAGES: &[&str] = &["go", "dart", "python", "typescript", "rust", "swift", "java", "ruby", "dotnet", "php"];
 
 /// Languages whose tool writes XML documentation that is read directly (phpDocumentor's
 /// `structure.xml` for PHP).
@@ -94,6 +94,7 @@ pub fn adapt_with(language: &str, format: InputFormat, inputs: &[&str]) -> Resul
             "java" => java::adapt_html(inputs),
             "ruby" => ruby::adapt_html(inputs),
             "dotnet" => dotnet::adapt_html(inputs),
+            "php" => phpdoc::adapt_html(inputs),
             other => bail!(
                 "{other} has no HTML input; give its JSON dump (HTML is supported for {HTML_LANGUAGES:?})"
             ),

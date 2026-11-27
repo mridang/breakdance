@@ -24,6 +24,7 @@ use super::php::{
 };
 use crate::model::*;
 use anyhow::{Context, Result, bail};
+use serde_json::json;
 use quick_xml::Reader;
 use quick_xml::XmlVersion;
 use quick_xml::events::{BytesStart, Event};
@@ -456,6 +457,328 @@ pub fn adapt_xml(input: &str) -> Result<Snapshot> {
     })
 }
 
+/// phpDocumentor HTML: one page per class (`classes/Ns-Cls.html`, from `phpdoc -t out`). The page
+/// names its own class only through its `classes/<Ns-Cls>.html` heading anchors; PHP identifiers
+/// never contain `-`, so the dashed form maps back to `Ns\Cls` without loss. The pages are read into
+/// the BetterReflection-shaped input of `php::adapt`, so the JSON and HTML paths share one builder.
+///
+/// Gaps (not in the rendered page, so not invented): `@internal` classes are not generated at all,
+/// attributes and docblock `@param`/`@return` types are absent, `readonly` and promoted flags are
+/// not shown, and extends, implements, traits and enum cases are not read from HTML.
+pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
+    if pages.is_empty() {
+        bail!("php HTML input needs at least one class page");
+    }
+    let mut classes = Vec::with_capacity(pages.len());
+    for (i, page) in pages.iter().enumerate() {
+        classes.push(html::read_class(page).with_context(|| format!("php HTML page {}", i + 1))?);
+    }
+    let input = json!({ "tool": "phpDocumentor", "classes": classes });
+    let mut snap = super::php::adapt(&input.to_string())?;
+    snap.source = SourceInfo {
+        tool: "phpDocumentor".into(),
+        tool_version: None,
+        format_version: Some("phpdocumentor-html".into()),
+    };
+    snap.unresolved.push(Unresolved {
+        symbol: None,
+        reason: "phpDocumentor HTML omits @internal classes, attributes, docblock types, readonly and promoted flags; extends, implements, traits and enum cases are not read from HTML".into(),
+    });
+    Ok(snap)
+}
+
+mod html {
+    use anyhow::{Context, Result};
+    use scraper::{ElementRef, Html, Node, Selector};
+    use serde_json::{Value, json};
+
+    fn sel(s: &str) -> Selector {
+        Selector::parse(s).expect("static selector")
+    }
+
+    fn classes(e: &ElementRef) -> Vec<String> {
+        e.value()
+            .attr("class")
+            .unwrap_or("")
+            .split_whitespace()
+            .map(str::to_string)
+            .collect()
+    }
+
+    fn has(e: &ElementRef, token: &str) -> bool {
+        classes(e).iter().any(|c| c == token)
+    }
+
+    fn norm_text(e: ElementRef) -> String {
+        e.text().collect::<String>().split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
+    /// Text of a type or signature fragment; a `<abbr title="\Ns\C">` gives the FQCN, not its label.
+    fn type_text(e: ElementRef) -> String {
+        let mut out = String::new();
+        for child in e.children() {
+            match child.value() {
+                Node::Text(t) => out.push_str(t),
+                Node::Element(el) if el.name() == "abbr" && el.attr("title").is_some() => {
+                    out.push_str(el.attr("title").unwrap_or_default());
+                }
+                Node::Element(_) => {
+                    if let Some(inner) = ElementRef::wrap(child) {
+                        out.push_str(&type_text(inner));
+                    }
+                }
+                _ => {}
+            }
+        }
+        normalize_type(&out)
+    }
+
+    /// `? \Ns\A | null` becomes `?Ns\A|null`: whitespace (including NBSP) dropped, leading `\` removed.
+    fn normalize_type(raw: &str) -> String {
+        let t: String = raw.chars().filter(|c| !c.is_whitespace()).collect();
+        let (q, rest) = match t.strip_prefix('?') {
+            Some(r) => ("?", r.to_string()),
+            None => ("", t.clone()),
+        };
+        let parts: Vec<String> = rest.split('|').map(|p| p.trim_start_matches('\\').to_string()).collect();
+        format!("{q}{}", parts.join("|"))
+    }
+
+    fn ty(text: &str) -> Option<Value> {
+        if text.is_empty() {
+            return None;
+        }
+        let nullable = text.starts_with('?') || text.split('|').any(|p| p.eq_ignore_ascii_case("null"));
+        Some(json!({ "type": text, "nullable": nullable }))
+    }
+
+    /// Literal default from the page: JSON for numbers and booleans, otherwise the source text.
+    fn literal(src: &str) -> Value {
+        match src {
+            "null" => Value::Null,
+            "true" => Value::Bool(true),
+            "false" => Value::Bool(false),
+            _ => src
+                .parse::<i64>()
+                .map(Value::from)
+                .or_else(|_| src.parse::<f64>().map(|f| json!(f)))
+                .unwrap_or_else(|_| Value::String(src.to_string())),
+        }
+    }
+
+    /// FQCN from the class's own heading anchor (`a.headerlink` to `classes/Ns-Cls.html#...`).
+    fn page_fqcn(doc: &Html) -> Option<String> {
+        doc.select(&sel("a.headerlink")).find_map(|a| {
+            let href = a.value().attr("href")?;
+            let rest = href.strip_prefix("classes/")?;
+            let stem = rest.split('.').next()?;
+            (!stem.is_empty()).then(|| stem.replace('-', "\\"))
+        })
+    }
+
+    fn member_kind(e: &ElementRef) -> Option<&'static str> {
+        ["method", "property", "constant"]
+            .into_iter()
+            .find(|k| has(e, &format!("-{k}")))
+            .map(|k| match k {
+                "method" => "method",
+                "property" => "property",
+                _ => "constant",
+            })
+    }
+
+    fn visibility(e: &ElementRef) -> &'static str {
+        ["public", "protected", "private"]
+            .into_iter()
+            .find(|v| has(e, &format!("-{v}")))
+            .unwrap_or("public")
+    }
+
+    fn doc_comment(e: Option<ElementRef>) -> Value {
+        match e.map(norm_text).filter(|s| !s.is_empty()) {
+            Some(s) => json!(format!("/** {s} */")),
+            None => Value::Null,
+        }
+    }
+
+    fn found_in(e: Option<ElementRef>) -> (Option<String>, Option<u64>) {
+        let Some(e) = e else { return (None, None) };
+        let file = e
+            .select(&sel(".phpdocumentor-element-found-in__file"))
+            .next()
+            .and_then(|f| f.value().attr("title").map(str::to_string));
+        let line = e
+            .select(&sel(".phpdocumentor-element-found-in__line"))
+            .next()
+            .and_then(|l| norm_text(l).parse::<u64>().ok());
+        (file, line)
+    }
+
+    pub(super) fn read_class(page: &str) -> Result<Value> {
+        let doc = Html::parse_document(page);
+        let name = page_fqcn(&doc).context("no classes/<Ns-Cls>.html heading anchor names the class")?;
+        let article = sel("article");
+        let class_art = doc
+            .select(&article)
+            .find(|a| ["-class", "-interface", "-trait", "-enum"].iter().any(|t| has(a, t)))
+            .context("no class article in the page")?;
+        let kind = ["class", "interface", "trait", "enum"]
+            .into_iter()
+            .find(|k| has(&class_art, &format!("-{k}")))
+            .unwrap_or("class");
+
+        // Class-level labels and the summary come before the first member in document order.
+        let mut is_abstract = false;
+        let mut is_final = false;
+        for node in doc.select(&sel("article, div.phpdocumentor-label")) {
+            if node.value().name() == "article" && member_kind(&node).is_some() {
+                break;
+            }
+            if node.value().name() == "div" {
+                let flat: String = norm_text(node).chars().filter(|c| !c.is_whitespace()).collect::<String>().to_lowercase();
+                is_abstract |= flat.contains("abstractyes");
+                is_final |= flat.contains("finalyes");
+            }
+        }
+        let summary = doc.select(&sel("p.phpdocumentor-summary")).next();
+        let (file, _) = found_in(doc.select(&sel("aside.phpdocumentor-element-found-in")).next());
+
+        let mut constants = vec![];
+        let mut properties = vec![];
+        let mut methods = vec![];
+        for m in doc.select(&article) {
+            let Some(mk) = member_kind(&m) else { continue };
+            let sig = m.select(&sel("code.phpdocumentor-signature")).next();
+            let sig_name = sig
+                .and_then(|s| s.select(&sel(".phpdocumentor-signature__name")).next().map(norm_text))
+                .or_else(|| m.select(&sel(".phpdocumentor-element__name")).next().map(norm_text))
+                .context("member without a name")?;
+            let head = sig
+                .map(|s| norm_text(s))
+                .and_then(|t| t.split(sig_name.as_str()).next().map(str::to_string))
+                .unwrap_or_default();
+            let words: Vec<&str> = head.split_whitespace().collect();
+            let flag = |w: &str| words.contains(&w);
+            let sum = m.select(&sel("p.phpdocumentor-summary")).next();
+            let (_, line) = found_in(m.select(&sel("aside.phpdocumentor-element-found-in")).next());
+            let deprecated = has(&m, "deprecated")
+                || m.select(&sel(".phpdocumentor-label"))
+                    .any(|l| norm_text(l).to_lowercase().contains("deprecated"));
+            let vis = visibility(&m);
+            match mk {
+                "method" => {
+                    let sig_ret = sig.and_then(|s| s.select(&sel(".phpdocumentor-signature__response_type")).next());
+                    // phpDocumentor prints `mixed` for a constructor with no declared return type.
+                    let ret = if sig_name == "__construct" { None } else { sig_ret.and_then(|r| ty(&type_text(r))) };
+                    let mut params = vec![];
+                    if let Some(s) = sig {
+                        for (i, a) in s.select(&sel(".phpdocumentor-signature__argument")).enumerate() {
+                            let full = norm_text(a);
+                            let pname = a
+                                .select(&sel(".phpdocumentor-signature__argument__name"))
+                                .next()
+                                .map(norm_text)
+                                .unwrap_or_default()
+                                .trim_start_matches('$')
+                                .to_string();
+                            let ptype = a
+                                .select(&sel(".phpdocumentor-signature__argument__type"))
+                                .next()
+                                .map(type_text)
+                                .unwrap_or_default();
+                            let default = a.text().collect::<String>();
+                            let raw_default = default.split_once('=').map(|(_, d)| d.trim().trim_end_matches(']').trim().to_string());
+                            let raw_default = raw_default.filter(|d| !d.is_empty());
+                            params.push(json!({
+                                "name": pname,
+                                "position": i,
+                                "type": ty(&ptype),
+                                "optional": full.contains('[') || raw_default.is_some(),
+                                "variadic": full.contains("..."),
+                                "byRef": full.contains('&'),
+                                "promoted": false,
+                                "default": raw_default.map(|d| json!({ "const": d })),
+                                "attributes": [],
+                            }));
+                        }
+                    }
+                    methods.push(json!({
+                        "name": sig_name.clone(),
+                        "visibility": vis,
+                        "static": flag("static"),
+                        "abstract": flag("abstract") || kind == "interface",
+                        "final": flag("final"),
+                        "returnByRef": false,
+                        "returnType": ret,
+                        "parameters": params,
+                        "docComment": doc_comment(sum),
+                        "deprecated": deprecated,
+                        "attributes": [],
+                        "line": line,
+                        "synthetic": false,
+                    }));
+                }
+                "property" => {
+                    let pty = sig.and_then(|s| s.select(&sel(".phpdocumentor-signature__type")).next()).map(type_text).unwrap_or_default();
+                    let pdef = sig
+                        .and_then(|s| s.select(&sel(".phpdocumentor-signature__default-value")).next())
+                        .map(norm_text);
+                    properties.push(json!({
+                        "name": sig_name.trim_start_matches('$'),
+                        "visibility": vis,
+                        "static": flag("static"),
+                        "readonly": flag("readonly"),
+                        "promoted": false,
+                        "type": ty(&pty),
+                        "hasDefault": pdef.is_some(),
+                        "default": pdef.map(|d| literal(&d)).unwrap_or(Value::Null),
+                        "docComment": doc_comment(sum),
+                        "deprecated": deprecated,
+                        "attributes": [],
+                    }));
+                }
+                _ => {
+                    let cty = sig.and_then(|s| s.select(&sel(".phpdocumentor-signature__type")).next()).map(type_text).unwrap_or_default();
+                    let cval = sig
+                        .and_then(|s| s.select(&sel(".phpdocumentor-signature__default-value")).next())
+                        .map(norm_text)
+                        .unwrap_or_default();
+                    constants.push(json!({
+                        "name": sig_name,
+                        "visibility": vis,
+                        "final": flag("final"),
+                        "type": ty(&cty),
+                        "value": literal(&cval),
+                        "docComment": doc_comment(sum),
+                        "deprecated": deprecated,
+                        "attributes": [],
+                    }));
+                }
+            }
+        }
+
+        Ok(json!({
+            "name": name,
+            "kind": kind,
+            "abstract": is_abstract,
+            "final": is_final,
+            "readonly": false,
+            "file": file,
+            "extends": null,
+            "implements": [],
+            "traits": [],
+            "docComment": doc_comment(summary),
+            "attributes": [],
+            "deprecated": false,
+            "backingType": null,
+            "cases": [],
+            "constants": constants,
+            "properties": properties,
+            "methods": methods,
+        }))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -671,5 +994,98 @@ mod tests {
         assert!(adapt_xml("<project><file>").is_err());
         assert!(adapt_xml("<project></file>").is_err());
         assert!(adapt_xml("").is_err());
+    }
+
+    /// One phpDocumentor class page; `stem` is the `Ns-Cls` file name the page's heading anchors carry.
+    fn class_page(stem: &str, kind: &str, members: &str) -> String {
+        format!(
+            r#"<html><body><main>
+<article class="phpdocumentor-element -{kind}">
+<h2 class="phpdocumentor-content__title">Cls</h2>
+<aside class="phpdocumentor-element-found-in"><abbr class="phpdocumentor-element-found-in__file" title="Cls.php">Cls.php</abbr>: <span class="phpdocumentor-element-found-in__line">3</span></aside>
+<p class="phpdocumentor-summary">The class.</p>
+<h3 id="toc">Table of Contents<a href="classes/{stem}.html#toc" class="headerlink"><i></i></a></h3>
+</article>
+{members}
+</main></body></html>"#
+        )
+    }
+
+    const SEND: &str = r#"<article class="phpdocumentor-element -method -public">
+<h4 class="phpdocumentor-element__name" id="method_send">send()<a href="classes/Demo-Lib-Transport.html#method_send" class="headerlink"></a></h4>
+<code class="phpdocumentor-code phpdocumentor-signature"><span class="phpdocumentor-signature__visibility">public</span> <span class="phpdocumentor-signature__name">send</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$path</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type"><a href="classes/Demo-Lib-Response.html"><abbr title="\Demo\Lib\Response">Response</abbr></a></span></code>
+</article>"#;
+
+    #[test]
+    fn html_namespace_collision_keeps_full_names() {
+        let a = class_page("N1-C", "class", "");
+        let b = class_page("N4-C", "class", "");
+        let s = adapt_html(&[&a, &b]).unwrap();
+        let ids: Vec<&str> = s.symbols.iter().map(|x| x.id.as_str()).collect();
+        assert!(ids.contains(&"N1\\C") && ids.contains(&"N4\\C"), "{ids:?}");
+        assert!(
+            !s.unresolved
+                .iter()
+                .any(|u| u.reason.contains("duplicate class"))
+        );
+    }
+
+    #[test]
+    fn html_interface_method_is_abstract_and_typed_from_the_signature() {
+        let page = class_page("Demo-Lib-Transport", "interface", SEND);
+        let s = adapt_html(&[&page]).unwrap();
+        assert_eq!(s.source.format_version.as_deref(), Some("phpdocumentor-html"));
+        let send = s
+            .symbols
+            .iter()
+            .find(|x| x.id == "Demo\\Lib\\Transport::send()")
+            .expect("send symbol");
+        assert_eq!(send.ext["abstract"], true);
+        let sig = send.signature.as_ref().unwrap();
+        assert_eq!(sig.params[0].name, "path");
+        assert_eq!(sig.params[0].ty.as_ref().unwrap().text, "string");
+    }
+
+    #[test]
+    fn html_constructor_without_a_declared_return_has_none() {
+        let ctor = r#"<article class="phpdocumentor-element -method -public">
+<h4 class="phpdocumentor-element__name" id="method___construct">__construct()<a href="classes/Demo-Lib-Client.html#method___construct" class="headerlink"></a></h4>
+<code class="phpdocumentor-code phpdocumentor-signature"><span class="phpdocumentor-signature__visibility">public</span> <span class="phpdocumentor-signature__name">__construct</span><span>(</span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">mixed</span></code>
+</article>"#;
+        let page = class_page("Demo-Lib-Client", "class", ctor);
+        let s = adapt_html(&[&page]).unwrap();
+        let c = s
+            .symbols
+            .iter()
+            .find(|x| x.id == "Demo\\Lib\\Client::__construct()")
+            .expect("constructor");
+        assert!(c.signature.as_ref().unwrap().returns.is_none());
+    }
+
+    #[test]
+    fn html_optional_parameter_keeps_its_default() {
+        let member = r#"<article class="phpdocumentor-element -method -public">
+<h4 class="phpdocumentor-element__name" id="method___construct">__construct()<a href="classes/Demo-Lib-Response.html#method___construct" class="headerlink"></a></h4>
+<code class="phpdocumentor-code phpdocumentor-signature"><span class="phpdocumentor-signature__visibility">public</span> <span class="phpdocumentor-signature__name">__construct</span><span>(</span><span class="phpdocumentor-signature__argument"><span>[</span><span class="phpdocumentor-signature__argument__type">int&nbsp;</span><span class="phpdocumentor-signature__argument__name">$status</span><span> = </span><span>200</span><span>]</span></span><span>)</span></code>
+</article>"#;
+        let page = class_page("Demo-Lib-Response", "class", member);
+        let s = adapt_html(&[&page]).unwrap();
+        let c = s
+            .symbols
+            .iter()
+            .find(|x| x.id == "Demo\\Lib\\Response::__construct()")
+            .expect("constructor");
+        let p = &c.signature.as_ref().unwrap().params[0];
+        assert!(p.optional);
+        assert_eq!(p.default.as_deref(), Some("200"));
+        assert_eq!(p.ty.as_ref().unwrap().text, "int");
+    }
+
+    #[test]
+    fn html_input_errors_when_it_cannot_name_or_read_a_class() {
+        assert!(adapt_html(&[]).is_err());
+        assert!(adapt_html(&["<html><body></body></html>"]).is_err());
+        let no_article = r#"<a class="headerlink" href="classes/Demo-Lib-X.html#toc">x</a>"#;
+        assert!(adapt_html(&[no_article]).is_err());
     }
 }
