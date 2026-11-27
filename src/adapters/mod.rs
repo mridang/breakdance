@@ -86,12 +86,14 @@ pub fn adapt_with(language: &str, format: InputFormat, inputs: &[&str]) -> Resul
                     many => swift::adapt_many(many),
                 };
             }
+            if language == "dotnet" {
+                return dotnet::adapt_many(inputs);
+            }
             let [input] = inputs else {
                 bail!("{language} takes exactly one input, got {}", inputs.len());
             };
             match language {
                 "java" => java::adapt(input),
-                "dotnet" => dotnet::adapt(input),
                 "php" => php::adapt(input),
                 "python" => python::adapt(input),
                 "ruby" => ruby::adapt(input),

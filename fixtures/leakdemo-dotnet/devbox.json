@@ -1,4 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/main/.schema/devbox.schema.json",
-  "packages": ["dotnet-sdk_10@latest"]
+  "packages": [
+    "dotnet-sdk_10@latest",
+    "docfx@latest"
+  ]
 }
