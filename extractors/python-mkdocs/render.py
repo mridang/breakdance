@@ -13,8 +13,10 @@ are shown in the signatures, private members are not filtered out, and members w
 docstrings are shown. Inherited members are not listed on subclass pages; the super-ast adapter
 materialises them from the bases, as it does for a Griffe dump.
 
-The renderer drops a trailing positional-only `/` marker (it prints `/` only when a parameter
-follows it), and drops `self`/`cls` from method signatures. The adapter reads what is left.
+mkdocstrings-python prints a positional-only `/` marker only when a parameter follows it, so a
+signature whose last parameter is positional-only would lose the marker. `templates/` overrides its
+signature template to print the trailing `/` too. The renderer also drops `self`/`cls` from method
+signatures. The adapter reads what is left.
 """
 
 import subprocess
@@ -23,6 +25,8 @@ import tempfile
 from pathlib import Path
 
 import yaml
+
+TEMPLATES = Path(__file__).resolve().parent / "templates"
 
 OPTIONS = {
     "filters": [],
@@ -75,6 +79,7 @@ def main(argv: list[str]) -> int:
             "plugins": [
                 {
                     "mkdocstrings": {
+                        "custom_templates": str(TEMPLATES),
                         "handlers": {
                             "python": {
                                 "paths": [str(root)],
