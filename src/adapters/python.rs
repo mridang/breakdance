@@ -1,4 +1,20 @@
-//! Python adapter: converts a Griffe JSON dump (`griffe dump`) into a [`Snapshot`].
+//! Python adapter: converts a Griffe JSON dump (`griffe dump`) into a [`Snapshot`]. The HTML
+//! input ([`adapt_html`]) is the page mkdocstrings-python renders for each module, read into the
+//! same dump shape and then handled by the same code.
+//!
+//! HTML input: what the page gives and what it does not.
+//! - Read: module, class, function, method, property and attribute objects, their dotted paths
+//!   (heading ids), signatures (names, kinds from the `/` and `*` markers, annotations, defaults,
+//!   return types), class bases (the names as written, aliases already resolved by the renderer),
+//!   labels (`classmethod`, `staticmethod`, `property`, `class-attribute`, ...), and the docstring
+//!   as rendered text. A `self` or `cls` placeholder is put back in front of methods, because the
+//!   renderer drops it; the adapter then drops it as it does for the dump.
+//! - Not in the page (recorded per symbol in `ext.htmlMissing`): decorators (only the labels the
+//!   renderer derives from them), `__all__`/exports, metaclass keywords, source locations, the raw
+//!   docstring (rendered text instead), type arguments (annotations stay text), import origins
+//!   (names resolve only against builtins and the pages), and re-exported aliases the renderer
+//!   does not print. Inherited members are not printed on subclass pages; the adapter materialises
+//!   them from the bases, as it does for the dump.
 //!
 //! Decisions (Griffe does not serialise `is_public`, aliases are not resolved, inherited members
 //! are not materialised, deprecation is only a raw decorator):
@@ -115,13 +131,41 @@ const STDLIB: &[&str] = &[
 pub fn adapt(input: &str) -> Result<Snapshot> {
     let root: Value =
         serde_json::from_str(input).map_err(|e| anyhow!("invalid griffe JSON: {e}"))?;
+    adapt_value(&root, "griffe")
+}
+
+/// Convert the mkdocstrings-python HTML pages (one per module) into a [`Snapshot`]. Pages that
+/// hold no module object (the site index, 404, search) are skipped.
+pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
+    let dump = html::dump(pages)?;
+    let mut snap = adapt_value(&dump, "mkdocstrings-python (html)")?;
+    for s in &mut snap.symbols {
+        s.ext
+            .insert("htmlMissing".into(), Value::from(HTML_MISSING.to_vec()));
+    }
+    Ok(snap)
+}
+
+/// What the rendered pages do not carry, recorded on every symbol read from HTML.
+const HTML_MISSING: &[&str] = &[
+    "decorators",
+    "exports",
+    "metaclass",
+    "source",
+    "raw_docstring",
+    "type_arguments",
+    "import_origin",
+    "reexports",
+];
+
+fn adapt_value(root: &Value, tool: &str) -> Result<Snapshot> {
     let obj = root
         .as_object()
         .ok_or_else(|| anyhow!("griffe dump must be a JSON object"))?;
     let mut packages: Vec<(&str, &Value)> = Vec::new();
     if obj.get("kind").and_then(Value::as_str).is_some() {
         let name = obj.get("name").and_then(Value::as_str).unwrap_or("");
-        packages.push((name, &root));
+        packages.push((name, root));
     } else {
         for (k, v) in obj {
             if v.get("kind").and_then(Value::as_str) != Some("module") {
@@ -169,7 +213,7 @@ pub fn adapt(input: &str) -> Result<Snapshot> {
             .collect::<Vec<_>>()
             .join(","),
         source: SourceInfo {
-            tool: "griffe".into(),
+            tool: tool.into(),
             tool_version: None,
             format_version: None,
         },
@@ -1372,6 +1416,481 @@ fn base_symbol(path: &str, kind: Kind, node: &Value, parent: &str, public: bool)
     s
 }
 
+/// Reads the mkdocstrings-python pages into the dump shape [`adapt_value`] reads. Each module
+/// object becomes a `module` node, classes and functions nest under their module, and a
+/// signature is split into parameter records (their annotations and defaults stay text).
+mod html {
+    use super::*;
+    use scraper::{ElementRef, Html, Selector};
+    use serde_json::{Map, json};
+
+    fn sel(s: &str) -> Selector {
+        Selector::parse(s).expect("static selector")
+    }
+
+    fn has_class(e: &ElementRef, c: &str) -> bool {
+        e.value()
+            .attr("class")
+            .is_some_and(|v| v.split_whitespace().any(|x| x == c))
+    }
+
+    fn text_of(e: ElementRef) -> String {
+        e.text()
+            .collect::<String>()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    fn is_object(e: &ElementRef) -> bool {
+        has_class(e, "doc-object")
+    }
+
+    /// The object kind of a `div.doc-object`, or `None` for objects the adapter does not read.
+    fn kind_of_object(e: &ElementRef) -> Option<&'static str> {
+        [
+            ("doc-module", "module"),
+            ("doc-class", "class"),
+            ("doc-function", "function"),
+            ("doc-attribute", "attribute"),
+        ]
+        .into_iter()
+        .find(|(c, _)| has_class(e, c))
+        .map(|(_, k)| k)
+    }
+
+    /// Objects under `el` that are not inside another object, in document order.
+    fn child_objects<'a>(el: ElementRef<'a>, out: &mut Vec<ElementRef<'a>>) {
+        for child in el.children() {
+            if let Some(c) = ElementRef::wrap(child) {
+                if is_object(&c) {
+                    out.push(c);
+                } else {
+                    child_objects(c, out);
+                }
+            }
+        }
+    }
+
+    fn heading<'a>(el: &ElementRef<'a>) -> Option<ElementRef<'a>> {
+        el.children()
+            .filter_map(ElementRef::wrap)
+            .find(|c| matches!(c.value().name(), "h1" | "h2" | "h3" | "h4" | "h5" | "h6"))
+    }
+
+    fn contents<'a>(el: &ElementRef<'a>) -> Option<ElementRef<'a>> {
+        el.children()
+            .filter_map(ElementRef::wrap)
+            .find(|c| has_class(c, "doc-contents"))
+    }
+
+    /// The dotted path of an object: the anchor before a module's heading, else the heading id.
+    fn object_path(el: &ElementRef, kind: &str) -> Option<String> {
+        if kind == "module"
+            && let Some(a) = el
+                .children()
+                .filter_map(ElementRef::wrap)
+                .find(|c| c.value().name() == "a" && c.value().attr("id").is_some())
+        {
+            return a.value().attr("id").map(String::from);
+        }
+        heading(el)?.value().attr("id").map(String::from)
+    }
+
+    /// Rendered docstring text: the paragraphs and lists of the object, without its tables,
+    /// section titles, base line or nested objects.
+    fn docs_of(el: &ElementRef) -> Option<String> {
+        let c = contents(el)?;
+        let mut parts = vec![];
+        for child in c.children().filter_map(ElementRef::wrap) {
+            if is_object(&child)
+                || has_class(&child, "doc-children")
+                || has_class(&child, "doc-class-bases")
+                || child.value().name() == "table"
+                || child.select(&sel(".doc-section-title")).next().is_some()
+            {
+                continue;
+            }
+            let t = text_of(child);
+            if !t.is_empty() {
+                parts.push(t);
+            }
+        }
+        (!parts.is_empty()).then(|| parts.join("\n\n"))
+    }
+
+    /// The base classes as the page writes them (aliases are already resolved by the renderer).
+    fn bases_of(el: &ElementRef) -> Vec<String> {
+        let Some(c) = contents(el) else {
+            return vec![];
+        };
+        c.children()
+            .filter_map(ElementRef::wrap)
+            .filter(|p| has_class(p, "doc-class-bases"))
+            .flat_map(|p| p.select(&sel("code")).map(text_of).collect::<Vec<_>>())
+            .collect()
+    }
+
+    /// Byte offsets of the characters of `s` that sit outside brackets and string literals.
+    fn top_starts(s: &str) -> Vec<usize> {
+        let mut out = vec![];
+        let mut depth = 0i32;
+        let mut quote: Option<char> = None;
+        let mut escaped = false;
+        for (i, c) in s.char_indices() {
+            if let Some(q) = quote {
+                if escaped {
+                    escaped = false;
+                } else if c == '\\' {
+                    escaped = true;
+                } else if c == q {
+                    quote = None;
+                }
+                continue;
+            }
+            if depth == 0 {
+                out.push(i);
+            }
+            match c {
+                '\'' | '"' => quote = Some(c),
+                '(' | '[' | '{' => depth += 1,
+                ')' | ']' | '}' => depth -= 1,
+                _ => {}
+            }
+        }
+        out
+    }
+
+    fn find_top(s: &str, pat: &str) -> Option<usize> {
+        top_starts(s).into_iter().find(|&i| s[i..].starts_with(pat))
+    }
+
+    fn split_top_commas(s: &str) -> Vec<&str> {
+        let mut out = vec![];
+        let mut start = 0;
+        for i in top_starts(s) {
+            if s[i..].starts_with(',') {
+                out.push(&s[start..i]);
+                start = i + 1;
+            }
+        }
+        out.push(&s[start..]);
+        out
+    }
+
+    /// Offset of the bracket that closes the one at `open`.
+    fn matching_close(s: &str, open: usize) -> Option<usize> {
+        let mut depth = 0i32;
+        let mut quote: Option<char> = None;
+        let mut escaped = false;
+        for (i, c) in s[open..].char_indices() {
+            if let Some(q) = quote {
+                if escaped {
+                    escaped = false;
+                } else if c == '\\' {
+                    escaped = true;
+                } else if c == q {
+                    quote = None;
+                }
+                continue;
+            }
+            match c {
+                '\'' | '"' => quote = Some(c),
+                '(' | '[' | '{' => depth += 1,
+                ')' | ']' | '}' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return Some(open + i);
+                    }
+                }
+                _ => {}
+            }
+        }
+        None
+    }
+
+    struct RawParam {
+        name: String,
+        kind: &'static str,
+        ann: Option<String>,
+        default: Option<String>,
+    }
+
+    fn raw_param(text: &str, kind: &'static str) -> RawParam {
+        let (head, default) = match find_top(text, "=") {
+            Some(i) => (&text[..i], Some(text[i + 1..].trim().to_string())),
+            None => (text, None),
+        };
+        let (name, ann) = match find_top(head, ":") {
+            Some(i) => (&head[..i], Some(head[i + 1..].trim().to_string())),
+            None => (head, None),
+        };
+        RawParam {
+            name: name.trim().to_string(),
+            kind,
+            ann: ann.filter(|a| !a.is_empty()),
+            default: default.filter(|d| !d.is_empty()),
+        }
+    }
+
+    /// Parameters of a rendered signature. A `/` marks the parameters before it as
+    /// positional-only, a bare `*` or `*name` makes the rest keyword-only.
+    fn parse_params(inside: &str) -> Vec<RawParam> {
+        let mut out: Vec<RawParam> = vec![];
+        let mut keyword_only = false;
+        for piece in split_top_commas(inside) {
+            let p = piece.trim();
+            if p.is_empty() {
+                continue;
+            }
+            if p == "/" {
+                for q in out.iter_mut().filter(|q| q.kind == "positional or keyword") {
+                    q.kind = "positional-only";
+                }
+            } else if p == "*" {
+                keyword_only = true;
+            } else if let Some(rest) = p.strip_prefix("**") {
+                out.push(raw_param(rest, "variadic keyword"));
+            } else if let Some(rest) = p.strip_prefix('*') {
+                out.push(raw_param(rest, "variadic positional"));
+                keyword_only = true;
+            } else {
+                let kind = if keyword_only {
+                    "keyword-only"
+                } else {
+                    "positional or keyword"
+                };
+                out.push(raw_param(p, kind));
+            }
+        }
+        out
+    }
+
+    /// `name(params) -> returns` as a function heading is rendered.
+    fn parse_callable(sig: &str) -> (Vec<RawParam>, Option<String>) {
+        let Some(open) = sig.find('(') else {
+            return (vec![], None);
+        };
+        let Some(close) = matching_close(sig, open) else {
+            return (vec![], None);
+        };
+        let returns = sig[close + 1..]
+            .trim()
+            .strip_prefix("->")
+            .map(|r| r.trim().to_string())
+            .filter(|r| !r.is_empty());
+        (parse_params(&sig[open + 1..close]), returns)
+    }
+
+    /// `name: annotation = value`, `name: annotation`, `name = value` or `name`.
+    fn parse_attribute(sig: &str) -> (Option<String>, Option<String>) {
+        let (head, value) = match find_top(sig, "=") {
+            Some(i) => (
+                sig[..i].trim(),
+                Some(sig[i + 1..].trim().to_string()).filter(|v| !v.is_empty()),
+            ),
+            None => (sig.trim(), None),
+        };
+        let ann = find_top(head, ":")
+            .map(|i| head[i + 1..].trim().to_string())
+            .filter(|a| !a.is_empty());
+        (ann, value)
+    }
+
+    fn last_name(path: &str) -> &str {
+        path.rsplit('.').next().unwrap_or(path)
+    }
+
+    /// One object as the dump holds it.
+    #[derive(Default)]
+    struct Item {
+        kind: &'static str,
+        labels: Vec<String>,
+        docs: Option<String>,
+        bases: Vec<String>,
+        params: Vec<RawParam>,
+        returns: Option<String>,
+        annotation: Option<String>,
+        value: Option<String>,
+        members: BTreeMap<String, Item>,
+    }
+
+    impl Item {
+        fn stub_module() -> Self {
+            Item {
+                kind: "module",
+                ..Default::default()
+            }
+        }
+
+        fn to_value(&self, name: &str) -> Value {
+            let opt = |v: &Option<String>| v.clone().map(Value::from).unwrap_or(Value::Null);
+            let mut m = Map::new();
+            m.insert("kind".into(), Value::from(self.kind));
+            m.insert("name".into(), Value::from(name));
+            if !self.labels.is_empty() {
+                m.insert("labels".into(), Value::from(self.labels.clone()));
+            }
+            if let Some(d) = &self.docs {
+                m.insert("docstring".into(), json!({ "value": d }));
+            }
+            match self.kind {
+                "class" => {
+                    m.insert("bases".into(), Value::from(self.bases.clone()));
+                }
+                "function" => {
+                    let params = self
+                        .params
+                        .iter()
+                        .map(|p| {
+                            json!({
+                                "name": p.name,
+                                "kind": p.kind,
+                                "annotation": opt(&p.ann),
+                                "default": opt(&p.default),
+                            })
+                        })
+                        .collect();
+                    m.insert("parameters".into(), Value::Array(params));
+                    m.insert("returns".into(), opt(&self.returns));
+                }
+                "attribute" => {
+                    m.insert("annotation".into(), opt(&self.annotation));
+                    m.insert("value".into(), opt(&self.value));
+                }
+                _ => {}
+            }
+            if !self.members.is_empty() {
+                let members: Map<String, Value> = self
+                    .members
+                    .iter()
+                    .map(|(n, c)| (n.clone(), c.to_value(n)))
+                    .collect();
+                m.insert("members".into(), Value::Object(members));
+            }
+            Value::Object(m)
+        }
+    }
+
+    /// Reads one `div.doc-object` (and, recursively, its members). Returns its dotted path.
+    fn read_object(el: ElementRef, in_class: bool) -> Option<(String, Item)> {
+        let kind = kind_of_object(&el)?;
+        let path = object_path(&el, kind)?;
+        let (sig, labels) = match heading(&el) {
+            Some(h) => (
+                h.select(&sel("code"))
+                    .next()
+                    .map(text_of)
+                    .unwrap_or_default(),
+                h.select(&sel("span.doc-labels small.doc-label"))
+                    .map(text_of)
+                    .collect::<Vec<_>>(),
+            ),
+            None => (String::new(), vec![]),
+        };
+        let mut item = Item {
+            kind,
+            labels: labels.clone(),
+            docs: docs_of(&el),
+            ..Default::default()
+        };
+        match kind {
+            "class" => item.bases = bases_of(&el),
+            "function" => {
+                let (params, returns) = parse_callable(&sig);
+                item.params = params;
+                item.returns = returns;
+                // The renderer drops `self`/`cls`; the adapter drops the first parameter of a
+                // non-static method, so the placeholder goes back in front.
+                if in_class && !labels.iter().any(|l| l == "staticmethod") {
+                    item.params.insert(
+                        0,
+                        RawParam {
+                            name: "self".into(),
+                            kind: "positional or keyword",
+                            ann: None,
+                            default: None,
+                        },
+                    );
+                }
+            }
+            "attribute" if labels.iter().any(|l| l == "property") => {
+                item.kind = "function";
+                item.returns = parse_attribute(&sig).0;
+            }
+            "attribute" => {
+                let (ann, value) = parse_attribute(&sig);
+                item.annotation = ann;
+                item.value = value;
+            }
+            _ => {}
+        }
+        if matches!(kind, "module" | "class") {
+            let mut kids = vec![];
+            child_objects(el, &mut kids);
+            for kid in kids {
+                if let Some((p, child)) = read_object(kid, kind == "class") {
+                    item.members.insert(last_name(&p).to_string(), child);
+                }
+            }
+        }
+        Some((path, item))
+    }
+
+    /// Puts `item` at `path`, creating module stubs for the path's ancestors. A module read
+    /// from its own page keeps the members a sibling page already placed under it.
+    fn place(roots: &mut BTreeMap<String, Item>, path: &str, item: Item) {
+        let segs: Vec<&str> = path.split('.').collect();
+        let (last, ancestors) = segs.split_last().expect("split yields one segment");
+        let mut level = roots;
+        for seg in ancestors {
+            level = &mut level
+                .entry((*seg).to_string())
+                .or_insert_with(Item::stub_module)
+                .members;
+        }
+        let slot = level
+            .entry((*last).to_string())
+            .or_insert_with(Item::stub_module);
+        let kept = std::mem::take(&mut slot.members);
+        *slot = item;
+        for (name, child) in kept {
+            slot.members.entry(name).or_insert(child);
+        }
+    }
+
+    pub(super) fn dump(pages: &[&str]) -> Result<Value> {
+        if pages.is_empty() {
+            bail!("no python HTML pages given");
+        }
+        let mut roots: BTreeMap<String, Item> = BTreeMap::new();
+        for page in pages {
+            let doc = Html::parse_document(page);
+            let mut objects = vec![];
+            child_objects(doc.root_element(), &mut objects);
+            for el in objects {
+                if kind_of_object(&el) != Some("module") {
+                    continue;
+                }
+                if let Some((path, item)) = read_object(el, false) {
+                    place(&mut roots, &path, item);
+                }
+            }
+        }
+        if roots.is_empty() {
+            bail!(
+                "no mkdocstrings-python module pages among the inputs (div.doc-object.doc-module)"
+            );
+        }
+        Ok(Value::Object(
+            roots
+                .iter()
+                .map(|(n, m)| (n.clone(), m.to_value(n)))
+                .collect(),
+        ))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1380,6 +1899,202 @@ mod tests {
 
     fn snap() -> Snapshot {
         adapt(SAMPLE).unwrap()
+    }
+
+    /// A page shaped like mkdocstrings-python's output for module `pkg`: a constant, a
+    /// positional-only function, a class with bases, a method, a static method and a property.
+    const HTML_PAGE: &str = r##"<html><body>
+<div class="doc doc-object doc-module">
+<a id="pkg"></a>
+<h1 id="pkg_1">pkg</h1>
+<div class="doc doc-contents first"><p>Module doc.</p>
+<div class="doc doc-children">
+<div class="doc doc-object doc-attribute">
+<h2 id="pkg.LIMIT" class="doc doc-heading"><code class="highlight language-python">LIMIT: int = 5</code>
+<span class="doc doc-labels"><small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small></span></h2>
+<div class="doc doc-contents "></div></div>
+<div class="doc doc-object doc-function">
+<h2 id="pkg.pos" class="doc doc-heading"><code class="highlight language-python">pos(a: int, /, b=None, *, c: float = 1.5) -&gt; str</code></h2>
+<div class="doc doc-contents "><p>Positional.</p></div></div>
+<div class="doc doc-object doc-function">
+<h2 id="pkg.spread" class="doc doc-heading"><code class="highlight language-python">spread(a, *rest: int, k: str = &#39;x&#39;, **kw: str)</code></h2>
+<div class="doc doc-contents "></div></div>
+<div class="doc doc-object doc-class">
+<h2 id="pkg.Base" class="doc doc-heading"><code>Base</code></h2>
+<div class="doc doc-contents ">
+<p class="doc doc-class-bases">Bases: <code><span title="">ValueError</span></code>, <code><span title="">Mixin</span></code></p>
+<div class="doc doc-children">
+<div class="doc doc-object doc-function">
+<h3 id="pkg.Base.method" class="doc doc-heading"><code class="highlight language-python">method(value: int = 2) -&gt; None</code></h3>
+<div class="doc doc-contents "><p>Do it.</p>
+<p><span class="doc-section-title">Parameters:</span></p>
+<table><tbody><tr class="doc-section-item"><td><code>value</code></td></tr></tbody></table></div></div>
+<div class="doc doc-object doc-function">
+<h3 id="pkg.Base.build" class="doc doc-heading"><code class="highlight language-python">build(x: str) -&gt; Base</code>
+<span class="doc doc-labels"><small class="doc doc-label doc-label-staticmethod"><code>staticmethod</code></small></span></h3>
+<div class="doc doc-contents "></div></div>
+<div class="doc doc-object doc-attribute">
+<h3 id="pkg.Base.size" class="doc doc-heading"><code class="highlight language-python">size: int</code>
+<span class="doc doc-labels"><small class="doc doc-label doc-label-property"><code>property</code></small></span></h3>
+<div class="doc doc-contents "></div></div>
+</div></div></div>
+</div></div>
+<div class="doc doc-object doc-module">
+<a id="pkg.sub"></a>
+<h1 id="pkg.sub_1">pkg.sub</h1>
+<div class="doc doc-contents first"><div class="doc doc-children">
+<div class="doc doc-object doc-function">
+<h2 id="pkg.sub.f" class="doc doc-heading"><code class="highlight language-python">f()</code></h2>
+<div class="doc doc-contents "></div></div>
+</div></div></div>
+</body></html>"##;
+
+    fn param(s: &Symbol, i: usize) -> &Param {
+        &s.signature.as_ref().expect("callable").params[i]
+    }
+
+    #[test]
+    fn html_pages_give_every_module_member_with_its_dotted_path() {
+        let s = adapt_html(&[HTML_PAGE]).unwrap();
+        assert_eq!(s.package, "pkg");
+        assert_eq!(s.source.tool, "mkdocstrings-python (html)");
+        for id in [
+            "pkg.LIMIT",
+            "pkg.pos",
+            "pkg.spread",
+            "pkg.Base",
+            "pkg.Base.method",
+            "pkg.Base.build",
+            "pkg.Base.size",
+            "pkg.sub",
+            "pkg.sub.f",
+        ] {
+            get(&s, id);
+        }
+        assert_eq!(get(&s, "pkg.LIMIT").kind, Kind::Constant);
+        assert_eq!(get(&s, "pkg.LIMIT").ty.as_ref().unwrap().text, "int");
+        assert_eq!(get(&s, "pkg.LIMIT").value.as_deref(), Some("5"));
+    }
+
+    #[test]
+    fn html_signature_gives_kinds_defaults_and_return_type() {
+        let s = adapt_html(&[HTML_PAGE]).unwrap();
+        let pos = get(&s, "pkg.pos");
+        assert_eq!(param(pos, 0).kind, ParamKind::PositionalOnly);
+        assert_eq!(param(pos, 0).ty.as_ref().unwrap().text, "int");
+        assert_eq!(param(pos, 1).kind, ParamKind::Positional);
+        assert_eq!(param(pos, 1).default.as_deref(), Some("None"));
+        assert!(param(pos, 1).optional);
+        assert_eq!(param(pos, 2).kind, ParamKind::KeywordOnly);
+        assert_eq!(param(pos, 2).default.as_deref(), Some("1.5"));
+        assert_eq!(
+            pos.signature
+                .as_ref()
+                .unwrap()
+                .returns
+                .as_ref()
+                .unwrap()
+                .text,
+            "str"
+        );
+    }
+
+    #[test]
+    fn html_signature_gives_variadic_kinds() {
+        let s = adapt_html(&[HTML_PAGE]).unwrap();
+        let spread = get(&s, "pkg.spread");
+        assert_eq!(param(spread, 0).kind, ParamKind::Positional);
+        assert_eq!(param(spread, 1).kind, ParamKind::Variadic);
+        assert_eq!(param(spread, 1).ty.as_ref().unwrap().text, "int");
+        assert_eq!(param(spread, 2).kind, ParamKind::KeywordOnly);
+        assert_eq!(param(spread, 2).default.as_deref(), Some("'x'"));
+        assert_eq!(param(spread, 3).kind, ParamKind::KeywordVariadic);
+    }
+
+    #[test]
+    fn html_method_drops_self_and_static_method_keeps_its_parameter() {
+        let s = adapt_html(&[HTML_PAGE]).unwrap();
+        let method = get(&s, "pkg.Base.method");
+        assert_eq!(method.kind, Kind::Method);
+        assert_eq!(method.signature.as_ref().unwrap().params.len(), 1);
+        assert_eq!(param(method, 0).name, "value");
+        let build = get(&s, "pkg.Base.build");
+        assert!(build.modifiers.contains(&"static".to_string()));
+        assert_eq!(param(build, 0).name, "x");
+    }
+
+    #[test]
+    fn html_property_is_a_property_typed_by_its_annotation() {
+        let s = adapt_html(&[HTML_PAGE]).unwrap();
+        let size = get(&s, "pkg.Base.size");
+        assert_eq!(size.kind, Kind::Property);
+        assert_eq!(size.ty.as_ref().unwrap().text, "int");
+    }
+
+    #[test]
+    fn html_bases_are_read_as_written_and_inherited_members_come_from_them() {
+        let page = r##"<div class="doc doc-object doc-module"><a id="m"></a><h1>m</h1>
+<div class="doc doc-contents"><div class="doc doc-children">
+<div class="doc doc-object doc-class"><h2 id="m.Base" class="doc doc-heading"><code>Base</code></h2>
+<div class="doc doc-contents"><div class="doc doc-children">
+<div class="doc doc-object doc-function"><h3 id="m.Base.go" class="doc doc-heading"><code>go(value)</code></h3></div>
+</div></div></div>
+<div class="doc doc-object doc-class"><h2 id="m.Sub" class="doc doc-heading"><code>Sub</code></h2>
+<div class="doc doc-contents"><p class="doc doc-class-bases">Bases: <code><span title="">Base</span></code></p></div></div>
+</div></div></div>"##;
+        let s = adapt_html(&[page]).unwrap();
+        let sub = get(&s, "m.Sub");
+        assert_eq!(sub.supertypes[0].ty.text, "Base");
+        assert_eq!(get(&s, "m.Sub.go").ext["inherited_from"], "m.Base.go");
+    }
+
+    #[test]
+    fn html_docstring_is_rendered_text_without_tables_or_titles() {
+        let s = adapt_html(&[HTML_PAGE]).unwrap();
+        assert_eq!(get(&s, "pkg.Base.method").docs.as_deref(), Some("Do it."));
+        assert_eq!(get(&s, "pkg").docs.as_deref(), Some("Module doc."));
+    }
+
+    #[test]
+    fn html_symbols_list_what_the_page_cannot_give() {
+        let s = adapt_html(&[HTML_PAGE]).unwrap();
+        assert!(!s.symbols.is_empty());
+        for sym in &s.symbols {
+            let missing = sym.ext["htmlMissing"].as_array().unwrap();
+            assert!(missing.iter().any(|m| m == "decorators"), "{}", sym.id);
+            assert!(missing.iter().any(|m| m == "exports"), "{}", sym.id);
+        }
+    }
+
+    #[test]
+    fn html_submodule_page_nests_under_its_package_and_pages_without_modules_are_skipped() {
+        let sub_only = r##"<div class="doc doc-object doc-module"><a id="pkg.sub"></a><h1>pkg.sub</h1>
+<div class="doc doc-contents"><div class="doc doc-children">
+<div class="doc doc-object doc-function"><h2 id="pkg.sub.f" class="doc doc-heading"><code>f()</code></h2></div>
+</div></div></div>"##;
+        let s = adapt_html(&[sub_only, "<html><body><h1>404</h1></body></html>"]).unwrap();
+        assert_eq!(s.package, "pkg");
+        assert_eq!(get(&s, "pkg.sub.f").kind, Kind::Function);
+        assert_eq!(get(&s, "pkg").kind, Kind::Package);
+    }
+
+    #[test]
+    fn html_input_without_a_module_page_is_an_error() {
+        let e = adapt_html(&["<html><body><h1>404</h1></body></html>"]).unwrap_err();
+        assert!(
+            e.to_string()
+                .contains("no mkdocstrings-python module pages"),
+            "{e}"
+        );
+        assert!(adapt_html(&[]).is_err());
+    }
+
+    #[test]
+    fn html_input_is_dispatched_for_python_and_json_is_unchanged() {
+        use crate::adapters::{InputFormat, adapt_with};
+        let s = adapt_with("python", InputFormat::Html, &[HTML_PAGE]).unwrap();
+        assert_eq!(s.source.tool, "mkdocstrings-python (html)");
+        assert_eq!(snap().source.tool, "griffe");
     }
 
     fn get<'a>(s: &'a Snapshot, id: &str) -> &'a Symbol {
