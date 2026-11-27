@@ -13,7 +13,7 @@ use std::{
 };
 
 const USAGE: &str = "usage:
-  super-ast import <language> <input>... [--format json|html] [-o out.json] [--db store.db]
+  super-ast import <language> <input>... [--format json|html|xml] [-o out.json] [--db store.db]
     (an <input> may be a directory: every .html/.htm file below it is read;
      with --db the raw input and every fact are stored as a new revision, and without -o the
      revision id is printed instead of the snapshot)
@@ -29,7 +29,7 @@ const USAGE: &str = "usage:
      kind, symbol and detail per finding; exit 1 when a finding is of a breaking kind;
      rules are read from $SUPER_AST_RULES_DIR, else a rules/ directory next to the binary,
      else the copy embedded in the binary)
-  super-ast verify <input>... <language> [--format json|html] [--examples N]
+  super-ast verify <input>... <language> [--format json|html|xml] [--examples N]
   super-ast verify --db store.db [--revision <id|latest>] [--examples N]
     (re-reads the stored raw input and lists every JSON leaf or HTML text node that no stored
      row represents)
@@ -90,7 +90,7 @@ fn convert(
                 .map(|(r, t)| adapters::InputFormat::detect(Some(&r.name), t));
             let first = detected.next().context("no input files")?;
             if detected.any(|f| f != first) {
-                bail!("inputs mix JSON and HTML; pass --format to force one");
+                bail!("inputs mix formats (json, html, xml); pass --format to force one");
             }
             first
         }
@@ -110,7 +110,7 @@ fn import(args: &[String]) -> Result<()> {
             "-o" | "--output" => out = Some(it.next().context("-o needs a path")?),
             "--db" => db = Some(it.next().context("--db needs a path")?),
             "--format" => {
-                let f = it.next().context("--format needs json or html")?;
+                let f = it.next().context("--format needs json, html or xml")?;
                 format = Some(adapters::InputFormat::parse(f)?);
             }
             flag if flag.starts_with("--") => bail!("unknown option {flag}\n{USAGE}"),
@@ -310,7 +310,7 @@ fn run_verify(args: &[String]) -> Result<bool> {
             "--db" => db = Some(it.next().context("--db needs a path")?),
             "--revision" => revision = Some(it.next().context("--revision needs an id or latest")?),
             "--format" => {
-                let f = it.next().context("--format needs json or html")?;
+                let f = it.next().context("--format needs json, html or xml")?;
                 format = Some(adapters::InputFormat::parse(f)?);
             }
             "--examples" => {

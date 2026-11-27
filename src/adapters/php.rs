@@ -66,7 +66,7 @@ struct Class {
 
 #[derive(Deserialize, Default)]
 #[serde(default)]
-struct Attr {
+pub(super) struct Attr {
     name: String,
     args: Value,
 }
@@ -249,10 +249,10 @@ const STDLIB: &[&str] = &[
     "stdClass",
 ];
 
-struct Ctx {
+pub(super) struct Ctx {
     /// lowercase fqcn -> canonical fqcn
-    classes: BTreeMap<String, String>,
-    package: String,
+    pub(super) classes: BTreeMap<String, String>,
+    pub(super) package: String,
 }
 
 impl Ctx {
@@ -290,7 +290,13 @@ impl Ctx {
     }
 
     /// Parse a type string (native or docblock) into a [`TypeRef`].
-    fn type_ref(&self, text: &str, fq: bool, ns: &str, nullable: Option<bool>) -> TypeRef {
+    pub(super) fn type_ref(
+        &self,
+        text: &str,
+        fq: bool,
+        ns: &str,
+        nullable: Option<bool>,
+    ) -> TypeRef {
         let text = norm_ws(text);
         let mut t = self.parse(&text, fq, ns);
         if nullable.is_some() {
@@ -379,14 +385,14 @@ fn split_top(s: &str, sep: char) -> Vec<String> {
     out
 }
 
-struct DocTag {
-    name: String,
-    body: String,
+pub(super) struct DocTag {
+    pub(super) name: String,
+    pub(super) body: String,
 }
 
-struct Doc {
-    description: String,
-    tags: Vec<DocTag>,
+pub(super) struct Doc {
+    pub(super) description: String,
+    pub(super) tags: Vec<DocTag>,
 }
 
 fn parse_doc(raw: &str) -> Doc {
@@ -423,7 +429,7 @@ fn parse_doc(raw: &str) -> Doc {
 }
 
 /// Take a leading type token (balanced brackets) and the remainder.
-fn take_type(body: &str) -> (String, String) {
+pub(super) fn take_type(body: &str) -> (String, String) {
     let mut depth = 0i32;
     let mut end = body.len();
     for (i, ch) in body.char_indices() {
@@ -440,7 +446,7 @@ fn take_type(body: &str) -> (String, String) {
     (body[..end].to_string(), body[end..].trim().to_string())
 }
 
-fn deprecation(doc: Option<&Doc>, flag: bool, attrs: &[Attr]) -> Option<Deprecation> {
+pub(super) fn deprecation(doc: Option<&Doc>, flag: bool, attrs: &[Attr]) -> Option<Deprecation> {
     let tag = doc.and_then(|d| d.tags.iter().find(|t| t.name == "deprecated"));
     let attr = attrs.iter().find(|a| {
         a.name
@@ -501,7 +507,7 @@ fn php_literal(v: &Value) -> String {
     }
 }
 
-fn vis(s: &str) -> Visibility {
+pub(super) fn vis(s: &str) -> Visibility {
     match s {
         "public" => Visibility::Public,
         "protected" => Visibility::Protected,
@@ -526,11 +532,11 @@ fn annotations(attrs: &[Attr]) -> Vec<String> {
         .collect()
 }
 
-fn ns_of(fqcn: &str) -> &str {
+pub(super) fn ns_of(fqcn: &str) -> &str {
     fqcn.rsplit_once('\\').map_or("", |(n, _)| n)
 }
 
-fn common_namespace(names: &[&str]) -> String {
+pub(super) fn common_namespace(names: &[&str]) -> String {
     let mut it = names.iter().map(|n| {
         ns_of(n)
             .split('\\')
@@ -580,7 +586,7 @@ fn base_symbol(
 }
 
 /// `@template` / `@template-covariant` tags of a class or method docblock.
-fn template_params(ctx: &Ctx, doc: Option<&Doc>, ns: &str) -> Vec<TypeParam> {
+pub(super) fn template_params(ctx: &Ctx, doc: Option<&Doc>, ns: &str) -> Vec<TypeParam> {
     let Some(doc) = doc else {
         return vec![];
     };
@@ -662,7 +668,7 @@ fn mark_symbol(s: &mut Symbol, scope: &[String]) {
 }
 
 /// Type parameters in scope for each symbol: its own, then its parent class's.
-fn mark_type_params(symbols: &mut [Symbol]) {
+pub(super) fn mark_type_params(symbols: &mut [Symbol]) {
     let class_tps: BTreeMap<String, Vec<String>> = symbols
         .iter()
         .filter(|s| !s.type_params.is_empty())

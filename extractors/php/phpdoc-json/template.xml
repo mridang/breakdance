@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- super-ast: custom phpDocumentor template that writes structure.json. NOT YET RUN against
+     phpDocumentor 3.10.0. Use with: php phpDocumentor.phar -d lib -t out --template=extractors/php/phpdoc-json -->
+<template>
+    <name>super-ast-json</name>
+    <author>super-ast</author>
+    <version>0.1.0</version>
+    <description>Writes the project structure as JSON for super-ast's PHP adapter.</description>
+    <transformations>
+        <transformation writer="twig" source="structure.json.twig" artifact="structure.json"/>
+    </transformations>
+</template>
