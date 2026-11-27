@@ -64,13 +64,17 @@
 //! - Origin comes from the `href` of each type link: `api.dart.dev/.../dart-core/...` is
 //!   `dart:core`, `pub.dev/documentation/<pkg>/...` or `../<dir>/...` of another library is a
 //!   dependency, and the package's own library directories are its own types.
-//! - Limits, which the HTML does not carry (the ext fields and notes say which): a getter with a
-//!   setter and a plain field are both read-write (`↔`), so both are fields; a getter without a
-//!   setter and a final field are both read-only, told apart only by the `final` badge; the
-//!   annotations of a class itself (`@immutable`, `@visibleForTesting` on a class) are not on the
-//!   class page, so a class has none; the bounds of an extension's `on` clause are not read;
-//!   implicit constructors are not listed on the pages; an enum constant's docs are not kept,
-//!   because the model holds enum constants as names.
+//! - Properties: the summary row gives `→` (read-only, with `no setter` or `final`), `←` (write-only,
+//!   `no getter`) or `↔` (`getter/setter pair`). A `↔` row is a getter with its setter when the
+//!   member page declares `get name`, and a plain field otherwise; the member page is the only
+//!   place that tells them apart. A `→` row whose page declares no getter (a `const`) is a field.
+//!   A getter-and-setter pair yields a setter of the getter's type named `value`, since the HTML
+//!   does not show the setter's own parameter.
+//! - Limits, which the HTML does not carry (the ext fields and notes say which): the annotations
+//!   of a class itself (`@immutable`, `@visibleForTesting` on a class) are not on the class page
+//!   (checked on every class, enum and mixin page of the sample packages: none), so a class has
+//!   none; the bounds of an extension's `on` clause are not read; implicit constructors are not
+//!   listed on the pages.
 //! - Limits of dartdoc: it documents only the exported public namespace and does not link types of
 //!   path dependencies, so an unlinked type is either unexported or a dependency and its origin
 //!   stays `Unknown` (listed in `unresolved`); an unlinked `_Name` is library-private and
@@ -529,7 +533,23 @@ fn members(
     let fields = objs(o, "fields");
     let getters = objs(o, "getters");
     let setters = objs(o, "setters");
-    let constants = strs(o, "constants");
+    // An enum constant is a name (analyzer JSON) or an object with its docs (HTML).
+    let const_objs: Vec<Obj> = arr(o, "constants")
+        .into_iter()
+        .filter_map(|v| match v {
+            Value::String(n) => {
+                let mut m = Obj::new();
+                m.insert("name".into(), json!(n));
+                Some(m)
+            }
+            Value::Object(m) => Some(m.clone()),
+            _ => None,
+        })
+        .collect();
+    let constants: Vec<String> = const_objs
+        .iter()
+        .filter_map(|c| s(c, "name").map(String::from))
+        .collect();
     let getter_names: BTreeSet<&str> = getters.iter().filter_map(|g| s(g, "name")).collect();
     let setter_names: BTreeSet<&str> = setters.iter().filter_map(|g| s(g, "name")).collect();
     // Names whose accessors are redundant because a declared field represents them.
@@ -558,14 +578,14 @@ fn members(
         ));
     }
     if is_enum {
-        for c in &constants {
-            let init = fields.iter().find(|f| s(f, "name") == Some(c.as_str()));
-            let empty = Obj::new();
+        for co in &const_objs {
+            let Some(c) = s(co, "name") else { continue };
+            let init = fields.iter().find(|f| s(f, "name") == Some(c));
             let mut sym = base(
                 format!("{owner}.{c}"),
                 Kind::EnumCase,
                 c,
-                init.copied().unwrap_or(&empty),
+                init.copied().unwrap_or(co),
                 Some(owner),
                 ctx,
             );
@@ -1033,6 +1053,10 @@ mod html {
         unlinked: BTreeSet<String>,
         /// Type parameter names on the page being read.
         tparams: BTreeSet<String>,
+        /// The `Implementation` source of each member page, by (owner, name).
+        member_decl: BTreeMap<(String, String), String>,
+        /// The entry library's name: the owner of its top-level members.
+        lib: String,
     }
 
     /// The type name and declaring library a link points to.
@@ -1111,7 +1135,7 @@ mod html {
             }
         }
         text(e)
-            .trim_start_matches(['\u{2192}', '\u{2194}'])
+            .trim_start_matches(['\u{2190}', '\u{2192}', '\u{2194}'])
             .trim()
             .to_string()
     }
@@ -1242,8 +1266,69 @@ mod html {
         Constructor,
         Method,
         Getter,
+        Setter,
+        /// A getter and its setter, which the summary row shows as one `↔` property.
+        Pair,
         Field,
         Constant,
+    }
+
+    /// Whether a member's declaration has `kw name` as two words (`get name`, `set name(`).
+    fn declares(decl: &str, kw: &str, name: &str) -> bool {
+        let words: Vec<&str> = decl
+            .split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '$'))
+            .filter(|w| !w.is_empty())
+            .collect();
+        words.windows(2).any(|w| w[0] == kw && w[1] == name)
+    }
+
+    /// The parameter name in a setter declaration (`set name(Type value);`).
+    fn setter_param(decl: &str, name: &str) -> Option<String> {
+        let flat = decl.split_whitespace().collect::<Vec<_>>().join(" ");
+        let head = format!("set {name}(");
+        let at = flat.find(&head)? + head.len();
+        let mut depth = 1usize;
+        let mut end = None;
+        for (i, c) in flat[at..].char_indices() {
+            match c {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = Some(at + i);
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let inner = &flat[at..end?];
+        let last: String = inner
+            .chars()
+            .rev()
+            .take_while(|c| c.is_alphanumeric() || *c == '_' || *c == '$')
+            .collect::<String>()
+            .chars()
+            .rev()
+            .collect();
+        (!last.is_empty()).then_some(last)
+    }
+
+    /// The setter that a getter-and-setter pair declares: the getter's type, one parameter.
+    fn pair_setter(g: &Obj) -> Obj {
+        let mut o = Obj::new();
+        o.insert("name".into(), g.get("name").cloned().unwrap_or(json!("")));
+        let mut p = json!({"name": "value", "kind": "requiredPositional"});
+        if let Some(t) = g.get("returnType") {
+            p["type"] = t.clone();
+        }
+        o.insert("parameters".into(), json!([p]));
+        for key in ["static", "declaredIn"] {
+            if let Some(v) = g.get(key) {
+                o.insert(key.into(), v.clone());
+            }
+        }
+        o
     }
 
     fn member(
@@ -1289,13 +1374,30 @@ mod html {
         let mut o = Obj::new();
         // dartdoc marks a read-only property with an arrow (U+2192) and a read-write one with a
         // double arrow (U+2194). A final field is read-only too, so `final` keeps it a field.
-        let read_only = sig.is_some_and(|s| text(s).starts_with('\u{2192}'));
+        let arrow_mark = sig.and_then(|s| text(s).chars().next());
         let is_final = feats.iter().any(|f| f == "final");
+        // The summary row cannot tell a field from a getter with a setter (both `↔`), nor a
+        // `const` from a getter (both `→`). The member's own page declares which it is.
+        let decl = cx
+            .member_decl
+            .get(&(owner.to_string(), shown.clone()))
+            .cloned();
+        let declares_get = decl.as_deref().is_some_and(|d| declares(d, "get", &shown));
         let kind = match sec {
             "constructors" => Member::Constructor,
             "constants" | "values" => Member::Constant,
             s if s.ends_with("properties") => {
-                if read_only && !is_final {
+                if is_final {
+                    Member::Field
+                } else if arrow_mark == Some('\u{2190}') || feats.iter().any(|f| f == "no getter") {
+                    Member::Setter
+                } else if arrow_mark == Some('\u{2194}') {
+                    if declares_get {
+                        Member::Pair
+                    } else {
+                        Member::Field
+                    }
+                } else if arrow_mark == Some('\u{2192}') && (decl.is_none() || declares_get) {
                     Member::Getter
                 } else {
                     Member::Field
@@ -1310,7 +1412,16 @@ mod html {
         o.insert("name".into(), json!(name));
         // Properties and constants spell their type after an arrow in the signature itself.
         let arrow = sig
-            .filter(|_| matches!(kind, Member::Getter | Member::Field | Member::Constant))
+            .filter(|_| {
+                matches!(
+                    kind,
+                    Member::Getter
+                        | Member::Setter
+                        | Member::Pair
+                        | Member::Field
+                        | Member::Constant
+                )
+            })
             .map(|s| type_text(s, cx))
             .filter(|t| !t.is_empty());
         if let Some(d) = summary(dd) {
@@ -1339,7 +1450,18 @@ mod html {
             o.insert("abstract".into(), json!(true));
         }
         match kind {
-            Member::Constructor | Member::Method | Member::Getter => {
+            Member::Setter => {
+                let pname = decl
+                    .as_deref()
+                    .and_then(|d| setter_param(d, &name))
+                    .unwrap_or_else(|| "value".to_string());
+                let mut p = json!({"name": pname, "kind": "requiredPositional"});
+                if let Some(t) = &arrow {
+                    p["type"] = json!(t);
+                }
+                o.insert("parameters".into(), json!([p]));
+            }
+            Member::Constructor | Member::Method | Member::Getter | Member::Pair => {
                 let ps = sig.map(|s| params(s, cx)).unwrap_or_default();
                 o.insert("parameters".into(), Value::Array(ps));
                 let returns = if kind == Member::Constructor {
@@ -1701,13 +1823,26 @@ mod html {
                     Member::Constructor => arr(&mut o, "constructors", mo),
                     Member::Method => arr(&mut o, "methods", mo),
                     Member::Getter => arr(&mut o, "getters", mo),
+                    Member::Setter => arr(&mut o, "setters", mo),
+                    Member::Pair => {
+                        arr(&mut o, "setters", pair_setter(&mo));
+                        arr(&mut o, "getters", mo);
+                    }
                     Member::Field => arr(&mut o, "fields", mo),
                     Member::Constant if enum_value => {
+                        // The constant keeps its docs (`doc`, `deprecated`, `annotations`).
+                        let mut c = Obj::new();
+                        c.insert("name".into(), json!(n));
+                        for key in ["doc", "deprecated", "annotations"] {
+                            if let Some(v) = mo.get(key) {
+                                c.insert(key.into(), v.clone());
+                            }
+                        }
                         let slot = o
                             .entry("constants".to_string())
                             .or_insert_with(|| json!([]));
                         if let Some(a) = slot.as_array_mut() {
-                            a.push(json!(n));
+                            a.push(Value::Object(c));
                         }
                     }
                     Member::Constant => arr(&mut o, "fields", mo),
@@ -1738,17 +1873,22 @@ mod html {
                         } else {
                             class
                         };
-                        let Some((m, mut mo)) = member(class, dt, dd, "", cx) else {
+                        let lib = cx.lib.clone();
+                        let Some((m, mut mo)) = member(class, dt, dd, &lib, cx) else {
                             continue;
                         };
                         mo.remove("static");
                         mo.insert("declaredIn".into(), json!(prefix));
-                        let key = match m {
-                            Member::Method => "functions",
-                            Member::Getter => "getters",
-                            _ => "variables",
-                        };
-                        arr(root, key, mo);
+                        match m {
+                            Member::Method => arr(root, "functions", mo),
+                            Member::Getter => arr(root, "getters", mo),
+                            Member::Setter => arr(root, "setters", mo),
+                            Member::Pair => {
+                                arr(root, "setters", pair_setter(&mo));
+                                arr(root, "getters", mo);
+                            }
+                            _ => arr(root, "variables", mo),
+                        }
                     }
                     "typedefs" => {
                         let Some(n) = dt.select(&sel(".name")).next().map(text) else {
@@ -1794,7 +1934,7 @@ mod html {
                 let Some(d) = d.as_object_mut() else {
                     continue;
                 };
-                for members in ["constructors", "methods", "getters", "fields"] {
+                for members in ["constructors", "methods", "getters", "setters", "fields"] {
                     let Some(ms) = d.get_mut(members).and_then(Value::as_array_mut) else {
                         continue;
                     };
@@ -1804,7 +1944,7 @@ mod html {
                 }
             }
         }
-        for members in ["functions", "getters", "variables"] {
+        for members in ["functions", "getters", "setters", "variables"] {
             let Some(ms) = root.get_mut(members).and_then(Value::as_array_mut) else {
                 continue;
             };
@@ -1876,6 +2016,8 @@ mod html {
             refs: BTreeMap::new(),
             unlinked: BTreeSet::new(),
             tparams: BTreeSet::new(),
+            member_decl: BTreeMap::new(),
+            lib: lib_name.clone(),
         };
         for (n, d, _) in &libraries {
             if *n == lib_name {
@@ -1893,6 +2035,19 @@ mod html {
         root.insert("package".into(), json!(package));
         root.insert("entry".into(), json!(format!("lib/{entry_file}")));
         root.insert("exports".into(), json!([]));
+        // Member declarations first: a class or library page reads them while it is parsed.
+        for page in kinds.iter().flatten() {
+            if let Page::Member {
+                owner,
+                name,
+                source,
+            } = page
+            {
+                cx.member_decl
+                    .entry((owner.clone(), name.clone()))
+                    .or_insert_with(|| source.clone());
+            }
+        }
         // Member pages by (owner, name): the annotations and `factory` their source declares.
         let mut member_src: BTreeMap<(String, String), (Vec<String>, bool)> = BTreeMap::new();
         for (doc, kind) in docs.iter().zip(&kinds) {
@@ -2714,8 +2869,8 @@ mod tests {
         let s = snap(&[lib, level, repo, ext, ext_type]);
         let low = get(&s, "package:demo_lib/demo_lib.dart#Level.low");
         assert_eq!(low.kind, Kind::EnumCase);
-        // Enum constants are kept as names in the shared model, so their docs are not carried.
-        assert!(low.docs.is_none());
+        // The constant's summary docs are carried on the enum case.
+        assert_eq!(low.docs.as_deref(), Some("Low."));
         let repo = get(&s, "package:demo_lib/demo_lib.dart#Repo");
         assert_eq!(repo.kind, Kind::Class);
         let names: Vec<_> = repo.type_params.iter().map(|t| t.name.as_str()).collect();
@@ -2790,6 +2945,76 @@ mod tests {
         assert_eq!(h.annotations, ["visibleForTesting"]);
         assert_eq!(get(&s, &format!("{id}#Api.p")).visibility, Visibility::Protected);
         assert_eq!(get(&s, &format!("{id}#Api.empty")).ext["ctorKind"], json!("factory"));
+    }
+
+    #[test]
+    fn html_property_kinds_follow_the_member_page() {
+        let api = page(
+            API_DESC,
+            r#"<h1><span class="kind-class">Api</span> class</h1>
+<section class="summary offset-anchor" id="instance-properties"><dl class="properties">
+<dt id="count" class="property"><span class="name"><a href="../demo_lib/Api/count.html">count</a></span> <span class="signature">&#8594; int</span></dt><dd>Count.<div class="features"><span class="feature">no setter</span></div></dd>
+<dt id="name" class="property"><span class="name"><a href="../demo_lib/Api/name.html">name</a></span> <span class="signature">&#8596; String</span></dt><dd>Name.<div class="features"><span class="feature">getter/setter pair</span></div></dd>
+<dt id="level" class="property"><span class="name"><a href="../demo_lib/Api/level.html">level</a></span> <span class="signature">&#8596; int</span></dt><dd>Level.<div class="features"><span class="feature">getter/setter pair</span></div></dd>
+<dt id="sink" class="property"><span class="name"><a href="../demo_lib/Api/sink.html">sink</a></span> <span class="signature">&#8592; void Function(int)</span></dt><dd>Sink.<div class="features"><span class="feature">no getter</span></div></dd>
+<dt id="limit" class="property"><span class="name"><a href="../demo_lib/Api/limit.html">limit</a></span> <span class="signature">&#8594; int</span></dt><dd>Limit.<div class="features"><span class="feature">final</span></div></dd>
+<dt id="ceiling" class="property"><span class="name"><a href="../demo_lib/Api/ceiling.html">ceiling</a></span> <span class="signature">&#8594; int</span></dt><dd>Ceiling.</dd>
+</dl></section>"#,
+        );
+        let member = |name: &str, code: &str| {
+            page(
+                &format!(
+                    "API docs for the {name} property from Class Api from the demo_lib library, for the Dart programming language."
+                ),
+                &format!(
+                    r#"<h1><span class="kind-property">{name}</span> property</h1>
+<section class="summary source-code" id="source"><pre class="language-dart"><code class="language-dart">{code}</code></pre></section>"#
+                ),
+            )
+        };
+        let s = snap(&[
+            library(""),
+            api,
+            member("count", "int get count =&gt; 1;"),
+            member("name", "String name;"),
+            member("level", "int get level =&gt; 0;"),
+            member("sink", "set sink(void Function(int) handler);"),
+            member("limit", "final int limit;"),
+            member("ceiling", "static const int ceiling = 3;"),
+        ]);
+        let id = "package:demo_lib/demo_lib.dart#Api";
+        assert_eq!(get(&s, &format!("{id}.count")).kind, Kind::Property);
+        assert!(
+            get(&s, &format!("{id}.count"))
+                .modifiers
+                .contains(&"get".to_string())
+        );
+        assert_eq!(get(&s, &format!("{id}.name")).kind, Kind::Field);
+        // A getter with a setter: the getter, and a setter of the getter's type.
+        assert!(
+            get(&s, &format!("{id}.level"))
+                .modifiers
+                .contains(&"get".to_string())
+        );
+        let set = get(&s, &format!("{id}.level="));
+        assert!(set.modifiers.contains(&"set".to_string()));
+        assert_eq!(set.ty.as_ref().unwrap().text, "int");
+        // A setter-only property is a setter whose parameter name is in the declaration.
+        let sink = get(&s, &format!("{id}.sink="));
+        assert!(sink.modifiers.contains(&"set".to_string()));
+        let p = &sink.signature.as_ref().unwrap().params[0];
+        assert_eq!(
+            (p.name.as_str(), p.kind),
+            ("handler", ParamKind::Positional)
+        );
+        assert_eq!(get(&s, &format!("{id}.limit")).kind, Kind::Field);
+        assert!(
+            get(&s, &format!("{id}.limit"))
+                .modifiers
+                .contains(&"final".to_string())
+        );
+        // A `const` shows an arrow but has no getter in its declaration, so it is a field.
+        assert_eq!(get(&s, &format!("{id}.ceiling")).kind, Kind::Field);
     }
 
     #[test]
