@@ -8,9 +8,12 @@
 //! be rendered as plain text, as GitHub review comments or as a markdown summary.
 
 use crate::model::{Kind, Location, Param, Signature, Snapshot, Symbol, Visibility};
+use dart::{Direction, Hierarchy};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
+
+mod dart;
 
 const SNIPPET_LINES: usize = 6;
 const WIDE: usize = 80;
@@ -281,6 +284,8 @@ struct Ctx<'a> {
     lang: &'a str,
     oi: BTreeMap<&'a str, &'a Symbol>,
     ni: BTreeMap<&'a str, &'a Symbol>,
+    /// Class hierarchy of both snapshots, used for Dart subtype decisions.
+    hier: Hierarchy<'a>,
 }
 
 /// `Parent.name` for members, plain `name` otherwise.
@@ -443,8 +448,13 @@ fn changed(old: &Symbol, new: &Symbol, cx: &Ctx, out: &mut Vec<Change>) {
     };
     let ot = old.ty.as_ref().map(|t| t.text.as_str());
     let nt = new.ty.as_ref().map(|t| t.text.as_str());
+    if cx.lang == "dart" && old.kind != new.kind {
+        if let Some(c) = dart_field_became_property(old, new, cx) {
+            out.push(c);
+        }
+    }
     if ot != nt {
-        out.push(cx.modified(
+        let mut c = cx.modified(
             new,
             "type",
             format!("changed type of {what}"),
@@ -456,7 +466,12 @@ fn changed(old: &Symbol, new: &Symbol, cx: &Ctx, out: &mut Vec<Change>) {
                 old: type_snippet(&old.name, ot),
                 new: type_snippet(&new.name, nt),
             },
-        ));
+        );
+        if let (Some(o), Some(n)) = (ot, nt) {
+            // A getter or read-only property is only read; a writable slot is read and written.
+            grade_dart(cx, new, o, n, is_read_only(new), &mut c);
+        }
+        out.push(c);
     }
     let decls = || Snippet::Change {
         old: decl_text(old),
@@ -486,7 +501,7 @@ fn changed(old: &Symbol, new: &Symbol, cx: &Ctx, out: &mut Vec<Change>) {
         return;
     };
     if returns_text(osig) != returns_text(nsig) {
-        out.push(cx.modified(
+        let mut c = cx.modified(
             new,
             "return type",
             format!("changed return type of {what}"),
@@ -495,7 +510,16 @@ fn changed(old: &Symbol, new: &Symbol, cx: &Ctx, out: &mut Vec<Change>) {
                 format!("new: {}", returns_text(nsig)),
             ]),
             decls(),
-        ));
+        );
+        grade_dart(
+            cx,
+            new,
+            &returns_text(osig),
+            &returns_text(nsig),
+            true,
+            &mut c,
+        );
+        out.push(c);
     }
     let old_params: BTreeMap<&str, &Param> =
         osig.params.iter().map(|p| (p.name.as_str(), p)).collect();
@@ -555,6 +579,9 @@ fn changed(old: &Symbol, new: &Symbol, cx: &Ctx, out: &mut Vec<Change>) {
                     p.name,
                     file_in(&new.location)
                 );
+                if let (Some(ot), Some(nt)) = (&o.ty, &p.ty) {
+                    grade_dart_param(cx, &ot.text, &nt.text, &mut c);
+                }
                 out.push(c);
             }
             Some(_) => {}
@@ -581,12 +608,173 @@ fn changed(old: &Symbol, new: &Symbol, cx: &Ctx, out: &mut Vec<Change>) {
     }
 }
 
+/// A getter or read-only property, or a writable slot that is both read and written.
+fn is_read_only(s: &Symbol) -> bool {
+    match s.kind {
+        Kind::Property => !s.modifiers.iter().any(|m| m == "set"),
+        _ => s.modifiers.iter().any(|m| m == "final" || m == "const"),
+    }
+}
+
+/// Grades a Dart type change. Callers that only read a value accept a narrower type and break on a
+/// wider or unrelated one; callers that also write the value break on any change. Records are
+/// structural, so any change to a record type breaks. Undecided changes keep their review finding.
+fn grade_dart(cx: &Ctx, sym: &Symbol, old: &str, new: &str, read_only: bool, c: &mut Change) {
+    if cx.lang != "dart" {
+        return;
+    }
+    let name = display(sym, &cx.ni);
+    if dart::is_record(old) || dart::is_record(new) {
+        c.severity = Severity::Breaking;
+        c.title = format!(
+            "The record type of `{name}` changed{}.",
+            file_in(&sym.location)
+        );
+        c.why = "Records are structural: callers that destructure the record or pass it by its old shape stop compiling.".to_owned();
+        c.fix = Some("Keep the record shape, or release this as a new major version.".to_owned());
+        return;
+    }
+    // `dynamic` is both top and bottom for assignment: a writable slot's change to or from it is
+    // not a breaking change the snapshot can show, so it keeps its review finding.
+    if !read_only && (old.contains("dynamic") || new.contains("dynamic")) {
+        return;
+    }
+    let Some(dir) = dart::direction(old, new, &cx.hier) else {
+        return;
+    };
+    match (dir, read_only) {
+        (Direction::Narrower, true) => {
+            c.severity = Severity::Info;
+            c.title = format!("The type of `{name}` narrowed{}.", file_in(&sym.location));
+            c.why = "Callers that read the value still receive a value of the old type.".to_owned();
+        }
+        _ => {
+            c.severity = Severity::Breaking;
+            c.title = format!(
+                "The type of `{name}` changed incompatibly{}.",
+                file_in(&sym.location)
+            );
+            c.why = if read_only {
+                "Callers that read the value may receive a type they do not handle.".to_owned()
+            } else {
+                "Callers that read or assign the value may no longer compile.".to_owned()
+            };
+            c.fix = Some(format!(
+                "Keep the type of `{name}`, or release this as a new major version."
+            ));
+        }
+    }
+}
+
+/// A parameter accepts more when its new type is wider; a narrower new type breaks callers.
+fn grade_dart_param(cx: &Ctx, old: &str, new: &str, c: &mut Change) {
+    if cx.lang != "dart" || old.contains("dynamic") || new.contains("dynamic") {
+        return;
+    }
+    if dart::is_record(old) || dart::is_record(new) {
+        c.severity = Severity::Breaking;
+        c.why = "Records are structural: callers that pass the old record shape stop compiling."
+            .to_owned();
+        return;
+    }
+    match dart::direction(old, new, &cx.hier) {
+        Some(Direction::Wider) => {
+            c.severity = Severity::Info;
+            c.why =
+                "Callers that pass the old type still compile, because the new type accepts it."
+                    .to_owned();
+        }
+        Some(_) => {
+            c.severity = Severity::Breaking;
+            c.why = "Callers that pass a value of the old type may no longer compile.".to_owned();
+            c.fix =
+                Some("Keep the parameter type, or release this as a new major version.".to_owned());
+        }
+        None => {}
+    }
+}
+
+/// A writable Dart field that becomes a getter-only property: writers of the field stop compiling.
+fn dart_field_became_property(old: &Symbol, new: &Symbol, cx: &Ctx) -> Option<Change> {
+    if !(old.kind == Kind::Field && new.kind == Kind::Property) {
+        return None;
+    }
+    let writable_before = !old.modifiers.iter().any(|m| m == "final" || m == "const");
+    if !writable_before || new.modifiers.iter().any(|m| m == "set") {
+        return None;
+    }
+    let name = display(new, &cx.ni);
+    let mut c = cx.modified(
+        new,
+        "kind",
+        format!("changed {name} from a writable field to a read-only property"),
+        vec![
+            "was: field".to_owned(),
+            "now: read-only property".to_owned(),
+        ],
+        Snippet::Change {
+            old: decl_text(old),
+            new: decl_text(new),
+        },
+    );
+    c.severity = Severity::Breaking;
+    c.title = format!(
+        "`{name}` was a writable field and is now a read-only property{}. Code that assigns to it will fail to compile.",
+        file_in(&new.location)
+    );
+    c.why = "Consumers that assign the member break, so it needs a major version.".to_owned();
+    c.fix = Some(format!(
+        "Add a setter to `{name}`, or release this as a new major version."
+    ));
+    Some(c)
+}
+
+/// True when a member added to a Dart type is a new obligation for implementers: the type is an
+/// abstract class or interface that other code can implement (not final, sealed or base), and the
+/// member is public instance API. Concrete classes and static members are not obligations.
+fn dart_is_obligation_for_implementers(n: &Symbol, idx: &BTreeMap<&str, &Symbol>) -> bool {
+    let Some(parent) = n.parent.as_deref().and_then(|p| idx.get(p)) else {
+        return false;
+    };
+    let abstract_type = parent.kind == Kind::Interface
+        || parent
+            .modifiers
+            .iter()
+            .any(|m| m == "abstract" || m == "interface");
+    matches!(parent.kind, Kind::Class | Kind::Interface | Kind::Mixin)
+        && abstract_type
+        && !parent
+            .modifiers
+            .iter()
+            .any(|m| m == "final" || m == "sealed" || m == "base")
+        && parent.visibility == Visibility::Public
+        && !parent.internal
+        && n.visibility == Visibility::Public
+        && !n.internal
+        && !n.modifiers.iter().any(|m| m == "static" || m == "const")
+        && matches!(n.kind, Kind::Method | Kind::Property | Kind::Field)
+}
+
+fn dart_added_obligation(n: &Symbol, idx: &BTreeMap<&str, &Symbol>, c: &mut Change) {
+    let name = display(n, idx);
+    c.severity = Severity::Breaking;
+    c.title = format!(
+        "`{name}` was added to a type that others can implement{}. Classes that implement it must now provide the member.",
+        file_in(&n.location)
+    );
+    c.why = "Dart implementers must supply every member of the type they implement, so existing implementations stop compiling.".to_owned();
+    c.fix = Some(format!(
+        "Make the type `final`, `sealed` or `base`, or release this as a new major version."
+    ));
+}
+
 /// Compares two snapshots; `lang` wording follows the new snapshot.
 pub fn diff(old: &Snapshot, new: &Snapshot) -> Vec<Change> {
     let cx = Ctx {
         lang: &new.language,
         oi: index(old),
         ni: index(new),
+        hier: Hierarchy::new(&[&old.symbols, &new.symbols]),
     };
     let mut out = Vec::new();
     for (id, o) in &cx.oi {
@@ -624,7 +812,11 @@ pub fn diff(old: &Snapshot, new: &Snapshot) -> Vec<Change> {
             if let Some(p) = parent_text(n, &cx.ni) {
                 detail[0].push_str(&format!("  ·  parent: {p}"));
             }
-            out.push(cx.added(n, format!("added {noun} {id} ({})", describe(n)), detail));
+            let mut c = cx.added(n, format!("added {noun} {id} ({})", describe(n)), detail);
+            if cx.lang == "dart" && dart_is_obligation_for_implementers(n, &cx.ni) {
+                dart_added_obligation(n, &cx.ni, &mut c);
+            }
+            out.push(c);
         }
     }
     out.sort_by_key(|c| c.severity);
@@ -1132,5 +1324,172 @@ mod tests {
         assert!(md.contains("  ```ts"));
         assert!(md.contains("_Location: `src/index.ts:204`"));
         assert!(markdown_summary(&[]).contains("No API changes"));
+    }
+
+    fn dart_snap(symbols: Vec<Symbol>) -> Snapshot {
+        let mut s = snap(symbols);
+        s.language = "dart".into();
+        s
+    }
+
+    fn class_with(id: &str, mods: &[&str]) -> Symbol {
+        let mut s = sym(id, Kind::Class, None, Visibility::Public);
+        s.modifiers = mods.iter().map(|m| (*m).to_owned()).collect();
+        s
+    }
+
+    fn member(id: &str, parent: &str, kind: Kind, ty: &str, mods: &[&str]) -> Symbol {
+        let mut s = sym(id, kind, Some(parent), Visibility::Public);
+        s.ty = Some(TypeRef::text(ty));
+        s.modifiers = mods.iter().map(|m| (*m).to_owned()).collect();
+        s
+    }
+
+    fn method(id: &str, parent: &str, ret: &str) -> Symbol {
+        let mut s = sym(id, Kind::Method, Some(parent), Visibility::Public);
+        s.signature = Some(Signature {
+            params: vec![],
+            returns: Some(TypeRef::text(ret)),
+            throws: vec![],
+        });
+        s
+    }
+
+    fn with_params(mut s: Symbol, params: Vec<Param>) -> Symbol {
+        let returns = s.signature.as_ref().and_then(|g| g.returns.clone());
+        s.signature = Some(Signature {
+            params,
+            returns,
+            throws: vec![],
+        });
+        s
+    }
+
+    fn dart_breaking(old: Vec<Symbol>, new: Vec<Symbol>) -> bool {
+        has_breaking(&diff(&dart_snap(old), &dart_snap(new)))
+    }
+
+    fn dart_base() -> Symbol {
+        class_with("C", &[])
+    }
+
+    #[test]
+    fn dart_field_that_becomes_getter_only_is_breaking() {
+        let old = vec![dart_base(), member("C.v", "C", Kind::Field, "String", &[])];
+        let new = vec![
+            dart_base(),
+            member("C.v", "C", Kind::Property, "String", &["get"]),
+        ];
+        let changes = diff(&dart_snap(old), &dart_snap(new));
+        assert!(changes.iter().any(|c| c.severity == Severity::Breaking
+            && c.title.contains("read-only property")), "{changes:?}");
+    }
+
+    #[test]
+    fn dart_field_that_gains_a_setter_is_not_breaking() {
+        let old = vec![dart_base(), member("C.v", "C", Kind::Field, "String", &[])];
+        let new = vec![
+            dart_base(),
+            member("C.v", "C", Kind::Property, "String", &["get", "set"]),
+        ];
+        assert!(!dart_breaking(old, new));
+    }
+
+    #[test]
+    fn dart_return_widening_is_breaking_and_narrowing_is_not() {
+        let wide = |r: &str| vec![dart_base(), method("C.n", "C", r)];
+        assert!(dart_breaking(wide("int"), wide("num")));
+        assert!(!dart_breaking(wide("num"), wide("int")));
+        assert!(dart_breaking(wide("String"), wide("String?")));
+        assert!(!dart_breaking(wide("String?"), wide("String")));
+    }
+
+    #[test]
+    fn dart_writable_field_change_breaks_both_directions() {
+        let field = |t: &str| vec![dart_base(), member("C.v", "C", Kind::Field, t, &[])];
+        assert!(dart_breaking(field("String"), field("String?")));
+        assert!(dart_breaking(field("String?"), field("String")));
+    }
+
+    #[test]
+    fn dart_dynamic_on_a_writable_field_is_not_graded_breaking() {
+        let field = |t: &str| vec![dart_base(), member("C.v", "C", Kind::Field, t, &[])];
+        assert!(!dart_breaking(field("dynamic"), field("Object?")));
+    }
+
+    #[test]
+    fn dart_record_shape_change_is_breaking() {
+        let rec = |t: &str| vec![dart_base(), method("C.r", "C", t)];
+        assert!(dart_breaking(
+            rec("({int? a, String b})"),
+            rec("({int a, String b})")
+        ));
+    }
+
+    #[test]
+    fn dart_parameter_narrowing_is_breaking_and_widening_is_not() {
+        let with = |t: &str| {
+            vec![
+                dart_base(),
+                with_params(method("C.m", "C", "void"), vec![param("x", t, false)]),
+            ]
+        };
+        assert!(dart_breaking(with("String?"), with("String")));
+        assert!(!dart_breaking(with("String"), with("String?")));
+    }
+
+    #[test]
+    fn dart_parameter_involving_dynamic_is_not_graded_breaking() {
+        let with = |t: &str| {
+            vec![
+                dart_base(),
+                with_params(method("C.m", "C", "void"), vec![param("x", t, false)]),
+            ]
+        };
+        assert!(!dart_breaking(with("dynamic"), with("Object?")));
+    }
+
+    #[test]
+    fn dart_member_added_to_abstract_class_is_breaking() {
+        let old = vec![class_with("C", &["abstract"])];
+        let mut added = member("C.m", "C", Kind::Method, "", &["abstract"]);
+        added.ty = None;
+        let new = vec![class_with("C", &["abstract"]), added];
+        assert!(dart_breaking(old, new));
+    }
+
+    #[test]
+    fn dart_member_added_to_concrete_or_final_or_static_is_not_breaking() {
+        let plain = |mods: &[&str]| vec![class_with("C", mods)];
+        let with_method = |mods: &[&str], kind_mods: &[&str]| {
+            let mut v = plain(mods);
+            let mut m = method("C.m", "C", "void");
+            m.modifiers = kind_mods.iter().map(|x| (*x).to_owned()).collect();
+            v.push(m);
+            v
+        };
+        assert!(!dart_breaking(plain(&[]), with_method(&[], &[])));
+        assert!(!dart_breaking(
+            plain(&["abstract", "final"]),
+            with_method(&["abstract", "final"], &[])
+        ));
+        assert!(!dart_breaking(
+            plain(&["abstract"]),
+            with_method(&["abstract"], &["static"])
+        ));
+        let mut k = member("C.k", "C", Kind::Field, "int", &["const", "static"]);
+        k.ty = Some(TypeRef::text("int"));
+        let added_const = vec![class_with("C", &["abstract"]), k];
+        assert!(!dart_breaking(plain(&["abstract"]), added_const));
+    }
+
+    #[test]
+    fn non_dart_return_widening_keeps_review_grade() {
+        let mut old = snap(vec![method("C.n", "C", "int")]);
+        let mut new = snap(vec![method("C.n", "C", "num")]);
+        old.language = "typescript".into();
+        new.language = "typescript".into();
+        let changes = diff(&old, &new);
+        assert!(!has_breaking(&changes), "{changes:?}");
     }
 }

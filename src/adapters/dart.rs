@@ -1123,9 +1123,10 @@ mod html {
             };
             // Parameter names of a function type are not types.
             let named = node.ancestors().any(|x| {
-                x.value()
-                    .as_element()
-                    .is_some_and(|el| el.attr("class").is_some_and(|c| c.contains("parameter-name")))
+                x.value().as_element().is_some_and(|el| {
+                    el.attr("class")
+                        .is_some_and(|c| c.contains("parameter-name"))
+                })
             });
             let linked = node
                 .ancestors()
@@ -1665,7 +1666,10 @@ mod html {
         } else {
             None
         };
-        let is_decl = matches!(kind, "class" | "enum" | "mixin" | "extension" | "extension-type" | "typedef");
+        let is_decl = matches!(
+            kind,
+            "class" | "enum" | "mixin" | "extension" | "extension-type" | "typedef"
+        );
         if is_decl {
             return match decl.unwrap_or(kind) {
                 "typedef" => Some(Page::Typedef),
@@ -2055,11 +2059,15 @@ mod html {
                 Some(Page::Library { dir, .. }) if dir == lib_dir => {
                     library_page(doc, &mut root, &prefix, &mut cx);
                 }
+                // dartdoc names a declaration's library by its `library` directive, which can differ from
+                // the name of the library page (a file named `package_a.dart` may declare
+                // `library other_name;`). With one library page among the inputs, its declarations
+                // belong to it whatever the directive says.
                 Some(Page::Decl {
                     kind,
                     name,
                     library,
-                }) if library == lib_name => {
+                }) if library == lib_name || libraries.len() == 1 => {
                     if let Some((section, mut o)) = decl_page(doc, kind, name, &mut cx) {
                         o.insert("declaredIn".into(), json!(prefix));
                         o.insert("exportedAs".into(), json!(name));
@@ -2821,6 +2829,48 @@ mod tests {
     }
 
     #[test]
+    fn html_single_library_keeps_declarations_named_by_another_directive() {
+        let class = page(
+            "API docs for the Api class from the renamed_lib library, for the Dart programming language.",
+            r#"<h1><span class="kind-class">Api</span> class</h1>
+<section class="summary offset-anchor" id="instance-methods"><dl class="callables">
+<dt id="run" class="callable"><span class="name"><a href="../demo_lib/Api/run.html">run</a></span><span class="signature">() <span class="returntype parameter">&#8594; void</span></span></dt>
+<dd>Run.</dd></dl></section>"#,
+        );
+        let s = snap(&[library(""), class]);
+        assert!(
+            s.symbols
+                .iter()
+                .any(|x| x.id == "package:demo_lib/demo_lib.dart#Api.run")
+        );
+    }
+
+    #[test]
+    fn html_abstract_members_carry_the_abstract_modifier() {
+        let class = page(
+            API_DESC,
+            r#"<h1><span class="kind-class">Api</span> class</h1>
+<section class="summary offset-anchor" id="instance-methods"><dl class="callables">
+<dt id="run" class="callable"><span class="name"><a href="../demo_lib/Api/run.html">run</a></span><span class="signature">() <span class="returntype parameter">&#8594; void</span></span></dt>
+<dd>Run.<div class="features"><span class="feature">abstract</span></div></dd>
+<dt id="stop" class="callable"><span class="name"><a href="../demo_lib/Api/stop.html">stop</a></span><span class="signature">() <span class="returntype parameter">&#8594; void</span></span></dt>
+<dd>Stop.</dd></dl></section>"#,
+        );
+        let s = snap(&[library(""), class]);
+        let id = "package:demo_lib/demo_lib.dart#Api";
+        assert!(
+            get(&s, &format!("{id}.run"))
+                .modifiers
+                .contains(&"abstract".to_string())
+        );
+        assert!(
+            !get(&s, &format!("{id}.stop"))
+                .modifiers
+                .contains(&"abstract".to_string())
+        );
+    }
+
+    #[test]
     fn html_inherited_and_extension_members_are_not_declared_here() {
         let class = page(
             API_DESC,
@@ -2943,8 +2993,14 @@ mod tests {
         let h = get(&s, &format!("{id}#helper"));
         assert!(h.internal);
         assert_eq!(h.annotations, ["visibleForTesting"]);
-        assert_eq!(get(&s, &format!("{id}#Api.p")).visibility, Visibility::Protected);
-        assert_eq!(get(&s, &format!("{id}#Api.empty")).ext["ctorKind"], json!("factory"));
+        assert_eq!(
+            get(&s, &format!("{id}#Api.p")).visibility,
+            Visibility::Protected
+        );
+        assert_eq!(
+            get(&s, &format!("{id}#Api.empty")).ext["ctorKind"],
+            json!("factory")
+        );
     }
 
     #[test]
