@@ -2,6 +2,16 @@
   "name": "example/leakdemo",
   "description": "Planted leaks for the super-ast PHP pilot.",
   "type": "project",
+  "config": {
+    "audit": {
+      "ignore": ["PKSA-w9tt-7782-78jx", "PKSA-pwh8-d4fr-nywn"]
+    },
+    "policy": {
+      "advisories": {
+        "ignore-id": ["PKSA-w9tt-7782-78jx", "PKSA-pwh8-d4fr-nywn"]
+      }
+    }
+  },
   "autoload": {
     "psr-4": {
       "Demo\\Lib\\": "lib/",
