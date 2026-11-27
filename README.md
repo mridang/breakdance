@@ -99,6 +99,12 @@ devbox run -- npx typedoc --json out/typedoc.json --entryPoints src/index.ts --t
 ```
 The entry point must be inside the tsconfig `include`. One run per `package.json` export subpath.
 
+The same run with `--html out/typedoc` (the same flags, no `--json`) writes TypeDoc's HTML pages, which
+`super-ast import typescript out/typedoc --format html` reads directly. JSON stays the default. HTML has no
+column numbers, and it does not print a location for some interface and namespace pages, the value of a
+literal-typed property, or an interface's call-signature location. The TypeDoc pin is the one in
+`fixtures/leakdemo-typescript/lib/package.json` (0.28.20); devbox does not pin npm packages.
+
 ### Go
 ```bash
 # pkgsite into a project-local GOBIN (gitignored), from a devbox that has go
