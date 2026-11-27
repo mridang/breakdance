@@ -1,4 +1,6 @@
-//! Ruby adapter: merges the YARD objects and RBS declarations emitted by `extractors/ruby/emit.rb`.
+//! Ruby adapter: merges the YARD objects and RBS declarations emitted by `extractors/ruby/emit.rb`
+//! (the JSON path, [`adapt`]), or the pages `yard doc` writes (the HTML path, [`adapt_html`]: YARD
+//! only, no RBS; see the `html` module).
 //!
 //! Decisions:
 //! - Ids are built from names only: `A::B` (class/module/constant/alias), `A::B#m` (instance
@@ -43,6 +45,9 @@ struct Input {
     yard: Vec<YObj>,
     #[serde(default)]
     rbs: Vec<RDecl>,
+    /// Set by the HTML reader: the objects come from YARD's pages, which carry no RBS.
+    #[serde(skip)]
+    html: bool,
 }
 
 #[derive(Deserialize, Serialize, Default, Clone)]
@@ -99,13 +104,13 @@ struct YAttr {
     write: bool,
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, Clone)]
 struct YParam {
     name: String,
     default: Option<String>,
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, Clone)]
 struct YMethod {
     name: String,
     scope: Option<String>,
@@ -1016,8 +1021,18 @@ pub fn adapt(input: &str) -> Result<Snapshot> {
     if raw.get("yard").is_none() && raw.get("rbs").is_none() {
         bail!("ruby input has neither `yard` nor `rbs`");
     }
+    let tool = format!(
+        "yard+rbs (yard {}, rbs {})",
+        inp.yard_version.as_deref().unwrap_or("?"),
+        inp.rbs_version.as_deref().unwrap_or("?")
+    );
+    build(inp, tool, vec![])
+}
 
-    let mut un: Vec<Unresolved> = vec![];
+/// Merges the YARD objects and RBS declarations of `inp` into a snapshot whose source is `tool`.
+/// `notes` are the facts the input carries about itself, kept as unresolved entries.
+fn build(inp: Input, tool: String, notes: Vec<Unresolved>) -> Result<Snapshot> {
+    let mut un: Vec<Unresolved> = notes;
     let yards: Vec<&YObj> = inp
         .yard
         .iter()
@@ -1509,17 +1524,29 @@ pub fn adapt(input: &str) -> Result<Snapshot> {
 
     let mut symbols: Vec<Symbol> = syms.into_values().collect();
     symbols.sort_by(|a, b| a.id.cmp(&b.id));
+    if inp.html {
+        // What the HTML lacks, per symbol: RBS types and signatures, and the class line.
+        for s in &mut symbols {
+            let lacks: &[&str] = match s.kind {
+                Kind::Class | Kind::Mixin => &["line", "rbs_declaration"],
+                Kind::Constant => &["rbs_type"],
+                Kind::Method | Kind::Constructor | Kind::Property => {
+                    &["rbs_signature", "rbs_overloads"]
+                }
+                _ => &[],
+            };
+            if !lacks.is_empty() {
+                s.ext.insert("html_lacks".into(), json!(lacks));
+            }
+        }
+    }
     un.sort_by(|a, b| (&a.symbol, &a.reason).cmp(&(&b.symbol, &b.reason)));
     Ok(Snapshot {
         schema_version: SCHEMA_VERSION,
         language: "ruby".into(),
         package: root.unwrap_or_default(),
         source: SourceInfo {
-            tool: format!(
-                "yard+rbs (yard {}, rbs {})",
-                inp.yard_version.as_deref().unwrap_or("?"),
-                inp.rbs_version.as_deref().unwrap_or("?")
-            ),
+            tool,
             tool_version: inp.yard_version.clone(),
             format_version: inp.format_version.as_ref().map(|v| v.to_string()),
         },
@@ -1528,11 +1555,717 @@ pub fn adapt(input: &str) -> Result<Snapshot> {
     })
 }
 
+// ---------------------------------------------------------------- YARD HTML input
+
+/// Converts the pages `yard doc` writes (default template, YARD 0.9.x) into the same [`Input`] the
+/// emitter's JSON gives, then merges it with [`build`]. One page per class or module; the index,
+/// file and method-list pages are skipped. Overloads, RBS-only types and the class line are not in
+/// the pages, so `ext["html_lacks"]` says what each symbol is missing.
+///
+/// Read from the pages: the heading and its parameter list (`*rest`, `**opts`, `&blk`, `k:`,
+/// defaults), the `Inherits`, `Includes`, `Extends` and `Defined in` fields, constants with their
+/// values, attributes (`readonly`/`writeonly` from the heading), visibility from the summary
+/// entry, the docstring as plain text, and the `@param`, `@return`, `@raise`, `@example`, `@see`,
+/// `@deprecated`, `@note` and `@api private` tags. Aliases come from "Also known as". Other tags
+/// are not read. `yard doc` shows public members only unless run with `--protected --private`.
+mod html {
+    use super::*;
+    use anyhow::anyhow;
+    use scraper::{ElementRef, Html, Selector, node::Node};
+
+    fn sel(s: &str) -> Selector {
+        Selector::parse(s).expect("static selector")
+    }
+
+    fn has_class(e: &ElementRef, c: &str) -> bool {
+        e.value()
+            .attr("class")
+            .is_some_and(|v| v.split_whitespace().any(|x| x == c))
+    }
+
+    fn kids(e: ElementRef) -> Vec<ElementRef> {
+        e.children().filter_map(ElementRef::wrap).collect()
+    }
+
+    fn kid<'a>(e: ElementRef<'a>, class: &str) -> Option<ElementRef<'a>> {
+        kids(e).into_iter().find(|c| has_class(c, class))
+    }
+
+    fn text(e: ElementRef) -> String {
+        norm(&e.text().collect::<String>())
+    }
+
+    /// Text of `e`, leaving out the subtrees of elements with one of the `skip` classes.
+    fn text_skipping(e: ElementRef, skip: &[&str]) -> String {
+        fn walk(e: ElementRef, skip: &[&str], out: &mut String) {
+            for c in e.children() {
+                match c.value() {
+                    Node::Text(t) => out.push_str(t),
+                    Node::Element(_) => {
+                        if let Some(el) = ElementRef::wrap(c)
+                            && !skip.iter().any(|s| has_class(&el, s))
+                        {
+                            walk(el, skip, out);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let mut out = String::new();
+        walk(e, skip, &mut out);
+        norm(&out)
+    }
+
+    /// The docstring as plain text. Notes are left out (see [`notes`]); paragraphs are separated
+    /// by blank lines and code blocks keep their line breaks.
+    fn doc_text(e: ElementRef) -> Option<String> {
+        fn flush(paras: &mut Vec<String>, cur: &mut String) {
+            let t = norm(cur);
+            if !t.is_empty() {
+                paras.push(t);
+            }
+            cur.clear();
+        }
+        fn flow(e: ElementRef, paras: &mut Vec<String>, cur: &mut String) {
+            for c in e.children() {
+                match c.value() {
+                    Node::Text(t) => cur.push_str(t),
+                    Node::Element(_) => {
+                        let Some(el) = ElementRef::wrap(c) else {
+                            continue;
+                        };
+                        if has_class(&el, "note") {
+                            continue;
+                        }
+                        match el.value().name() {
+                            "pre" => {
+                                flush(paras, cur);
+                                let code = el.text().collect::<String>();
+                                let code = code.trim_matches('\n').trim_end();
+                                if !code.is_empty() {
+                                    paras.push(code.to_string());
+                                }
+                            }
+                            "p" | "div" | "ul" | "ol" | "li" | "table" => {
+                                flush(paras, cur);
+                                flow(el, paras, cur);
+                                flush(paras, cur);
+                            }
+                            "br" => cur.push(' '),
+                            _ => flow(el, paras, cur),
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let mut paras = vec![];
+        let mut cur = String::new();
+        flow(e, &mut paras, &mut cur);
+        flush(&mut paras, &mut cur);
+        (!paras.is_empty()).then(|| paras.join("\n\n"))
+    }
+
+    /// Tags that YARD shows as notes in a docstring: deprecation, the private API marker, `@note`.
+    fn notes(doc: ElementRef) -> Vec<Tag> {
+        let inline = |n: ElementRef| {
+            n.select(&sel(".inline"))
+                .next()
+                .map(text)
+                .filter(|s| !s.is_empty())
+        };
+        let mut out = vec![];
+        for n in doc.select(&sel(".note")) {
+            if has_class(&n, "deprecated") {
+                out.push(Tag {
+                    tag: Some("deprecated".into()),
+                    text: inline(n),
+                    ..Default::default()
+                });
+            } else if has_class(&n, "private") {
+                out.push(Tag {
+                    tag: Some("api".into()),
+                    text: Some("private".into()),
+                    ..Default::default()
+                });
+            } else if has_class(&n, "notetag") {
+                out.push(Tag {
+                    tag: Some("note".into()),
+                    text: inline(n),
+                    ..Default::default()
+                });
+            }
+        }
+        out
+    }
+
+    /// One item of a tag list: its name, its types (one `<tt>` each) and its description.
+    fn tag_item(tag: &str, li: ElementRef) -> Tag {
+        let types: Vec<String> = li.select(&sel(".type tt")).map(text).collect();
+        let desc = if tag == "see" {
+            Some(text(li))
+        } else {
+            kid(li, "inline").map(text)
+        };
+        Tag {
+            tag: Some(tag.into()),
+            name: kid(li, "name").map(text),
+            types: (!types.is_empty()).then_some(types),
+            text: desc.filter(|s| !s.is_empty()),
+        }
+    }
+
+    /// The tag sections of a `div.tags`: parameters, returns, raises, see-also and examples.
+    fn tag_sections(section: ElementRef) -> Vec<Tag> {
+        let mut out = vec![];
+        for c in kids(section) {
+            if has_class(&c, "examples") {
+                out.extend(c.select(&sel("pre")).map(|pre| Tag {
+                    tag: Some("example".into()),
+                    text: Some(pre.text().collect::<String>().trim().to_string()),
+                    ..Default::default()
+                }));
+                continue;
+            }
+            let tag = ["param", "return", "raise", "see"]
+                .into_iter()
+                .find(|t| has_class(&c, t));
+            if let (Some(tag), "ul") = (tag, c.value().name()) {
+                out.extend(kids(c).into_iter().map(|li| tag_item(tag, li)));
+            }
+        }
+        out
+    }
+
+    fn is_word(s: &str) -> bool {
+        !s.is_empty() && s.chars().all(|c| c.is_alphanumeric() || c == '_')
+    }
+
+    /// One entry of a heading's parameter list, in YARD's spelling: `*rest`, `**opts`, `&blk`,
+    /// `times:` (keyword, with its default) and `loud` (with its default).
+    fn yparam(p: &str) -> YParam {
+        let p = p.trim();
+        if p.starts_with(['&', '*']) {
+            return YParam {
+                name: p.to_string(),
+                default: None,
+            };
+        }
+        if let Some((left, right)) = p.split_once('=')
+            && is_word(left.trim())
+        {
+            return YParam {
+                name: left.trim().to_string(),
+                default: Some(right.trim().to_string()),
+            };
+        }
+        if let Some((left, right)) = p.split_once(':')
+            && is_word(left.trim())
+        {
+            let right = right.trim();
+            return YParam {
+                name: format!("{}:", left.trim()),
+                default: (!right.is_empty()).then(|| right.to_string()),
+            };
+        }
+        YParam {
+            name: p.to_string(),
+            default: None,
+        }
+    }
+
+    /// The parameters of a heading: `rest` is what follows the name, `(a, b = 1)  ⇒ Type`.
+    fn heading_params(rest: &str) -> Vec<YParam> {
+        let rest = rest.trim_start();
+        if !rest.starts_with('(') {
+            return vec![];
+        }
+        let Some(close) = matching(rest, 0) else {
+            return vec![];
+        };
+        split_top(&rest[1..close], ',')
+            .iter()
+            .map(|p| yparam(p))
+            .collect()
+    }
+
+    /// File and line from `# File 'lib/x.rb', line 12`.
+    fn source_at(table: ElementRef) -> (Option<String>, Option<u64>) {
+        let info = table
+            .select(&sel(".info.file"))
+            .next()
+            .map(|e| e.text().collect::<String>())
+            .unwrap_or_default();
+        let file = info
+            .split_once("File '")
+            .and_then(|(_, r)| r.split_once('\''))
+            .map(|(f, _)| f.to_string());
+        let line = info
+            .rsplit_once("line ")
+            .and_then(|(_, n)| n.trim().parse::<u64>().ok());
+        (file, line)
+    }
+
+    /// The `dd` of a field in the box at the top of a page (`Inherits:`, `Defined in:`, ...).
+    fn field<'a>(content: ElementRef<'a>, label: &str) -> Option<ElementRef<'a>> {
+        for dl in content.select(&sel("dl")) {
+            let items = kids(dl);
+            for (i, dt) in items.iter().enumerate() {
+                if dt.value().name() == "dt" && text(*dt) == label {
+                    return items.get(i + 1).copied();
+                }
+            }
+        }
+        None
+    }
+
+    /// Names listed in a field: its links, else its comma-separated text.
+    fn names(dd: ElementRef) -> Vec<String> {
+        let links: Vec<String> = dd.select(&sel(".object_link")).map(text).collect();
+        if links.is_empty() {
+            text(dd)
+                .split(',')
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(String::from)
+                .collect()
+        } else {
+            links
+        }
+    }
+
+    /// Summary entries by heading anchor: visibility and whether the member is deprecated.
+    fn summary(content: ElementRef) -> BTreeMap<String, (String, bool)> {
+        let mut out = BTreeMap::new();
+        for li in content.select(&sel("ul.summary > li")) {
+            let Some(href) = li
+                .select(&sel("a"))
+                .next()
+                .and_then(|a| a.value().attr("href"))
+            else {
+                continue;
+            };
+            let vis = ["public", "protected", "private"]
+                .into_iter()
+                .find(|v| has_class(&li, v))
+                .unwrap_or("public");
+            out.insert(
+                href.trim_start_matches('#').to_string(),
+                (vis.to_string(), has_class(&li, "deprecated")),
+            );
+        }
+        out
+    }
+
+    /// `(kind, name)` when the page documents a class or a module.
+    fn page(doc: &Html) -> Option<(&'static str, String)> {
+        let h1 = doc.select(&sel("#content h1")).next()?;
+        let title = text_skipping(h1, &["note"]);
+        let (kind, name) = if let Some(n) = title.strip_prefix("Class: ") {
+            ("class", n)
+        } else if let Some(n) = title.strip_prefix("Module: ") {
+            ("module", n)
+        } else {
+            return None;
+        };
+        let name = name.trim();
+        (!name.is_empty() && !name.contains(' ')).then(|| (kind, name.to_string()))
+    }
+
+    fn read_page(doc: &Html, kind: &str, name: &str) -> Result<YObj> {
+        let Some(content) = doc.select(&sel("#content")).next() else {
+            bail!("{name}: no content element");
+        };
+        let vis_of = summary(content);
+        let mut methods: Vec<YMethod> = vec![];
+        let mut attributes: Vec<YAttr> = vec![];
+
+        for d in content.select(&sel(".method_details")) {
+            let Some(h3) = kid(d, "signature") else {
+                continue;
+            };
+            let Some(strong) = h3.select(&sel("strong")).next() else {
+                continue;
+            };
+            let id = h3.value().attr("id").unwrap_or("").to_string();
+            let member = text(strong);
+            let stat = id.ends_with("-class_method");
+            let scope = if stat { "class" } else { "instance" };
+            let sep = if stat { "." } else { "#" };
+            let attr = d
+                .parent()
+                .and_then(ElementRef::wrap)
+                .and_then(|p| p.value().attr("id"))
+                .is_some_and(|i| i.ends_with("attr_details"));
+            let heading = text_skipping(h3, &["aliases", "extras", "note", "deprecated"]);
+            let rest = heading
+                .trim_start_matches(['#', '.'])
+                .strip_prefix(member.as_str())
+                .unwrap_or("")
+                .to_string();
+            let extras = h3
+                .select(&sel("span.extras"))
+                .next()
+                .map(text)
+                .unwrap_or_default();
+            let has = |w: &str| extras.split(|c: char| !c.is_alphanumeric()).any(|x| x == w);
+            let (vis, listed_deprecated) = match vis_of.get(&id) {
+                Some((v, dep)) => (v.clone(), *dep),
+                None => {
+                    let v = ["private", "protected"]
+                        .into_iter()
+                        .find(|w| has(w))
+                        .unwrap_or("public");
+                    (v.to_string(), false)
+                }
+            };
+            let docstring = kid(d, "docstring");
+            let doc = docstring.and_then(doc_text);
+            let mut tags = kid(d, "tags").map(tag_sections).unwrap_or_default();
+            if let Some(ds) = docstring {
+                tags.extend(notes(ds));
+            }
+            let deprecated =
+                listed_deprecated || tags.iter().any(|t| t.tag.as_deref() == Some("deprecated"));
+            let (file, line) = kid(d, "source_code").map(source_at).unwrap_or((None, None));
+
+            if attr {
+                // A writer is listed once as `name=`; an accessor once as `name`, without extras.
+                let writer_entry = member.ends_with('=');
+                let base = member.trim_end_matches('=').to_string();
+                let read = !writer_entry && !has("writeonly");
+                let write = writer_entry || !has("readonly");
+                attributes.push(YAttr {
+                    scope: Some(scope.into()),
+                    name: base.clone(),
+                    read,
+                    write,
+                });
+                for (on, n) in [(read, base.clone()), (write, format!("{base}="))] {
+                    if on {
+                        methods.push(YMethod {
+                            path: Some(format!("{name}{sep}{n}")),
+                            name: n,
+                            scope: Some(scope.into()),
+                            visibility: Some(vis.clone()),
+                            file: file.clone(),
+                            line,
+                            attr: true,
+                            explicit: Some(true),
+                            deprecated,
+                            docstring: doc.clone(),
+                            tags: tags.clone(),
+                            ..Default::default()
+                        });
+                    }
+                }
+                continue;
+            }
+
+            let m = YMethod {
+                path: Some(format!("{name}{sep}{member}")),
+                name: member.clone(),
+                scope: Some(scope.into()),
+                visibility: Some(vis.clone()),
+                file,
+                line,
+                params: heading_params(&rest),
+                explicit: Some(true),
+                deprecated,
+                docstring: doc,
+                tags,
+                ..Default::default()
+            };
+            for alias in h3.select(&sel(".aliases span[id]")).map(text) {
+                methods.push(YMethod {
+                    name: alias,
+                    alias_of: Some(member.clone()),
+                    ..m.clone()
+                });
+            }
+            methods.push(m);
+        }
+
+        let mut constants = vec![];
+        for dl in content.select(&sel("dl.constants")) {
+            let mut pending: Option<YConst> = None;
+            for c in kids(dl) {
+                match c.value().name() {
+                    "dt" => {
+                        pending = c
+                            .value()
+                            .attr("id")
+                            .and_then(|id| id.strip_suffix("-constant"))
+                            .map(|n| YConst {
+                                name: n.to_string(),
+                                value: None,
+                                visibility: Some("public".into()),
+                                docstring: c.select(&sel(".docstring")).next().and_then(doc_text),
+                            });
+                    }
+                    "dd" => {
+                        if let Some(mut k) = pending.take() {
+                            k.value = c.select(&sel("pre")).next().map(text);
+                            constants.push(k);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+
+        let overview = kids(content)
+            .into_iter()
+            .find(|c| has_class(c, "docstring"));
+        let mut tags = kids(content)
+            .into_iter()
+            .find(|c| has_class(c, "tags"))
+            .map(tag_sections)
+            .unwrap_or_default();
+        if let Some(ds) = overview {
+            tags.extend(notes(ds));
+        }
+        let superclass = match (kind, field(content, "Inherits:")) {
+            ("class", Some(dd)) => dd.select(&sel(".inheritName")).next().map(text),
+            _ => None,
+        };
+        Ok(YObj {
+            kind: Some(kind.into()),
+            path: Some(name.into()),
+            file: field(content, "Defined in:").and_then(|dd| {
+                dd.text()
+                    .flat_map(str::lines)
+                    .map(str::trim)
+                    .find(|l| !l.is_empty())
+                    .map(String::from)
+            }),
+            line: None,
+            superclass,
+            includes: field(content, "Includes:").map(names).unwrap_or_default(),
+            extends: field(content, "Extends:").map(names).unwrap_or_default(),
+            prepends: vec![],
+            docstring: overview.and_then(doc_text),
+            tags,
+            constants,
+            methods,
+            attributes,
+        })
+    }
+
+    /// The input the pages describe. Pages that are not class or module pages are skipped.
+    pub fn read(pages: &[&str]) -> Result<(Input, Option<String>)> {
+        if pages.is_empty() {
+            bail!("no YARD HTML pages given");
+        }
+        let mut objs = vec![];
+        let mut version = None;
+        for p in pages {
+            let doc = Html::parse_document(p);
+            if version.is_none() {
+                version = doc
+                    .select(&sel("title"))
+                    .next()
+                    .map(text)
+                    .and_then(|t| t.split("YARD ").nth(1).map(str::to_string))
+                    .and_then(|v| v.split_whitespace().next().map(str::to_string));
+            }
+            if let Some((kind, name)) = page(&doc) {
+                objs.push(read_page(&doc, kind, &name)?);
+            }
+        }
+        if objs.is_empty() {
+            return Err(anyhow!(
+                "no YARD class or module pages among the inputs (pass the directory yard doc wrote)"
+            ));
+        }
+        let input = Input {
+            format_version: Some(json!(1)),
+            yard_version: version.clone(),
+            rbs_version: None,
+            yard: objs,
+            rbs: vec![],
+            html: true,
+        };
+        Ok((input, version))
+    }
+}
+
+/// Reads YARD's HTML pages (`yard doc`, default template) and merges them as [`adapt`] does the
+/// JSON. The notes say what HTML lacks for the whole input.
+pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
+    let (inp, version) = html::read(pages)?;
+    let tool = format!("yard html (yard {})", version.as_deref().unwrap_or("?"));
+    let notes = vec![
+        Unresolved {
+            symbol: None,
+            reason: "YARD HTML carries no RBS: signatures, RBS-only types and overloads are absent, so types come from @param and @return tags".into(),
+        },
+        Unresolved {
+            symbol: None,
+            reason: "yard doc lists public members unless run with --protected --private; a member's visibility is read from its summary entry".into(),
+        },
+    ];
+    build(inp, tool, notes)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     const SAMPLE: &str = include_str!("../../samples/ruby/api.json");
+
+    // `yard doc` (YARD 0.9.45, default template) over a small lib: Rich and Util in one file, and
+    // Outer::Inner built with `--protected --private` (for visibility, aliases and writers).
+    const RICH: &str = include_str!("../../samples/ruby/yard-html/Rich.html");
+    const UTIL: &str = include_str!("../../samples/ruby/yard-html/Util.html");
+    const INNER: &str = include_str!("../../samples/ruby/yard-html/Outer/Inner.html");
+
+    fn html_snap() -> Snapshot {
+        adapt_html(&[RICH, UTIL]).unwrap()
+    }
+
+    #[test]
+    fn html_reads_namespaces_with_their_fields_and_notes() {
+        let s = html_snap();
+        assert_eq!(s.source.tool, "yard html (yard 0.9.45)");
+        assert_eq!(s.source.tool_version.as_deref(), Some("0.9.45"));
+        let rich = sym(&s, "Rich");
+        assert_eq!(rich.kind, Kind::Class);
+        assert_eq!(rich.docs.as_deref(), Some("A rich class."));
+        assert_eq!(
+            rich.deprecated.as_ref().and_then(|d| d.message.as_deref()),
+            Some("Use Other instead.")
+        );
+        assert!(
+            rich.supertypes
+                .iter()
+                .any(|t| t.relation == "extends" && t.ty.text == "Base")
+        );
+        assert!(
+            rich.supertypes
+                .iter()
+                .any(|t| t.relation == "includes" && t.ty.text == "Util")
+        );
+        assert_eq!(rich.ext["file"], json!("lib/rich.rb"));
+        assert_eq!(sym(&s, "Util").kind, Kind::Mixin);
+        assert_eq!(
+            sym(&s, "Rich::MAX").value.as_deref(),
+            Some("10"),
+            "constant value"
+        );
+        assert_eq!(sym(&s, "Rich::MAX").docs.as_deref(), Some("The limit."));
+    }
+
+    #[test]
+    fn html_method_signature_comes_from_heading_and_tags() {
+        let s = html_snap();
+        let g = sym(&s, "Rich#greet");
+        assert_eq!(g.kind, Kind::Method);
+        assert_eq!(g.docs.as_deref(), Some("Greets someone."));
+        assert!(g.ext.contains_key("examples"));
+        assert_eq!(g.ext["line"], json!(30));
+        let sig = g.signature.as_ref().expect("signature");
+        let p = |n: &str| sig.params.iter().find(|p| p.name == n).unwrap();
+        assert_eq!(p("who").ty.as_ref().unwrap().text, "String");
+        assert_eq!(p("loud").default.as_deref(), Some("false"));
+        assert!(p("loud").optional);
+        assert_eq!(p("times").default.as_deref(), Some("3"));
+        assert_eq!(p("times").kind, ParamKind::KeywordOnly);
+        assert_eq!(p("rest").kind, ParamKind::Variadic);
+        assert_eq!(p("opts").kind, ParamKind::KeywordVariadic);
+        assert_eq!(p("blk").kind, ParamKind::Block);
+        assert_eq!(sig.returns.as_ref().unwrap().text, "String");
+        let throws: Vec<&str> = sig.throws.iter().map(|t| t.text.as_str()).collect();
+        assert_eq!(throws, ["ArgumentError"]);
+    }
+
+    #[test]
+    fn html_singleton_methods_attributes_and_internal_marks() {
+        let s = html_snap();
+        assert!(
+            sym(&s, "Util.tool")
+                .modifiers
+                .contains(&"static".to_string())
+        );
+        assert_eq!(
+            sym(&s, "Util.tool").docs.as_deref(),
+            Some("Helper in a module.")
+        );
+        assert_eq!(sym(&s, "Rich#name").modifiers, vec!["readonly".to_string()]);
+        assert!(sym(&s, "Rich#size").modifiers.is_empty(), "accessor");
+        assert!(sym(&s, "Rich#internal_thing").internal, "@api private");
+    }
+
+    #[test]
+    fn html_lists_what_the_pages_lack() {
+        let s = html_snap();
+        assert_eq!(
+            sym(&s, "Rich").ext["html_lacks"],
+            json!(["line", "rbs_declaration"])
+        );
+        assert_eq!(
+            sym(&s, "Rich#greet").ext["html_lacks"],
+            json!(["rbs_signature", "rbs_overloads"])
+        );
+        assert_eq!(sym(&s, "Rich::MAX").ext["html_lacks"], json!(["rbs_type"]));
+        assert!(s.unresolved.iter().any(|u| u.reason.contains("no RBS")));
+        assert!(
+            s.unresolved
+                .iter()
+                .any(|u| u.reason.contains("--protected --private"))
+        );
+    }
+
+    #[test]
+    fn html_reads_visibility_aliases_writers_and_see_tags() {
+        let s = adapt_html(&[INNER]).unwrap();
+        assert_eq!(
+            sym(&s, "Outer::Inner#guard").visibility,
+            Visibility::Protected
+        );
+        assert_eq!(sym(&s, "Outer::Inner#hide").visibility, Visibility::Private);
+        assert_eq!(sym(&s, "Outer::Inner#fresh").visibility, Visibility::Public);
+        assert_eq!(
+            sym(&s, "Outer::Inner#stale").ext["alias_of"],
+            json!("fresh")
+        );
+        assert_eq!(
+            sym(&s, "Outer::Inner#wonly").modifiers,
+            vec!["writeonly".to_string()]
+        );
+        assert!(
+            sym(&s, "Outer::Inner.registry")
+                .modifiers
+                .contains(&"static".to_string())
+        );
+        assert!(sym(&s, "Outer::Inner#old").deprecated.is_some());
+        let old = sym(&s, "Outer::Inner#old").signature.as_ref().unwrap();
+        assert_eq!(old.params[1].default.as_deref(), Some("[1, 2]"));
+        assert_eq!(old.params[2].name, "c");
+        assert_eq!(old.params[2].default.as_deref(), Some("{x: 1}"));
+        assert_eq!(
+            sym(&s, "Outer::Inner").annotations,
+            vec!["@see Other".to_string(), "@note Careful".to_string()]
+        );
+        let build = sym(&s, "Outer::Inner.build").signature.as_ref().unwrap();
+        assert!(build.returns.as_ref().unwrap().text.contains("Array"));
+    }
+
+    #[test]
+    fn html_input_is_detected_and_needs_class_pages() {
+        let s = crate::adapters::adapt("ruby", RICH).unwrap();
+        assert!(s.source.tool.starts_with("yard html"));
+        let e = adapt_html(&["<html><head><title>Index</title></head><body><div id=\"content\"><h1>Index</h1></div></body></html>"]).unwrap_err();
+        assert!(
+            e.to_string().contains("no YARD class or module pages"),
+            "{e}"
+        );
+        assert!(adapt_html(&[]).is_err());
+        // The JSON path keeps its own tool label.
+        let json = crate::adapters::adapt("ruby", SAMPLE).unwrap();
+        assert!(json.source.tool.starts_with("yard+rbs"));
+    }
 
     fn sym<'a>(s: &'a Snapshot, id: &str) -> &'a Symbol {
         s.symbols

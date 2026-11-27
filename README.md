@@ -90,6 +90,9 @@ Static analysis, nothing is imported.
 # ruby in devbox; gem install yard rbs into a project-local GEM_HOME
 devbox run -- ruby "$SUPER_AST/extractors/ruby/emit.rb" <root> out.json [lib_glob] [sig_dir]
 ```
+The HTML path reads `yard doc` output instead (default template, YARD 0.9.x): `yard doc -o doc 'lib/**/*.rb'`
+then `super-ast import ruby doc --format html`. It has no RBS, so signatures, RBS-only types and overloads
+are absent, and protected and private members appear only when yard doc runs with `--protected --private`.
 
 ### TypeScript
 ```bash
