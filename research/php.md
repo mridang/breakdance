@@ -1,5 +1,10 @@
 # PHP public-API extraction (validated on zitadel/client-php, 1467 symbols: 1281 classes, 183 enums, 3 interfaces)
 
+## Status (2026-11-28)
+- Default PHP input is now phpDocumentor's `structure.xml` (`src/adapters/phpdoc.rs`). The composer install of phpDocumentor 3.10.0 is blocked by Packagist security advisories on `league/flysystem` 1.x (PKSA-w9tt-7782-78jx covers all 1.x; PKSA-pwh8-d4fr-nywn below 1.1.4), so the XML adapter is written against a shaped fixture, not a real run. No flysystem 1.x release is unaffected, so there is no clean pin.
+- The JSON Twig template is in `extractors/php/phpdoc-json/` and has not been run. Its JSON adapter is not written.
+- The BetterReflection emitter numbers below remain as a comparison only.
+
 ## Verdict
 - phpDocumentor 3.10.0: no JSON output at all (only HTML templates plus the bundled `xml` template -> structure.xml). Fast (3 s) but lossy: NEEDS XML reader and still misses native types.
 - roave/better-reflection 6.75.0 + a small custom emitter: WORKS, real native types, modifiers, attributes, defaults, docblocks. Slow (~4-5 min on 1467 files, 10 MB JSON). Verdict: **needs custom emitter** (source: extractors/php/dump-api.php, verified run). No ready-made JSON mode exists in either tool.

@@ -8,7 +8,7 @@
 
 use super::Store;
 use crate::adapters::InputFormat;
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use scraper::{Html, Node};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
@@ -45,6 +45,7 @@ impl Report {
         let unit = match self.format {
             InputFormat::Json => "JSON leaves",
             InputFormat::Html => "HTML text nodes",
+            InputFormat::Xml => "XML nodes",
         };
         let mut out = String::new();
         let _ = writeln!(
@@ -89,6 +90,9 @@ pub fn audit(store: &Store, revision: i64) -> Result<Report> {
                 walk_json(&v, String::new(), &mut leaves);
             }
             InputFormat::Html => walk_html(text, &mut leaves),
+            InputFormat::Xml => {
+                bail!("{} is XML; verify reads JSON and HTML only", input.name)
+            }
         }
     }
     let mut by_path: BTreeMap<String, Missing> = BTreeMap::new();

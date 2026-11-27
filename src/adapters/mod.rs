@@ -6,6 +6,7 @@ pub mod dotnet;
 pub mod go;
 pub mod java;
 pub mod php;
+pub mod phpdoc;
 pub mod python;
 pub mod ruby;
 pub mod rust;
@@ -28,10 +29,15 @@ pub const LANGUAGES: &[&str] = &[
 /// Languages whose documentation can also be read from HTML; every other language is JSON only.
 pub const HTML_LANGUAGES: &[&str] = &["go", "dart"];
 
+/// Languages whose tool writes XML documentation that is read directly (phpDocumentor's
+/// `structure.xml` for PHP).
+pub const XML_LANGUAGES: &[&str] = &["php"];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InputFormat {
     Json,
     Html,
+    Xml,
 }
 
 impl InputFormat {
@@ -39,20 +45,24 @@ impl InputFormat {
         match name {
             "json" => Ok(Self::Json),
             "html" => Ok(Self::Html),
-            other => bail!("unknown input format {other}; expected json or html"),
+            "xml" => Ok(Self::Xml),
+            other => bail!("unknown input format {other}; expected json, html or xml"),
         }
     }
 
-    /// By file extension (`.html`, `.htm`, `.json`) when the name has one, else by content:
-    /// HTML starts with `<`, JSON with `{` or `[`.
+    /// By file extension (`.html`, `.htm`, `.json`, `.xml`) when the name has one, else by content:
+    /// an XML declaration means XML, any other `<` means HTML, and everything else is JSON.
     pub fn detect(name: Option<&str>, text: &str) -> Self {
         let ext = name
             .and_then(|n| n.rsplit_once('.'))
             .map(|(_, e)| e.to_ascii_lowercase());
+        let head = text.trim_start();
         match ext.as_deref() {
             Some("html" | "htm") => Self::Html,
             Some("json") => Self::Json,
-            _ if text.trim_start().starts_with('<') => Self::Html,
+            Some("xml") => Self::Xml,
+            _ if head.starts_with("<?xml") => Self::Xml,
+            _ if head.starts_with('<') => Self::Html,
             _ => Self::Json,
         }
     }
@@ -78,6 +88,11 @@ pub fn adapt_with(language: &str, format: InputFormat, inputs: &[&str]) -> Resul
             other => bail!(
                 "{other} has no HTML input; give its JSON dump (HTML is supported for {HTML_LANGUAGES:?})"
             ),
+        },
+        InputFormat::Xml => match (language, inputs) {
+            ("php", [one]) => phpdoc::adapt_xml(one),
+            ("php", _) => bail!("php takes exactly one structure.xml, got {}", inputs.len()),
+            (other, _) => bail!("{other} has no XML input; XML is supported for {XML_LANGUAGES:?}"),
         },
         InputFormat::Json => {
             if language == "swift" {
@@ -126,7 +141,24 @@ mod tests {
         assert_eq!(d(Some("a.json"), "<x>"), InputFormat::Json);
         assert_eq!(d(None, "  <!DOCTYPE html>"), InputFormat::Html);
         assert_eq!(d(Some("dump"), "{\"a\":1}"), InputFormat::Json);
-        assert!(InputFormat::parse("xml").is_err());
+        assert_eq!(
+            d(None, "<?xml version=\"1.0\"?><project/>"),
+            InputFormat::Xml
+        );
+        assert_eq!(d(Some("structure.xml"), "<project/>"), InputFormat::Xml);
+        assert_eq!(InputFormat::parse("xml").unwrap(), InputFormat::Xml);
+        assert!(InputFormat::parse("yaml").is_err());
+    }
+
+    #[test]
+    fn php_default_input_is_the_phpdocumentor_xml() {
+        let xml = "<?xml version=\"1.0\"?><project name=\"Documentation\"></project>";
+        let s = adapt_with("php", InputFormat::Xml, &[xml]).unwrap();
+        assert_eq!(s.source.tool, "phpDocumentor");
+        assert!(s.symbols.is_empty());
+        assert!(adapt_with("php", InputFormat::Xml, &[xml, xml]).is_err());
+        let e = adapt_with("java", InputFormat::Xml, &[xml]).unwrap_err();
+        assert!(e.to_string().contains("has no XML input"), "{e}");
     }
 
     #[test]

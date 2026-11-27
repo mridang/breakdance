@@ -839,6 +839,7 @@ pub fn format_text(f: InputFormat) -> &'static str {
     match f {
         InputFormat::Json => "json",
         InputFormat::Html => "html",
+        InputFormat::Xml => "xml",
     }
 }
 
