@@ -349,7 +349,7 @@ fn rules_lists_object_removed_for_a_language_with_exit_0() {
         out.starts_with("OBJECT_REMOVED\tbreaking\tpublic {kind} {symbol} was removed\n"),
         "{out}"
     );
-    assert_eq!(out.lines().count(), 10, "{out}");
+    assert_eq!(out.lines().count(), 14, "{out}");
 }
 
 #[test]

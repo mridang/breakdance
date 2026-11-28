@@ -976,14 +976,15 @@ fn object_changed_kind(f: &Facts) -> Vec<Hit> {
 }
 
 /// A public symbol keeps its name but is no longer public (Dart privacy is the leading underscore).
+/// Starts from the old public set: `both()` only holds symbols public on both sides, so it would
+/// never see a symbol that became private.
 fn visibility_narrowed(f: &Facts) -> Vec<Hit> {
-    f.both()
-        .into_iter()
+    f.old
+        .pubsym
+        .iter()
         .filter_map(|q| {
-            let before = f.old.syms[q].visibility?;
-            let after = f.new.syms[q].visibility?;
-            (before == Visibility::Public && after != Visibility::Public)
-                .then(|| at_new(f, q, after.as_str().to_owned()))
+            let after = f.new.syms.get(q)?.visibility?;
+            (after != Visibility::Public).then(|| at_new(f, q, after.as_str().to_owned()))
         })
         .collect()
 }
@@ -1479,7 +1480,7 @@ mod tests {
         let new = snapshot(vec![public(Symbol::new("pkg.C", Kind::Enum, "C"))]);
         let findings = run(&rule("OBJECT_CHANGED_KIND"), &old, &new);
         assert_eq!(findings.len(), 1);
-        assert!(findings[0].message.contains("enum"));
+        assert!(findings[0].message.contains("Enum"));
     }
 
     #[test]
