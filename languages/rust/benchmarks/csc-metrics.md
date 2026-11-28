@@ -6,15 +6,15 @@ Command per case: `cargo semver-checks --manifest-path <case>/new/Cargo.toml --b
 
 Positive = oracle says Major or Minor. Prediction positive = cargo-semver-checks says Major or Minor. Recall = TP / (TP + FN). Precision = TP / (TP + FP). An ERR case (no verdict line) is never a prediction: it counts as FN when the oracle is breaking and is otherwise counted only in ERR. TP + FN + FP + TN + ERR = n. The exact column counts cases where the verdict equals the oracle level (Major, Minor or none), not only breaking or not.
 
-Cases done: 160 of 287.
+Cases done: 200 of 287.
 
 | split | n | TP | FN | FP | TN | ERR | recall | precision | exact level |
 |---|---|---|---|---|---|---|---|---|---|
-| tuning | 80 | 46 | 28 | 0 | 5 | 5 | 0.622 | 1.000 | 51/80 |
-| heldout | 80 | 60 | 17 | 0 | 3 | 2 | 0.779 | 1.000 | 62/80 |
-| all | 160 | 106 | 45 | 0 | 8 | 7 | 0.702 | 1.000 | 113/160 |
+| tuning | 100 | 64 | 29 | 0 | 6 | 5 | 0.688 | 1.000 | 70/100 |
+| heldout | 100 | 73 | 23 | 0 | 4 | 3 | 0.760 | 1.000 | 76/100 |
+| all | 200 | 137 | 52 | 0 | 10 | 8 | 0.725 | 1.000 | 146/200 |
 
-## ERR cases (7)
+## ERR cases (8)
 
 - attribute_proc_macro_missing (oracle Major, tuning): error: no crates with library targets selected, nothing to semver-check
 - dependency_warnings_with_deny (oracle none, tuning): error: `cargo metadata` exited with an error: [1m[91merror[0m: no matching package named `warning_dependency` found
@@ -23,9 +23,10 @@ Cases done: 160 of 287.
 - function_like_proc_macro_missing (oracle Major, tuning): error: no crates with library targets selected, nothing to semver-check
 - proc_macro_marked_deprecated (oracle Minor, tuning): error: no crates with library targets selected, nothing to semver-check
 - proc_macro_now_doc_hidden (oracle Major, heldout): error: no crates with library targets selected, nothing to semver-check
+- semver_trick_self_referential (oracle Major, heldout): error: `cargo metadata` exited with an error: [1m[91merror[0m: no matching package named `semver_trick_self_referential` found
 
 ## Verdict counts
 
-oracle: Major=120, Minor=31, none=9
+oracle: Major=152, Minor=37, none=11
 
-cargo-semver-checks: ERR=7, Major=106, none=47
+cargo-semver-checks: ERR=8, Major=137, none=55
