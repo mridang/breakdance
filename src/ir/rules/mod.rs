@@ -3,6 +3,7 @@
 //! language runs the shared rules below.
 
 pub mod object_removed;
+pub mod typescript;
 
 use super::rule::Rule;
 use object_removed::ObjectRemoved;
@@ -26,7 +27,7 @@ const REGISTRY: &[(&str, Factory)] = &[
     ("ruby", shared),
     ("rust", shared),
     ("swift", shared),
-    ("typescript", shared),
+    ("typescript", typescript::rules),
 ];
 
 /// The rules registered for a language, or `None` when the language has no entry.
@@ -61,11 +62,13 @@ mod tests {
     }
 
     #[test]
-    fn every_language_runs_object_removed_once_with_a_unique_id() {
+    fn every_language_runs_object_removed_first_with_unique_ids() {
         for language in LANGUAGES {
             let rules = for_language(language).unwrap();
             let ids: Vec<&str> = rules.iter().map(|r| r.id()).collect();
-            assert_eq!(ids, ["OBJECT_REMOVED"], "{language}");
+            assert_eq!(ids[0], "OBJECT_REMOVED", "{language}");
+            let unique: std::collections::HashSet<&str> = ids.iter().copied().collect();
+            assert_eq!(unique.len(), ids.len(), "{language}");
         }
     }
 }
