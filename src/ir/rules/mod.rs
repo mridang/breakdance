@@ -1,6 +1,7 @@
 //! The rule registry: which rules `ir check` runs for each language. Every rule is listed here
 //! and nowhere else. Every language runs the shared rules below, then its own rules.
 
+pub mod dart;
 pub mod go;
 pub mod java;
 pub mod object_removed;
@@ -28,7 +29,7 @@ fn php_rules() -> Vec<Box<dyn Rule>> {
 
 /// Language name to its rules. Keep this in step with `adapters::LANGUAGES`.
 const REGISTRY: &[(&str, Factory)] = &[
-    ("dart", shared),
+    ("dart", dart::rules),
     ("dotnet", shared),
     ("go", go::rules),
     ("java", java::rules),
@@ -107,5 +108,14 @@ mod tests {
         assert_eq!(ids.len(), 27);
         assert_eq!(ids[0], "OBJECT_REMOVED");
         assert_eq!(ids[1], "ANCESTOR_REMOVED");
+    }
+
+    #[test]
+    fn dart_runs_its_own_rules_with_unique_ids() {
+        let rules = for_language("dart").unwrap();
+        let ids: Vec<&str> = rules.iter().map(|r| r.id()).collect();
+        let unique: std::collections::BTreeSet<&str> = ids.iter().copied().collect();
+        assert_eq!(unique.len(), ids.len());
+        assert!(ids.contains(&"OBJECT_REMOVED"));
     }
 }
