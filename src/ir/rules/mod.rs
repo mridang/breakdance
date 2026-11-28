@@ -2,6 +2,7 @@
 //! and nowhere else. Every language runs the shared rules below, then its own rules.
 
 pub mod dart;
+pub mod dotnet;
 pub mod go;
 pub mod java;
 pub mod object_removed;
@@ -31,7 +32,7 @@ fn php_rules() -> Vec<Box<dyn Rule>> {
 /// Language name to its rules. Keep this in step with `adapters::LANGUAGES`.
 const REGISTRY: &[(&str, Factory)] = &[
     ("dart", dart::rules),
-    ("dotnet", shared),
+    ("dotnet", dotnet::rules),
     ("go", go::rules),
     ("java", java::rules),
     ("php", php_rules),
