@@ -31,5 +31,12 @@ foreach ($r->reflectAllClasses() as $c) {
   $res[]=$e;
 }
 usort($res,fn($a,$b)=>strcmp($a['name'],$b['name']));
-file_put_contents($out,json_encode(['tool'=>'roave/better-reflection','classes'=>$res],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_PARTIAL_OUTPUT_ON_ERROR));
+// Namespace-level functions defined under the source root (internal stubs are skipped).
+$fns=[]; foreach ($r->reflectAllFunctions() as $f) {
+  if ($f->isInternal() || !$f->getFileName() || !str_starts_with($f->getFileName(), realpath($root.'/'.$src).'/')) continue;
+  $ps=[]; foreach($f->getParameters() as $p){ $ps[]=['name'=>$p->getName(),'position'=>$p->getPosition(),'type'=>ty($p->getType()),'optional'=>$p->isOptional(),'variadic'=>$p->isVariadic(),'byRef'=>$p->isPassedByReference(),'promoted'=>false,'default'=>$p->isDefaultValueAvailable()?($p->isDefaultValueConstant()?['const'=>$p->getDefaultValueConstantName()]:['value'=>$p->getDefaultValue()]):null,'attributes'=>attrs($p)]; }
+  $fns[]=['name'=>$f->getName(),'returnByRef'=>$f->returnsReference(),'returnType'=>ty($f->getReturnType()),'parameters'=>$ps,'docComment'=>doc($f),'deprecated'=>$f->isDeprecated(),'attributes'=>attrs($f),'line'=>$f->getStartLine(),'synthetic'=>false];
+}
+usort($fns,fn($a,$b)=>strcmp($a['name'],$b['name']));
+file_put_contents($out,json_encode(['tool'=>'roave/better-reflection','classes'=>$res,'functions'=>$fns],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_PARTIAL_OUTPUT_ON_ERROR));
 echo count($res)," symbols\n";

@@ -16,7 +16,8 @@
 //!   and flagged with `ext.synthetic`.
 //! - Interface `extends` lists arrive in `implements`; they are emitted with relation `extends`.
 //!   Traits are `uses` supertypes. Trait members are not merged (the tool does not do it) and this
-//!   is recorded in `unresolved`, as are namespace-level functions/constants (never emitted).
+//!   is recorded in `unresolved`. Namespace-level functions arrive in `functions` and become
+//!   `Function` symbols; namespace-level constants are never emitted and are recorded in `unresolved`.
 //! - `TypeRef.origin`: scalars and pseudo-types are Builtin; classes found in the dump are Internal
 //!   (with `target`); names under the package root that the dump lacks (the dump may be a subset) are
 //!   Internal without `target`; global-namespace names and a list of well-known stdlib classes are
@@ -38,6 +39,8 @@ use std::collections::{BTreeMap, BTreeSet};
 struct Input {
     tool: Option<String>,
     classes: Option<Vec<Class>>,
+    #[serde(default)]
+    functions: Vec<Method>,
 }
 
 #[derive(Deserialize, Default)]
@@ -729,9 +732,167 @@ fn doc_type_ext(ctx: &Ctx, tag_body: &str, ns: &str) -> Option<Value> {
     serde_json::to_value(ctx.type_ref(&ty, false, ns, None)).ok()
 }
 
+/// One callable of the dump: a method of `owner`, or a namespace-level function when `owner` is
+/// `None`. Both carry the same fields, so one builder reads both.
+fn callable(ctx: &Ctx, owner: Option<&Class>, m: &Method, ns: &str) -> Symbol {
+    let kind = match owner {
+        None => Kind::Function,
+        Some(_) if m.name.eq_ignore_ascii_case("__construct") => Kind::Constructor,
+        Some(_) => Kind::Method,
+    };
+    let owner_name = owner.map(|c| c.name.as_str());
+    let owner_kind = owner.map_or("", |c| c.kind.as_str());
+    let (mut s, d) = base_symbol(
+        match owner_name {
+            Some(name) => format!("{name}::{}()", m.name),
+            None => m.name.clone(),
+        },
+        kind,
+        m.name.rsplit('\\').next().unwrap_or(&m.name),
+        owner_name,
+        &m.doc_comment,
+        m.deprecated,
+        &m.attributes,
+    );
+    s.visibility = vis(&m.visibility);
+    s.type_params = template_params(&ctx, d.doc.as_ref(), ns);
+    raw_ext(
+        &mut s,
+        &m.visibility,
+        &m.doc_comment,
+        None,
+        m.return_type.as_ref(),
+    );
+    for (key, v) in [
+        ("static", m.is_static),
+        ("abstract", m.is_abstract),
+        ("final", m.is_final),
+        ("deprecated", m.deprecated),
+    ] {
+        if v {
+            s.ext.insert(key.into(), json!(true));
+        }
+    }
+    if m.is_static {
+        s.modifiers.push("static".into());
+    }
+    if m.is_abstract && owner_kind != "interface" {
+        s.modifiers.push("abstract".into());
+    }
+    if m.is_final {
+        s.modifiers.push("final".into());
+    }
+    let mut params = vec![];
+    let mut param_docs = BTreeMap::new();
+    let mut raw_params = vec![];
+    for p in &m.parameters {
+        let mut o = serde_json::Map::new();
+        o.insert("name".into(), json!(p.name));
+        if let Some(n) = p.position {
+            o.insert("position".into(), json!(n));
+        }
+        if let Some(k) = p.ty.as_ref().and_then(|t| t.kind.as_ref()) {
+            o.insert("type_kind".into(), json!(k));
+        }
+        for (key, v) in [
+            ("type_nullable", p.ty.as_ref().is_some_and(|t| t.nullable)),
+            ("optional", p.optional),
+            ("variadic", p.variadic),
+            ("byRef", p.by_ref),
+            ("promoted", p.promoted),
+        ] {
+            if v {
+                o.insert(key.into(), json!(true));
+            }
+        }
+        raw_params.push(Value::Object(o));
+        let pk = if p.variadic {
+            ParamKind::Variadic
+        } else if p.by_ref {
+            ParamKind::ByRef
+        } else {
+            ParamKind::Positional
+        };
+        let default = p.default.as_ref().map(|d| {
+            if let Some(c) = d.get("const").and_then(|c| c.as_str()) {
+                c.to_string()
+            } else {
+                php_literal(d.get("value").unwrap_or(&Value::Null))
+            }
+        });
+        let _ = (&p.attributes, p.promoted);
+        params.push(Param {
+            name: p.name.clone(),
+            kind: pk,
+            ty: p.ty.as_ref().map(|t| native_ty(&ctx, t, ns)),
+            optional: p.optional || p.variadic,
+            default,
+        });
+    }
+    let mut throws: Vec<TypeRef> = vec![];
+    if let Some(doc) = &d.doc {
+        for t in &doc.tags {
+            match t.name.as_str() {
+                "param" => {
+                    let (ty, rest) = take_type(&t.body);
+                    let n = rest
+                        .split_whitespace()
+                        .next()
+                        .unwrap_or("")
+                        .trim_start_matches(['&', '.'])
+                        .trim_start_matches('$');
+                    if !n.is_empty()
+                        && !ty.starts_with('$')
+                        && let Ok(v) = serde_json::to_value(ctx.type_ref(&ty, false, ns, None))
+                    {
+                        param_docs.insert(n.to_string(), v);
+                    }
+                }
+                "return" => {
+                    if let Some(v) = doc_type_ext(&ctx, &t.body, ns) {
+                        s.ext.insert("return_doc_type".into(), v);
+                    }
+                }
+                "throws" => {
+                    let (ty, _) = take_type(&t.body);
+                    if !ty.is_empty() {
+                        let tr = ctx.type_ref(&ty, false, ns, Some(false));
+                        if !throws.iter().any(|x| x.text == tr.text) {
+                            throws.push(tr);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    if !raw_params.is_empty() {
+        s.ext.insert("parameters".into(), Value::Array(raw_params));
+    }
+    if !param_docs.is_empty() {
+        s.ext.insert("param_doc_types".into(), json!(param_docs));
+    }
+    s.signature = Some(Signature {
+        params,
+        returns: m.return_type.as_ref().map(|t| native_ty(&ctx, t, ns)),
+        throws,
+    });
+    if m.return_by_ref {
+        s.ext.insert("returns_by_ref".into(), json!(true));
+    }
+    if m.synthetic {
+        s.ext.insert("synthetic".into(), json!(true));
+    }
+    if let Some(l) = m.line {
+        s.ext.insert("line".into(), json!(l));
+    }
+    s
+}
+
 pub fn adapt(input: &str) -> Result<Snapshot> {
     let parsed: Input =
         serde_json::from_str(input).context("php: input is not valid better-reflection JSON")?;
+    let functions = parsed.functions;
     let Some(classes) = parsed.classes else {
         bail!("php: input has no `classes` array");
     };
@@ -763,7 +924,7 @@ pub fn adapt(input: &str) -> Result<Snapshot> {
     };
     unresolved.push(Unresolved {
         symbol: None,
-        reason: "the emitter only dumps classes: namespace-level functions and constants are not available".into(),
+        reason: "the emitter does not dump namespace-level constants".into(),
     });
 
     let mut symbols: Vec<Symbol> = vec![];
@@ -943,155 +1104,12 @@ pub fn adapt(input: &str) -> Result<Snapshot> {
             symbols.push(s);
         }
         for m in &c.methods {
-            let kind = if m.name.eq_ignore_ascii_case("__construct") {
-                Kind::Constructor
-            } else {
-                Kind::Method
-            };
-            let (mut s, d) = base_symbol(
-                format!("{}::{}()", c.name, m.name),
-                kind,
-                &m.name,
-                Some(&c.name),
-                &m.doc_comment,
-                m.deprecated,
-                &m.attributes,
-            );
-            s.visibility = vis(&m.visibility);
-            s.type_params = template_params(&ctx, d.doc.as_ref(), ns);
-            raw_ext(
-                &mut s,
-                &m.visibility,
-                &m.doc_comment,
-                None,
-                m.return_type.as_ref(),
-            );
-            for (key, v) in [
-                ("static", m.is_static),
-                ("abstract", m.is_abstract),
-                ("final", m.is_final),
-                ("deprecated", m.deprecated),
-            ] {
-                if v {
-                    s.ext.insert(key.into(), json!(true));
-                }
-            }
-            if m.is_static {
-                s.modifiers.push("static".into());
-            }
-            if m.is_abstract && c.kind != "interface" {
-                s.modifiers.push("abstract".into());
-            }
-            if m.is_final {
-                s.modifiers.push("final".into());
-            }
-            let mut params = vec![];
-            let mut param_docs = BTreeMap::new();
-            let mut raw_params = vec![];
-            for p in &m.parameters {
-                let mut o = serde_json::Map::new();
-                o.insert("name".into(), json!(p.name));
-                if let Some(n) = p.position {
-                    o.insert("position".into(), json!(n));
-                }
-                if let Some(k) = p.ty.as_ref().and_then(|t| t.kind.as_ref()) {
-                    o.insert("type_kind".into(), json!(k));
-                }
-                for (key, v) in [
-                    ("type_nullable", p.ty.as_ref().is_some_and(|t| t.nullable)),
-                    ("optional", p.optional),
-                    ("variadic", p.variadic),
-                    ("byRef", p.by_ref),
-                    ("promoted", p.promoted),
-                ] {
-                    if v {
-                        o.insert(key.into(), json!(true));
-                    }
-                }
-                raw_params.push(Value::Object(o));
-                let pk = if p.variadic {
-                    ParamKind::Variadic
-                } else if p.by_ref {
-                    ParamKind::ByRef
-                } else {
-                    ParamKind::Positional
-                };
-                let default = p.default.as_ref().map(|d| {
-                    if let Some(c) = d.get("const").and_then(|c| c.as_str()) {
-                        c.to_string()
-                    } else {
-                        php_literal(d.get("value").unwrap_or(&Value::Null))
-                    }
-                });
-                let _ = (&p.attributes, p.promoted);
-                params.push(Param {
-                    name: p.name.clone(),
-                    kind: pk,
-                    ty: p.ty.as_ref().map(|t| native_ty(&ctx, t, ns)),
-                    optional: p.optional || p.variadic,
-                    default,
-                });
-            }
-            let mut throws: Vec<TypeRef> = vec![];
-            if let Some(doc) = &d.doc {
-                for t in &doc.tags {
-                    match t.name.as_str() {
-                        "param" => {
-                            let (ty, rest) = take_type(&t.body);
-                            let n = rest
-                                .split_whitespace()
-                                .next()
-                                .unwrap_or("")
-                                .trim_start_matches(['&', '.'])
-                                .trim_start_matches('$');
-                            if !n.is_empty()
-                                && !ty.starts_with('$')
-                                && let Ok(v) =
-                                    serde_json::to_value(ctx.type_ref(&ty, false, ns, None))
-                            {
-                                param_docs.insert(n.to_string(), v);
-                            }
-                        }
-                        "return" => {
-                            if let Some(v) = doc_type_ext(&ctx, &t.body, ns) {
-                                s.ext.insert("return_doc_type".into(), v);
-                            }
-                        }
-                        "throws" => {
-                            let (ty, _) = take_type(&t.body);
-                            if !ty.is_empty() {
-                                let tr = ctx.type_ref(&ty, false, ns, Some(false));
-                                if !throws.iter().any(|x| x.text == tr.text) {
-                                    throws.push(tr);
-                                }
-                            }
-                        }
-                        _ => {}
-                    }
-                }
-            }
-            if !raw_params.is_empty() {
-                s.ext.insert("parameters".into(), Value::Array(raw_params));
-            }
-            if !param_docs.is_empty() {
-                s.ext.insert("param_doc_types".into(), json!(param_docs));
-            }
-            s.signature = Some(Signature {
-                params,
-                returns: m.return_type.as_ref().map(|t| native_ty(&ctx, t, ns)),
-                throws,
-            });
-            if m.return_by_ref {
-                s.ext.insert("returns_by_ref".into(), json!(true));
-            }
-            if m.synthetic {
-                s.ext.insert("synthetic".into(), json!(true));
-            }
-            if let Some(l) = m.line {
-                s.ext.insert("line".into(), json!(l));
-            }
-            symbols.push(s);
+            symbols.push(callable(&ctx, Some(c), m, ns));
         }
+    }
+    for f in &functions {
+        let ns = ns_of(&f.name);
+        symbols.push(callable(&ctx, None, f, ns));
     }
     mark_type_params(&mut symbols);
     symbols.sort_by(|a, b| a.id.cmp(&b.id));
@@ -1224,6 +1242,19 @@ mod tests {
         assert_eq!(t.args.len(), 2);
         assert_eq!(t.args[1].text, "null");
         assert_eq!(t.nullable, Some(true));
+    }
+
+    #[test]
+    fn namespace_functions_become_function_symbols_with_their_parameters() {
+        let input = r#"{"classes":[],"functions":[{"name":"N\\changed","returnByRef":true,"parameters":[{"name":"a","position":0,"byRef":true,"optional":false}]}]}"#;
+        let s = adapt(input).unwrap();
+        let f = get(&s, "N\\changed");
+        assert_eq!(f.kind, Kind::Function);
+        let sig = f.signature.as_ref().unwrap();
+        assert_eq!(sig.params.len(), 1);
+        assert_eq!(sig.params[0].kind, ParamKind::ByRef);
+        assert!(!sig.params[0].optional);
+        assert_eq!(f.ext.get("returns_by_ref"), Some(&json!(true)));
     }
 
     #[test]
