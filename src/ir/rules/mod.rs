@@ -1,9 +1,9 @@
 //! The rule registry: which rules `ir check` runs for each language. Every rule is listed here
-//! and nowhere else. Each language's own rules are ported in later steps; until then every
-//! language runs the shared rules below.
+//! and nowhere else. Every language runs the shared rules below, then its own rules.
 
 pub mod go;
 pub mod object_removed;
+pub mod php;
 
 use super::rule::Rule;
 use object_removed::ObjectRemoved;
@@ -11,9 +11,16 @@ use object_removed::ObjectRemoved;
 /// Builds the rules of one language, in the order they run.
 type Factory = fn() -> Vec<Box<dyn Rule>>;
 
-/// The rules every language runs today.
+/// The rules every language runs.
 fn shared() -> Vec<Box<dyn Rule>> {
     vec![Box::new(ObjectRemoved)]
+}
+
+/// The shared rules, then the PHP rules.
+fn php_rules() -> Vec<Box<dyn Rule>> {
+    let mut rules = shared();
+    rules.extend(php::rules());
+    rules
 }
 
 /// Language name to its rules. Keep this in step with `adapters::LANGUAGES`.
@@ -22,7 +29,7 @@ const REGISTRY: &[(&str, Factory)] = &[
     ("dotnet", shared),
     ("go", go::rules),
     ("java", shared),
-    ("php", shared),
+    ("php", php_rules),
     ("python", shared),
     ("ruby", shared),
     ("rust", shared),
@@ -66,7 +73,11 @@ mod tests {
         for language in LANGUAGES.iter().filter(|l| **l != "go") {
             let rules = for_language(language).unwrap();
             let ids: Vec<&str> = rules.iter().map(|r| r.id()).collect();
-            assert_eq!(ids, ["OBJECT_REMOVED"], "{language}");
+            assert_eq!(ids[0], "OBJECT_REMOVED", "{language}");
+            let mut unique = ids.clone();
+            unique.sort_unstable();
+            unique.dedup();
+            assert_eq!(unique.len(), ids.len(), "{language} repeats an id");
         }
     }
 
@@ -79,5 +90,17 @@ mod tests {
         unique.sort();
         unique.dedup();
         assert_eq!(unique.len(), ids.len(), "{ids:?}");
+    }
+
+    #[test]
+    fn php_runs_the_shared_rule_and_its_twenty_six_kinds() {
+        let ids: Vec<&str> = for_language("php")
+            .unwrap()
+            .iter()
+            .map(|r| r.id())
+            .collect();
+        assert_eq!(ids.len(), 27);
+        assert_eq!(ids[0], "OBJECT_REMOVED");
+        assert_eq!(ids[1], "ANCESTOR_REMOVED");
     }
 }
