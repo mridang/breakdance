@@ -1,8 +1,8 @@
 //! The rule registry: which rules `ir check` runs for each language. Every rule is listed here
-//! and nowhere else. Each language's own rules are ported in later steps; until then every
-//! language runs the shared rules below.
+//! and nowhere else. A language without its own rules runs the shared rules below.
 
 pub mod object_removed;
+pub mod swift;
 
 use super::rule::Rule;
 use object_removed::ObjectRemoved;
@@ -25,7 +25,7 @@ const REGISTRY: &[(&str, Factory)] = &[
     ("python", shared),
     ("ruby", shared),
     ("rust", shared),
-    ("swift", shared),
+    ("swift", swift::rules),
     ("typescript", shared),
 ];
 
@@ -61,11 +61,19 @@ mod tests {
     }
 
     #[test]
-    fn every_language_runs_object_removed_once_with_a_unique_id() {
+    fn every_language_runs_object_removed_once_with_unique_ids() {
         for language in LANGUAGES {
             let rules = for_language(language).unwrap();
             let ids: Vec<&str> = rules.iter().map(|r| r.id()).collect();
-            assert_eq!(ids, ["OBJECT_REMOVED"], "{language}");
+            assert_eq!(
+                ids.iter().filter(|id| **id == "OBJECT_REMOVED").count(),
+                1,
+                "{language}"
+            );
+            let mut unique = ids.clone();
+            unique.sort();
+            unique.dedup();
+            assert_eq!(unique.len(), ids.len(), "{language} repeats an id");
         }
     }
 }
