@@ -4,6 +4,7 @@
 pub mod go;
 pub mod object_removed;
 pub mod php;
+pub mod typescript;
 
 use super::rule::Rule;
 use object_removed::ObjectRemoved;
@@ -34,7 +35,7 @@ const REGISTRY: &[(&str, Factory)] = &[
     ("ruby", shared),
     ("rust", shared),
     ("swift", shared),
-    ("typescript", shared),
+    ("typescript", typescript::rules),
 ];
 
 /// The rules registered for a language, or `None` when the language has no entry.
