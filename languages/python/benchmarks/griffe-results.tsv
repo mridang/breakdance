@@ -1,0 +1,40 @@
+case	label	griffe_verdict	griffe_output	match
+diff-01	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/diff-01/new/bench/__init__.py:1: a: Base class was removed: [int, str] -> [int]	yes
+diff-02	BREAKING	NOT	(no breakages reported)	no
+diff-03	BREAKING	NOT	(no breakages reported)	no
+diff-04	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/diff-04/new/bench/__init__.py:1: a: Base class was removed: [ValueError, TypeError] -> []	yes
+diff-05	NOT	NOT	(no breakages reported)	yes
+diff-06	NOT	NOT	(no breakages reported)	yes
+diff-07	NOT	NOT	(no breakages reported)	yes
+diff-08	BREAKING	NOT	(no breakages reported)	no
+diff-09	NOT	NOT	(no breakages reported)	yes
+diff-10	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/diff-10/new/bench/__init__.py:1: a: Public object points to a different kind of object: attribute -> class	yes
+diff-11	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/diff-11/old/bench/__init__.py:1: a: Public object was removed	yes
+diff-12	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/diff-12/new/bench/__init__.py:1: a(x): Parameter was added as required	yes
+diff-13	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/diff-13/new/bench/__init__.py:1: a(x): Parameter default was changed: 0 -> 1	yes
+diff-14	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/diff-14/new/bench/__init__.py:1: a(x): Parameter kind was changed: positional-only -> keyword-only	yes
+diff-15	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/diff-15/new/bench/__init__.py:1: a(x): Parameter kind was changed: keyword-only -> positional-only	yes
+diff-16	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/diff-16/new/bench/__init__.py:1: a(x): Parameter kind was changed: positional or keyword -> positional-only	yes
+diff-17	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/diff-17/new/bench/__init__.py:1: a(x): Parameter kind was changed: positional or keyword -> keyword-only	yes
+diff-18	NOT	NOT	(no breakages reported)	yes
+diff-19	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/diff-19/new/bench/__init__.py:1: a(x): Parameter kind was changed: positional or keyword -> variadic positional	yes
+diff-20	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/diff-20/new/bench/__init__.py:1: a(x): Parameter kind was changed: keyword-only -> variadic positional	yes
+diff-21	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/diff-21/new/bench/__init__.py:1: a(x): Parameter kind was changed: variadic keyword -> variadic positional	yes
+diff-22	NOT	NOT	(no breakages reported)	yes
+diff-23	NOT	NOT	(no breakages reported)	yes
+diff-24	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/diff-24/new/bench/__init__.py:1: a(x): Parameter kind was changed: positional-only -> variadic keyword	yes
+diff-25	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/diff-25/new/bench/__init__.py:1: a(x): Parameter kind was changed: positional or keyword -> variadic keyword	yes
+diff-26	NOT	NOT	(no breakages reported)	yes
+diff-27	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/diff-27/new/bench/__init__.py:1: a(x): Parameter kind was changed: variadic positional -> variadic keyword	yes
+diff-28	NOT	NOT	(no breakages reported)	yes
+diff-29	NOT	NOT	(no breakages reported)	yes
+diff-30	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/diff-30/new/bench/__init__.py:1: a(x): Parameter is now required	yes
+diff-31	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/diff-31/new/bench/__init__.py:1: a(x): Positional parameter was moved | /private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/diff-31/new/bench/__init__.py:1: a(y): Positional parameter was moved	yes
+diff-32	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/diff-32/new/bench/__init__.py:1: a(y): Parameter was removed	yes
+diff-33	NOT	NOT	(no breakages reported)	yes
+removed-bases-individually	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/removed-bases-individually/new/bench/__init__.py:1: a: Base class was removed: [ValueError, TypeError, RuntimeError] -> [TypeError, LookupError]	yes
+moving-members-parent	NOT	NOT	(no breakages reported)	yes
+override-base-first-override-changes	BREAKING	NOT	(no breakages reported)	no
+override-subclass-first-override-changes	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/override-subclass-first-override-changes/new/bench/__init__.py:2: Sub.method(value): Parameter was removed	yes
+override-base-first-base-and-override-change	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/override-base-first-base-and-override-change/new/bench/__init__.py:2: Base.method(value): Parameter was removed	yes
+override-subclass-first-base-and-override-change	BREAKING	BREAKING	/private/tmp/claude-501/-Users-mridang-Code-mridang-super-ast/2056a138-fd81-4370-9318-ca7b6c111ac7/scratchpad/bench-python/cases/override-subclass-first-base-and-override-change/new/bench/__init__.py:2: Sub.method(value): Parameter was removed	yes
