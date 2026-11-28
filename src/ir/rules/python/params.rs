@@ -1,9 +1,10 @@
-//! The six PARAMETER_* breakage kinds (Griffe's Parameter*Breakage classes). Each reads the
-//! parameter lists of a function pair. A detail is the parameter name, or `name: old -> new`.
+//! The PARAMETER_* breakage kinds: six from Griffe's Parameter*Breakage classes, and
+//! PARAMETER_CHANGED_TYPE, which Griffe does not yield. Each reads the parameter lists of a
+//! function pair. A detail is the parameter name, or `name: old -> new`.
 
 use super::view::{Comparison, finding};
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
-use crate::ir::schema::params_of;
+use crate::ir::schema::{params_of, type_row};
 use crate::ir::vocab::ParamKind;
 use anyhow::Result;
 use rusqlite::Connection;
@@ -15,20 +16,28 @@ struct Param {
     kind: Option<ParamKind>,
     optional: bool,
     default: Option<String>,
+    /// The annotation text, `None` when the parameter has none.
+    ty: Option<String>,
 }
 
 /// The parameter list of a symbol, in position order.
 fn load(conn: &Connection, symbol_id: i64) -> Result<Vec<Param>> {
-    Ok(params_of(conn, symbol_id)?
-        .into_iter()
-        .map(|p| Param {
+    let mut out = Vec::new();
+    for p in params_of(conn, symbol_id)? {
+        let ty = match p.type_id {
+            Some(id) => Some(type_row(conn, id)?.text),
+            None => None,
+        };
+        out.push(Param {
             name: p.name,
             position: p.position,
             kind: p.param_kind,
             optional: p.optional,
             default: p.default_text,
-        })
-        .collect())
+            ty,
+        });
+    }
+    Ok(out)
 }
 
 /// Griffe's name for a parameter kind, the words the removed Cozo table read.
@@ -139,6 +148,24 @@ fn changed_default(old: &[Param], new: &[Param]) -> Vec<String> {
     out
 }
 
+/// Annotated in both with different annotation text. Widening to `| None` or `Optional[...]` keeps
+/// every value the old annotation accepted, so it is not reported.
+fn changed_type(old: &[Param], new: &[Param]) -> Vec<String> {
+    let mut out = Vec::new();
+    for o in old {
+        for n in new.iter().filter(|n| n.name == o.name) {
+            let (Some(ot), Some(nt)) = (&o.ty, &n.ty) else {
+                continue;
+            };
+            if ot == nt || nt == &format!("{ot} | None") || nt == &format!("Optional[{ot}]") {
+                continue;
+            }
+            out.push(format!("{}: {ot} -> {nt}", o.name));
+        }
+    }
+    out
+}
+
 /// Required new parameters whose name did not exist before.
 fn added_required(old: &[Param], new: &[Param]) -> Vec<String> {
     new.iter()
@@ -230,6 +257,12 @@ parameter_rule!(
     "PARAMETER_ADDED_REQUIRED",
     "required parameter {detail} was added to {symbol}",
     added_required
+);
+parameter_rule!(
+    ParameterChangedType,
+    "PARAMETER_CHANGED_TYPE",
+    "parameter of {symbol} changed type: {detail}",
+    changed_type
 );
 
 #[cfg(test)]
@@ -398,6 +431,41 @@ mod tests {
             param("c", Model::Positional, true, Some("0")),
         ])]);
         assert!(run(&ParameterAddedRequired, &old, &new).is_empty());
+    }
+
+    fn annotated(name: &str, ty: &str) -> crate::model::Param {
+        let mut p = param(name, Model::Positional, false, None);
+        p.ty = Some(crate::model::TypeRef::text(ty));
+        p
+    }
+
+    #[test]
+    fn a_changed_annotation_is_one_finding_with_both_texts() {
+        let old = package(vec![f(vec![annotated("a", "int")])]);
+        let new = package(vec![f(vec![annotated("a", "str")])]);
+        let findings = run(&ParameterChangedType, &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(
+            findings[0].message,
+            "parameter of pkg.f changed type: a: int -> str"
+        );
+    }
+
+    #[test]
+    fn widening_an_annotation_to_optional_gives_no_finding() {
+        let old = package(vec![f(vec![annotated("a", "int")])]);
+        let new = package(vec![f(vec![annotated("a", "int | None")])]);
+        assert!(run(&ParameterChangedType, &old, &new).is_empty());
+    }
+
+    #[test]
+    fn a_parameter_without_an_annotation_on_one_side_gives_no_finding() {
+        let old = package(vec![two_positional()]);
+        let new = package(vec![f(vec![
+            annotated("a", "int"),
+            param("b", Model::Positional, false, None),
+        ])]);
+        assert!(run(&ParameterChangedType, &old, &new).is_empty());
     }
 
     #[test]

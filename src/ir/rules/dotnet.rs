@@ -47,6 +47,8 @@ struct Member {
     type_params: Vec<TypeParamSide>,
     /// Visibility word of a property's setter, `None` when there is no setter.
     setter: Option<String>,
+    /// Written value of a symbol that carries one (a `const` field).
+    value: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -54,6 +56,10 @@ struct ParamSide {
     name: String,
     optional: bool,
     ty: Option<String>,
+    /// The raw parameter kind as the snapshot spells it (`by_ref`, `out`, `variadic`, ...).
+    kind: String,
+    /// The written default value, `None` when there is none.
+    default: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -178,6 +184,12 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Typed::<ParameterRemoved>::boxed(),
         Typed::<SupertypesChanged>::boxed(),
         Typed::<TypeParametersChanged>::boxed(),
+        Typed::<ReadonlyAdded>::boxed(),
+        Typed::<ConstantValueChanged>::boxed(),
+        Typed::<ParameterChangedDefault>::boxed(),
+        Typed::<ParameterBecameRequired>::boxed(),
+        Typed::<ParameterKindChanged>::boxed(),
+        Typed::<ParameterByReferenceChanged>::boxed(),
     ]
 }
 
@@ -272,6 +284,7 @@ fn member(row: &SymbolRow, types: &HashMap<i64, String>) -> Member {
         supertypes: BTreeSet::new(),
         type_params: Vec::new(),
         setter: None,
+        value: row.value.clone(),
     }
 }
 
@@ -315,6 +328,8 @@ fn load(conn: &Connection, snapshot: i64) -> Result<Side> {
                 IrParam::Name,
                 IrParam::Optional,
                 IrParam::TypeId,
+                IrParam::SourceKind,
+                IrParam::DefaultText,
             ],
             snapshot,
         ),
@@ -325,6 +340,8 @@ fn load(conn: &Connection, snapshot: i64) -> Result<Side> {
                 ty: r
                     .get::<_, Option<i64>>(4)?
                     .and_then(|t| types.get(&t).cloned()),
+                kind: r.get(5)?,
+                default: r.get(6)?,
             };
             Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, side))
         },
@@ -865,12 +882,143 @@ impl Spec for TypeParametersChanged {
     }
 }
 
+/// A parameter passed by reference (`ref`, `out`), or one that changes to or from that way.
+fn is_by_ref(kind: &str) -> bool {
+    matches!(kind, "by_ref" | "out")
+}
+
+struct ReadonlyAdded;
+
+impl Spec for ReadonlyAdded {
+    const ID: &'static str = "READONLY_ADDED";
+    const SEVERITY: Severity = Severity::Breaking;
+    const MESSAGE: &'static str = "{kind} {symbol} became readonly";
+
+    fn hits(old: &Side, new: &Side) -> Vec<Hit> {
+        common(old, new)
+            .into_iter()
+            .filter(|(o, n)| {
+                n.kind == Some(SymbolKind::Field) && !o.has("readonly") && n.has("readonly")
+            })
+            .map(|(_, n)| n.hit(Vec::new()))
+            .collect()
+    }
+}
+
+struct ConstantValueChanged;
+
+impl Spec for ConstantValueChanged {
+    const ID: &'static str = "CONSTANT_VALUE_CHANGED";
+    const SEVERITY: Severity = Severity::Breaking;
+    const MESSAGE: &'static str = "{kind} {symbol} changed its constant value";
+
+    fn hits(old: &Side, new: &Side) -> Vec<Hit> {
+        common(old, new)
+            .into_iter()
+            .filter(|(o, n)| {
+                n.has("const") && matches!((&o.value, &n.value), (Some(a), Some(b)) if a != b)
+            })
+            .map(|(_, n)| n.hit(Vec::new()))
+            .collect()
+    }
+}
+
+struct ParameterChangedDefault;
+
+impl Spec for ParameterChangedDefault {
+    const ID: &'static str = "PARAMETER_CHANGED_DEFAULT";
+    const SEVERITY: Severity = Severity::Breaking;
+    const MESSAGE: &'static str = "{kind} {symbol} changed the default of parameter {param}";
+
+    fn hits(old: &Side, new: &Side) -> Vec<Hit> {
+        let mut out = Vec::new();
+        for (o, n) in common(old, new) {
+            for p in &n.params {
+                if let Some(op) = o.param(&p.name)
+                    && let (Some(before), Some(after)) = (&op.default, &p.default)
+                    && before != after
+                {
+                    out.push(n.hit(vec![("param", p.name.clone())]));
+                }
+            }
+        }
+        out
+    }
+}
+
+struct ParameterBecameRequired;
+
+impl Spec for ParameterBecameRequired {
+    const ID: &'static str = "PARAMETER_BECAME_REQUIRED";
+    const SEVERITY: Severity = Severity::Breaking;
+    const MESSAGE: &'static str = "{kind} {symbol} made the parameter {param} required";
+
+    fn hits(old: &Side, new: &Side) -> Vec<Hit> {
+        let mut out = Vec::new();
+        for (o, n) in common(old, new) {
+            for p in n.params.iter().filter(|p| !p.optional) {
+                if o.param(&p.name).is_some_and(|op| op.optional) {
+                    out.push(n.hit(vec![("param", p.name.clone())]));
+                }
+            }
+        }
+        out
+    }
+}
+
+struct ParameterKindChanged;
+
+impl Spec for ParameterKindChanged {
+    const ID: &'static str = "PARAMETER_KIND_CHANGED";
+    const SEVERITY: Severity = Severity::Breaking;
+    const MESSAGE: &'static str = "{kind} {symbol} changed the kind of parameter {param}";
+
+    fn hits(old: &Side, new: &Side) -> Vec<Hit> {
+        let mut out = Vec::new();
+        for (o, n) in common(old, new) {
+            for p in &n.params {
+                if let Some(op) = o.param(&p.name)
+                    && op.kind != p.kind
+                    && !is_by_ref(&op.kind)
+                    && !is_by_ref(&p.kind)
+                {
+                    out.push(n.hit(vec![("param", p.name.clone())]));
+                }
+            }
+        }
+        out
+    }
+}
+
+struct ParameterByReferenceChanged;
+
+impl Spec for ParameterByReferenceChanged {
+    const ID: &'static str = "PARAMETER_BY_REFERENCE_CHANGED";
+    const SEVERITY: Severity = Severity::Breaking;
+    const MESSAGE: &'static str = "{kind} {symbol} changed how it passes parameter {param}";
+
+    fn hits(old: &Side, new: &Side) -> Vec<Hit> {
+        let mut out = Vec::new();
+        for (o, n) in common(old, new) {
+            for p in &n.params {
+                if let Some(op) = o.param(&p.name)
+                    && op.kind != p.kind
+                    && (is_by_ref(&op.kind) || is_by_ref(&p.kind))
+                {
+                    out.push(n.hit(vec![("param", p.name.clone())]));
+                }
+            }
+        }
+        out
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::ir::load::load as load_snapshot;
     use crate::model::{
-        Origin, Signature, Snapshot, Supertype, Symbol, TypeParam, TypeRef,
+        Kind, Origin, ParamKind, Signature, Snapshot, Supertype, Symbol, TypeParam, TypeRef,
         Visibility as ModelVisibility,
     };
     use serde_json::json;
@@ -970,6 +1118,12 @@ mod tests {
                 "PARAMETER_REMOVED",
                 "SUPERTYPES_CHANGED",
                 "TYPE_PARAMETERS_CHANGED",
+                "READONLY_ADDED",
+                "CONSTANT_VALUE_CHANGED",
+                "PARAMETER_CHANGED_DEFAULT",
+                "PARAMETER_BECAME_REQUIRED",
+                "PARAMETER_KIND_CHANGED",
+                "PARAMETER_BY_REFERENCE_CHANGED",
             ]
         );
     }
@@ -1273,5 +1427,73 @@ mod tests {
             throws: vec![],
         });
         assert!(of("RETURN_TYPE_CHANGED", &old, &new).is_empty());
+    }
+
+    /// The fixture with one extra public field named `LIMIT`, optionally `const` with a value.
+    fn with_field(modifiers: &[&str], value: Option<&str>) -> Snapshot {
+        let mut field = Symbol::new(format!("{CLIENT}#LIMIT"), Kind::Field, "LIMIT");
+        field.visibility = ModelVisibility::Public;
+        field.parent = Some(CLIENT.into());
+        field.modifiers = modifiers.iter().map(|m| (*m).to_owned()).collect();
+        field.value = value.map(str::to_owned);
+        let mut snap = fixture();
+        snap.symbols.push(field);
+        snap
+    }
+
+    #[test]
+    fn a_field_that_becomes_readonly_is_readonly_added() {
+        let old = with_field(&[], None);
+        let new = with_field(&["readonly"], None);
+        assert_eq!(
+            only_one(&of("READONLY_ADDED", &old, &new)).symbol,
+            format!("{CLIENT}#LIMIT")
+        );
+        assert!(of("READONLY_ADDED", &new, &old).is_empty());
+    }
+
+    #[test]
+    fn a_const_whose_value_changes_is_constant_value_changed() {
+        let old = with_field(&["const"], Some("1"));
+        let new = with_field(&["const"], Some("2"));
+        assert_eq!(of("CONSTANT_VALUE_CHANGED", &old, &new).len(), 1);
+        assert!(of("CONSTANT_VALUE_CHANGED", &old, &old).is_empty());
+    }
+
+    #[test]
+    fn a_parameter_default_that_changes_is_changed_default() {
+        let mut old = fixture();
+        let mut new = fixture();
+        for (snap, value) in [(&mut old, "1"), (&mut new, "2")] {
+            let p = &mut sym(snap, CTOR).signature.as_mut().unwrap().params[0];
+            p.optional = true;
+            p.default = Some(value.into());
+        }
+        assert_eq!(of("PARAMETER_CHANGED_DEFAULT", &old, &new).len(), 1);
+        assert!(of("PARAMETER_CHANGED_DEFAULT", &old, &old).is_empty());
+    }
+
+    #[test]
+    fn an_optional_parameter_that_becomes_required_is_became_required() {
+        let mut old = fixture();
+        let p = &mut sym(&mut old, CTOR).signature.as_mut().unwrap().params[0];
+        p.optional = true;
+        let new = fixture();
+        assert_eq!(of("PARAMETER_BECAME_REQUIRED", &old, &new).len(), 1);
+        assert!(of("PARAMETER_BECAME_REQUIRED", &new, &old).is_empty());
+    }
+
+    #[test]
+    fn a_parameter_that_becomes_variadic_is_kind_changed_and_by_ref_is_by_reference_changed() {
+        let old = fixture();
+        let mut variadic = fixture();
+        sym(&mut variadic, CTOR).signature.as_mut().unwrap().params[0].kind = ParamKind::Variadic;
+        assert_eq!(of("PARAMETER_KIND_CHANGED", &old, &variadic).len(), 1);
+        assert!(of("PARAMETER_BY_REFERENCE_CHANGED", &old, &variadic).is_empty());
+
+        let mut by_ref = fixture();
+        sym(&mut by_ref, CTOR).signature.as_mut().unwrap().params[0].kind = ParamKind::ByRef;
+        assert_eq!(of("PARAMETER_BY_REFERENCE_CHANGED", &old, &by_ref).len(), 1);
+        assert!(of("PARAMETER_KIND_CHANGED", &old, &by_ref).is_empty());
     }
 }

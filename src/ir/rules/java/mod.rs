@@ -66,6 +66,16 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(members::EnumConstantRemoved),
         Box::new(members::NestedTypeRemoved),
         Box::new(types::SupertypeRemoved),
+        Box::new(members::MethodNowStatic),
+        Box::new(members::MethodNowInstance),
+        Box::new(members::FieldNowStatic),
+        Box::new(members::FieldNowInstance),
+        Box::new(members::FieldNowFinal),
+        Box::new(members::ConstantValueChanged),
+        Box::new(members::FieldTypeChanged),
+        Box::new(members::ReturnTypeChanged),
+        Box::new(members::MethodAddedToInterface),
+        Box::new(members::AbstractMethodAddedToClass),
     ]
 }
 

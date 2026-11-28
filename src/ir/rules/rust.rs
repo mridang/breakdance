@@ -14,7 +14,7 @@
 
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair, render};
 use crate::ir::schema::{
-    IrAttribute, IrModifier, IrRelation, IrSymbol, IrType, SymbolRow, symbols_of,
+    self, IrAttribute, IrModifier, IrRelation, IrSymbol, IrType, SymbolRow, symbols_of,
 };
 use crate::ir::vocab::Visibility;
 use crate::store::db;
@@ -55,6 +55,54 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
             Severity::Breaking,
             "public trait {symbol} gained associated constant {detail} without a default",
             trait_associated_const_added,
+        ),
+        breakage(
+            "TYPE_KIND_CHANGED",
+            Severity::Breaking,
+            "public type {symbol} changed kind to {detail}",
+            type_kind_changed,
+        ),
+        breakage(
+            "VISIBILITY_NARROWED",
+            Severity::Breaking,
+            "public {symbol} was narrowed to {detail}",
+            visibility_narrowed,
+        ),
+        breakage(
+            "SUPERTRAIT_REMOVED",
+            Severity::Breaking,
+            "public trait {symbol} lost supertrait {detail}",
+            supertrait_removed,
+        ),
+        breakage(
+            "TYPE_CHANGED",
+            Severity::Breaking,
+            "public {symbol} changed type: {detail}",
+            type_changed,
+        ),
+        breakage(
+            "PARAMETER_REMOVED",
+            Severity::Breaking,
+            "public {symbol} lost parameter {detail}",
+            parameter_removed,
+        ),
+        breakage(
+            "PARAMETER_ADDED_REQUIRED",
+            Severity::Breaking,
+            "public {symbol} gained required parameter {detail}",
+            parameter_added_required,
+        ),
+        breakage(
+            "PARAMETER_CHANGED_TYPE",
+            Severity::Breaking,
+            "public {symbol} changed parameter {detail}",
+            parameter_changed_type,
+        ),
+        breakage(
+            "RETURN_CHANGED_TYPE",
+            Severity::Breaking,
+            "public {symbol} changed result type: {detail}",
+            return_changed_type,
         ),
         breakage(
             "ENUM_VARIANT_ADDED",
@@ -163,6 +211,12 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
             Severity::Review,
             "public trait {symbol} lost sealing supertrait {detail}",
             unconditionally_sealed_trait_became_unsealed,
+        ),
+        breakage(
+            "CONSTANT_VALUE_CHANGED",
+            Severity::Review,
+            "public {symbol} changed value: {detail}",
+            constant_value_changed,
         ),
     ]
 }
@@ -286,6 +340,14 @@ struct Side {
     public: HashSet<String>,
     /// Every symbol name in the snapshot, unqualified.
     names: HashSet<String>,
+    /// Qualified names of the symbols whose visibility is crate-only (`pub(crate)`).
+    internal: HashSet<String>,
+    /// Written type of each symbol that has one (fields, constants, statics), by qualified name.
+    types: HashMap<String, String>,
+    /// Name and written type of each parameter of each function and method, by qualified name.
+    params: HashMap<String, Vec<(String, Option<String>)>>,
+    /// Written return type of each function and method that declares one, by qualified name.
+    returns: HashMap<String, String>,
 }
 
 impl Side {
@@ -301,10 +363,37 @@ impl Side {
             index: HashMap::with_capacity(rows.len()),
             public: HashSet::new(),
             names: HashSet::new(),
+            internal: HashSet::new(),
+            types: HashMap::new(),
+            params: HashMap::new(),
+            returns: HashMap::new(),
         };
         for row in rows {
             if public.contains(&row.id) {
                 side.public.insert(row.qualified_name.clone());
+            }
+            if row.visibility == Some(Visibility::Internal) {
+                side.internal.insert(row.qualified_name.clone());
+            }
+            if let Some(ty) = row.type_id {
+                let text = schema::type_row(conn, ty)?.text;
+                side.types.insert(row.qualified_name.clone(), text);
+            }
+            if matches!(row.source_kind.as_str(), "function" | "method") {
+                let mut params = Vec::new();
+                for p in schema::params_of(conn, row.id)? {
+                    let ty = match p.type_id {
+                        Some(ty) => Some(schema::type_row(conn, ty)?.text),
+                        None => None,
+                    };
+                    params.push((p.name, ty));
+                }
+                side.params.insert(row.qualified_name.clone(), params);
+                let returns = schema::signature_of(conn, row.id)?.and_then(|s| s.returns_type_id);
+                if let Some(ty) = returns {
+                    let text = schema::type_row(conn, ty)?.text;
+                    side.returns.insert(row.qualified_name.clone(), text);
+                }
             }
             side.names.insert(row.name.clone());
             let attrs = attrs.remove(&row.id).unwrap_or_default();
@@ -689,6 +778,126 @@ fn unconditionally_sealed_trait_became_unsealed(old: &Side, new: &Side) -> Vec<H
         }
     }
     hits
+}
+
+/// A public type whose kind changed between struct, enum, union and trait.
+fn type_kind_changed(old: &Side, new: &Side) -> Vec<Hit> {
+    const TYPES: &[&str] = &["struct", "enum", "union", "trait"];
+    public_pairs(old, new)
+        .into_iter()
+        .filter(|(o, n)| {
+            o.source_kind != n.source_kind
+                && TYPES.contains(&o.source_kind.as_str())
+                && TYPES.contains(&n.source_kind.as_str())
+        })
+        .map(|(_, n)| hit(n, &n.qualified, n.source_kind.clone()))
+        .collect()
+}
+
+/// A public item that the new snapshot makes crate-visible only (`pub` to `pub(crate)`).
+fn visibility_narrowed(old: &Side, new: &Side) -> Vec<Hit> {
+    old.symbols
+        .iter()
+        .filter(|o| old.public.contains(&o.qualified) && new.internal.contains(&o.qualified))
+        .filter_map(|o| new.get(&o.qualified))
+        .map(|n| hit(n, &n.qualified, "pub(crate)".to_string()))
+        .collect()
+}
+
+/// A public trait that lost a supertrait it had.
+fn supertrait_removed(old: &Side, new: &Side) -> Vec<Hit> {
+    let mut hits = Vec::new();
+    for (o, n) in pairs_of(old, new, &["trait"]) {
+        let after = last_segments(&n.related("extends"));
+        for text in o.related("extends") {
+            if !after.contains(last_segment(text)) {
+                hits.push(hit(n, &n.qualified, text.to_string()));
+            }
+        }
+    }
+    hits
+}
+
+/// A public field, constant or static whose written type changed.
+fn type_changed(old: &Side, new: &Side) -> Vec<Hit> {
+    pairs_of(old, new, &["field", "constant", "variable"])
+        .into_iter()
+        .filter_map(|(o, n)| {
+            let from = old.types.get(&o.qualified)?;
+            let to = new.types.get(&n.qualified)?;
+            (from != to).then(|| hit(n, &n.qualified, format!("from {from} to {to}")))
+        })
+        .collect()
+}
+
+/// The parameters of a function or method, by position; empty when it has none recorded.
+fn params_text<'a>(side: &'a Side, qualified: &str) -> &'a [(String, Option<String>)] {
+    side.params.get(qualified).map_or(&[], Vec::as_slice)
+}
+
+/// A public function or method that the new snapshot drops parameters from the end of.
+fn parameter_removed(old: &Side, new: &Side) -> Vec<Hit> {
+    let mut hits = Vec::new();
+    for (o, n) in pairs_of(old, new, &["function", "method"]) {
+        let after = params_text(new, &n.qualified);
+        for (name, _) in params_text(old, &o.qualified).iter().skip(after.len()) {
+            hits.push(hit(n, &n.qualified, name.clone()));
+        }
+    }
+    hits
+}
+
+/// A public function or method that gained a parameter, which is always required in Rust.
+fn parameter_added_required(old: &Side, new: &Side) -> Vec<Hit> {
+    let mut hits = Vec::new();
+    for (o, n) in pairs_of(old, new, &["function", "method"]) {
+        let before = params_text(old, &o.qualified);
+        for (name, _) in params_text(new, &n.qualified).iter().skip(before.len()) {
+            hits.push(hit(n, &n.qualified, name.clone()));
+        }
+    }
+    hits
+}
+
+/// A public function or method whose parameter at the same position changed its written type.
+fn parameter_changed_type(old: &Side, new: &Side) -> Vec<Hit> {
+    let mut hits = Vec::new();
+    for (o, n) in pairs_of(old, new, &["function", "method"]) {
+        let after = params_text(new, &n.qualified);
+        for ((name, from), (_, to)) in params_text(old, &o.qualified).iter().zip(after) {
+            if let (Some(from), Some(to)) = (from, to) {
+                if from != to {
+                    hits.push(hit(n, &n.qualified, format!("{name} from {from} to {to}")));
+                }
+            }
+        }
+    }
+    hits
+}
+
+/// A public function or method whose declared return type changed.
+fn return_changed_type(old: &Side, new: &Side) -> Vec<Hit> {
+    pairs_of(old, new, &["function", "method"])
+        .into_iter()
+        .filter_map(|(o, n)| {
+            let from = old.returns.get(&o.qualified)?;
+            let to = new.returns.get(&n.qualified)?;
+            (from != to).then(|| hit(n, &n.qualified, format!("from {from} to {to}")))
+        })
+        .collect()
+}
+
+/// A public constant whose value changed.
+fn constant_value_changed(old: &Side, new: &Side) -> Vec<Hit> {
+    pairs_of(old, new, &["constant"])
+        .into_iter()
+        .filter_map(|(o, n)| match (&o.value, &n.value) {
+            (Some(from), Some(to)) if from != to => {
+                Some(hit(n, &n.qualified, format!("from {from} to {to}")))
+            }
+            _ => None,
+        })
+        .collect()
 }
 
 /// The public set: a symbol is public when its own visibility and every enclosing symbol's are
@@ -1370,6 +1579,168 @@ mod tests {
         leaks.visibility = crate::model::Visibility::Private;
         leaks.modifiers.push("unsafe".into());
         assert!(run("FUNCTION_UNSAFE_ADDED", &old, &new).is_empty());
+    }
+
+    /// Sets the parameters and return type of a function or method, all positional.
+    fn signature(snap: &mut Snapshot, id: &str, params: &[(&str, &str)], returns: Option<&str>) {
+        symbol_mut(snap, id).signature = Some(crate::model::Signature {
+            params: params
+                .iter()
+                .map(|(name, ty)| crate::model::Param {
+                    name: name.to_string(),
+                    kind: crate::model::ParamKind::Positional,
+                    ty: Some(TypeRef::text(*ty)),
+                    optional: false,
+                    default: None,
+                })
+                .collect(),
+            returns: returns.map(TypeRef::text),
+            throws: vec![],
+        });
+    }
+
+    #[test]
+    fn a_struct_becoming_an_enum_is_breaking() {
+        let old = sample();
+        let mut new = old.clone();
+        symbol_mut(&mut new, "sample_api::shapes::Point").kind = crate::model::Kind::Enum;
+        let found = run("TYPE_KIND_CHANGED", &old, &new);
+        assert_one(
+            &found,
+            "TYPE_KIND_CHANGED",
+            "sample_api::shapes::Point",
+            Severity::Breaking,
+        );
+    }
+
+    #[test]
+    fn a_public_function_made_crate_only_is_breaking() {
+        let old = sample();
+        let mut new = old.clone();
+        symbol_mut(&mut new, "sample_api::leaks").visibility = crate::model::Visibility::Internal;
+        let found = run("VISIBILITY_NARROWED", &old, &new);
+        assert_one(
+            &found,
+            "VISIBILITY_NARROWED",
+            "sample_api::leaks",
+            Severity::Breaking,
+        );
+    }
+
+    #[test]
+    fn a_supertrait_removed_from_a_trait_is_breaking() {
+        let mut old = sample();
+        symbol_mut(&mut old, "sample_api::Shape")
+            .supertypes
+            .push(extends("Clone"));
+        let new = sample();
+        let found = run("SUPERTRAIT_REMOVED", &old, &new);
+        assert_one(
+            &found,
+            "SUPERTRAIT_REMOVED",
+            "sample_api::Shape",
+            Severity::Breaking,
+        );
+    }
+
+    #[test]
+    fn a_constant_changing_its_type_is_breaking() {
+        let mut old = sample();
+        symbol_mut(&mut old, "sample_api::MAX").ty = Some(TypeRef::text("u8"));
+        let mut new = old.clone();
+        symbol_mut(&mut new, "sample_api::MAX").ty = Some(TypeRef::text("u16"));
+        let found = run("TYPE_CHANGED", &old, &new);
+        assert_one(
+            &found,
+            "TYPE_CHANGED",
+            "sample_api::MAX",
+            Severity::Breaking,
+        );
+    }
+
+    #[test]
+    fn a_constant_changing_its_value_is_reported_for_review() {
+        let mut old = sample();
+        symbol_mut(&mut old, "sample_api::MAX").value = Some("1".into());
+        let mut new = old.clone();
+        symbol_mut(&mut new, "sample_api::MAX").value = Some("2".into());
+        let found = run("CONSTANT_VALUE_CHANGED", &old, &new);
+        assert_one(
+            &found,
+            "CONSTANT_VALUE_CHANGED",
+            "sample_api::MAX",
+            Severity::Review,
+        );
+    }
+
+    #[test]
+    fn a_parameter_removed_from_a_function_is_breaking() {
+        let mut old = sample();
+        signature(
+            &mut old,
+            "sample_api::leaks",
+            &[("a", "u8"), ("b", "u8")],
+            None,
+        );
+        let mut new = old.clone();
+        signature(&mut new, "sample_api::leaks", &[("a", "u8")], None);
+        let found = run("PARAMETER_REMOVED", &old, &new);
+        assert_one(
+            &found,
+            "PARAMETER_REMOVED",
+            "sample_api::leaks",
+            Severity::Breaking,
+        );
+    }
+
+    #[test]
+    fn a_parameter_added_to_a_function_is_breaking() {
+        let mut old = sample();
+        signature(&mut old, "sample_api::leaks", &[("a", "u8")], None);
+        let mut new = old.clone();
+        signature(
+            &mut new,
+            "sample_api::leaks",
+            &[("a", "u8"), ("b", "u8")],
+            None,
+        );
+        let found = run("PARAMETER_ADDED_REQUIRED", &old, &new);
+        assert_one(
+            &found,
+            "PARAMETER_ADDED_REQUIRED",
+            "sample_api::leaks",
+            Severity::Breaking,
+        );
+    }
+
+    #[test]
+    fn a_parameter_changing_its_type_is_breaking() {
+        let mut old = sample();
+        signature(&mut old, "sample_api::leaks", &[("a", "u8")], None);
+        let mut new = old.clone();
+        signature(&mut new, "sample_api::leaks", &[("a", "u16")], None);
+        let found = run("PARAMETER_CHANGED_TYPE", &old, &new);
+        assert_one(
+            &found,
+            "PARAMETER_CHANGED_TYPE",
+            "sample_api::leaks",
+            Severity::Breaking,
+        );
+    }
+
+    #[test]
+    fn a_return_type_changing_is_breaking() {
+        let mut old = sample();
+        signature(&mut old, "sample_api::leaks", &[], Some("u8"));
+        let mut new = old.clone();
+        signature(&mut new, "sample_api::leaks", &[], Some("u16"));
+        let found = run("RETURN_CHANGED_TYPE", &old, &new);
+        assert_one(
+            &found,
+            "RETURN_CHANGED_TYPE",
+            "sample_api::leaks",
+            Severity::Breaking,
+        );
     }
 
     /// The detail lines of the query plan, for every query that reads one snapshot's symbols.

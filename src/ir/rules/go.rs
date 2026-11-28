@@ -39,6 +39,16 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
             compare: parameter_changed_type,
         }),
         Box::new(Breakage {
+            id: "PARAMETER_REMOVED",
+            message: "public {symbol} removed parameter {detail}",
+            compare: parameter_removed,
+        }),
+        Box::new(Breakage {
+            id: "PARAMETER_ADDED_REQUIRED",
+            message: "public {symbol} added required parameter {detail}",
+            compare: parameter_added_required,
+        }),
+        Box::new(Breakage {
             id: "RETURN_CHANGED_TYPE",
             message: "public {symbol} changed result type: {detail}",
             compare: return_changed_type,
@@ -47,6 +57,11 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
             id: "INTERFACE_NO_LONGER_IMPLEMENTS",
             message: "public {symbol} no longer implements {detail}",
             compare: interface_no_longer_implements,
+        }),
+        Box::new(Breakage {
+            id: "INTERFACE_METHOD_ADDED",
+            message: "public {symbol} gained method {detail}",
+            compare: interface_method_added,
         }),
     ]
 }
@@ -347,6 +362,61 @@ fn interface_no_longer_implements(old: &Side, new: &Side) -> Vec<Hit> {
                 && !new.implements(&t.qualified, &i.qualified)
             {
                 hits.push(hit(t, t, i.qualified.clone()));
+            }
+        }
+    }
+    hits
+}
+
+fn is_callable(symbol: &Symbol) -> bool {
+    matches!(symbol.source_kind.as_str(), "function" | "method")
+}
+
+/// The parameters written as `name: type`, joined with commas, for a message.
+fn written_params(params: &[Param]) -> String {
+    params
+        .iter()
+        .map(|p| format!("{}: {}", p.name, written(&p.type_text)))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// apidiff "changed parameter" for a function that lost its trailing parameters. Every call that
+/// passed them no longer compiles.
+fn parameter_removed(old: &Side, new: &Side) -> Vec<Hit> {
+    public_pairs(old, new)
+        .into_iter()
+        .filter(|(o, n)| is_callable(n) && n.params.len() < o.params.len())
+        .map(|(o, n)| hit(n, n, written_params(&o.params[n.params.len()..])))
+        .collect()
+}
+
+/// apidiff "changed parameter" for a function that gained trailing parameters. Go has no optional
+/// parameters, so every call that omits the new one breaks.
+fn parameter_added_required(old: &Side, new: &Side) -> Vec<Hit> {
+    public_pairs(old, new)
+        .into_iter()
+        .filter(|(o, n)| is_callable(n) && n.params.len() > o.params.len())
+        .map(|(o, n)| hit(n, n, written_params(&n.params[o.params.len()..])))
+        .collect()
+}
+
+/// apidiff "I: added method M": a public interface gained an exported method, so each type that
+/// implemented it no longer does. Reported against the interface.
+fn interface_method_added(old: &Side, new: &Side) -> Vec<Hit> {
+    let mut hits = Vec::new();
+    for (o, n) in public_pairs(old, new) {
+        if o.source_kind != "interface" || n.source_kind != "interface" {
+            continue;
+        }
+        let before = old.methods.get(&o.qualified);
+        let Some(after) = new.methods.get(&n.qualified) else {
+            continue;
+        };
+        for name in after {
+            let exported = name.starts_with(char::is_uppercase);
+            if exported && !before.is_some_and(|b| b.contains(name)) {
+                hits.push(hit(n, n, name.clone()));
             }
         }
     }
@@ -669,7 +739,7 @@ mod tests {
     }
 
     #[test]
-    fn the_rules_are_the_seven_apidiff_breakages_in_order() {
+    fn the_rules_are_the_apidiff_breakages_in_order() {
         let ids: Vec<&str> = rules().iter().map(|r| r.id()).collect();
         assert_eq!(
             ids,
@@ -679,9 +749,73 @@ mod tests {
                 "TYPE_CHANGED",
                 "CONSTANT_VALUE_CHANGED",
                 "PARAMETER_CHANGED_TYPE",
+                "PARAMETER_REMOVED",
+                "PARAMETER_ADDED_REQUIRED",
                 "RETURN_CHANGED_TYPE",
                 "INTERFACE_NO_LONGER_IMPLEMENTS",
+                "INTERFACE_METHOD_ADDED",
             ]
+        );
+    }
+
+    #[test]
+    fn a_parameter_dropped_from_a_public_function_is_flagged() {
+        let old = snapshot(vec![function(
+            "example.com/lib.F",
+            &[("a", "int"), ("b", "string")],
+            None,
+        )]);
+        let new = snapshot(vec![function("example.com/lib.F", &[("a", "int")], None)]);
+        let findings = run("PARAMETER_REMOVED", &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(
+            findings[0].message,
+            "public example.com/lib.F removed parameter b: string"
+        );
+    }
+
+    #[test]
+    fn a_parameter_added_to_a_public_function_is_flagged_as_required() {
+        let old = snapshot(vec![function("example.com/lib.F", &[("a", "int")], None)]);
+        let new = snapshot(vec![function(
+            "example.com/lib.F",
+            &[("a", "int"), ("b", "string")],
+            None,
+        )]);
+        let findings = run("PARAMETER_ADDED_REQUIRED", &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(
+            findings[0].message,
+            "public example.com/lib.F added required parameter b: string"
+        );
+        assert!(run("PARAMETER_REMOVED", &old, &new).is_empty());
+    }
+
+    #[test]
+    fn an_exported_method_added_to_a_public_interface_is_flagged() {
+        let interface = |methods: &[&str]| {
+            let mut out = vec![symbol(
+                "example.com/lib.I",
+                Kind::Interface,
+                Some("example.com/lib"),
+            )];
+            for m in methods {
+                out.push(symbol(
+                    &format!("example.com/lib.I.{m}"),
+                    Kind::Method,
+                    Some("example.com/lib.I"),
+                ));
+            }
+            out
+        };
+        let old = snapshot(interface(&["M"]));
+        let new = snapshot(interface(&["M", "N"]));
+        let findings = run("INTERFACE_METHOD_ADDED", &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].symbol, "example.com/lib.I");
+        assert_eq!(
+            findings[0].message,
+            "public example.com/lib.I gained method N"
         );
     }
 

@@ -75,7 +75,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         .collect()
 }
 
-const RULES: [DartRule; 16] = [
+const RULES: [DartRule; 21] = [
     DartRule {
         id: "OBJECT_REMOVED",
         message: "public {kind} {symbol} was removed",
@@ -156,6 +156,31 @@ const RULES: [DartRule; 16] = [
         message: "public {symbol} was added to a type that others can implement",
         check: member_added_to_implementable,
     },
+    DartRule {
+        id: "CLASS_BECAME_FINAL",
+        message: "public {symbol} became final",
+        check: class_became_final,
+    },
+    DartRule {
+        id: "OBJECT_CHANGED_KIND",
+        message: "public {symbol} changed kind to {detail}",
+        check: object_changed_kind,
+    },
+    DartRule {
+        id: "VISIBILITY_NARROWED",
+        message: "public {symbol} was narrowed to {detail}",
+        check: visibility_narrowed,
+    },
+    DartRule {
+        id: "CONSTANT_VALUE_CHANGED",
+        message: "public {symbol} changed its constant value",
+        check: constant_value_changed,
+    },
+    DartRule {
+        id: "PARAMETER_CHANGED_DEFAULT",
+        message: "public {symbol} changed the default of parameter {detail}",
+        check: parameter_changed_default,
+    },
 ];
 
 /// One finding before it is rendered. `kind` fills `{kind}`, `detail` fills `{detail}`.
@@ -194,6 +219,8 @@ struct Param {
     kind: String,
     ty: String,
     optional: bool,
+    /// The written default value, empty when there is none.
+    default: String,
 }
 
 /// One snapshot's Dart facts, keyed by qualified name.
@@ -207,6 +234,8 @@ struct Side {
     returns: BTreeMap<String, String>,
     /// Written type of non-callable symbols (fields, properties, constants) and their value.
     attrs: BTreeMap<String, String>,
+    /// Written value of symbols that carry one (constants).
+    values: BTreeMap<String, String>,
     /// Written supertypes in declaration order.
     supers: BTreeMap<String, Vec<String>>,
     /// Raw modifier words as the snapshot spells them (`static`, `final`, `const`, `set`, ...).
@@ -318,6 +347,9 @@ impl Side {
             if public_ids.contains(&r.id) {
                 side.pubsym.insert(r.qualified_name.clone());
             }
+            if let Some(value) = &r.value {
+                side.values.insert(r.qualified_name.clone(), value.clone());
+            }
         }
 
         // Callables: signature rows, then their parameters and return types.
@@ -347,6 +379,7 @@ impl Side {
                 IrParam::SourceKind,
                 IrParam::TypeId,
                 IrParam::Optional,
+                IrParam::DefaultText,
             ])
             .from(IrParam::Table)
             .and_where(Expr::col(IrParam::SymbolId).in_subquery(snapshot_symbol_ids(snapshot)))
@@ -364,6 +397,9 @@ impl Side {
                         .and_then(|t| types.get(&t).cloned())
                         .unwrap_or_default(),
                     optional: row.get("optional")?,
+                    default: row
+                        .get::<_, Option<String>>("default_text")?
+                        .unwrap_or_default(),
                 },
             ))
         })?;
@@ -904,6 +940,90 @@ fn member_added_to_implementable(f: &Facts) -> Vec<Hit> {
     out
 }
 
+/// A public class gains `final`, so code outside its library can no longer extend or implement it.
+fn class_became_final(f: &Facts) -> Vec<Hit> {
+    f.both()
+        .into_iter()
+        .filter(|q| {
+            f.new.syms[*q].kind == Some(SymbolKind::Class)
+                && f.new.has_mod(q, "final")
+                && !f.old.has_mod(q, "final")
+        })
+        .map(|q| at_new(f, q, "final"))
+        .collect()
+}
+
+/// A type changes between class, mixin, enum and extension under the same name, so code written
+/// for the old kind stops compiling.
+fn object_changed_kind(f: &Facts) -> Vec<Hit> {
+    let is_type = |k: Option<SymbolKind>| {
+        matches!(
+            k,
+            Some(SymbolKind::Class | SymbolKind::Mixin | SymbolKind::Enum | SymbolKind::Extension)
+        )
+    };
+    f.both()
+        .into_iter()
+        .filter(|q| {
+            let (old, new) = (f.old.syms[*q].kind, f.new.syms[*q].kind);
+            is_type(old) && is_type(new) && old != new
+        })
+        .map(|q| {
+            let word = f.new.syms[q].kind_word.clone();
+            at_new(f, q, word)
+        })
+        .collect()
+}
+
+/// A public symbol keeps its name but is no longer public (Dart privacy is the leading underscore).
+fn visibility_narrowed(f: &Facts) -> Vec<Hit> {
+    f.both()
+        .into_iter()
+        .filter_map(|q| {
+            let before = f.old.syms[q].visibility?;
+            let after = f.new.syms[q].visibility?;
+            (before == Visibility::Public && after != Visibility::Public)
+                .then(|| at_new(f, q, after.as_str().to_owned()))
+        })
+        .collect()
+}
+
+/// A constant whose written value changes: code compiled against the old value now gets another one.
+fn constant_value_changed(f: &Facts) -> Vec<Hit> {
+    f.both()
+        .into_iter()
+        .filter(|q| {
+            let constant =
+                f.new.has_mod(q, "const") || f.new.syms[*q].kind == Some(SymbolKind::Constant);
+            constant
+                && matches!(
+                    (f.old.values.get(*q), f.new.values.get(*q)),
+                    (Some(o), Some(n)) if o != n
+                )
+        })
+        .map(|q| at_new(f, q, "value"))
+        .collect()
+}
+
+/// An optional parameter that keeps its name and had a default gets a different default.
+fn parameter_changed_default(f: &Facts) -> Vec<Hit> {
+    let mut out = Vec::new();
+    for q in f.both() {
+        for o in f.old.params_of(q) {
+            for n in f.new.params_of(q) {
+                if o.name == n.name
+                    && !o.default.is_empty()
+                    && !n.default.is_empty()
+                    && o.default != n.default
+                {
+                    out.push(at_new(f, q, n.name.as_str()));
+                }
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1343,5 +1463,71 @@ mod tests {
         assert_eq!(tname("List<num>?"), "List");
         assert_eq!(tname("Map<String, int>"), "Map");
         assert!(tnull("int?") && !tnull("int"));
+    }
+
+    #[test]
+    fn a_class_that_becomes_final_is_became_final() {
+        let old = snapshot(vec![class("C")]);
+        let new = snapshot(vec![with_modifiers(class("C"), &["final"])]);
+        assert_eq!(run(&rule("CLASS_BECAME_FINAL"), &old, &new).len(), 1);
+        assert!(run(&rule("CLASS_BECAME_FINAL"), &new, &old).is_empty());
+    }
+
+    #[test]
+    fn a_class_that_becomes_an_enum_is_changed_kind() {
+        let old = snapshot(vec![class("C")]);
+        let new = snapshot(vec![public(Symbol::new("pkg.C", Kind::Enum, "C"))]);
+        let findings = run(&rule("OBJECT_CHANGED_KIND"), &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert!(findings[0].message.contains("enum"));
+    }
+
+    #[test]
+    fn a_public_symbol_that_becomes_private_is_narrowed() {
+        let old = snapshot(vec![class("C")]);
+        let mut hidden = class("C");
+        hidden.visibility = ModelVisibility::Private;
+        let new = snapshot(vec![hidden]);
+        assert_eq!(run(&rule("VISIBILITY_NARROWED"), &old, &new).len(), 1);
+    }
+
+    #[test]
+    fn a_constant_whose_value_changes_is_constant_value_changed() {
+        let konst = |v: &str| {
+            let mut s = public(Symbol::new("pkg.K", Kind::Constant, "K"));
+            s.value = Some(v.into());
+            snapshot(vec![s])
+        };
+        assert_eq!(
+            run(&rule("CONSTANT_VALUE_CHANGED"), &konst("1"), &konst("2")).len(),
+            1
+        );
+        assert!(run(&rule("CONSTANT_VALUE_CHANGED"), &konst("1"), &konst("1")).is_empty());
+    }
+
+    #[test]
+    fn a_parameter_default_that_changes_is_changed_default() {
+        let with_default = |d: &str| {
+            let mut m = method("C", "m", &[("a", "int", true)], None);
+            m.signature.as_mut().unwrap().params[0].default = Some(d.into());
+            snapshot(vec![class("C"), m])
+        };
+        assert_eq!(
+            run(
+                &rule("PARAMETER_CHANGED_DEFAULT"),
+                &with_default("1"),
+                &with_default("2")
+            )
+            .len(),
+            1
+        );
+        assert!(
+            run(
+                &rule("PARAMETER_CHANGED_DEFAULT"),
+                &with_default("1"),
+                &with_default("1")
+            )
+            .is_empty()
+        );
     }
 }

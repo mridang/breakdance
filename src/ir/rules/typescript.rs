@@ -97,6 +97,8 @@ struct ParamFact {
     variadic: bool,
     optional: bool,
     ty: Option<String>,
+    /// The default value as source text, when the parameter has one.
+    default: Option<String>,
 }
 
 /// One symbol of a snapshot with the facts the rules read about it.
@@ -105,6 +107,10 @@ struct Member {
     path: String,
     group: Option<Group>,
     readonly: bool,
+    is_static: bool,
+    is_abstract: bool,
+    /// Declared type text of a property or field.
+    ty: Option<String>,
     /// The `optional` keyword. The normalised modifier vocabulary has no word for it, so the raw
     /// keyword is what identifies it.
     optional: bool,
@@ -119,7 +125,14 @@ impl Member {
         let readonly = modifiers
             .iter()
             .any(|m| m.modifier == Some(Modifier::Readonly));
+        let is_static = modifiers
+            .iter()
+            .any(|m| m.modifier == Some(Modifier::Static));
+        let is_abstract = modifiers
+            .iter()
+            .any(|m| m.modifier == Some(Modifier::Abstract));
         let optional = modifiers.iter().any(|m| m.source_keyword == "optional");
+        let ty = type_text(conn, row.type_id)?;
         let mut params = Vec::new();
         for p in schema::params_of(conn, row.id)? {
             params.push(ParamFact {
@@ -128,6 +141,7 @@ impl Member {
                 variadic: p.param_kind == Some(ParamKind::VarPositional),
                 optional: p.optional,
                 ty: type_text(conn, p.type_id)?,
+                default: p.default_text,
             });
         }
         let returns = match schema::signature_of(conn, row.id)? {
@@ -142,6 +156,9 @@ impl Member {
             path: path_of(&row),
             group: group_of(&row),
             readonly,
+            is_static,
+            is_abstract,
+            ty,
             optional,
             params,
             returns,
@@ -481,6 +498,134 @@ fn optional_to_required(old: &Side, new: &Side) -> Vec<Hit> {
         .collect()
 }
 
+/// True when a container of this name is an interface on that side.
+fn is_interface(side: &Side, qualified: &str) -> bool {
+    side.by_qualified.get(qualified).is_some_and(|ids| {
+        ids.iter()
+            .any(|&i| side.members[i].group == Some(Group::Interface))
+    })
+}
+
+/// Callables and properties: the members a `static` keyword can change.
+fn is_member_group(group: Group) -> bool {
+    matches!(group, Group::Callable | Group::Property)
+}
+
+/// CLASS_BECAME_ABSTRACT: a class gains `abstract`, so `new` on it stops compiling.
+fn class_became_abstract(old: &Side, new: &Side) -> Vec<Hit> {
+    grouped(old, new)
+        .into_iter()
+        .filter(|(o, n, go, gn)| {
+            *go == Group::Class && *gn == Group::Class && n.is_abstract && !o.is_abstract
+        })
+        .map(|(_, n, _, _)| hit(n, ""))
+        .collect()
+}
+
+/// METHOD_BECAME_ABSTRACT: a method gains `abstract`, so subclasses must now implement it.
+fn method_became_abstract(old: &Side, new: &Side) -> Vec<Hit> {
+    callable_pairs(old, new)
+        .into_iter()
+        .filter(|(o, n)| n.row.kind == Some(SymbolKind::Method) && n.is_abstract && !o.is_abstract)
+        .map(|(_, n)| hit(n, ""))
+        .collect()
+}
+
+/// MEMBER_BECAME_STATIC: an instance member gains `static`, so `obj.m` stops compiling.
+fn member_became_static(old: &Side, new: &Side) -> Vec<Hit> {
+    grouped(old, new)
+        .into_iter()
+        .filter(|(o, n, go, gn)| {
+            is_member_group(*go) && is_member_group(*gn) && n.is_static && !o.is_static
+        })
+        .map(|(_, n, _, _)| hit(n, ""))
+        .collect()
+}
+
+/// MEMBER_BECAME_INSTANCE: a static member loses `static`, so `C.m` stops compiling.
+fn member_became_instance(old: &Side, new: &Side) -> Vec<Hit> {
+    grouped(old, new)
+        .into_iter()
+        .filter(|(o, n, go, gn)| {
+            is_member_group(*go) && is_member_group(*gn) && o.is_static && !n.is_static
+        })
+        .map(|(_, n, _, _)| hit(n, ""))
+        .collect()
+}
+
+/// INTERFACE_MEMBER_ADDED: a new required member on an interface that exists on both sides, so
+/// every type implementing the interface must add it.
+fn interface_member_added(old: &Side, new: &Side) -> Vec<Hit> {
+    new.members
+        .iter()
+        .filter(|m| {
+            let parent = m.row.parent_name.as_deref().unwrap_or("");
+            m.row.visibility == Some(Visibility::Public)
+                && !m.optional
+                && !old.by_path.contains_key(&m.path)
+                && is_interface(old, parent)
+                && is_interface(new, parent)
+        })
+        .map(|m| hit(m, ""))
+        .collect()
+}
+
+/// CONSTANT_VALUE_CHANGED: the value of a constant or variable with a value changed.
+fn constant_value_changed(old: &Side, new: &Side) -> Vec<Hit> {
+    grouped(old, new)
+        .into_iter()
+        .filter(|(_, _, go, gn)| *go == Group::Value && *gn == Group::Value)
+        .filter_map(|(o, n, _, _)| match (&o.row.value, &n.row.value) {
+            (Some(a), Some(b)) if a != b => Some(hit(n, format!("{a} -> {b}"))),
+            _ => None,
+        })
+        .collect()
+}
+
+/// PARAMETER_CHANGED_DEFAULT: a parameter at the same position has another default value.
+fn parameter_changed_default(old: &Side, new: &Side) -> Vec<Hit> {
+    let mut out = Vec::new();
+    for (o, n) in callable_pairs(old, new) {
+        for p in &o.params {
+            for q in n.params.iter().filter(|q| q.position == p.position) {
+                if let (Some(a), Some(b)) = (&p.default, &q.default)
+                    && a != b
+                {
+                    out.push(hit(n, format!("{}: {a} -> {b}", p.name)));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// PARAMETER_CHANGED_KIND: a parameter at the same position changed between a rest and a fixed one.
+fn parameter_changed_kind(old: &Side, new: &Side) -> Vec<Hit> {
+    let mut out = Vec::new();
+    for (o, n) in callable_pairs(old, new) {
+        for p in &o.params {
+            for q in n.params.iter().filter(|q| q.position == p.position) {
+                if p.variadic != q.variadic {
+                    out.push(hit(n, q.name.clone()));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// PROPERTY_TYPE_CHANGED: a property's declared type text differs; both sides must declare one.
+fn property_type_changed(old: &Side, new: &Side) -> Vec<Hit> {
+    grouped(old, new)
+        .into_iter()
+        .filter(|(_, _, go, gn)| *go == Group::Property && *gn == Group::Property)
+        .filter_map(|(o, n, _, _)| match (&o.ty, &n.ty) {
+            (Some(a), Some(b)) if a != b => Some(hit(n, format!("{a} -> {b}"))),
+            _ => None,
+        })
+        .collect()
+}
+
 /// Pairs of callables (both sides in the callable group).
 fn callable_pairs<'a>(old: &'a Side, new: &'a Side) -> Vec<(&'a Member, &'a Member)> {
     grouped(old, new)
@@ -571,6 +716,78 @@ ts_rule!(
 );
 
 ts_rule!(
+    /// CLASS_BECAME_ABSTRACT: a class gains `abstract`.
+    ClassBecameAbstract,
+    "CLASS_BECAME_ABSTRACT",
+    "{symbol} became abstract",
+    class_became_abstract
+);
+
+ts_rule!(
+    /// METHOD_BECAME_ABSTRACT: a method gains `abstract`.
+    MethodBecameAbstract,
+    "METHOD_BECAME_ABSTRACT",
+    "{symbol} became abstract",
+    method_became_abstract
+);
+
+ts_rule!(
+    /// MEMBER_BECAME_STATIC: an instance member gains `static`.
+    MemberBecameStatic,
+    "MEMBER_BECAME_STATIC",
+    "{symbol} became static",
+    member_became_static
+);
+
+ts_rule!(
+    /// MEMBER_BECAME_INSTANCE: a static member loses `static`.
+    MemberBecameInstance,
+    "MEMBER_BECAME_INSTANCE",
+    "{symbol} became an instance member",
+    member_became_instance
+);
+
+ts_rule!(
+    /// INTERFACE_MEMBER_ADDED: a required member is added to an existing interface.
+    InterfaceMemberAdded,
+    "INTERFACE_MEMBER_ADDED",
+    "{symbol} was added as a required interface member",
+    interface_member_added
+);
+
+ts_rule!(
+    /// CONSTANT_VALUE_CHANGED: a constant or variable with a value has another value.
+    ConstantValueChanged,
+    "CONSTANT_VALUE_CHANGED",
+    "{symbol} value changed: {detail}",
+    constant_value_changed
+);
+
+ts_rule!(
+    /// PARAMETER_CHANGED_DEFAULT: a parameter's default value changed.
+    ParameterChangedDefault,
+    "PARAMETER_CHANGED_DEFAULT",
+    "{symbol} parameter default changed: {detail}",
+    parameter_changed_default
+);
+
+ts_rule!(
+    /// PARAMETER_CHANGED_KIND: a parameter changed between a rest and a fixed parameter.
+    ParameterChangedKind,
+    "PARAMETER_CHANGED_KIND",
+    "{symbol} parameter {detail} changed kind",
+    parameter_changed_kind
+);
+
+ts_rule!(
+    /// PROPERTY_TYPE_CHANGED: a property's declared type changed.
+    PropertyTypeChanged,
+    "PROPERTY_TYPE_CHANGED",
+    "{symbol} property type changed: {detail}",
+    property_type_changed
+);
+
+ts_rule!(
     /// PROPERTY_OPTIONAL_TO_REQUIRED: an optional interface member became required.
     PropertyOptionalToRequired,
     "PROPERTY_OPTIONAL_TO_REQUIRED",
@@ -592,6 +809,15 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(ReturnChangedType),
         Box::new(ReadonlyAdded),
         Box::new(PropertyOptionalToRequired),
+        Box::new(ClassBecameAbstract),
+        Box::new(MethodBecameAbstract),
+        Box::new(MemberBecameStatic),
+        Box::new(MemberBecameInstance),
+        Box::new(InterfaceMemberAdded),
+        Box::new(ConstantValueChanged),
+        Box::new(ParameterChangedDefault),
+        Box::new(ParameterChangedKind),
+        Box::new(PropertyTypeChanged),
     ]
 }
 
@@ -1000,6 +1226,140 @@ mod tests {
             property("Opts", "timeout", false, false),
         ]);
         assert!(run(&PropertyOptionalToRequired, &old, &new).is_empty());
+    }
+
+    /// A callable whose first parameter has the given default value.
+    fn with_default(mut s: Symbol, default: &str) -> Symbol {
+        s.signature.as_mut().unwrap().params[0].default = Some(default.into());
+        s
+    }
+
+    #[test]
+    fn class_became_abstract_reports_the_class() {
+        let old = snapshot(vec![class("Base")]);
+        let mut base = class("Base");
+        base.modifiers.push("abstract".into());
+        let findings = run(&ClassBecameAbstract, &old, &snapshot(vec![base]));
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].message, "Base became abstract");
+    }
+
+    #[test]
+    fn method_became_abstract_reports_the_method() {
+        let old = client(callable(Some("Client"), "send", &[], None));
+        let mut send = callable(Some("Client"), "send", &[], None);
+        send.modifiers.push("abstract".into());
+        let findings = run(&MethodBecameAbstract, &old, &client(send));
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].message, "Client.send became abstract");
+    }
+
+    #[test]
+    fn member_became_static_reports_the_property() {
+        let old = snapshot(vec![class("Point"), property("Point", "x", false, false)]);
+        let mut x = property("Point", "x", false, false);
+        x.modifiers.push("static".into());
+        let findings = run(
+            &MemberBecameStatic,
+            &old,
+            &snapshot(vec![class("Point"), x]),
+        );
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].message, "Point.x became static");
+    }
+
+    #[test]
+    fn member_became_instance_reports_the_static_member_that_lost_static() {
+        let mut x = property("Point", "x", false, false);
+        x.modifiers.push("static".into());
+        let old = snapshot(vec![class("Point"), x]);
+        let new = snapshot(vec![class("Point"), property("Point", "x", false, false)]);
+        let findings = run(&MemberBecameInstance, &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].message, "Point.x became an instance member");
+    }
+
+    #[test]
+    fn interface_member_added_reports_a_new_required_member() {
+        let opts = || member(None, "Opts", Kind::Interface);
+        let old = snapshot(vec![opts()]);
+        let new = snapshot(vec![opts(), property("Opts", "timeout", false, false)]);
+        let findings = run(&InterfaceMemberAdded, &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].symbol, "Opts.timeout");
+    }
+
+    #[test]
+    fn interface_member_added_ignores_an_optional_member() {
+        let opts = || member(None, "Opts", Kind::Interface);
+        let old = snapshot(vec![opts()]);
+        let new = snapshot(vec![opts(), property("Opts", "timeout", true, false)]);
+        assert!(run(&InterfaceMemberAdded, &old, &new).is_empty());
+    }
+
+    #[test]
+    fn constant_value_changed_reports_the_old_and_new_value() {
+        let mut before = member(None, "LIMIT", Kind::Constant);
+        before.value = Some("10".into());
+        let mut after = member(None, "LIMIT", Kind::Constant);
+        after.value = Some("20".into());
+        let findings = run(
+            &ConstantValueChanged,
+            &snapshot(vec![before]),
+            &snapshot(vec![after]),
+        );
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].message, "LIMIT value changed: 10 -> 20");
+    }
+
+    #[test]
+    fn parameter_changed_default_reports_the_old_and_new_default() {
+        let call = |default: &str| {
+            client(with_default(
+                callable(Some("Client"), "send", &[("retries", "number", true)], None),
+                default,
+            ))
+        };
+        let findings = run(&ParameterChangedDefault, &call("1"), &call("2"));
+        assert_eq!(findings.len(), 1);
+        assert_eq!(
+            findings[0].message,
+            "Client.send parameter default changed: retries: 1 -> 2"
+        );
+    }
+
+    #[test]
+    fn parameter_changed_kind_reports_a_fixed_parameter_made_rest() {
+        let old = client(callable(
+            Some("Client"),
+            "send",
+            &[("items", "string", false)],
+            None,
+        ));
+        let mut rest = callable(Some("Client"), "send", &[("items", "string", false)], None);
+        rest.signature.as_mut().unwrap().params[0].kind = ModelParamKind::Variadic;
+        let findings = run(&ParameterChangedKind, &old, &client(rest));
+        assert_eq!(findings.len(), 1);
+        assert_eq!(
+            findings[0].message,
+            "Client.send parameter items changed kind"
+        );
+    }
+
+    #[test]
+    fn property_type_changed_reports_the_old_and_new_type() {
+        let mut before = property("Point", "x", false, false);
+        before.ty = Some(TypeRef::text("number"));
+        let mut after = property("Point", "x", false, false);
+        after.ty = Some(TypeRef::text("string"));
+        let old = snapshot(vec![class("Point"), before]);
+        let new = snapshot(vec![class("Point"), after]);
+        let findings = run(&PropertyTypeChanged, &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(
+            findings[0].message,
+            "Point.x property type changed: number -> string"
+        );
     }
 
     #[test]

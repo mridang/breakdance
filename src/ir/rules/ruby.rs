@@ -26,6 +26,14 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(RequiredParameterAdded),
         Box::new(ParameterTypeChanged),
         Box::new(PropertyBecameReadonly),
+        Box::new(MemberBecameStatic),
+        Box::new(MemberBecameInstance),
+        Box::new(ConstantValueChanged),
+        Box::new(ParameterChangedDefault),
+        Box::new(ParameterBecameRequired),
+        Box::new(ParameterChangedKind),
+        Box::new(ReturnChangedType),
+        Box::new(PropertyTypeChanged),
     ]
 }
 
@@ -277,7 +285,10 @@ impl Rule for RubyObjectRemoved {
         let mut kept = Vec::new();
         for f in found {
             let moved = match old.get(&f.symbol) {
-                Some(row) => reachable_through_ancestor(conn, row, &new)?,
+                Some(row) => {
+                    reachable_through_ancestor(conn, row, &new)?
+                        || scope_twin_of(row, &new).is_some()
+                }
                 None => false,
             };
             if !moved {
@@ -529,6 +540,342 @@ impl Rule for PropertyBecameReadonly {
             }
             if !readonly(conn, o.id)? && readonly(conn, n.id)? {
                 out.push(finding(self, o, n, &[]));
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// The member of the other scope with the same name: `A#m` for `A.m` and `A.m` for `A#m`. Ruby
+/// names a singleton method and an instance method of one name with different separators, so a
+/// method that moved between the two has no symbol under its old name in the new snapshot.
+fn scope_twin_of<'a>(row: &SymbolRow, new: &'a Symbols) -> Option<&'a SymbolRow> {
+    if !matches!(row.kind, Some(SymbolKind::Method | SymbolKind::Property))
+        || new.contains_key(&row.qualified_name)
+    {
+        return None;
+    }
+    let parent = row.parent_name.as_deref()?;
+    let other = match separator(row)? {
+        "#" => ".",
+        "." => "#",
+        _ => return None,
+    };
+    new.get(&format!("{parent}{other}{}", row.name))
+}
+
+/// Public members whose scope changed, each as (old, new). `from_instance` picks the direction.
+fn scope_changed<'a>(
+    old: &'a Symbols,
+    new: &'a Symbols,
+    from_instance: bool,
+) -> Vec<(&'a SymbolRow, &'a SymbolRow)> {
+    let from = if from_instance { "#" } else { "." };
+    old.values()
+        .filter(|o| o.visibility == Some(Visibility::Public) && separator(o) == Some(from))
+        .filter_map(|o| scope_twin_of(o, new).map(|n| (o, n)))
+        .collect()
+}
+
+/// A public instance method or property that is now a singleton member.
+pub struct MemberBecameStatic;
+
+impl Rule for MemberBecameStatic {
+    fn id(&self) -> &'static str {
+        "MEMBER_BECAME_STATIC"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {kind} {symbol} became static"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = (symbols(conn, pair.old)?, symbols(conn, pair.new)?);
+        Ok(scope_changed(&old, &new, true)
+            .into_iter()
+            .map(|(o, n)| finding(self, o, n, &[]))
+            .collect())
+    }
+}
+
+/// A public singleton method or property that is now an instance member.
+pub struct MemberBecameInstance;
+
+impl Rule for MemberBecameInstance {
+    fn id(&self) -> &'static str {
+        "MEMBER_BECAME_INSTANCE"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {kind} {symbol} became an instance member"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = (symbols(conn, pair.old)?, symbols(conn, pair.new)?);
+        Ok(scope_changed(&old, &new, false)
+            .into_iter()
+            .map(|(o, n)| finding(self, o, n, &[]))
+            .collect())
+    }
+}
+
+/// A public constant whose assigned value changed.
+pub struct ConstantValueChanged;
+
+impl Rule for ConstantValueChanged {
+    fn id(&self) -> &'static str {
+        "CONSTANT_VALUE_CHANGED"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {kind} {symbol} changed value from {from} to {to}"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = (symbols(conn, pair.old)?, symbols(conn, pair.new)?);
+        let mut out = Vec::new();
+        for (o, n) in matched(&old, &new) {
+            if o.kind != Some(SymbolKind::Constant) || o.visibility != Some(Visibility::Public) {
+                continue;
+            }
+            if let (Some(from), Some(to)) = (&o.value, &n.value) {
+                if from != to {
+                    out.push(finding(
+                        self,
+                        o,
+                        n,
+                        &[("from", from.as_str()), ("to", to.as_str())],
+                    ));
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// The parameter of the same name on the other side, when there is one.
+fn same_name<'a>(name: &str, after: &'a [ParamRow]) -> Option<&'a ParamRow> {
+    after.iter().find(|p| p.name == name)
+}
+
+pub struct ParameterChangedDefault;
+
+impl Rule for ParameterChangedDefault {
+    fn id(&self) -> &'static str {
+        "PARAMETER_CHANGED_DEFAULT"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {kind} {symbol} parameter {param} default changed from {from} to {to}"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = (symbols(conn, pair.old)?, symbols(conn, pair.new)?);
+        let mut out = Vec::new();
+        for (o, n) in matched(&old, &new) {
+            if !callable(o) {
+                continue;
+            }
+            let before = schema::params_of(conn, o.id)?;
+            let after = schema::params_of(conn, n.id)?;
+            for p in &before {
+                let Some(q) = same_name(&p.name, &after) else {
+                    continue;
+                };
+                if p.optional && q.optional && p.default_text != q.default_text {
+                    let from = p.default_text.as_deref().unwrap_or("none");
+                    let to = q.default_text.as_deref().unwrap_or("none");
+                    out.push(finding(
+                        self,
+                        o,
+                        n,
+                        &[("param", p.name.as_str()), ("from", from), ("to", to)],
+                    ));
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+pub struct ParameterBecameRequired;
+
+impl Rule for ParameterBecameRequired {
+    fn id(&self) -> &'static str {
+        "PARAMETER_BECAME_REQUIRED"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {kind} {symbol} parameter {param} became required"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = (symbols(conn, pair.old)?, symbols(conn, pair.new)?);
+        let mut out = Vec::new();
+        for (o, n) in matched(&old, &new) {
+            if !callable(o) {
+                continue;
+            }
+            let before = schema::params_of(conn, o.id)?;
+            let after = schema::params_of(conn, n.id)?;
+            for p in &before {
+                if let Some(q) = same_name(&p.name, &after) {
+                    if p.optional && !q.optional {
+                        out.push(finding(self, o, n, &[("param", p.name.as_str())]));
+                    }
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+pub struct ParameterChangedKind;
+
+impl Rule for ParameterChangedKind {
+    fn id(&self) -> &'static str {
+        "PARAMETER_CHANGED_KIND"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {kind} {symbol} parameter {param} changed from {from} to {to}"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = (symbols(conn, pair.old)?, symbols(conn, pair.new)?);
+        let mut out = Vec::new();
+        for (o, n) in matched(&old, &new) {
+            if !callable(o) {
+                continue;
+            }
+            let before = schema::params_of(conn, o.id)?;
+            let after = schema::params_of(conn, n.id)?;
+            for p in &before {
+                let Some(q) = same_name(&p.name, &after) else {
+                    continue;
+                };
+                if let (Some(from), Some(to)) = (p.param_kind, q.param_kind) {
+                    if from != to {
+                        out.push(finding(
+                            self,
+                            o,
+                            n,
+                            &[
+                                ("param", p.name.as_str()),
+                                ("from", from.as_str()),
+                                ("to", to.as_str()),
+                            ],
+                        ));
+                    }
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// The written return type of a method, when the signature declares one.
+fn return_text(conn: &Connection, symbol_id: i64) -> Result<Option<String>> {
+    match schema::signature_of(conn, symbol_id)?.and_then(|s| s.returns_type_id) {
+        Some(ty) => Ok(Some(schema::type_row(conn, ty)?.text)),
+        None => Ok(None),
+    }
+}
+
+pub struct ReturnChangedType;
+
+impl Rule for ReturnChangedType {
+    fn id(&self) -> &'static str {
+        "RETURN_CHANGED_TYPE"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {kind} {symbol} changed return type from {from} to {to}"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = (symbols(conn, pair.old)?, symbols(conn, pair.new)?);
+        let mut out = Vec::new();
+        for (o, n) in matched(&old, &new) {
+            if !callable(o) {
+                continue;
+            }
+            if let (Some(from), Some(to)) = (return_text(conn, o.id)?, return_text(conn, n.id)?) {
+                if from != to {
+                    out.push(finding(
+                        self,
+                        o,
+                        n,
+                        &[("from", from.as_str()), ("to", to.as_str())],
+                    ));
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+pub struct PropertyTypeChanged;
+
+impl Rule for PropertyTypeChanged {
+    fn id(&self) -> &'static str {
+        "PROPERTY_TYPE_CHANGED"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {kind} {symbol} changed type from {from} to {to}"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = (symbols(conn, pair.old)?, symbols(conn, pair.new)?);
+        let mut out = Vec::new();
+        for (o, n) in matched(&old, &new) {
+            if o.kind != Some(SymbolKind::Property) || n.kind != Some(SymbolKind::Property) {
+                continue;
+            }
+            if let (Some(a), Some(b)) = (o.type_id, n.type_id) {
+                let from = schema::type_row(conn, a)?.text;
+                let to = schema::type_row(conn, b)?.text;
+                if from != to {
+                    out.push(finding(
+                        self,
+                        o,
+                        n,
+                        &[("from", from.as_str()), ("to", to.as_str())],
+                    ));
+                }
             }
         }
         Ok(out)
@@ -999,6 +1346,165 @@ mod tests {
         let old = snapshot(vec![class("Client", None)]);
         let new = snapshot(vec![]);
         assert_eq!(run(&RubyObjectRemoved, &old, &new).len(), 1);
+    }
+
+    /// A public singleton method: its id uses `.`, and it carries the `static` modifier.
+    fn singleton(owner: &str, name: &str) -> Symbol {
+        let mut s = method(owner, name, ModelVisibility::Public, vec![]);
+        s.id = format!("{owner}.{name}");
+        s.modifiers.push("static".into());
+        s
+    }
+
+    fn with_default(mut p: Param, text: &str) -> Param {
+        p.default = Some(text.into());
+        p
+    }
+
+    fn returning(mut s: Symbol, text: &str) -> Symbol {
+        s.signature.as_mut().unwrap().returns = Some(TypeRef::text(text));
+        s
+    }
+
+    #[test]
+    fn an_instance_method_becoming_a_singleton_is_a_finding() {
+        let old = snapshot(vec![method(
+            "Client",
+            "build",
+            ModelVisibility::Public,
+            vec![],
+        )]);
+        let new = snapshot(vec![singleton("Client", "build")]);
+        let found = run(&MemberBecameStatic, &old, &new);
+        assert_eq!(
+            messages(&found),
+            ["public Method Client#build became static"]
+        );
+        assert_eq!(found[0].rule, "MEMBER_BECAME_STATIC");
+    }
+
+    #[test]
+    fn a_singleton_becoming_an_instance_method_is_a_finding() {
+        let old = snapshot(vec![singleton("Client", "build")]);
+        let new = snapshot(vec![method(
+            "Client",
+            "build",
+            ModelVisibility::Public,
+            vec![],
+        )]);
+        assert_eq!(run(&MemberBecameInstance, &old, &new).len(), 1);
+    }
+
+    #[test]
+    fn a_method_changing_scope_is_not_an_object_removal() {
+        let old = snapshot(vec![method(
+            "Client",
+            "build",
+            ModelVisibility::Public,
+            vec![],
+        )]);
+        let new = snapshot(vec![singleton("Client", "build")]);
+        assert!(run(&RubyObjectRemoved, &old, &new).is_empty());
+    }
+
+    #[test]
+    fn a_public_constant_changing_its_value_is_a_finding() {
+        let constant = |value: &str| {
+            let mut c = Symbol::new("Client::MAX", Kind::Constant, "MAX");
+            c.visibility = ModelVisibility::Public;
+            c.value = Some(value.into());
+            c
+        };
+        let old = snapshot(vec![constant("1")]);
+        let new = snapshot(vec![constant("2")]);
+        let found = run(&ConstantValueChanged, &old, &new);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].rule, "CONSTANT_VALUE_CHANGED");
+    }
+
+    #[test]
+    fn a_parameter_default_changing_is_a_finding() {
+        let with = |d: &str| {
+            method(
+                "Client",
+                "run",
+                ModelVisibility::Public,
+                vec![with_default(
+                    param("retries", ModelParam::Positional, true),
+                    d,
+                )],
+            )
+        };
+        let old = snapshot(vec![with("3")]);
+        let new = snapshot(vec![with("5")]);
+        let found = run(&ParameterChangedDefault, &old, &new);
+        assert_eq!(
+            messages(&found),
+            ["public Method Client#run parameter retries default changed from 3 to 5"]
+        );
+    }
+
+    #[test]
+    fn an_optional_parameter_becoming_required_is_a_finding() {
+        let old = snapshot(vec![method(
+            "Client",
+            "run",
+            ModelVisibility::Public,
+            vec![param("retries", ModelParam::Positional, true)],
+        )]);
+        let new = snapshot(vec![method(
+            "Client",
+            "run",
+            ModelVisibility::Public,
+            vec![param("retries", ModelParam::Positional, false)],
+        )]);
+        let found = run(&ParameterBecameRequired, &old, &new);
+        assert_eq!(
+            messages(&found),
+            ["public Method Client#run parameter retries became required"]
+        );
+    }
+
+    #[test]
+    fn a_positional_parameter_becoming_a_keyword_is_a_finding() {
+        let old = snapshot(vec![method(
+            "Client",
+            "run",
+            ModelVisibility::Public,
+            vec![param("retries", ModelParam::Positional, false)],
+        )]);
+        let new = snapshot(vec![method(
+            "Client",
+            "run",
+            ModelVisibility::Public,
+            vec![param("retries", ModelParam::KeywordOnly, false)],
+        )]);
+        assert_eq!(run(&ParameterChangedKind, &old, &new).len(), 1);
+    }
+
+    #[test]
+    fn a_return_type_changing_is_a_finding() {
+        let old = snapshot(vec![returning(
+            method("Client", "name", ModelVisibility::Public, vec![]),
+            "String",
+        )]);
+        let new = snapshot(vec![returning(
+            method("Client", "name", ModelVisibility::Public, vec![]),
+            "Integer",
+        )]);
+        assert_eq!(run(&ReturnChangedType, &old, &new).len(), 1);
+    }
+
+    #[test]
+    fn a_property_type_changing_is_a_finding() {
+        let typed = |ty: &str| {
+            let mut p = property("Client", "name", false);
+            p.ty = Some(TypeRef::text(ty));
+            p
+        };
+        let old = snapshot(vec![typed("String")]);
+        let new = snapshot(vec![typed("Integer")]);
+        assert_eq!(run(&PropertyTypeChanged, &old, &new).len(), 1);
     }
 
     #[test]

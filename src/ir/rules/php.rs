@@ -181,6 +181,11 @@ const RULES: &[(&str, &str, Check)] = &[
         Check::ParameterBecameRequired,
     ),
     (
+        "PARAMETER_CHANGED_KIND",
+        "parameter of {symbol} changed kind: {detail}",
+        Check::ParameterKindChanged,
+    ),
+    (
         "INTERFACE_METHOD_ADDED",
         "method {symbol} was added to an interface",
         Check::InterfaceMethodAdded,
@@ -254,6 +259,8 @@ enum Check {
     ParameterBecameRequired,
     /// A method appears in an interface that did not declare it before.
     InterfaceMethodAdded,
+    /// A parameter of the same name switches between variadic and fixed.
+    ParameterKindChanged,
     /// A parameter type changes, other than adding `|null`.
     ParameterTypeChanged,
     /// A callable starts or stops returning by reference.
@@ -680,6 +687,32 @@ fn judge(check: Check, qualified: &str, old: &Side, new: &Side, o: &Sym, n: &Sym
                 .collect()
         }
         Check::InterfaceMethodAdded => vec![],
+        Check::ParameterKindChanged => {
+            if !is_callable(o) || !not_private(o) {
+                return vec![];
+            }
+            let (Some(os), Some(ns)) = (&o.signature, &n.signature) else {
+                return vec![];
+            };
+            let word = |variadic: bool| if variadic { "variadic" } else { "positional" };
+            os.params
+                .iter()
+                .filter_map(|op| {
+                    let np = ns.params.iter().find(|np| np.name == op.name)?;
+                    (op.variadic != np.variadic).then(|| {
+                        hit(
+                            qualified,
+                            format!(
+                                "{}: {} -> {}",
+                                op.name,
+                                word(op.variadic),
+                                word(np.variadic)
+                            ),
+                        )
+                    })
+                })
+                .collect()
+        }
         Check::ParameterTypeChanged => {
             if !is_callable(o) || !not_private(o) {
                 return vec![];
@@ -1125,6 +1158,25 @@ mod tests {
                 "parameter of A::m changed by-reference: x: by-value -> by-reference",
             ),
             (
+                "PARAMETER_CHANGED_KIND",
+                vec![callable(
+                    "A",
+                    "m",
+                    Vis::Public,
+                    vec![param("x", ParamKind::Positional, None)],
+                    None,
+                )],
+                vec![callable(
+                    "A",
+                    "m",
+                    Vis::Public,
+                    vec![param("x", ParamKind::Variadic, None)],
+                    None,
+                )],
+                "A::m",
+                "parameter of A::m changed kind: x: positional -> variadic",
+            ),
+            (
                 "PARAMETER_CHANGED_TYPE",
                 vec![callable(
                     "A",
@@ -1287,6 +1339,7 @@ mod tests {
                 "PARAMETER_REMOVED",
                 "PARAMETER_ADDED_REQUIRED",
                 "PARAMETER_BECAME_REQUIRED",
+                "PARAMETER_CHANGED_KIND",
                 "INTERFACE_METHOD_ADDED",
                 "FUNCTION_BECAME_INTERNAL",
             ]

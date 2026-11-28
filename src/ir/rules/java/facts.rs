@@ -4,7 +4,7 @@
 //! `ir_relation` rows resolved through `ir_type`, and its modifiers are `ir_modifier`.
 
 use crate::ir::rule::SnapshotPair;
-use crate::ir::schema::{IrModifier, IrRelation, IrSymbol, IrType, symbols_of};
+use crate::ir::schema::{IrModifier, IrRelation, IrSignature, IrSymbol, IrType, symbols_of};
 use crate::ir::vocab::{Modifier, SymbolKind, Visibility};
 use crate::store::db;
 use anyhow::Result;
@@ -25,6 +25,12 @@ pub struct Sym {
     pub modifiers: HashSet<Modifier>,
     /// Canonical text of each supertype, in source order.
     pub supers: Vec<String>,
+    /// The written type of a field or constant, as the IR keeps it.
+    pub type_text: Option<String>,
+    /// The written result type of a method; `None` for a symbol with no signature.
+    pub returns: Option<String>,
+    /// The constant value of a constant, or the annotation default of an element.
+    pub value: Option<String>,
     pub file: Option<String>,
     pub line: Option<i64>,
 }
@@ -111,6 +117,9 @@ impl Side {
                 .push(target.unwrap_or(text));
         }
 
+        let types = texts(conn, &symbol_type_query(snapshot_id))?;
+        let returns = texts(conn, &signature_returns_query(snapshot_id))?;
+
         let mut side = Side::default();
         for (i, row) in rows.iter().enumerate() {
             let sym = Sym {
@@ -122,6 +131,9 @@ impl Side {
                 parent: row.parent_name.clone(),
                 modifiers: modifiers.remove(&row.id).unwrap_or_default(),
                 supers: supers.remove(&row.id).unwrap_or_default(),
+                type_text: types.get(&row.id).cloned(),
+                returns: returns.get(&row.id).cloned(),
+                value: row.value.clone(),
                 file: row.file.clone(),
                 line: row.line,
             };
@@ -296,6 +308,45 @@ impl Side {
         memo.insert(container.to_string(), out.clone());
         out
     }
+}
+
+/// Reads `(id, text)` pairs and keeps the ones with a text.
+fn texts(conn: &Connection, q: &sea_query::SelectStatement) -> Result<HashMap<i64, String>> {
+    let rows: Vec<(i64, Option<String>)> =
+        db::fetch(conn, q, |row| Ok((row.get(0)?, row.get(1)?)))?;
+    Ok(rows
+        .into_iter()
+        .filter_map(|(id, text)| text.map(|t| (id, t)))
+        .collect())
+}
+
+/// `(symbol id, type text)` for every symbol of the snapshot that has a type.
+fn symbol_type_query(snapshot_id: i64) -> sea_query::SelectStatement {
+    Query::select()
+        .column((IrSymbol::Table, IrSymbol::Id))
+        .column((IrType::Table, IrType::Text))
+        .from(IrSymbol::Table)
+        .inner_join(
+            IrType::Table,
+            Expr::col((IrType::Table, IrType::Id)).equals((IrSymbol::Table, IrSymbol::TypeId)),
+        )
+        .and_where(Expr::col((IrSymbol::Table, IrSymbol::SnapshotId)).eq(snapshot_id))
+        .to_owned()
+}
+
+/// `(symbol id, result type text)` for every signature of the snapshot that has a result.
+fn signature_returns_query(snapshot_id: i64) -> sea_query::SelectStatement {
+    Query::select()
+        .column((IrSignature::Table, IrSignature::SymbolId))
+        .column((IrType::Table, IrType::Text))
+        .from(IrSignature::Table)
+        .inner_join(
+            IrType::Table,
+            Expr::col((IrType::Table, IrType::Id))
+                .equals((IrSignature::Table, IrSignature::ReturnsTypeId)),
+        )
+        .and_where(Expr::col(IrSignature::SymbolId).in_subquery(symbol_ids(snapshot_id)))
+        .to_owned()
 }
 
 /// `SELECT id FROM ir_symbol WHERE snapshot_id = ?`, for use as a subquery.

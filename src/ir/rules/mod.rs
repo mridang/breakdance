@@ -99,10 +99,10 @@ mod tests {
     }
 
     #[test]
-    fn go_runs_its_own_seven_rules_with_unique_ids() {
+    fn go_runs_its_own_ten_rules_with_unique_ids() {
         let rules = for_language("go").unwrap();
         let ids: Vec<&str> = rules.iter().map(|r| r.id()).collect();
-        assert_eq!(ids.len(), 7);
+        assert_eq!(ids.len(), 10);
         let mut unique = ids.clone();
         unique.sort();
         unique.dedup();
@@ -116,19 +116,19 @@ mod tests {
             .iter()
             .map(|r| r.id())
             .collect();
-        assert_eq!(ids.len(), 33);
+        assert_eq!(ids.len(), 34);
         assert_eq!(ids[0], "OBJECT_REMOVED");
         assert_eq!(ids[1], "ANCESTOR_REMOVED");
     }
 
     #[test]
-    fn rust_runs_the_shared_rule_and_its_twenty_three_kinds() {
+    fn rust_runs_the_shared_rule_and_its_kinds() {
         let ids: Vec<&str> = for_language("rust")
             .unwrap()
             .iter()
             .map(|r| r.id())
             .collect();
-        assert_eq!(ids.len(), 24);
+        assert_eq!(ids.len(), 33);
         assert_eq!(ids[0], "OBJECT_REMOVED");
         assert_eq!(ids[1], "TRAIT_ADDED_SUPERTRAIT");
     }

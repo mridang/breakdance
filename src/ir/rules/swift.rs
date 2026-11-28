@@ -2,8 +2,8 @@
 //! public API when it is public and every ancestor is public too (`public_symbols`), which is what
 //! SwiftPM's diagnose counts. Each rule owns one breaking kind from `languages/swift/rules/breaking.txt`.
 //!
-//! PROTOCOL_REQUIREMENT_ADDED is not ported: the Cozo rule reports it as informational only, and the
-//! IR has no severity below breaking, so it cannot be reported without a new severity.
+//! PROTOCOL_REQUIREMENT_ADDED is a review finding, not a breaking one: an extension may already supply
+//! a default implementation, and the IR does not record that.
 
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair, render};
 use crate::ir::schema::{self, IrSymbol, SYMBOL_COLUMNS, SymbolRow};
@@ -28,6 +28,19 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(ParameterChangedRequired),
         Box::new(ConformanceRemoved),
         Box::new(EnumCaseAdded),
+        Box::new(ClassBecameFinal),
+        Box::new(MemberBecameFinal),
+        Box::new(MemberBecameStatic),
+        Box::new(MemberBecameInstance),
+        Box::new(PropertyBecameReadonly),
+        Box::new(ObjectVisibilityNarrowed),
+        Box::new(ProtocolRequirementAdded),
+        Box::new(ConstantValueChanged),
+        Box::new(ParameterRemoved),
+        Box::new(ParameterAddedRequired),
+        Box::new(ParameterChangedDefault),
+        Box::new(ParameterChangedKind),
+        Box::new(ParameterChangedByReference),
     ]
 }
 
@@ -100,6 +113,10 @@ struct Public {
     params: Vec<PublicParam>,
     /// Type text of each supertype (conformance, extension, ...).
     supertypes: Vec<String>,
+    /// Modifier keywords as written: `final`, `static`, `class`, `let`, `open`, ...
+    modifiers: BTreeSet<String>,
+    /// Raw value of an enum case, as source text.
+    value: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -108,6 +125,10 @@ struct PublicParam {
     name: String,
     ty: String,
     optional: bool,
+    /// The parameter kind word the IR stores: `keyword_only`, `by_ref`, `variadic`, ...
+    source_kind: String,
+    /// The default expression, when the parameter has one.
+    default: Option<String>,
 }
 
 fn text_of(conn: &Connection, type_id: i64) -> Result<String> {
@@ -142,6 +163,8 @@ fn load(conn: &Connection, snapshot_id: i64) -> Result<BTreeMap<String, Public>>
                     name: p.name,
                     ty,
                     optional: p.optional,
+                    source_kind: p.source_kind,
+                    default: p.default_text,
                 });
             }
         }
@@ -149,6 +172,11 @@ fn load(conn: &Connection, snapshot_id: i64) -> Result<BTreeMap<String, Public>>
         for relation in schema::relations_of(conn, row.id)? {
             supertypes.push(text_of(conn, relation.type_id)?);
         }
+        let modifiers: BTreeSet<String> = schema::modifiers_of(conn, row.id)?
+            .into_iter()
+            .map(|m| m.source_keyword)
+            .collect();
+        let value = row.value.clone();
         let kind = row
             .kind
             .map(|k| k.as_str().to_string())
@@ -165,6 +193,8 @@ fn load(conn: &Connection, snapshot_id: i64) -> Result<BTreeMap<String, Public>>
                 returns,
                 params,
                 supertypes,
+                modifiers,
+                value,
             },
         );
     }
@@ -525,6 +555,506 @@ impl Rule for EnumCaseAdded {
     }
 }
 
+/// Whether the new side gained a modifier word the old side did not have.
+fn gained(before: &Public, after: &Public, word: &str) -> bool {
+    !before.modifiers.contains(word) && after.modifiers.contains(word)
+}
+
+/// Whether the symbol is a static member: `static`, or `class` for a type member.
+fn is_static(p: &Public) -> bool {
+    p.modifiers.contains("static") || p.modifiers.contains("class")
+}
+
+/// Whether the parameter is passed by reference (`inout`) or out.
+fn by_reference(p: &PublicParam) -> bool {
+    matches!(p.source_kind.as_str(), "by_ref" | "out")
+}
+
+fn kind_is(p: &Public, kind: SymbolKind) -> bool {
+    p.kind == kind.as_str()
+}
+
+fn is_callable(p: &Public) -> bool {
+    [
+        SymbolKind::Function,
+        SymbolKind::Method,
+        SymbolKind::Constructor,
+    ]
+    .into_iter()
+    .any(|kind| kind_is(p, kind))
+}
+
+/// Public symbols present on both sides, as (old, new).
+fn pairs<'a>(
+    old: &'a BTreeMap<String, Public>,
+    new: &'a BTreeMap<String, Public>,
+) -> Vec<(&'a Public, &'a Public)> {
+    old.values()
+        .filter_map(|before| new.get(&before.qualified_name).map(|after| (before, after)))
+        .collect()
+}
+
+/// Pairs of callables present on both sides.
+fn callable_pairs<'a>(
+    old: &'a BTreeMap<String, Public>,
+    new: &'a BTreeMap<String, Public>,
+) -> Vec<(&'a Public, &'a Public)> {
+    pairs(old, new)
+        .into_iter()
+        .filter(|(_, after)| is_callable(after))
+        .collect()
+}
+
+/// CLASS_BECAME_FINAL: a public class gains `final`, so it can no longer be subclassed.
+pub struct ClassBecameFinal;
+
+impl Rule for ClassBecameFinal {
+    fn id(&self) -> &'static str {
+        "CLASS_BECAME_FINAL"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {symbol} became final"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = sides(conn, pair)?;
+        Ok(pairs(&old, &new)
+            .into_iter()
+            .filter(|(before, after)| {
+                kind_is(after, SymbolKind::Class) && gained(before, after, "final")
+            })
+            .map(|(_, after)| finding(self, after, &[("symbol", &after.qualified_name)]))
+            .collect())
+    }
+}
+
+/// MEMBER_BECAME_FINAL: a public method or property gains `final`, so it can no longer be overridden.
+pub struct MemberBecameFinal;
+
+impl Rule for MemberBecameFinal {
+    fn id(&self) -> &'static str {
+        "MEMBER_BECAME_FINAL"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {symbol} became final"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = sides(conn, pair)?;
+        Ok(pairs(&old, &new)
+            .into_iter()
+            .filter(|(before, after)| {
+                (kind_is(after, SymbolKind::Method) || kind_is(after, SymbolKind::Property))
+                    && gained(before, after, "final")
+            })
+            .map(|(_, after)| finding(self, after, &[("symbol", &after.qualified_name)]))
+            .collect())
+    }
+}
+
+/// MEMBER_BECAME_STATIC: an instance method or property gains `static`, so `obj.m` stops compiling.
+pub struct MemberBecameStatic;
+
+impl Rule for MemberBecameStatic {
+    fn id(&self) -> &'static str {
+        "MEMBER_BECAME_STATIC"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {symbol} became static"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = sides(conn, pair)?;
+        Ok(pairs(&old, &new)
+            .into_iter()
+            .filter(|(before, after)| {
+                (kind_is(after, SymbolKind::Method) || kind_is(after, SymbolKind::Property))
+                    && !is_static(before)
+                    && is_static(after)
+            })
+            .map(|(_, after)| finding(self, after, &[("symbol", &after.qualified_name)]))
+            .collect())
+    }
+}
+
+/// MEMBER_BECAME_INSTANCE: a static method or property loses `static`, so `Type.m` stops compiling.
+pub struct MemberBecameInstance;
+
+impl Rule for MemberBecameInstance {
+    fn id(&self) -> &'static str {
+        "MEMBER_BECAME_INSTANCE"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {symbol} became an instance member"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = sides(conn, pair)?;
+        Ok(pairs(&old, &new)
+            .into_iter()
+            .filter(|(before, after)| {
+                (kind_is(after, SymbolKind::Method) || kind_is(after, SymbolKind::Property))
+                    && is_static(before)
+                    && !is_static(after)
+            })
+            .map(|(_, after)| finding(self, after, &[("symbol", &after.qualified_name)]))
+            .collect())
+    }
+}
+
+/// PROPERTY_BECAME_READONLY: a public `var` becomes `let`, so assignments to it stop compiling.
+pub struct PropertyBecameReadonly;
+
+impl Rule for PropertyBecameReadonly {
+    fn id(&self) -> &'static str {
+        "PROPERTY_BECAME_READONLY"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {symbol} became read-only"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = sides(conn, pair)?;
+        Ok(pairs(&old, &new)
+            .into_iter()
+            .filter(|(before, after)| {
+                (kind_is(before, SymbolKind::Property) || kind_is(before, SymbolKind::Variable))
+                    && (kind_is(after, SymbolKind::Property)
+                        || kind_is(after, SymbolKind::Constant))
+                    && gained(before, after, "let")
+            })
+            .map(|(_, after)| finding(self, after, &[("symbol", &after.qualified_name)]))
+            .collect())
+    }
+}
+
+/// OBJECT_VISIBILITY_NARROWED: a public symbol drops `open`, so it can no longer be subclassed or
+/// overridden outside the module. Dropping `open` to `internal` or lower is a removal instead.
+pub struct ObjectVisibilityNarrowed;
+
+impl Rule for ObjectVisibilityNarrowed {
+    fn id(&self) -> &'static str {
+        "OBJECT_VISIBILITY_NARROWED"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {kind} {symbol} narrowed from open to public"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = sides(conn, pair)?;
+        Ok(pairs(&old, &new)
+            .into_iter()
+            .filter(|(before, after)| {
+                before.modifiers.contains("open") && !after.modifiers.contains("open")
+            })
+            .map(|(_, after)| {
+                finding(
+                    self,
+                    after,
+                    &[("kind", &after.kind), ("symbol", &after.qualified_name)],
+                )
+            })
+            .collect())
+    }
+}
+
+/// PROTOCOL_REQUIREMENT_ADDED: a public protocol that exists on both sides gains a requirement. Every
+/// conforming type must then implement it, unless an extension supplies a default.
+pub struct ProtocolRequirementAdded;
+
+impl Rule for ProtocolRequirementAdded {
+    fn id(&self) -> &'static str {
+        "PROTOCOL_REQUIREMENT_ADDED"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Review
+    }
+
+    fn message(&self) -> &'static str {
+        "public {kind} {symbol} was added as a requirement of a public protocol"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = sides(conn, pair)?;
+        let existed = all_names(conn, pair.old)?;
+        let is_protocol = |side: &BTreeMap<String, Public>, name: &str| {
+            side.get(name)
+                .is_some_and(|p| kind_is(p, SymbolKind::Protocol))
+        };
+        let mut out = Vec::new();
+        for req in new.values() {
+            let is_requirement =
+                kind_is(req, SymbolKind::Method) || kind_is(req, SymbolKind::Property);
+            if !is_requirement || existed.contains(&req.qualified_name) {
+                continue;
+            }
+            let Some(parent) = req.parent.as_deref() else {
+                continue;
+            };
+            if is_protocol(&old, parent) && is_protocol(&new, parent) {
+                out.push(finding(
+                    self,
+                    req,
+                    &[("kind", &req.kind), ("symbol", &req.qualified_name)],
+                ));
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// CONSTANT_VALUE_CHANGED: an enum case keeps its name but its raw value changed.
+pub struct ConstantValueChanged;
+
+impl Rule for ConstantValueChanged {
+    fn id(&self) -> &'static str {
+        "CONSTANT_VALUE_CHANGED"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {symbol} changed its raw value from {from} to {to}"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = sides(conn, pair)?;
+        Ok(pairs(&old, &new)
+            .into_iter()
+            .filter(|(_, after)| kind_is(after, SymbolKind::EnumMember))
+            .filter_map(|(before, after)| match (&before.value, &after.value) {
+                (Some(from), Some(to)) if from != to => Some(finding(
+                    self,
+                    after,
+                    &[
+                        ("symbol", &after.qualified_name),
+                        ("from", from),
+                        ("to", to),
+                    ],
+                )),
+                _ => None,
+            })
+            .collect())
+    }
+}
+
+/// PARAMETER_REMOVED: a parameter position the old callable had is gone, so calls passing it fail.
+pub struct ParameterRemoved;
+
+impl Rule for ParameterRemoved {
+    fn id(&self) -> &'static str {
+        "PARAMETER_REMOVED"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {symbol} parameter {name} was removed"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = sides(conn, pair)?;
+        let mut out = Vec::new();
+        for (before, after) in callable_pairs(&old, &new) {
+            for param in &before.params {
+                if !after.params.iter().any(|p| p.position == param.position) {
+                    out.push(finding(
+                        self,
+                        after,
+                        &[("symbol", &after.qualified_name), ("name", &param.name)],
+                    ));
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// PARAMETER_ADDED_REQUIRED: a new parameter position without a default, so existing calls fail.
+pub struct ParameterAddedRequired;
+
+impl Rule for ParameterAddedRequired {
+    fn id(&self) -> &'static str {
+        "PARAMETER_ADDED_REQUIRED"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {symbol} gained required parameter {name}"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = sides(conn, pair)?;
+        let mut out = Vec::new();
+        for (before, after) in callable_pairs(&old, &new) {
+            for param in &after.params {
+                let added = !before.params.iter().any(|p| p.position == param.position);
+                if added && !param.optional && param.source_kind != "variadic" {
+                    out.push(finding(
+                        self,
+                        after,
+                        &[("symbol", &after.qualified_name), ("name", &param.name)],
+                    ));
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// PARAMETER_CHANGED_DEFAULT: a parameter keeps its default but the default expression changed.
+pub struct ParameterChangedDefault;
+
+impl Rule for ParameterChangedDefault {
+    fn id(&self) -> &'static str {
+        "PARAMETER_CHANGED_DEFAULT"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {symbol} parameter {name} default changed from {from} to {to}"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = sides(conn, pair)?;
+        let mut out = Vec::new();
+        for (before, after) in pairs(&old, &new) {
+            for (a, b) in matched_params(before, after) {
+                if let (Some(from), Some(to)) = (&a.default, &b.default)
+                    && from != to
+                {
+                    out.push(finding(
+                        self,
+                        after,
+                        &[
+                            ("symbol", &after.qualified_name),
+                            ("name", &b.name),
+                            ("from", from),
+                            ("to", to),
+                        ],
+                    ));
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// PARAMETER_CHANGED_KIND: a parameter changed between a labelled and an unlabelled form, or to
+/// variadic. Passing by reference is PARAMETER_CHANGED_BY_REFERENCE.
+pub struct ParameterChangedKind;
+
+impl Rule for ParameterChangedKind {
+    fn id(&self) -> &'static str {
+        "PARAMETER_CHANGED_KIND"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {symbol} parameter {name} changed kind from {from} to {to}"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = sides(conn, pair)?;
+        let mut out = Vec::new();
+        for (before, after) in pairs(&old, &new) {
+            for (a, b) in matched_params(before, after) {
+                if !by_reference(a) && !by_reference(b) && a.source_kind != b.source_kind {
+                    out.push(finding(
+                        self,
+                        after,
+                        &[
+                            ("symbol", &after.qualified_name),
+                            ("name", &b.name),
+                            ("from", &a.source_kind),
+                            ("to", &b.source_kind),
+                        ],
+                    ));
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// PARAMETER_CHANGED_BY_REFERENCE: a parameter starts or stops being passed `inout`.
+pub struct ParameterChangedByReference;
+
+impl Rule for ParameterChangedByReference {
+    fn id(&self) -> &'static str {
+        "PARAMETER_CHANGED_BY_REFERENCE"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {symbol} parameter {name} changed how it is passed"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = sides(conn, pair)?;
+        let mut out = Vec::new();
+        for (before, after) in pairs(&old, &new) {
+            for (a, b) in matched_params(before, after) {
+                if by_reference(a) != by_reference(b) {
+                    out.push(finding(
+                        self,
+                        after,
+                        &[("symbol", &after.qualified_name), ("name", &b.name)],
+                    ));
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -803,6 +1333,208 @@ mod tests {
     fn an_existing_enum_case_gives_no_finding() {
         let (old, new) = with_enum(true);
         assert!(run(&EnumCaseAdded, &old, &new).is_empty());
+    }
+
+    /// The base fixture with one symbol's modifiers replaced.
+    fn with_modifiers(mut snap: Snapshot, id: &str, words: &[&str]) -> Snapshot {
+        sym(&mut snap, id).modifiers = words.iter().map(|w| String::from(*w)).collect();
+        snap
+    }
+
+    #[test]
+    fn class_became_final_reports_the_class() {
+        let mut old = base();
+        sym(&mut old, "DemoLib.Client").kind = Kind::Class;
+        let new = with_modifiers(old.clone(), "DemoLib.Client", &["final"]);
+        let findings = run(&ClassBecameFinal, &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].message, "public DemoLib.Client became final");
+    }
+
+    #[test]
+    fn member_became_final_reports_the_method() {
+        let old = base();
+        let new = with_modifiers(old.clone(), "DemoLib.Client.fetch()", &["final"]);
+        let findings = run(&MemberBecameFinal, &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(
+            findings[0].message,
+            "public DemoLib.Client.fetch() became final"
+        );
+    }
+
+    #[test]
+    fn member_became_static_reports_the_method() {
+        let old = base();
+        let new = with_modifiers(old.clone(), "DemoLib.Client.fetch()", &["static"]);
+        let findings = run(&MemberBecameStatic, &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(
+            findings[0].message,
+            "public DemoLib.Client.fetch() became static"
+        );
+    }
+
+    #[test]
+    fn member_became_instance_reports_the_static_method_that_lost_static() {
+        let old = with_modifiers(base(), "DemoLib.Client.fetch()", &["static"]);
+        let new = base();
+        let findings = run(&MemberBecameInstance, &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(
+            findings[0].message,
+            "public DemoLib.Client.fetch() became an instance member"
+        );
+    }
+
+    #[test]
+    fn a_var_property_becoming_let_gives_one_finding() {
+        let old = with_modifiers(base(), "DemoLib.Response.status", &[]);
+        let new = base();
+        let findings = run(&PropertyBecameReadonly, &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(
+            findings[0].message,
+            "public DemoLib.Response.status became read-only"
+        );
+    }
+
+    #[test]
+    fn an_open_method_becoming_public_gives_one_finding() {
+        let old = with_modifiers(base(), "DemoLib.Client.fetch()", &["open"]);
+        let new = base();
+        let findings = run(&ObjectVisibilityNarrowed, &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(
+            findings[0].message,
+            "public Method DemoLib.Client.fetch() narrowed from open to public"
+        );
+    }
+
+    #[test]
+    fn a_new_protocol_requirement_is_a_review_finding() {
+        let old = base();
+        let mut new = base();
+        let mut req = sym(&mut new, "DemoLib.Transport.send(_:)").clone();
+        req.id = "DemoLib.Transport.fetch()".into();
+        req.name = "fetch()".into();
+        new.symbols.push(req);
+        let findings = run(&ProtocolRequirementAdded, &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].severity, Severity::Review);
+        assert_eq!(findings[0].symbol, "DemoLib.Transport.fetch()");
+    }
+
+    #[test]
+    fn an_enum_case_with_a_new_raw_value_gives_one_finding() {
+        let (mut old, mut new) = with_enum(true);
+        sym(&mut old, "DemoLib.Level.mid").value = Some("1".into());
+        sym(&mut new, "DemoLib.Level.mid").value = Some("2".into());
+        let findings = run(&ConstantValueChanged, &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(
+            findings[0].message,
+            "public DemoLib.Level.mid changed its raw value from 1 to 2"
+        );
+    }
+
+    #[test]
+    fn removing_a_parameter_gives_one_finding() {
+        let old = base();
+        let mut new = base();
+        sym(&mut new, "DemoLib.Client.init(transport:)")
+            .signature
+            .as_mut()
+            .unwrap()
+            .params
+            .clear();
+        let findings = run(&ParameterRemoved, &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(
+            findings[0].message,
+            "public DemoLib.Client.init(transport:) parameter transport was removed"
+        );
+    }
+
+    #[test]
+    fn adding_a_required_parameter_gives_one_finding() {
+        let old = base();
+        let mut new = base();
+        sym(&mut new, "DemoLib.Client.init(transport:)")
+            .signature
+            .as_mut()
+            .unwrap()
+            .params
+            .push(param("retries", "Int", false));
+        let findings = run(&ParameterAddedRequired, &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(
+            findings[0].message,
+            "public DemoLib.Client.init(transport:) gained required parameter retries"
+        );
+    }
+
+    #[test]
+    fn a_changed_parameter_default_gives_one_finding() {
+        let with_default = |default: &str| {
+            let mut snap = base();
+            sym(&mut snap, "DemoLib.Client.init(transport:)")
+                .signature
+                .as_mut()
+                .unwrap()
+                .params = vec![Param {
+                default: Some(default.into()),
+                optional: true,
+                ..param("transport", "Transport", true)
+            }];
+            snap
+        };
+        let findings = run(
+            &ParameterChangedDefault,
+            &with_default("a"),
+            &with_default("b"),
+        );
+        assert_eq!(findings.len(), 1);
+        assert_eq!(
+            findings[0].message,
+            "public DemoLib.Client.init(transport:) parameter transport default changed from a to b"
+        );
+    }
+
+    #[test]
+    fn a_labelled_parameter_becoming_unlabelled_gives_one_finding() {
+        let old = base();
+        let mut new = base();
+        sym(&mut new, "DemoLib.Client.init(transport:)")
+            .signature
+            .as_mut()
+            .unwrap()
+            .params[0]
+            .kind = ParamKind::PositionalOnly;
+        let findings = run(&ParameterChangedKind, &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(
+            findings[0].message,
+            "public DemoLib.Client.init(transport:) parameter transport changed kind from keyword_only to positional_only"
+        );
+    }
+
+    #[test]
+    fn a_parameter_becoming_inout_gives_one_finding() {
+        let old = base();
+        let mut new = base();
+        sym(&mut new, "DemoLib.Client.init(transport:)")
+            .signature
+            .as_mut()
+            .unwrap()
+            .params[0]
+            .kind = ParamKind::ByRef;
+        let findings = run(&ParameterChangedByReference, &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(
+            findings[0].message,
+            "public DemoLib.Client.init(transport:) parameter transport changed how it is passed"
+        );
     }
 
     #[test]

@@ -4,10 +4,12 @@
 //! are not here: Griffe never yields them and `Severity` has no non-breaking level to report them at.
 
 pub mod bases;
+pub mod implementable;
 pub mod kind;
 pub mod params;
 pub mod removed;
 pub mod returns;
+pub mod scope;
 mod view;
 
 use crate::ir::rule::Rule;
@@ -24,7 +26,11 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(params::ParameterChangedRequired),
         Box::new(params::ParameterChangedDefault),
         Box::new(params::ParameterAddedRequired),
+        Box::new(params::ParameterChangedType),
         Box::new(returns::ReturnChangedType),
+        Box::new(scope::MemberBecameStatic),
+        Box::new(scope::MemberBecameInstance),
+        Box::new(implementable::MemberAddedToImplementable),
     ]
 }
 
