@@ -2,6 +2,7 @@
 //! and nowhere else. Every language runs the shared rules below, then its own rules.
 
 pub mod go;
+pub mod java;
 pub mod object_removed;
 pub mod php;
 pub mod swift;
@@ -30,7 +31,7 @@ const REGISTRY: &[(&str, Factory)] = &[
     ("dart", shared),
     ("dotnet", shared),
     ("go", go::rules),
-    ("java", shared),
+    ("java", java::rules),
     ("php", php_rules),
     ("python", shared),
     ("ruby", shared),
@@ -71,19 +72,17 @@ mod tests {
     }
 
     #[test]
-    fn every_language_runs_object_removed_once_with_unique_ids() {
+    fn every_language_has_unique_rule_ids_and_the_shared_removal_rule_unless_it_opts_out() {
         for language in LANGUAGES {
             let rules = for_language(language).unwrap();
             let ids: Vec<&str> = rules.iter().map(|r| r.id()).collect();
-            assert_eq!(
-                ids.iter().filter(|id| **id == "OBJECT_REMOVED").count(),
-                1,
-                "{language}"
-            );
             let mut unique = ids.clone();
             unique.sort();
             unique.dedup();
-            assert_eq!(unique.len(), ids.len(), "{language} repeats an id");
+            assert_eq!(unique.len(), ids.len(), "{language}: {ids:?}");
+            // Java opts out: its member rules follow inheritance, the shared rule does not.
+            let removals = ids.iter().filter(|id| **id == "OBJECT_REMOVED").count();
+            assert_eq!(removals, usize::from(*language != "java"), "{language}");
         }
     }
 
