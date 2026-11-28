@@ -148,6 +148,14 @@ const RULES: &[(&str, &str, Check)] = &[
         },
     ),
     (
+        "METHOD_BECAME_ABSTRACT",
+        "method {symbol} became {detail}",
+        Check::ModifierAdded {
+            kind: SymbolKind::Method,
+            modifier: Modifier::Abstract,
+        },
+    ),
+    (
         "METHOD_SCOPE_CHANGED",
         "method {symbol} changed scope: {detail}",
         Check::ScopeChanged(SymbolKind::Method),
@@ -156,6 +164,31 @@ const RULES: &[(&str, &str, Check)] = &[
         "METHOD_VISIBILITY_REDUCED",
         "method {symbol} visibility reduced: {detail}",
         Check::VisibilityReduced(SymbolKind::Method),
+    ),
+    (
+        "PARAMETER_REMOVED",
+        "parameter of {symbol} removed: {detail}",
+        Check::ParameterRemoved,
+    ),
+    (
+        "PARAMETER_ADDED_REQUIRED",
+        "required parameter added to {symbol}: {detail}",
+        Check::ParameterAddedRequired,
+    ),
+    (
+        "PARAMETER_BECAME_REQUIRED",
+        "parameter of {symbol} became required: {detail}",
+        Check::ParameterBecameRequired,
+    ),
+    (
+        "INTERFACE_METHOD_ADDED",
+        "method {symbol} was added to an interface",
+        Check::InterfaceMethodAdded,
+    ),
+    (
+        "FUNCTION_BECAME_INTERNAL",
+        "{symbol} became {detail}",
+        Check::BecameInternal(Group::Function),
     ),
     (
         "PARAMETER_CHANGED_BY_REFERENCE",
@@ -184,6 +217,7 @@ const RULES: &[(&str, &str, Check)] = &[
 enum Group {
     ClassLike,
     Property,
+    Function,
 }
 
 /// What a rule compares. Each variant is one detector family, instantiated once per kind.
@@ -212,6 +246,14 @@ enum Check {
     PropertyTypeChanged,
     /// A parameter moves between by-value and by-reference, matched by position.
     ParameterByReferenceChanged,
+    /// The old callable had parameters the new one no longer declares; the detail names them.
+    ParameterRemoved,
+    /// The new callable declares a required parameter past the old parameter list.
+    ParameterAddedRequired,
+    /// A parameter that was optional in the old callable is required in the new one.
+    ParameterBecameRequired,
+    /// A method appears in an interface that did not declare it before.
+    InterfaceMethodAdded,
     /// A parameter type changes, other than adding `|null`.
     ParameterTypeChanged,
     /// A callable starts or stops returning by reference.
@@ -252,6 +294,9 @@ struct Signature {
 struct Param {
     name: String,
     by_ref: bool,
+    /// Has a default value, or is variadic; a caller may omit it.
+    optional: bool,
+    variadic: bool,
     ty: Option<String>,
 }
 
@@ -296,6 +341,8 @@ impl Side {
                         params.push(Param {
                             name: p.name,
                             by_ref: p.source_kind == "by_ref",
+                            optional: p.optional,
+                            variadic: p.source_kind == "variadic",
                             ty,
                         });
                     }
@@ -363,6 +410,22 @@ fn hit(symbol: &str, detail: impl Into<String>) -> Hit {
 }
 
 fn detect(check: Check, old: &Side, new: &Side) -> Vec<Hit> {
+    if check == Check::InterfaceMethodAdded {
+        // Added symbols have no old counterpart, so this check walks the new side.
+        return new
+            .symbols
+            .iter()
+            .filter(|(q, n)| {
+                !old.symbols.contains_key(*q)
+                    && n.kind == Some(SymbolKind::Method)
+                    && n.parent
+                        .as_deref()
+                        .and_then(|p| new.get(p))
+                        .is_some_and(|owner| owner.kind == Some(SymbolKind::Interface))
+            })
+            .map(|(q, _)| hit(q, "added"))
+            .collect();
+    }
     let mut hits = Vec::new();
     for (qualified, o) in &old.symbols {
         if let Some(n) = new.get(qualified) {
@@ -459,6 +522,9 @@ fn judge(check: Check, qualified: &str, old: &Side, new: &Side, o: &Sym, n: &Sym
                 ),
                 Group::Property => {
                     o.kind == Some(SymbolKind::Property) && n.kind == Some(SymbolKind::Property)
+                }
+                Group::Function => {
+                    o.kind == Some(SymbolKind::Function) && n.kind == Some(SymbolKind::Function)
                 }
             };
             if applies && !o.internal && n.internal {
@@ -572,6 +638,48 @@ fn judge(check: Check, qualified: &str, old: &Side, new: &Side, o: &Sym, n: &Sym
             }
             hits
         }
+        Check::ParameterRemoved => {
+            if !is_callable(o) || !not_private(o) {
+                return vec![];
+            }
+            let (Some(os), Some(ns)) = (&o.signature, &n.signature) else {
+                return vec![];
+            };
+            os.params
+                .iter()
+                .skip(ns.params.len())
+                .map(|p| hit(qualified, p.name.clone()))
+                .collect()
+        }
+        Check::ParameterAddedRequired => {
+            if !is_callable(o) || !not_private(o) {
+                return vec![];
+            }
+            let (Some(os), Some(ns)) = (&o.signature, &n.signature) else {
+                return vec![];
+            };
+            ns.params
+                .iter()
+                .enumerate()
+                .filter(|(i, p)| *i >= os.params.len() && !p.optional && !p.variadic)
+                .map(|(_, p)| hit(qualified, p.name.clone()))
+                .collect()
+        }
+        Check::ParameterBecameRequired => {
+            if !is_callable(o) || !not_private(o) {
+                return vec![];
+            }
+            let (Some(os), Some(ns)) = (&o.signature, &n.signature) else {
+                return vec![];
+            };
+            os.params
+                .iter()
+                .zip(&ns.params)
+                .filter(|(op, np)| op.optional && !op.variadic && !np.optional && !np.variadic)
+                .map(|(_, np)| hit(qualified, np.name.clone()))
+                .collect()
+        }
+        Check::InterfaceMethodAdded => vec![],
         Check::ParameterTypeChanged => {
             if !is_callable(o) || !not_private(o) {
                 return vec![];
@@ -1055,17 +1163,134 @@ mod tests {
                 "A::m",
                 "return type of A::m changed: int -> string",
             ),
+            (
+                "METHOD_BECAME_ABSTRACT",
+                vec![callable("A", "m", Vis::Public, vec![], None)],
+                vec![{
+                    let mut s = callable("A", "m", Vis::Public, vec![], None);
+                    s.modifiers.push("abstract".into());
+                    s
+                }],
+                "A::m",
+                "method A::m became abstract",
+            ),
+            (
+                "PARAMETER_REMOVED",
+                vec![callable(
+                    "A",
+                    "m",
+                    Vis::Public,
+                    vec![
+                        param("x", ParamKind::Positional, None),
+                        param("y", ParamKind::Positional, None),
+                    ],
+                    None,
+                )],
+                vec![callable(
+                    "A",
+                    "m",
+                    Vis::Public,
+                    vec![param("x", ParamKind::Positional, None)],
+                    None,
+                )],
+                "A::m",
+                "parameter of A::m removed: y",
+            ),
+            (
+                "PARAMETER_ADDED_REQUIRED",
+                vec![callable(
+                    "A",
+                    "m",
+                    Vis::Public,
+                    vec![param("x", ParamKind::Positional, None)],
+                    None,
+                )],
+                vec![callable(
+                    "A",
+                    "m",
+                    Vis::Public,
+                    vec![
+                        param("x", ParamKind::Positional, None),
+                        param("y", ParamKind::Positional, None),
+                    ],
+                    None,
+                )],
+                "A::m",
+                "required parameter added to A::m: y",
+            ),
+            (
+                "PARAMETER_BECAME_REQUIRED",
+                vec![callable(
+                    "A",
+                    "m",
+                    Vis::Public,
+                    vec![{
+                        let mut p = param("x", ParamKind::Positional, None);
+                        p.optional = true;
+                        p
+                    }],
+                    None,
+                )],
+                vec![callable(
+                    "A",
+                    "m",
+                    Vis::Public,
+                    vec![param("x", ParamKind::Positional, None)],
+                    None,
+                )],
+                "A::m",
+                "parameter of A::m became required: x",
+            ),
+            (
+                "INTERFACE_METHOD_ADDED",
+                vec![sym("A", Kind::Interface, Vis::Public)],
+                vec![
+                    sym("A", Kind::Interface, Vis::Public),
+                    member("A", "m", Kind::Method, Vis::Public),
+                ],
+                "A::m",
+                "method A::m was added to an interface",
+            ),
+            (
+                "FUNCTION_BECAME_INTERNAL",
+                vec![sym("f", Kind::Function, Vis::Public)],
+                vec![{
+                    let mut s = sym("f", Kind::Function, Vis::Public);
+                    s.internal = true;
+                    s
+                }],
+                "f",
+                "f became @internal",
+            ),
         ]
     }
 
     #[test]
     fn the_ids_are_the_kinds_of_breaking_txt_in_order() {
+        // breaking.txt lists Roave's kinds; the concept rules below are added on top of them.
         let listed: Vec<&str> = include_str!("../../../languages/php/rules/breaking.txt")
             .lines()
             .filter(|l| !l.is_empty() && !l.starts_with('#'))
             .collect();
         let ported: Vec<&str> = rules().iter().map(|r| r.id()).collect();
-        assert_eq!(ported, listed);
+        let missing: Vec<&&str> = listed.iter().filter(|id| !ported.contains(id)).collect();
+        assert!(missing.is_empty(), "not ported: {missing:?}");
+        let added: Vec<&str> = ported
+            .iter()
+            .copied()
+            .filter(|id| !listed.contains(id))
+            .collect();
+        assert_eq!(
+            added,
+            [
+                "METHOD_BECAME_ABSTRACT",
+                "PARAMETER_REMOVED",
+                "PARAMETER_ADDED_REQUIRED",
+                "PARAMETER_BECAME_REQUIRED",
+                "INTERFACE_METHOD_ADDED",
+                "FUNCTION_BECAME_INTERNAL",
+            ]
+        );
     }
 
     #[test]

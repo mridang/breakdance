@@ -110,13 +110,13 @@ mod tests {
     }
 
     #[test]
-    fn php_runs_the_shared_rule_and_its_twenty_six_kinds() {
+    fn php_runs_the_shared_rule_and_its_kinds() {
         let ids: Vec<&str> = for_language("php")
             .unwrap()
             .iter()
             .map(|r| r.id())
             .collect();
-        assert_eq!(ids.len(), 27);
+        assert_eq!(ids.len(), 33);
         assert_eq!(ids[0], "OBJECT_REMOVED");
         assert_eq!(ids[1], "ANCESTOR_REMOVED");
     }
