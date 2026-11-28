@@ -8,6 +8,7 @@ pub mod java;
 pub mod object_removed;
 pub mod php;
 pub mod python;
+pub mod rust;
 pub mod swift;
 pub mod typescript;
 
@@ -29,6 +30,13 @@ fn php_rules() -> Vec<Box<dyn Rule>> {
     rules
 }
 
+/// The shared rules, then the Rust rules.
+fn rust_rules() -> Vec<Box<dyn Rule>> {
+    let mut rules = shared();
+    rules.extend(rust::rules());
+    rules
+}
+
 /// Language name to its rules. Keep this in step with `adapters::LANGUAGES`.
 const REGISTRY: &[(&str, Factory)] = &[
     ("dart", dart::rules),
@@ -38,7 +46,7 @@ const REGISTRY: &[(&str, Factory)] = &[
     ("php", php_rules),
     ("python", python::rules),
     ("ruby", shared),
-    ("rust", shared),
+    ("rust", rust_rules),
     ("swift", swift::rules),
     ("typescript", typescript::rules),
 ];
@@ -110,6 +118,18 @@ mod tests {
         assert_eq!(ids.len(), 27);
         assert_eq!(ids[0], "OBJECT_REMOVED");
         assert_eq!(ids[1], "ANCESTOR_REMOVED");
+    }
+
+    #[test]
+    fn rust_runs_the_shared_rule_and_its_twenty_three_kinds() {
+        let ids: Vec<&str> = for_language("rust")
+            .unwrap()
+            .iter()
+            .map(|r| r.id())
+            .collect();
+        assert_eq!(ids.len(), 24);
+        assert_eq!(ids[0], "OBJECT_REMOVED");
+        assert_eq!(ids[1], "TRAIT_ADDED_SUPERTRAIT");
     }
 
     #[test]
