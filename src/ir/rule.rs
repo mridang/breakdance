@@ -10,6 +10,15 @@ pub enum Severity {
     Breaking,
 }
 
+impl Severity {
+    /// The word a report prints for the severity.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Severity::Breaking => "breaking",
+        }
+    }
+}
+
 /// The `ir_snapshot` ids of the old and the new side of a comparison.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SnapshotPair {

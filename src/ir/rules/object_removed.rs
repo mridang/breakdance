@@ -1,9 +1,9 @@
 //! OBJECT_REMOVED: a public symbol in the old snapshot has no symbol with the same qualified name
 //! in the new snapshot.
 
-use super::rule::{Finding, Rule, Severity, SnapshotPair, render};
-use super::schema::{IrSymbol, SYMBOL_COLUMNS, SymbolRow};
-use super::vocab::Visibility;
+use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair, render};
+use crate::ir::schema::{IrSymbol, SYMBOL_COLUMNS, SymbolRow};
+use crate::ir::vocab::Visibility;
 use crate::store::db;
 use anyhow::Result;
 use rusqlite::Connection;
@@ -76,10 +76,11 @@ mod tests {
     use super::*;
     use crate::ir::load::load;
     use crate::model::Snapshot;
+    use sea_query::{ExplainStatement, SqliteQueryBuilder};
 
-    const GO: &str = include_str!("../../languages/go/fixtures/snapshots/leakdemo-go.json");
+    const GO: &str = include_str!("../../../languages/go/fixtures/snapshots/leakdemo-go.json");
     const PYTHON: &str =
-        include_str!("../../languages/python/fixtures/snapshots/leakdemo-python.json");
+        include_str!("../../../languages/python/fixtures/snapshots/leakdemo-python.json");
 
     fn snapshot(text: &str) -> Snapshot {
         serde_json::from_str(text).unwrap()
@@ -170,9 +171,11 @@ mod tests {
     #[test]
     fn the_query_filters_on_snapshot_and_visibility_through_indexes() {
         let conn = Connection::open_in_memory().unwrap();
-        super::super::schema::create(&conn).unwrap();
-        let sql = super::super::schema::select_sql(&query(SnapshotPair { old: 1, new: 2 }));
-        let plan = format!("EXPLAIN QUERY PLAN {sql}");
+        crate::ir::schema::create(&conn).unwrap();
+        let explain = ExplainStatement::new()
+            .statement(query(SnapshotPair { old: 1, new: 2 }))
+            .query_plan();
+        let plan = explain.to_string(SqliteQueryBuilder);
         let mut stmt = conn.prepare(&plan).unwrap();
         let details: Vec<String> = stmt
             .query_map([], |row| row.get::<_, String>(3))

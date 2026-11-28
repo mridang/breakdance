@@ -24,9 +24,6 @@ macro_rules! string_enum {
         }
 
         impl $name {
-            /// Every value, in declaration order.
-            pub const ALL: &'static [$name] = &[$($name::$variant),+];
-
             /// The stored text of the value.
             pub fn as_str(self) -> &'static str {
                 match self {
@@ -126,8 +123,17 @@ string_enum! {
         Keyword = "keyword",
         /// A naming convention (capital letter in Go, leading underscore in Python and Dart).
         Naming = "naming",
-        /// Decided when the program runs.
-        Runtime = "runtime",
+    }
+}
+
+string_enum! {
+    /// Where a type reference's name is declared. Mirrors `model::Origin` word for word.
+    pub enum Origin {
+        Internal = "internal",
+        External = "external",
+        Builtin = "builtin",
+        TypeParam = "type_param",
+        Unknown = "unknown",
     }
 }
 
@@ -178,10 +184,41 @@ mod tests {
     fn symbol_kind_uses_scip_names_and_round_trips() {
         assert_eq!(SymbolKind::EnumMember.as_str(), "EnumMember");
         assert_eq!(SymbolKind::from_str("TypeAlias"), Ok(SymbolKind::TypeAlias));
-        assert_eq!(SymbolKind::ALL.len(), 30);
-        for kind in SymbolKind::ALL {
-            assert_eq!(SymbolKind::from_str(kind.as_str()), Ok(*kind));
-            let json = serde_json::to_string(kind).unwrap();
+        let every = [
+            SymbolKind::Class,
+            SymbolKind::Interface,
+            SymbolKind::Trait,
+            SymbolKind::Protocol,
+            SymbolKind::Struct,
+            SymbolKind::Enum,
+            SymbolKind::EnumMember,
+            SymbolKind::Union,
+            SymbolKind::Extension,
+            SymbolKind::Mixin,
+            SymbolKind::TypeAlias,
+            SymbolKind::Field,
+            SymbolKind::Property,
+            SymbolKind::Getter,
+            SymbolKind::Setter,
+            SymbolKind::Constant,
+            SymbolKind::Variable,
+            SymbolKind::Constructor,
+            SymbolKind::Method,
+            SymbolKind::Function,
+            SymbolKind::Macro,
+            SymbolKind::Attribute,
+            SymbolKind::AssociatedType,
+            SymbolKind::Subscript,
+            SymbolKind::Delegate,
+            SymbolKind::Event,
+            SymbolKind::Module,
+            SymbolKind::Namespace,
+            SymbolKind::Package,
+            SymbolKind::Parameter,
+        ];
+        for kind in every {
+            assert_eq!(SymbolKind::from_str(kind.as_str()), Ok(kind));
+            let json = serde_json::to_string(&kind).unwrap();
             assert_eq!(json, format!("\"{}\"", kind.as_str()));
         }
     }
@@ -197,6 +234,7 @@ mod tests {
         assert_eq!(Modifier::from_str("sealed"), Ok(Modifier::Sealed));
         assert_eq!(ParamKind::VarKeyword.as_str(), "var_keyword");
         assert_eq!(RelationKind::MixesIn.as_str(), "mixes_in");
+        assert_eq!(Origin::TypeParam.as_str(), "type_param");
     }
 
     #[test]

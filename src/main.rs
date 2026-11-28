@@ -35,8 +35,14 @@ const USAGE: &str = "usage:
   super-ast verify --db store.db [--revision <id|latest>] [--examples N]
     (re-reads the stored raw input and lists every JSON leaf or HTML text node that no stored
      row represents)
+  super-ast ir import <language> <input>... [--format json|html|xml] --db <file.db>
+    (writes the snapshot of the inputs into the normalised IR tables and prints its id)
+  super-ast ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> [--format text|json]
+    (runs every rule registered for the language; exit 1 when a finding is breaking)
+  super-ast ir rules --language <language>
+    (lists the rules registered for the language)
 
-exit codes (check, diff, verify): 0 clean, 1 findings or unrepresented values, 2 usage or I/O error";
+exit codes (check, diff, verify, ir check): 0 clean, 1 findings or unrepresented values, 2 usage or I/O error";
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
@@ -46,6 +52,7 @@ fn main() -> ExitCode {
         Some("diff") => run_diff(&args[1..]),
         Some("check-rules") => run_check_rules(&args[1..]),
         Some("verify") => run_verify(&args[1..]),
+        Some("ir") => ir::cli::run(&args[1..]),
         _ => Err(anyhow::anyhow!("{USAGE}")),
     };
     match result {
