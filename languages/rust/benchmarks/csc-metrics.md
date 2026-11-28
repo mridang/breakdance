@@ -6,13 +6,13 @@ Command per case: `cargo semver-checks --manifest-path <case>/new/Cargo.toml --b
 
 Positive = oracle says Major or Minor. Prediction positive = cargo-semver-checks says Major or Minor. Recall = TP / (TP + FN). Precision = TP / (TP + FP). An ERR case (no verdict line) is never a prediction: it counts as FN when the oracle is breaking and is otherwise counted only in ERR. TP + FN + FP + TN + ERR = n. The exact column counts cases where the verdict equals the oracle level (Major, Minor or none), not only breaking or not.
 
-Cases done: 280 of 287.
+Cases done: 287 of 287.
 
 | split | n | TP | FN | FP | TN | ERR | recall | precision | exact level |
 |---|---|---|---|---|---|---|---|---|---|
-| tuning | 140 | 92 | 37 | 0 | 10 | 5 | 0.713 | 1.000 | 102/140 |
-| heldout | 140 | 104 | 30 | 0 | 6 | 3 | 0.776 | 1.000 | 109/140 |
-| all | 280 | 196 | 67 | 0 | 16 | 8 | 0.745 | 1.000 | 211/280 |
+| tuning | 144 | 93 | 40 | 0 | 10 | 5 | 0.699 | 1.000 | 103/144 |
+| heldout | 143 | 104 | 33 | 0 | 6 | 3 | 0.759 | 1.000 | 109/143 |
+| all | 287 | 197 | 73 | 0 | 16 | 8 | 0.730 | 1.000 | 212/287 |
 
 ## ERR cases (8)
 
@@ -27,6 +27,6 @@ Cases done: 280 of 287.
 
 ## Verdict counts
 
-oracle: Major=212, Minor=51, none=17
+oracle: Major=219, Minor=51, none=17
 
-cargo-semver-checks: ERR=8, Major=195, Minor=1, none=76
+cargo-semver-checks: ERR=8, Major=196, Minor=1, none=82
