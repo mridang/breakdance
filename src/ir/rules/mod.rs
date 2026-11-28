@@ -3,6 +3,7 @@
 //! language runs the shared rules below.
 
 pub mod object_removed;
+pub mod ruby;
 
 use super::rule::Rule;
 use object_removed::ObjectRemoved;
@@ -23,7 +24,7 @@ const REGISTRY: &[(&str, Factory)] = &[
     ("java", shared),
     ("php", shared),
     ("python", shared),
-    ("ruby", shared),
+    ("ruby", ruby::rules),
     ("rust", shared),
     ("swift", shared),
     ("typescript", shared),
@@ -61,11 +62,19 @@ mod tests {
     }
 
     #[test]
-    fn every_language_runs_object_removed_once_with_a_unique_id() {
+    fn every_language_runs_object_removed_once_with_unique_ids() {
         for language in LANGUAGES {
             let rules = for_language(language).unwrap();
             let ids: Vec<&str> = rules.iter().map(|r| r.id()).collect();
-            assert_eq!(ids, ["OBJECT_REMOVED"], "{language}");
+            assert_eq!(
+                ids.iter().filter(|id| **id == "OBJECT_REMOVED").count(),
+                1,
+                "{language}"
+            );
+            let mut unique = ids.clone();
+            unique.sort();
+            unique.dedup();
+            assert_eq!(unique.len(), ids.len(), "{language}");
         }
     }
 }
