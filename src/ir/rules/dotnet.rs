@@ -7,7 +7,7 @@
 //! Only API symbols take part: public or protected and not hidden by `EditorBrowsable(Never)`
 //! (the adapter's `internal` flag). A hidden or internal symbol never breaks a consumer.
 //! Each rule loads both snapshots once with bulk typed queries and compares them by qualified
-//! name. The comparisons are the same ones the native diff makes, except where a .NET rule is
+//! name. The comparisons are the same ones the former native diff made, except where a .NET rule is
 //! stricter or looser; see the research notes.
 
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair, render};

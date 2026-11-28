@@ -84,8 +84,6 @@
 //!   one library per snapshot (the others are skipped and noted). A package whose `lib/` holds
 //!   two libraries with one name makes `dart doc` fail, so it has no HTML to read.
 
-pub mod diff;
-
 use crate::model::*;
 use anyhow::{Result, anyhow, bail};
 use serde_json::{Map, Value, json};

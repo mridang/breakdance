@@ -352,7 +352,7 @@ impl Rule for ReturnChangedType {
 }
 
 /// PARAMETER_CHANGED_TYPE: a parameter at the same position and with the same label has another type.
-/// Not in the Cozo bench oracle; kept because breaking.txt lists it.
+/// Kept because breaking.txt lists it.
 pub struct ParameterChangedType;
 
 impl Rule for ParameterChangedType {

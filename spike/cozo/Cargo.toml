@@ -1,9 +1,0 @@
-[package]
-name = "spike-cozo"
-version = "0.0.0"
-edition = "2021"
-publish = false
-
-[dependencies]
-cozo-ng = { version = "=0.13.2", default-features = false }
-serde_json = "1"
