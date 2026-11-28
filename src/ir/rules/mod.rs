@@ -2,6 +2,7 @@
 //! and nowhere else. Each language's own rules are ported in later steps; until then every
 //! language runs the shared rules below.
 
+pub mod go;
 pub mod object_removed;
 
 use super::rule::Rule;
@@ -19,7 +20,7 @@ fn shared() -> Vec<Box<dyn Rule>> {
 const REGISTRY: &[(&str, Factory)] = &[
     ("dart", shared),
     ("dotnet", shared),
-    ("go", shared),
+    ("go", go::rules),
     ("java", shared),
     ("php", shared),
     ("python", shared),
@@ -61,11 +62,22 @@ mod tests {
     }
 
     #[test]
-    fn every_language_runs_object_removed_once_with_a_unique_id() {
-        for language in LANGUAGES {
+    fn every_language_without_its_own_rules_runs_object_removed_once() {
+        for language in LANGUAGES.iter().filter(|l| **l != "go") {
             let rules = for_language(language).unwrap();
             let ids: Vec<&str> = rules.iter().map(|r| r.id()).collect();
             assert_eq!(ids, ["OBJECT_REMOVED"], "{language}");
         }
+    }
+
+    #[test]
+    fn go_runs_its_own_seven_rules_with_unique_ids() {
+        let rules = for_language("go").unwrap();
+        let ids: Vec<&str> = rules.iter().map(|r| r.id()).collect();
+        assert_eq!(ids.len(), 7);
+        let mut unique = ids.clone();
+        unique.sort();
+        unique.dedup();
+        assert_eq!(unique.len(), ids.len(), "{ids:?}");
     }
 }

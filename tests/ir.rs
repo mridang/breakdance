@@ -342,7 +342,7 @@ fn import_without_a_db_or_with_an_unknown_language_exits_2() {
 
 #[test]
 fn rules_lists_object_removed_for_a_language_with_exit_0() {
-    let o = run(&["ir", "rules", "--language", "go"]);
+    let o = run(&["ir", "rules", "--language", "python"]);
     assert_eq!(code(&o), 0, "{}", stderr(&o));
     assert_eq!(
         stdout(&o),
