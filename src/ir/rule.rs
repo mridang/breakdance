@@ -4,10 +4,12 @@
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// How serious a finding is. Only breaking findings fail a check.
+/// How serious a finding is. Only breaking findings fail a check; a review finding is reported
+/// for a person to judge.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Severity {
     Breaking,
+    Review,
 }
 
 impl Severity {
@@ -15,6 +17,7 @@ impl Severity {
     pub fn as_str(self) -> &'static str {
         match self {
             Severity::Breaking => "breaking",
+            Severity::Review => "review",
         }
     }
 }

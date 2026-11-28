@@ -2,6 +2,7 @@
 //! and nowhere else. Each language's own rules are ported in later steps; until then every
 //! language runs the shared rules below.
 
+pub mod dotnet;
 pub mod object_removed;
 
 use super::rule::Rule;
@@ -18,7 +19,7 @@ fn shared() -> Vec<Box<dyn Rule>> {
 /// Language name to its rules. Keep this in step with `adapters::LANGUAGES`.
 const REGISTRY: &[(&str, Factory)] = &[
     ("dart", shared),
-    ("dotnet", shared),
+    ("dotnet", dotnet::rules),
     ("go", shared),
     ("java", shared),
     ("php", shared),
@@ -61,11 +62,17 @@ mod tests {
     }
 
     #[test]
-    fn every_language_runs_object_removed_once_with_a_unique_id() {
+    fn every_language_runs_object_removed_once_with_unique_ids() {
         for language in LANGUAGES {
             let rules = for_language(language).unwrap();
             let ids: Vec<&str> = rules.iter().map(|r| r.id()).collect();
-            assert_eq!(ids, ["OBJECT_REMOVED"], "{language}");
+            let unique: std::collections::BTreeSet<&str> = ids.iter().copied().collect();
+            assert_eq!(unique.len(), ids.len(), "{language} repeats an id");
+            assert_eq!(
+                ids.iter().filter(|id| **id == "OBJECT_REMOVED").count(),
+                1,
+                "{language}"
+            );
         }
     }
 }
