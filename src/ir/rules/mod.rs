@@ -4,6 +4,7 @@
 pub mod go;
 pub mod object_removed;
 pub mod php;
+pub mod swift;
 pub mod typescript;
 
 use super::rule::Rule;
@@ -34,7 +35,7 @@ const REGISTRY: &[(&str, Factory)] = &[
     ("python", shared),
     ("ruby", shared),
     ("rust", shared),
-    ("swift", shared),
+    ("swift", swift::rules),
     ("typescript", typescript::rules),
 ];
 
@@ -70,13 +71,17 @@ mod tests {
     }
 
     #[test]
-    fn every_language_without_its_own_rules_runs_object_removed_once() {
-        for language in LANGUAGES.iter().filter(|l| **l != "go") {
+    fn every_language_runs_object_removed_once_with_unique_ids() {
+        for language in LANGUAGES {
             let rules = for_language(language).unwrap();
             let ids: Vec<&str> = rules.iter().map(|r| r.id()).collect();
-            assert_eq!(ids[0], "OBJECT_REMOVED", "{language}");
+            assert_eq!(
+                ids.iter().filter(|id| **id == "OBJECT_REMOVED").count(),
+                1,
+                "{language}"
+            );
             let mut unique = ids.clone();
-            unique.sort_unstable();
+            unique.sort();
             unique.dedup();
             assert_eq!(unique.len(), ids.len(), "{language} repeats an id");
         }
