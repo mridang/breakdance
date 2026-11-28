@@ -8,6 +8,7 @@ pub mod java;
 pub mod object_removed;
 pub mod php;
 pub mod python;
+pub mod ruby;
 pub mod rust;
 pub mod swift;
 pub mod typescript;
@@ -45,7 +46,7 @@ const REGISTRY: &[(&str, Factory)] = &[
     ("java", java::rules),
     ("php", php_rules),
     ("python", python::rules),
-    ("ruby", shared),
+    ("ruby", ruby::rules),
     ("rust", rust_rules),
     ("swift", swift::rules),
     ("typescript", typescript::rules),
