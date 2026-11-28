@@ -10,23 +10,21 @@ Cases done: 287 of 287.
 
 | split | n | TP | FN | FP | TN | ERR | recall | precision | exact level |
 |---|---|---|---|---|---|---|---|---|---|
-| tuning | 144 | 93 | 40 | 0 | 10 | 5 | 0.699 | 1.000 | 103/144 |
-| heldout | 143 | 104 | 33 | 0 | 6 | 3 | 0.759 | 1.000 | 109/143 |
-| all | 287 | 197 | 73 | 0 | 16 | 8 | 0.730 | 1.000 | 212/287 |
+| tuning | 144 | 93 | 40 | 0 | 11 | 4 | 0.699 | 1.000 | 104/144 |
+| heldout | 143 | 105 | 32 | 0 | 6 | 2 | 0.766 | 1.000 | 110/143 |
+| all | 287 | 198 | 72 | 0 | 17 | 6 | 0.733 | 1.000 | 214/287 |
 
-## ERR cases (8)
+## ERR cases (6)
 
 - attribute_proc_macro_missing (oracle Major, tuning): error: no crates with library targets selected, nothing to semver-check
-- dependency_warnings_with_deny (oracle none, tuning): error: `cargo metadata` exited with an error: [1m[91merror[0m: no matching package named `warning_dependency` found
 - derive_helper_attr_removed (oracle Major, heldout): error: no crates with library targets selected, nothing to semver-check
 - derive_proc_macro_missing (oracle Major, tuning): error: no crates with library targets selected, nothing to semver-check
 - function_like_proc_macro_missing (oracle Major, tuning): error: no crates with library targets selected, nothing to semver-check
 - proc_macro_marked_deprecated (oracle Minor, tuning): error: no crates with library targets selected, nothing to semver-check
 - proc_macro_now_doc_hidden (oracle Major, heldout): error: no crates with library targets selected, nothing to semver-check
-- semver_trick_self_referential (oracle Major, heldout): error: `cargo metadata` exited with an error: [1m[91merror[0m: no matching package named `semver_trick_self_referential` found
 
 ## Verdict counts
 
 oracle: Major=219, Minor=51, none=17
 
-cargo-semver-checks: ERR=8, Major=196, Minor=1, none=82
+cargo-semver-checks: ERR=6, Major=197, Minor=1, none=83
