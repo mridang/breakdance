@@ -344,10 +344,12 @@ fn import_without_a_db_or_with_an_unknown_language_exits_2() {
 fn rules_lists_object_removed_for_a_language_with_exit_0() {
     let o = run(&["ir", "rules", "--language", "python"]);
     assert_eq!(code(&o), 0, "{}", stderr(&o));
-    assert_eq!(
-        stdout(&o),
-        "OBJECT_REMOVED\tbreaking\tpublic {kind} {symbol} was removed\n"
+    let out = stdout(&o);
+    assert!(
+        out.starts_with("OBJECT_REMOVED\tbreaking\tpublic {kind} {symbol} was removed\n"),
+        "{out}"
     );
+    assert_eq!(out.lines().count(), 10, "{out}");
 }
 
 #[test]

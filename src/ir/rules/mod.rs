@@ -6,6 +6,7 @@ pub mod go;
 pub mod java;
 pub mod object_removed;
 pub mod php;
+pub mod python;
 pub mod swift;
 pub mod typescript;
 
@@ -34,7 +35,7 @@ const REGISTRY: &[(&str, Factory)] = &[
     ("go", go::rules),
     ("java", java::rules),
     ("php", php_rules),
-    ("python", shared),
+    ("python", python::rules),
     ("ruby", shared),
     ("rust", shared),
     ("swift", swift::rules),
