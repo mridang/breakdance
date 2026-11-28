@@ -10,7 +10,7 @@ use anyhow::Result;
 use rusqlite::Connection;
 use std::collections::{HashMap, HashSet};
 
-/// The Griffe kind a symbol kind is compared as (`gkind` in `languages/python/rules/kinds.cozo`).
+/// The Griffe kind a symbol kind is compared as (`gkind`, as the removed Cozo table had it).
 /// `None` for kinds Griffe's diff does not compare, and such a symbol never forms a pair.
 pub fn griffe_kind(kind: Option<SymbolKind>) -> Option<&'static str> {
     use SymbolKind as K;
@@ -183,7 +183,7 @@ impl Comparison {
             .collect()
     }
 
-    /// The canonical name of a base written as `text` in `class` (`canon` in `members.cozo`). An
+    /// The canonical name of a base written as `text` in `class` (`canon`, as the removed Cozo rules had it). An
     /// import alias in the class's scope wins and names its resolved target. Otherwise a sibling
     /// symbol of that name in the same scope names itself. Otherwise the text stands.
     pub fn canonical_base(

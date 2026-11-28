@@ -31,7 +31,7 @@ fn load(conn: &Connection, symbol_id: i64) -> Result<Vec<Param>> {
         .collect())
 }
 
-/// Griffe's name for a parameter kind, the words `kinds.cozo` reads.
+/// Griffe's name for a parameter kind, the words the removed Cozo table read.
 fn griffe(kind: Option<ParamKind>) -> &'static str {
     match kind {
         Some(ParamKind::PositionalOnly) => "positional_only",

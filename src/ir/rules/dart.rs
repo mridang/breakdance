@@ -1,11 +1,10 @@
-//! Dart breakage rules over the IR. Each rule is ported from `languages/dart/rules/breakages.cozo`
-//! (the breaking kinds listed in `breaking.txt`), and the last two follow the Dart checks of the
-//! diff engine that the Cozo rules do not cover: a writable field that becomes a read-only
+//! Dart breakage rules over the IR. Each rule owns one breaking kind listed in `languages/dart/rules/breaking.txt`, and the last two follow the Dart checks of the
+//! former native diff engine that the Cozo rules did not cover: a writable field that becomes a read-only
 //! property, and a member added to a type other code can implement.
 //!
 //! The facts are read with typed sea-query statements over the `ir_` tables, once per snapshot,
 //! and the comparison runs in Rust. Type compatibility is the Cozo prelude (`tname`, `tnull`,
-//! `subn`, `tok_in`, `tok_out`) with the diff engine's decisions on top: records are breaking
+//! `subn`, `tok_in`, `tok_out`) with the former diff engine's decisions on top: records are breaking
 //! whenever they change, `dynamic` is not graded on parameters or writable slots, and a change the
 //! snapshot cannot decide (a type parameter, a function type, a name declared nowhere) is not
 //! reported.
@@ -735,7 +734,7 @@ fn parameter_reordered(f: &Facts) -> Vec<Hit> {
 }
 
 /// A parameter whose written type changes, matched by name or by a shared positional slot. A
-/// parameter with `dynamic` on either side is not graded, as the diff engine does.
+/// parameter with `dynamic` on either side is not graded, as the former diff engine did.
 fn parameter_changed_type(f: &Facts) -> Vec<Hit> {
     let mut out = Vec::new();
     for q in f.both() {

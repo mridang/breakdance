@@ -1,10 +1,8 @@
 mod adapters;
 mod check;
-mod diff;
 mod ir;
 mod languages;
 mod model;
-mod rules;
 mod store;
 
 use anyhow::{Context, Result, bail};
@@ -21,16 +19,6 @@ const USAGE: &str = "usage:
      revision id is printed instead of the snapshot)
   super-ast check [<snapshot.json>...] [--db store.db [--revision <id|latest>]]
       [--policy policy.toml] [--format text|json] [--all-reaching]
-  super-ast diff <old.json> <new.json> [--format text|github|markdown-summary] [--pr-diff pr.diff]
-    (lists removed public API and newly required parameters as BREAKING, changed types as
-     REVIEW and additions as INFO; exit 1 when anything is BREAKING;
-     github prints a JSON array of review comments, markdown-summary a PR comment body;
-     with --pr-diff (a unified diff) comments whose line is not in the PR move to the summary)
-  super-ast check-rules <old.snap> <new.snap> --language <lang>
-    (runs the Cozo Datalog rules for python, go, php, java or rust over two snapshots and prints
-     kind, symbol and detail per finding; exit 1 when a finding is of a breaking kind;
-     rules are read from $SUPER_AST_RULES_DIR (a checkout root holding rules/ and languages/), else
-     that checkout next to the binary, else the copy embedded in the binary)
   super-ast verify <input>... <language> [--format json|html|xml] [--examples N]
   super-ast verify --db store.db [--revision <id|latest>] [--examples N]
     (re-reads the stored raw input and lists every JSON leaf or HTML text node that no stored
@@ -42,15 +30,13 @@ const USAGE: &str = "usage:
   super-ast ir rules --language <language>
     (lists the rules registered for the language)
 
-exit codes (check, diff, verify, ir check): 0 clean, 1 findings or unrepresented values, 2 usage or I/O error";
+exit codes (check, verify, ir check): 0 clean, 1 findings or unrepresented values, 2 usage or I/O error";
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     let result = match args.first().map(String::as_str) {
         Some("import") => import(&args[1..]).map(|()| false),
         Some("check") => run_check(&args[1..]),
-        Some("diff") => run_diff(&args[1..]),
-        Some("check-rules") => run_check_rules(&args[1..]),
         Some("verify") => run_verify(&args[1..]),
         Some("ir") => ir::cli::run(&args[1..]),
         _ => Err(anyhow::anyhow!("{USAGE}")),
@@ -238,74 +224,6 @@ fn run_check(args: &[String]) -> Result<bool> {
     Ok(results.iter().any(|(_, f)| !f.is_empty()))
 }
 
-/// Returns true when the new snapshot has breaking changes against the old one.
-fn run_diff(args: &[String]) -> Result<bool> {
-    let mut paths = Vec::new();
-    let mut format = "text".to_owned();
-    let mut pr_diff: Option<&String> = None;
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--format" => {
-                format = it
-                    .next()
-                    .with_context(|| format!("--format needs a value\n{USAGE}"))?
-                    .clone();
-            }
-            "--pr-diff" => {
-                pr_diff = Some(
-                    it.next()
-                        .with_context(|| format!("--pr-diff needs a file\n{USAGE}"))?,
-                );
-            }
-            _ if a.starts_with("--") => bail!("unknown option {a}\n{USAGE}"),
-            _ => paths.push(a),
-        }
-    }
-    if !matches!(format.as_str(), "text" | "github" | "markdown-summary") {
-        bail!("unknown --format {format}\n{USAGE}");
-    }
-    if pr_diff.is_some() && format == "text" {
-        bail!("--pr-diff needs --format github or markdown-summary\n{USAGE}");
-    }
-    let [old, new] = paths.as_slice() else {
-        bail!("{USAGE}");
-    };
-    let load = |path: &String| -> Result<model::Snapshot> {
-        let text = fs::read_to_string(path).with_context(|| format!("reading {path}"))?;
-        serde_json::from_str(&text).with_context(|| format!("parsing snapshot {path}"))
-    };
-    let changes = diff::diff(&load(old)?, &load(new)?);
-    let pr = match pr_diff {
-        Some(p) => Some(diff::PrDiff::parse(
-            &fs::read_to_string(p).with_context(|| format!("reading {p}"))?,
-        )),
-        None => None,
-    };
-    match format.as_str() {
-        "github" => {
-            let mut c = diff::comments(&changes);
-            if let Some(pr) = &pr {
-                c = diff::place_in_pr(c, pr);
-            }
-            print!("{}", diff::github_json(&c));
-        }
-        "markdown-summary" => {
-            let mut c = diff::comments(&changes);
-            if let Some(pr) = &pr {
-                // Inline comments carry the placed findings; the summary holds the rest.
-                c = diff::place_in_pr(c, pr)
-                    .into_iter()
-                    .filter(|c| c.path.is_none())
-                    .collect();
-            }
-            print!("{}", diff::markdown_summary(&c));
-        }
-        _ => print!("{}", diff::text(&changes)),
-    }
-    Ok(diff::has_breaking(&changes))
-}
-
 /// Returns true when any JSON leaf or HTML text node has no stored representation.
 fn run_verify(args: &[String]) -> Result<bool> {
     let mut positional = Vec::new();
@@ -360,36 +278,4 @@ fn run_verify(args: &[String]) -> Result<bool> {
     };
     print!("{}", report.text(examples));
     Ok(!report.missing.is_empty())
-}
-
-/// Runs the Datalog rules for one language over two snapshots; true when a breaking kind fired.
-fn run_check_rules(args: &[String]) -> Result<bool> {
-    let mut language = None;
-    let mut paths = Vec::new();
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--language" => language = Some(it.next().context("--language needs a name")?.clone()),
-            flag if flag.starts_with("--") => bail!("unknown option {flag}\n{USAGE}"),
-            _ => paths.push(a),
-        }
-    }
-    let [old_path, new_path] = paths[..] else {
-        bail!("check-rules needs <old.snap> <new.snap>\n{USAGE}");
-    };
-    let language = language.context("check-rules needs --language <lang>")?;
-    let read = |p: &String| -> Result<serde_json::Value> {
-        serde_json::from_str(&fs::read_to_string(p).with_context(|| format!("reading {p}"))?)
-            .with_context(|| format!("parsing {p}"))
-    };
-    let (old, new) = (read(old_path)?, read(new_path)?);
-    let source = rules::RulesSource::locate();
-    let breaking = rules::breaking_kinds(&source, &language)?;
-    let engine = rules::Engine::new(source)?;
-    engine.load(&old, &new, &language)?;
-    let findings = engine.check(&language)?;
-    for f in &findings {
-        println!("{}\t{}\t{}", f.kind, f.sym, f.detail);
-    }
-    Ok(findings.iter().any(|f| breaking.contains(&f.kind)))
 }

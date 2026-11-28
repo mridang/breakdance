@@ -1,5 +1,4 @@
-//! The TypeScript breakage rules over the IR, ported from `languages/typescript/rules/breakages.cozo`
-//! (ids and severity from `breaking.txt`). Members are matched by path, `parent.name` with a root
+//! The TypeScript breakage rules over the IR, with ids and severity from `languages/typescript/rules/breaking.txt`. Members are matched by path, `parent.name` with a root
 //! member written `.name`, not by qualified name: a TypeScript callable's qualified name carries its
 //! parameter list, so a changed signature would otherwise look like a removed member. Findings are
 //! unique per (path, detail), as the Cozo result sets were.
@@ -11,7 +10,7 @@ use anyhow::Result;
 use rusqlite::Connection;
 use std::collections::{HashMap, HashSet};
 
-/// The consumer-facing group of a symbol kind, the same table as `kinds.cozo`. A change of group
+/// The consumer-facing group of a symbol kind, the same table the removed Cozo rules used. A change of group
 /// is a change of what the name is. `None` for kinds with no group (events, macros, ...).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Group {
