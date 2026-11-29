@@ -35,7 +35,8 @@ pub(super) fn library_pages(
 }
 
 /// Maps each library directory to the id prefix of its declarations. The entry library keeps its
-/// prefix; any other library is noted as skipped, since a snapshot holds one library.
+/// prefix, and so does a library whose declarations the entry re-exports; any other library is
+/// noted as skipped, since a snapshot holds one library.
 pub(super) fn register_libraries(
     cx: &mut Cx,
     libraries: &[(String, String, Option<String>)],
@@ -44,7 +45,8 @@ pub(super) fn register_libraries(
     notes: &mut Vec<Unresolved>,
 ) {
     for (n, d, _) in libraries {
-        if n == lib_name {
+        let exported = cx.exported.iter().any(|(dir, _)| dir == d);
+        if n == lib_name || exported {
             cx.libs.insert(d.clone(), prefix.to_string());
         } else {
             notes.push(Unresolved {

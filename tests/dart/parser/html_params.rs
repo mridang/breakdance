@@ -57,3 +57,21 @@ fn html_single_library_keeps_declarations_named_by_another_directive() {
             .any(|x| x.id == "package:demo_lib/demo_lib.dart#Api.run")
     );
 }
+
+#[test]
+fn html_renamed_single_library_keeps_nullable_parameter_types() {
+    let class = page(
+        "API docs for the Api class from the renamed_lib library, for the Dart programming language.",
+        r#"<h1><span class="kind-class">Api</span> class</h1>
+<section class="summary offset-anchor" id="instance-methods"><dl class="callables">
+<dt id="set" class="callable"><span class="name"><a href="../demo_lib/Api/set.html">set</a></span><span class="signature">(<span class="parameter" id="set-param-value"><span class="type-annotation"><a href="https://api.dart.dev/stable/3.13.0/dart-core/String-class.html">String</a>?</span> <span class="parameter-name">value</span></span>) <span class="returntype parameter">&#8594; void</span></span></dt>
+<dd>Set.</dd></dl></section>"#,
+    );
+    let s = snap(&[library(""), class]);
+    let set = get(&s, "package:demo_lib/demo_lib.dart#Api.set");
+    let ty = set.signature.as_ref().unwrap().params[0]
+        .ty
+        .as_ref()
+        .unwrap();
+    assert_eq!((ty.text.as_str(), ty.nullable), ("String?", Some(true)));
+}

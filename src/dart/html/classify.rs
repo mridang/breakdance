@@ -63,6 +63,7 @@ pub(super) fn classify(doc: &Html) -> Option<Page> {
                 kind: k.to_string(),
                 name: heading,
                 library,
+                dir,
             }),
         };
     }

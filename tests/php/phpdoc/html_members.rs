@@ -55,3 +55,19 @@ fn html_optional_parameter_keeps_its_default() {
     assert_eq!(p.default.as_deref(), Some("200"));
     assert_eq!(p.ty.as_ref().unwrap().text, "int");
 }
+
+#[test]
+fn html_member_flags_survive_a_name_that_appears_in_the_flag_words() {
+    let member = r#"<article class="phpdocumentor-element -method -public">
+<h4 class="phpdocumentor-element__name" id="method_a">a()<a href="classes/Demo-Lib-Client.html#method_a" class="headerlink"></a></h4>
+<code class="phpdocumentor-code phpdocumentor-signature"><span class="phpdocumentor-signature__visibility">public static</span> <span class="phpdocumentor-signature__name">a</span><span>(</span><span>)</span></code>
+</article>"#;
+    let page = class_page("Demo-Lib-Client", "class", member);
+    let s = adapt_html(&[&page]).unwrap();
+    let a = s
+        .symbols
+        .iter()
+        .find(|x| x.id == "Demo\\Lib\\Client::a()")
+        .expect("method a");
+    assert!(a.modifiers.iter().any(|m| m == "static"), "{:?}", a.modifiers);
+}

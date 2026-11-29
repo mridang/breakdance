@@ -1,6 +1,7 @@
 //! Parser-level Dart tests: JSON and HTML inputs through the public adapter entry points.
 
 mod html_ctor_and_abstract;
+mod html_exports;
 mod html_inherited_enum;
 mod html_leaks;
 mod html_links;

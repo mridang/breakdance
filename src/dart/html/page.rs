@@ -17,6 +17,8 @@ pub(super) enum Page {
         kind: String,
         name: String,
         library: String,
+        /// The directory of the library page the declaration is documented in (`types_a`).
+        dir: String,
     },
     /// A member's page. Its `Implementation` source is the declaration, which carries the
     /// annotations (`@visibleForTesting`, `@internal`, `@Deprecated(...)`) and the `factory`

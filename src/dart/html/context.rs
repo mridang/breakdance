@@ -20,6 +20,9 @@ pub(super) struct Cx {
     pub(super) member_decl: BTreeMap<(String, String), String>,
     /// The entry library's name: the owner of its top-level members.
     pub(super) lib: String,
+    /// The declarations the entry library lists, as (directory, name). A declaration an entry
+    /// library re-exports from another library page is listed here, so it belongs to the entry.
+    pub(super) exported: BTreeSet<(String, String)>,
 }
 
 /// Appends `v` to the array under `key` of `o`, creating the array when it is absent.

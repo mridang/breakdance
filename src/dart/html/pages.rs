@@ -54,7 +54,11 @@ pub(super) fn read_pages(
                 kind,
                 name,
                 library,
-            }) if library == lib_name || single => {
+                dir,
+            }) if library == lib_name
+                || single
+                || cx.exported.contains(&(dir.clone(), name.clone())) =>
+            {
                 if let Some((section, mut o)) = decl_page(doc, kind, name, cx) {
                     o.insert("declaredIn".into(), json!(prefix));
                     o.insert("exportedAs".into(), json!(name));

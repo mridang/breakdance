@@ -5,6 +5,7 @@ use super::super::json::Obj;
 use super::attach::attach_member_source;
 use super::classify::classify;
 use super::context::Cx;
+use super::exports::exported_decls;
 use super::libraries::{library_pages, package_name, register_libraries};
 use super::notes::unlinked_notes;
 use super::page::Page;
@@ -40,6 +41,7 @@ pub(crate) fn dump(pages: &[&str]) -> Result<(Value, Vec<Unresolved>)> {
         tparams: BTreeSet::new(),
         member_decl: BTreeMap::new(),
         lib: lib_name.clone(),
+        exported: exported_decls(&docs, &kinds, &lib_dir),
     };
     register_libraries(&mut cx, &libraries, &lib_name, &prefix, &mut notes);
     let mut root = Obj::new();

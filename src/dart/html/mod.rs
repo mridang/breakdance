@@ -9,6 +9,7 @@ mod decl_members;
 mod declared;
 mod dom;
 mod dump;
+mod exports;
 mod inheritance;
 mod keywords;
 mod libraries;

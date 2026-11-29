@@ -21,24 +21,33 @@ pub(crate) struct Head<'a> {
 /// Reads the signature, name and leading words of one member. A member without a name is an error.
 pub(crate) fn member_head<'a>(m: &ElementRef<'a>) -> Result<Head<'a>> {
     let sig = m.select(&sel("code.phpdocumentor-signature")).next();
-    let name = sig
-        .and_then(|s| {
-            s.select(&sel(".phpdocumentor-signature__name"))
-                .next()
-                .map(norm_text)
-        })
+    let name_el = sig.and_then(|s| s.select(&sel(".phpdocumentor-signature__name")).next());
+    let name = name_el
+        .map(norm_text)
         .or_else(|| {
             m.select(&sel(".phpdocumentor-element__name"))
                 .next()
                 .map(norm_text)
         })
         .context("member without a name")?;
-    let head = sig
-        .map(norm_text)
-        .and_then(|t| t.split(name.as_str()).next().map(str::to_string))
-        .unwrap_or_default();
+    let head = sig.map(|s| text_before(s, name_el)).unwrap_or_default();
     let words = head.split_whitespace().map(str::to_string).collect();
     Ok(Head { sig, name, words })
+}
+
+/// The text of a signature before its name element, so a name that also occurs in the flag words
+/// (a method `a` in `public static a()`) cannot cut the flags short.
+fn text_before(sig: ElementRef, name_el: Option<ElementRef>) -> String {
+    let mut head = String::new();
+    for node in sig.descendants() {
+        if name_el.is_some_and(|n| n.id() == node.id()) {
+            break;
+        }
+        if let Some(t) = node.value().as_text() {
+            head.push_str(t);
+        }
+    }
+    head
 }
 
 /// Whether one of the words of a declaration is `word`.
