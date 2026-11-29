@@ -1,0 +1,40 @@
+//! Breaking-change rule tests for the .NET adapter.
+
+use crate::common::rules::*;
+use super_ast::ir::rule::Severity;
+use super_ast::model::Visibility as ModelVisibility;
+
+#[test]
+fn removing_a_public_method_gives_one_breaking_object_removed() {
+    let old = fixture();
+    let new = without(&old, FETCH);
+    let finding = only_one(&of("OBJECT_REMOVED", &old, &new)).clone();
+    assert_eq!(finding.severity, Severity::Breaking);
+    assert_eq!(finding.symbol, FETCH);
+    assert_eq!(
+        finding.message,
+        "public Method Demo.Lib.Client#Fetch() was removed"
+    );
+}
+
+#[test]
+fn removing_hidden_or_internal_symbols_gives_no_object_removed() {
+    let old = fixture();
+    for id in [PLUMBING, WARM, CACHE] {
+        let new = without(&old, id);
+        assert!(of("OBJECT_REMOVED", &old, &new).is_empty(), "{id}");
+    }
+}
+
+#[test]
+fn removing_a_protected_method_gives_protected_object_removed_only() {
+    let mut old = fixture();
+    sym(&mut old, FETCH).visibility = ModelVisibility::Protected;
+    let new = without(&old, FETCH);
+    let finding = only_one(&of("PROTECTED_OBJECT_REMOVED", &old, &new)).clone();
+    assert_eq!(
+        finding.message,
+        "protected Method Demo.Lib.Client#Fetch() was removed"
+    );
+    assert!(of("OBJECT_REMOVED", &old, &new).is_empty());
+}
