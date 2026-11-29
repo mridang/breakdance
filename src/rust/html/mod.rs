@@ -22,6 +22,7 @@ mod module;
 mod parse;
 mod set_generics;
 mod skip_chrome;
+mod supertraits;
 mod type_ref;
 mod variants;
 
@@ -46,5 +47,6 @@ pub(crate) use matching::*;
 pub(crate) use module::*;
 pub(crate) use set_generics::*;
 pub(crate) use skip_chrome::*;
+pub(crate) use supertraits::*;
 pub(crate) use type_ref::*;
 pub(crate) use variants::*;

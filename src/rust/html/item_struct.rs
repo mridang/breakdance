@@ -1,7 +1,7 @@
 //! Rustdoc HTML conversion of the `item_struct` item kind.
 
 use super::*;
-use crate::model::{Supertype, Symbol};
+use crate::model::Symbol;
 use scraper::Html;
 use serde_json::json;
 
@@ -50,14 +50,7 @@ pub(crate) fn item_struct(
         "union" => fields(doc, &sc, &id, members),
         "enum" => variants(doc, &sc, &id, members),
         "trait" => {
-            if let Some(body) = after.strip_prefix(':') {
-                for t in split_top(body.split('{').next().unwrap_or(""), '+') {
-                    sym.supertypes.push(Supertype {
-                        relation: "extends".into(),
-                        ty: type_ref(&t, &sc),
-                    });
-                }
-            }
+            supertraits(after, wheres, &sc, &mut sym.supertypes);
             if decl.contains("unsafe trait") {
                 sym.modifiers.push("unsafe".into());
             }
