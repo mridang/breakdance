@@ -2,8 +2,8 @@
 //! public API when it is public and every ancestor is public too (`public_symbols`), which is what
 //! SwiftPM's diagnose counts. Each rule owns one breaking kind from `languages/swift/rules/breaking.txt`.
 //!
-//! PROTOCOL_REQUIREMENT_ADDED is a review finding, not a breaking one: an extension may already supply
-//! a default implementation, and the IR does not record that.
+//! PROTOCOL_REQUIREMENT_ADDED is breaking for every conforming type that has no default. A default
+//! supplied in an extension is not recorded in the IR, so such a case is reported as breaking too.
 
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair, render};
 use crate::ir::schema::{self, IrSymbol, SYMBOL_COLUMNS, SymbolRow};
@@ -35,6 +35,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(PropertyBecameReadonly),
         Box::new(ObjectVisibilityNarrowed),
         Box::new(ProtocolRequirementAdded),
+        Box::new(TypeParameterConstraintAdded),
         Box::new(ConstantValueChanged),
         Box::new(ParameterRemoved),
         Box::new(ParameterAddedRequired),
@@ -117,6 +118,8 @@ struct Public {
     modifiers: BTreeSet<String>,
     /// Raw value of an enum case, as source text.
     value: Option<String>,
+    /// Each type parameter by name, with the text of every bound it has.
+    type_params: BTreeMap<String, BTreeSet<String>>,
 }
 
 #[derive(Debug, Clone)]
@@ -176,6 +179,14 @@ fn load(conn: &Connection, snapshot_id: i64) -> Result<BTreeMap<String, Public>>
             .into_iter()
             .map(|m| m.source_keyword)
             .collect();
+        let mut type_params = BTreeMap::new();
+        for param in schema::type_params_of(conn, row.id)? {
+            let mut bounds = BTreeSet::new();
+            for bound in schema::bounds_of(conn, param.id)? {
+                bounds.insert(text_of(conn, bound)?);
+            }
+            type_params.insert(param.name, bounds);
+        }
         let value = row.value.clone();
         let kind = row
             .kind
@@ -195,6 +206,7 @@ fn load(conn: &Connection, snapshot_id: i64) -> Result<BTreeMap<String, Public>>
                 supertypes,
                 modifiers,
                 value,
+                type_params,
             },
         );
     }
@@ -798,7 +810,7 @@ impl Rule for ProtocolRequirementAdded {
     }
 
     fn severity(&self) -> Severity {
-        Severity::Review
+        Severity::Breaking
     }
 
     fn message(&self) -> &'static str {
@@ -828,6 +840,50 @@ impl Rule for ProtocolRequirementAdded {
                     req,
                     &[("kind", &req.kind), ("symbol", &req.qualified_name)],
                 ));
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// TYPE_PARAMETER_CONSTRAINT_ADDED: a public symbol that exists on both sides gains a bound on one of
+/// its type parameters. Every caller that passed a type outside the new bound no longer compiles.
+pub struct TypeParameterConstraintAdded;
+
+impl Rule for TypeParameterConstraintAdded {
+    fn id(&self) -> &'static str {
+        "TYPE_PARAMETER_CONSTRAINT_ADDED"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Breaking
+    }
+
+    fn message(&self) -> &'static str {
+        "public {kind} {symbol} type parameter {name} gained constraint {bound}"
+    }
+
+    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
+        let (old, new) = sides(conn, pair)?;
+        let mut out = Vec::new();
+        for (before, after) in pairs(&old, &new) {
+            for (name, bounds) in &after.type_params {
+                // A parameter the old symbol did not have is a new parameter, not a new constraint.
+                let Some(old_bounds) = before.type_params.get(name) else {
+                    continue;
+                };
+                for bound in bounds.difference(old_bounds) {
+                    out.push(finding(
+                        self,
+                        after,
+                        &[
+                            ("kind", &after.kind),
+                            ("symbol", &after.qualified_name),
+                            ("name", name),
+                            ("bound", bound),
+                        ],
+                    ));
+                }
             }
         }
         Ok(out)
@@ -1060,7 +1116,7 @@ mod tests {
     use super::*;
     use crate::ir::load::load;
     use crate::model::{
-        Kind, Param, ParamKind, Snapshot, Supertype, Symbol, TypeRef, Visibility as Vis,
+        Kind, Param, ParamKind, Snapshot, Supertype, Symbol, TypeParam, TypeRef, Visibility as Vis,
     };
     use sea_query::SqliteQueryBuilder;
     use sea_query_rusqlite::RusqliteBinder;
@@ -1412,7 +1468,7 @@ mod tests {
     }
 
     #[test]
-    fn a_new_protocol_requirement_is_a_review_finding() {
+    fn a_new_protocol_requirement_is_a_breaking_finding() {
         let old = base();
         let mut new = base();
         let mut req = sym(&mut new, "DemoLib.Transport.send(_:)").clone();
@@ -1421,8 +1477,38 @@ mod tests {
         new.symbols.push(req);
         let findings = run(&ProtocolRequirementAdded, &old, &new);
         assert_eq!(findings.len(), 1);
-        assert_eq!(findings[0].severity, Severity::Review);
+        assert_eq!(findings[0].severity, Severity::Breaking);
         assert_eq!(findings[0].symbol, "DemoLib.Transport.fetch()");
+    }
+
+    fn with_type_param(mut snap: Snapshot, id: &str, bounds: &[&str]) -> Snapshot {
+        sym(&mut snap, id).type_params = vec![TypeParam {
+            name: "T".into(),
+            bounds: bounds.iter().map(|b| ty(b)).collect(),
+            variance: None,
+            default: None,
+        }];
+        snap
+    }
+
+    #[test]
+    fn a_type_parameter_gaining_a_bound_gives_one_finding() {
+        let old = with_type_param(base(), "DemoLib.Client", &[]);
+        let new = with_type_param(base(), "DemoLib.Client", &["Equatable"]);
+        let findings = run(&TypeParameterConstraintAdded, &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].severity, Severity::Breaking);
+        assert_eq!(
+            findings[0].message,
+            "public Struct DemoLib.Client type parameter T gained constraint Equatable"
+        );
+    }
+
+    #[test]
+    fn a_type_parameter_with_an_unchanged_bound_gives_no_finding() {
+        let old = with_type_param(base(), "DemoLib.Client", &["Equatable"]);
+        let new = with_type_param(base(), "DemoLib.Client", &["Equatable"]);
+        assert!(run(&TypeParameterConstraintAdded, &old, &new).is_empty());
     }
 
     #[test]

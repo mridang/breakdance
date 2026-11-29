@@ -1,0 +1,28 @@
+id	label	pred	outcome	note
+dynamic_to_object	COMPATIBLE	NOT_BREAKING	TN	
+dynamic_from_object	BREAKING	BREAKING	TP	
+experimental_removed	COMPATIBLE	BREAKING	FP	
+experimental_added	BREAKING	BREAKING	TP	
+sealed_removed	BREAKING	BREAKING	TP	
+sealed_added	BREAKING	BREAKING	TP	
+field_to_property	BREAKING	BREAKING	TP	
+library_rename	COMPATIBLE	NOT_BREAKING	TN	
+operators_self	COMPATIBLE	NOT_BREAKING	TN	
+records_changed	BREAKING	BREAKING	TP	
+return_narrowing	COMPATIBLE	NOT_BREAKING	TN	
+return_widening	BREAKING	BREAKING	TP	
+static_add	COMPATIBLE	NOT_BREAKING	TN	
+widening_params	COMPATIBLE	NOT_BREAKING	TN	
+narrowing_params	BREAKING	BREAKING	TP	
+enum_add_ctor_tostring	COMPATIBLE	BREAKING	FP	
+enum_remove_ctor_tostring	COMPATIBLE	NOT_BREAKING	TN	
+sentry_5_0_to_5_1	COMPATIBLE	BREAKING	FP	
+sentry_5_1_to_6_0	BREAKING	BREAKING	TP	
+sqflite_common_2_3_to_2_4_required	BREAKING	BREAKING	TP	
+sqflite_common_2_3_to_2_4_ignore_required	COMPATIBLE	BREAKING	FP	
+xterm_2_5pre_to_2_6	BREAKING	ERR	ERR	pub get needs the Flutter SDK (xterm requires it), which is not installed in the scratch environment
+xterm_1_3_to_2_0	BREAKING	ERR	ERR	pub get fails: the package predates null safety and Dart 3.13 cannot resolve its SDK constraint
+cloud_firestore_4_3_1_to_4_3_2	COMPATIBLE	ERR	ERR	pub get needs the Flutter SDK, which is not installed in the scratch environment
+http2_2_3_0_to_git	COMPATIBLE	NOT_BREAKING	TN	
+native_data_assets	COMPATIBLE	NOT_BREAKING	TN	
+device_info_plus_platform_interface_2_2_to_2_4	BREAKING	ERR	ERR	pub get needs the Flutter SDK, which is not installed in the scratch environment

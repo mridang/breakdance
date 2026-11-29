@@ -10,6 +10,9 @@
 /// macro expands in the child modules.
 macro_rules! breakage {
     ($name:ident, $id:literal, $message:literal, $check:path) => {
+        breakage!($name, $id, $message, $check, Breaking);
+    };
+    ($name:ident, $id:literal, $message:literal, $check:path, $severity:ident) => {
         pub struct $name;
 
         impl $crate::ir::rule::Rule for $name {
@@ -18,7 +21,7 @@ macro_rules! breakage {
             }
 
             fn severity(&self) -> $crate::ir::rule::Severity {
-                $crate::ir::rule::Severity::Breaking
+                $crate::ir::rule::Severity::$severity
             }
 
             fn message(&self) -> &'static str {

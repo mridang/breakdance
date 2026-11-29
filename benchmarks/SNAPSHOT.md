@@ -33,14 +33,47 @@ Counts are TP (breaking change caught), FN (breaking change missed), FP (false a
 - **Rust:** IR recall about 0.57 to 0.59 on HTML and JSON, precision about 0.99. Native diff: about
   0.44 to 0.49. Old Cozo: 0.15 to 0.17. Only 92 of 270 breaking cases come from ported lints; most of
   the recall comes from OBJECT_REMOVED. HTML has 18 ERR (nightly-only `#![feature]`).
-- **Ruby:** rules written; benchmark not completed (YARD was not available until the last step).
+- **Ruby:** ours only, no original baseline (see the 2026-11-29 run below).
+
+## Run of 2026-11-29: original tools against ours, per language
+
+Every language now has an original-tool result and ours in both modes, except where a row says otherwise.
+Counts are caught / missed / false alarms over the cases that produced a verdict; ERR cases are left out
+and named in the last column with the reason. Ours is `super-ast ir import` then `ir check`, run with the
+debug build (`target/debug/super-ast`). The release binary does not start (it links a nix libiconv that is
+missing here). Per-case rows are in each language's `benchmarks/` folder (`ir-html-results.tsv`,
+`ir-json-results.tsv`, and the original tool's own file).
+
+| Language | Original tool | Cases | Original (caught / missed / false alarms) | Ours JSON | Ours HTML | Errors remaining |
+| --- | --- | --- | --- | --- | --- | --- |
+| C# (.NET) | ApiCompat 8.0.428 | 19 | 12 / 2 / 1 | 14 / 0 / 1 | 14 / 0 / 1 | Ours: none. Original: one case returned `review` and is excluded, not an error. |
+| Dart | dart_apitool 0.23.2 | 27 | 10 / 0 / 6 (4 ERR) | 10 / 0 / 4 (4 ERR) | 9 / 1 / 3 (8 ERR) | Ours JSON: pub get needs the Flutter SDK (cloud_firestore, device_info_plus_platform_interface, xterm 2.5pre); pub get cannot resolve the pre-null-safety xterm 1.3 under Dart 3.13. Ours HTML: the same four, plus dart doc 9.0.6 crashes on two enums with constructors (enum_add/remove_ctor_tostring), aborts on a name collision in static_add, and raises a RangeError on the old side of native_data_assets. Original: the same Flutter and pre-null-safety causes. |
+| Go | apidiff | 32 | 16 / 0 / 0 | 16 / 0 / 0 | 14 / 2 / 0 | None. The two generic-method cases failed the original because their go.mod says go 1.22; the original was run on a scratch copy with only the go directive set to 1.27. |
+| Java | japicmp 0.27.0 | 52 (50 scored) | 30 / 0 / 0 | 30 / 0 / 2 (2 ERR) | 30 / 0 / 2 (2 ERR) | C002 and C034 do not compile, so there is no dump for ours (ERR) and the original did not run them. |
+| PHP | Roave BackwardCompatibilityCheck | 328 | 85 / 31 / 130 (1 ERR) | 83 / 34 / 129 | 73 / 44 / 120 | Ours: none. Original: MethodParameterAddedTest addedParameterBeforeVariadicParameter gave no verdict line. |
+| Python | griffe check | 39 | 23 / 4 / 0 | 27 / 0 / 0 | 27 / 0 / 0 | None. |
+| Ruby | not run | 22 | not run | 13 / 0 / 1 | 12 / 1 / 1 | Original not run: the repository has no Ruby compatibility tool. YARD only generates documentation, and the native diff engine that scored Ruby was removed in bb5c408. Ours: none. |
+| Rust | cargo-semver-checks 0.51.0 | 287 | 198 / 72 / 0 (6 ERR) | 172 / 98 / 3 | 174 / 96 / 2 | Ours: none. Original: six proc-macro-only crates ("no crates with library targets selected"). |
+| Swift | SwiftPM diagnose | 25 | 14 / 0 / 0 | 12 / 2 / 3 | 12 / 2 / 3 | None. |
+| TypeScript | API Extractor 7.60.2 | 20 | 12 / 1 / 4 | 13 / 0 / 2 | 13 / 0 / 2 | None. |
+
+What changed in this run, by gap:
+
+- Rust: the rustdoc JSON and `cargo doc` HTML inputs are regenerated for all 287 cases (nightly rustdoc, format version 61) and kept under `scratchpad/bench-rust`. Four cases had errored and were rerun. `dependency_warnings_with_deny` and `semver_trick_self_referential` needed their sibling path dependencies copied in; `broken_rustdoc` needed `--cap-lints=warn` because the crate denies `missing_docs` and broken links. `infinite_importable_paths` overflowed the stack in the importer: a module that re-exports its parent (`pub use super::nested;` inside `nested`) recursed with a longer path each time. The walk in `src/languages/rust/mod.rs` now stops at a module already on the current chain. That case still gives a JSON false alarm, which an acyclic variant also gives, so it is a separate modelling gap (a function re-exported from a private module is reported as removed).
+- Ruby: YARD 0.9.46 is installed in the scratchpad gem folder (`scratchpad/ruby-gems`). `emit.rb` needs rbs, which the system Ruby 2.6 cannot install, so it runs under the scratchpad Ruby 3.4 devbox environment. YARD HTML and emit JSON were generated for all 22 cases and imported into one db per case.
+- Dart: the JSON and HTML inputs were regenerated for the errored cases. The HTML leg documents only the entry library, the one the JSON extractor reads, because the test packages hold several libraries that export the same names. Git sources are cloned whole so sibling path dependencies resolve, and `example` apps are removed before pub get because they depend on the package by path.
+- Go original: `languages/go/benchmarks/apidiff-metrics.md` still describes the earlier run with 2 ERR; `apidiff-results.tsv` has the rerun.
+- Go: the HTML pages from the earlier pkgsite pass (`scratchpad/bench-go/out/<case>/{old,new}.html`) were already on disk for all 32 cases; the 24 HTML cases with no kept input now import and check.
+- PHP: the HTML adapter only read class pages, so the 66 function-only slices (phpDocumentor writes them to `files/`) errored. `src/languages/php/phpdoc.rs` now reads function articles from file pages, and treats `mixed` as no declared return type. That reading misses `@internal` functions and attributes, which phpDocumentor HTML does not render, so those cases are FN (30) and the two `ShouldNotBeDetected` cases, whose oracle says compatible, give FP (2). No case timed out under the 600 second limit.
 
 ## Not completed
 
-- Comparison runs against apidiff (Go), Griffe (Python), the TypeScript original tool, dart_apitool,
-  Roave (PHP), DocFX/ApiCompat (.NET) and cargo-semver-checks (Rust) were stopped before they
-  finished. Their partial outputs are not committed.
-- Ruby IR benchmark: not run.
+- Ruby original tool: not run (see the table). Nothing in the repository compares Ruby APIs any more.
+- Rust original tool: six proc-macro-only crates are not checkable by cargo-semver-checks.
+- Dart: 4 JSON and 8 HTML cases remain ERR for the reasons in the table. Flutter SDK is not in the scratch environment, and dart doc 9.0.6 fails on enums with constructors, a name collision and a RangeError.
+- Java: C002 and C034 do not compile in the corpus.
+- PHP original (Roave): one case gives no verdict line.
+- Unit tests: no `cargo test` was run, as instructed. The walk fix in `src/languages/rust/mod.rs` and the function reader in `src/languages/php/phpdoc.rs` have no unit test yet; per the repository's test rules they belong in the mirror test files, and were not added in this run.
 
 ## Notes
 

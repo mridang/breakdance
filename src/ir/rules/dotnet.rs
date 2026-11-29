@@ -487,10 +487,29 @@ fn common<'a>(old: &'a Side, new: &'a Side) -> Vec<(&'a Member, &'a Member)> {
         .collect()
 }
 
+/// True when the old callable is still on the new side as the same overload with optional parameters
+/// added at the end. Its qualified name changes with the parameter list, but every existing call
+/// still compiles, so the old overload is not removed.
+fn widened_by_optional(old: &Member, new: &Side) -> bool {
+    let Some(name) = old.qualified.split('(').next() else {
+        return false;
+    };
+    let count = old.params.len();
+    new.values().any(|m| {
+        m.qualified.split('(').next() == Some(name)
+            && m.params.len() > count
+            && m.params[..count]
+                .iter()
+                .zip(&old.params)
+                .all(|(a, b)| a.ty == b.ty && a.kind == b.kind)
+            && m.params[count..].iter().all(|p| p.optional)
+    })
+}
+
 /// Members of the old side that the new side no longer has, when `keep` accepts them.
 fn removed(old: &Side, new: &Side, keep: impl Fn(&Member) -> bool) -> Vec<Hit> {
     old.values()
-        .filter(|m| keep(m) && !new.contains_key(&m.qualified))
+        .filter(|m| keep(m) && !new.contains_key(&m.qualified) && !widened_by_optional(m, new))
         .map(|m| m.hit(Vec::new()))
         .collect()
 }
@@ -1223,6 +1242,34 @@ mod tests {
             .params
             .push(extra);
         assert!(of("REQUIRED_PARAMETER_ADDED", &old, &new).is_empty());
+    }
+
+    #[test]
+    fn adding_an_optional_parameter_to_a_method_removes_no_overload() {
+        let old = fixture();
+        let mut new = without(&old, CTOR);
+        let mut ctor = copy_of(&old, CTOR);
+        ctor.id = "Demo.Lib.Client#.ctor(Demo.Lib.ITransport,System.Boolean)".into();
+        let mut extra = ctor.signature.clone().unwrap().params[0].clone();
+        extra.name = "retry".into();
+        extra.optional = true;
+        ctor.signature.as_mut().unwrap().params.push(extra);
+        new.symbols.push(ctor);
+        assert!(of("OBJECT_REMOVED", &old, &new).is_empty());
+    }
+
+    #[test]
+    fn adding_a_required_parameter_to_a_method_removes_the_old_overload() {
+        let old = fixture();
+        let mut new = without(&old, CTOR);
+        let mut ctor = copy_of(&old, CTOR);
+        ctor.id = "Demo.Lib.Client#.ctor(Demo.Lib.ITransport,System.Boolean)".into();
+        let mut extra = ctor.signature.clone().unwrap().params[0].clone();
+        extra.name = "retry".into();
+        extra.optional = false;
+        ctor.signature.as_mut().unwrap().params.push(extra);
+        new.symbols.push(ctor);
+        assert_eq!(of("OBJECT_REMOVED", &old, &new).len(), 1);
     }
 
     #[test]

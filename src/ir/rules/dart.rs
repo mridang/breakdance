@@ -885,7 +885,8 @@ fn class_became_abstract(f: &Facts) -> Vec<Hit> {
         .collect()
 }
 
-/// A writable field becomes a getter-only property: code that assigns to it stops compiling.
+/// A writable field becomes a getter-only property: code that assigns to it stops compiling. A
+/// setter declared next to the getter (its own `name=` symbol) keeps the property writable.
 fn field_became_property(f: &Facts) -> Vec<Hit> {
     f.both()
         .into_iter()
@@ -895,6 +896,7 @@ fn field_became_property(f: &Facts) -> Vec<Hit> {
                 && !f.old.has_mod(q, "final")
                 && !f.old.has_mod(q, "const")
                 && !f.new.has_mod(q, "set")
+                && !f.new.syms.contains_key(&format!("{q}="))
         })
         .map(|q| at_new(f, q, "field -> read-only property"))
         .collect()
@@ -1418,6 +1420,20 @@ mod tests {
         let findings = run(&rule("FIELD_BECAME_PROPERTY"), &old, &new);
         assert_eq!(findings.len(), 1);
         assert_eq!(findings[0].symbol, "pkg.C.v");
+    }
+
+    #[test]
+    fn a_writable_field_that_gains_a_getter_and_setter_is_not_a_read_only_property() {
+        let old = snapshot(vec![
+            class("C"),
+            member("C", "v", Kind::Field, Some("bool")),
+        ]);
+        let new = snapshot(vec![
+            class("C"),
+            with_modifiers(member("C", "v", Kind::Property, Some("bool")), &["get"]),
+            with_modifiers(member("C", "v=", Kind::Property, Some("bool")), &["set"]),
+        ]);
+        assert!(run(&rule("FIELD_BECAME_PROPERTY"), &old, &new).is_empty());
     }
 
     #[test]

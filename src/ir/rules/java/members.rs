@@ -442,11 +442,14 @@ breakage!(
     "{kind} {symbol} changed return type",
     return_type_changed
 );
+// Binary compatible (japicmp's METHOD_ADDED_TO_INTERFACE): existing callers and classes still load
+// and run, so the change is reported for review rather than counted as breaking.
 breakage!(
     MethodAddedToInterface,
     "METHOD_ADDED_TO_INTERFACE",
     "{kind} {symbol} gained an abstract method that implementations must define",
-    interface_method_added
+    interface_method_added,
+    Review
 );
 breakage!(
     AbstractMethodAddedToClass,
@@ -747,6 +750,18 @@ mod tests {
         let old = snapshot(interface(false));
         let new = snapshot(interface(true));
         assert_eq!(reported(&run(&MethodAddedToInterface, &old, &new)), ["p.I"]);
+    }
+
+    #[test]
+    fn an_abstract_method_added_to_an_interface_is_review_not_breaking() {
+        let old = snapshot(vec![sym("p.I", "interface", "public", None, &[])]);
+        let new = snapshot(vec![
+            sym("p.I", "interface", "public", None, &[]),
+            sym("p.I#m()", "method", "public", Some("p.I"), &["abstract"]),
+        ]);
+        let found = run(&MethodAddedToInterface, &old, &new);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].severity, crate::ir::rule::Severity::Review);
     }
 
     #[test]

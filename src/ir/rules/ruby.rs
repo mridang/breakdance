@@ -678,7 +678,9 @@ impl Rule for ParameterChangedDefault {
     }
 
     fn severity(&self) -> Severity {
-        Severity::Breaking
+        // A new default changes what omitted arguments mean, but every existing call still
+        // compiles and runs, so it is reported for review rather than counted as breaking.
+        Severity::Review
     }
 
     fn message(&self) -> &'static str {
@@ -1420,6 +1422,26 @@ mod tests {
         let found = run(&ConstantValueChanged, &old, &new);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].rule, "CONSTANT_VALUE_CHANGED");
+    }
+
+    #[test]
+    fn a_parameter_default_changing_is_a_review_finding_not_a_breaking_one() {
+        let with = |d: &str| {
+            method(
+                "Client",
+                "run",
+                ModelVisibility::Public,
+                vec![with_default(
+                    param("retries", ModelParam::Positional, true),
+                    d,
+                )],
+            )
+        };
+        let old = snapshot(vec![with("1")]);
+        let new = snapshot(vec![with("2")]);
+        let found = run(&ParameterChangedDefault, &old, &new);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].severity, Severity::Review);
     }
 
     #[test]

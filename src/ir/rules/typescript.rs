@@ -430,8 +430,8 @@ fn parameter_changed_required(old: &Side, new: &Side) -> Vec<Hit> {
         .collect()
 }
 
-/// PARAMETER_CHANGED_TYPE: the declared type text at the same position differs. Without an
-/// assignability check this includes widenings, as the Cozo rule did.
+/// PARAMETER_CHANGED_TYPE: the declared type text at the same position differs. A widening (the old
+/// type is assignable to the new one) breaks no caller, so it is not reported.
 fn parameter_changed_type(old: &Side, new: &Side) -> Vec<Hit> {
     callable_pairs(old, new)
         .into_iter()
@@ -441,7 +441,11 @@ fn parameter_changed_type(old: &Side, new: &Side) -> Vec<Hit> {
                 .flat_map(|p| {
                     n.params
                         .iter()
-                        .filter(move |q| q.position == p.position && q.ty != p.ty)
+                        .filter(move |q| {
+                            q.position == p.position
+                                && q.ty != p.ty
+                                && !widens(p.ty.as_deref(), q.ty.as_deref())
+                        })
                         .map(|q| {
                             hit(
                                 n,
@@ -460,15 +464,81 @@ fn parameter_changed_type(old: &Side, new: &Side) -> Vec<Hit> {
         .collect()
 }
 
-/// RETURN_CHANGED_TYPE: the declared return type text differs; both sides must declare one.
+/// RETURN_CHANGED_TYPE: the declared return type text differs; both sides must declare one. A
+/// narrowing (the new type is assignable to the old one) breaks no caller, so it is not reported.
 fn return_changed_type(old: &Side, new: &Side) -> Vec<Hit> {
     callable_pairs(old, new)
         .into_iter()
         .filter_map(|(o, n)| match (&o.returns, &n.returns) {
-            (Some(a), Some(b)) if a != b => Some(hit(n, format!("{a} -> {b}"))),
+            (Some(a), Some(b)) if a != b && !assignable(b, a) => {
+                Some(hit(n, format!("{a} -> {b}")))
+            }
             _ => None,
         })
         .collect()
+}
+
+/// True when a parameter typed `old` accepts every value of type `new`, so the change is a widening.
+fn widens(old: Option<&str>, new: Option<&str>) -> bool {
+    match (old, new) {
+        (Some(a), Some(b)) => assignable(a, b),
+        _ => false,
+    }
+}
+
+/// A conservative assignability check over declared type text: equal text, a literal or a union
+/// whose members all fit, or a union with a member accepting the source. Anything else is not
+/// assignable, so the caller keeps the finding.
+fn assignable(src: &str, dst: &str) -> bool {
+    let (src, dst) = (src.trim(), dst.trim());
+    if src == dst || dst == "any" || dst == "unknown" {
+        return true;
+    }
+    let src_members = split_union(src);
+    if src_members.len() > 1 {
+        return src_members.iter().all(|m| assignable(m, dst));
+    }
+    let dst_members = split_union(dst);
+    if dst_members.len() > 1 {
+        return dst_members.iter().any(|m| assignable(src, m));
+    }
+    literal_base(src).is_some_and(|base| base == dst)
+}
+
+/// The primitive a literal type widens to: a string, number or boolean literal.
+fn literal_base(text: &str) -> Option<&'static str> {
+    if text.len() >= 2 && text.starts_with('"') && text.ends_with('"') {
+        Some("string")
+    } else if text == "true" || text == "false" {
+        Some("boolean")
+    } else if text.parse::<f64>().is_ok() {
+        Some("number")
+    } else {
+        None
+    }
+}
+
+/// Splits a type text on its top-level `|`, leaving nested generics, tuples and object types whole.
+fn split_union(text: &str) -> Vec<&str> {
+    let mut parts = Vec::new();
+    let mut depth = 0i32;
+    let mut start = 0;
+    let mut in_string = false;
+    for (i, c) in text.char_indices() {
+        match c {
+            '"' => in_string = !in_string,
+            _ if in_string => {}
+            '<' | '(' | '[' | '{' => depth += 1,
+            '>' | ')' | ']' | '}' => depth -= 1,
+            '|' if depth == 0 => {
+                parts.push(text[start..i].trim());
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    parts.push(text[start..].trim());
+    parts
 }
 
 /// READONLY_ADDED: an existing property gains `readonly`, so assignments to it stop compiling.
@@ -1192,6 +1262,46 @@ mod tests {
             findings[0].message,
             "Box.size return type changed: string -> number"
         );
+    }
+
+    #[test]
+    fn parameter_changed_type_ignores_a_widening() {
+        let old = client(callable(
+            Some("Client"),
+            "send",
+            &[("payload", "string", false)],
+            None,
+        ));
+        let new = client(callable(
+            Some("Client"),
+            "send",
+            &[("payload", "string | number", false)],
+            None,
+        ));
+        assert!(run(&ParameterChangedType, &old, &new).is_empty());
+    }
+
+    #[test]
+    fn return_changed_type_ignores_a_narrowing_to_literals() {
+        let old = snapshot(vec![
+            class("Box"),
+            callable(Some("Box"), "kind", &[], Some("string")),
+        ]);
+        let new = snapshot(vec![
+            class("Box"),
+            callable(Some("Box"), "kind", &[], Some("\"a\" | \"b\"")),
+        ]);
+        assert!(run(&ReturnChangedType, &old, &new).is_empty());
+    }
+
+    #[test]
+    fn assignable_accepts_literal_unions_and_rejects_unrelated_types() {
+        assert!(assignable("\"a\" | \"b\"", "string"));
+        assert!(assignable("string", "string | number"));
+        assert!(assignable("1", "number"));
+        assert!(!assignable("string", "number"));
+        assert!(!assignable("string | number", "string"));
+        assert!(!assignable("Map<string, number>", "Map<string, string>"));
     }
 
     #[test]
