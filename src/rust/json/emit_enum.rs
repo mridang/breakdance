@@ -59,6 +59,7 @@ impl Ctx<'_> {
                 ty: self.bound_tref(b),
             });
         }
+        self.self_bounds_as_supertypes(&inner["generics"], &mut s);
         if inner["is_unsafe"].as_bool() == Some(true) {
             s.modifiers.push("unsafe".into());
         }

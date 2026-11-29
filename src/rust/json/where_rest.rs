@@ -1,12 +1,30 @@
 //! Rustdoc JSON conversion of the where-clause predicates of a generics list.
 
-use crate::model::{TypeParam, TypeRef};
-use serde_json::Value;
+use crate::model::{Supertype, Symbol, TypeParam, TypeRef};
+use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
 use super::*;
 
 impl Ctx<'_> {
+    /// A trait's `where Self: Base` predicates are supertraits too, as in `trait T: Base`.
+    pub(crate) fn self_bounds_as_supertypes(&self, g: &Value, s: &mut Symbol) {
+        for pr in g["where_predicates"].as_array().into_iter().flatten() {
+            let Some(("bound_predicate", v)) = tagged(pr) else {
+                continue;
+            };
+            if tagged(&v["type"]) != Some(("generic", &json!("Self"))) {
+                continue;
+            }
+            for b in v["bounds"].as_array().into_iter().flatten() {
+                s.supertypes.push(Supertype {
+                    relation: "extends".into(),
+                    ty: self.bound_tref(b),
+                });
+            }
+        }
+    }
+
     pub(crate) fn where_rest(&self, g: &Value, params: &mut Vec<TypeParam>) -> Vec<String> {
         let mut where_rest = vec![];
         if let Some(preds) = g["where_predicates"].as_array() {
