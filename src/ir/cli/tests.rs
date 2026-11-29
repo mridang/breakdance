@@ -1,0 +1,48 @@
+use super::check::read_side;
+use super::output::{finding_json, finding_text};
+use super::rules::unknown_language;
+use crate::ir::rule::{Finding, Severity};
+
+fn finding(file: Option<&str>, line: Option<i64>) -> Finding {
+    Finding {
+        rule: "OBJECT_REMOVED",
+        severity: Severity::Breaking,
+        symbol: "p.f".into(),
+        file: file.map(str::to_string),
+        line,
+        message: "public Function p.f was removed".into(),
+    }
+}
+
+#[test]
+fn a_text_line_names_the_location_or_a_dash() {
+    assert_eq!(
+        finding_text(&finding(Some("client.go"), Some(12))),
+        "breaking\tOBJECT_REMOVED\tclient.go:12\tpublic Function p.f was removed"
+    );
+    assert_eq!(
+        finding_text(&finding(None, None)),
+        "breaking\tOBJECT_REMOVED\t-\tpublic Function p.f was removed"
+    );
+}
+
+#[test]
+fn json_carries_every_documented_field() {
+    let value = finding_json(&finding(Some("a.go"), None));
+    for key in ["rule", "severity", "symbol", "file", "line", "message"] {
+        assert!(value.get(key).is_some(), "missing {key}");
+    }
+    assert_eq!(value["severity"], "breaking");
+    assert!(value["line"].is_null());
+}
+
+#[test]
+fn a_reference_without_a_hash_is_refused() {
+    let err = read_side("store.db").unwrap_err().to_string();
+    assert!(err.contains("is not <db>#<snapshot>"), "{err}");
+}
+
+#[test]
+fn an_unknown_language_lists_the_known_ones() {
+    assert!(unknown_language("cobol").contains("expected one of"));
+}
