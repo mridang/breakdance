@@ -20,7 +20,9 @@ pub fn category_of(id: &str) -> Category {
         | "SUPERTYPE_REMOVED"
         | "SUPERCLASS_CHANGED"
         | "SUPERTYPES_CHANGED"
-        | "INTERFACE_NO_LONGER_IMPLEMENTS" => Category::Supertype,
+        | "INTERFACE_NO_LONGER_IMPLEMENTS"
+        | "ANCESTOR_REMOVED"
+        | "SUPERTRAIT_REMOVED" => Category::Supertype,
         "OBJECT_CHANGED_KIND"
         | "TYPE_KIND_CHANGED"
         | "CLASS_TYPE_CHANGED"
