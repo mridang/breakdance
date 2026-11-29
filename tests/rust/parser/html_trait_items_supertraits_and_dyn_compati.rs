@@ -52,3 +52,31 @@ fn html_trait_items_supertraits_and_dyn_compatibility() {
     );
     assert_eq!(get(&s, "demo::Tr::Out").kind, Kind::TypeAlias);
 }
+
+#[test]
+fn html_where_self_bound_reads_as_a_supertrait() {
+    let root = rd_page("mod crate", "demo - Rust", "");
+    let colon = rd_page(
+        "trait",
+        "Co in demo - Rust",
+        r##"<pre class="rust item-decl"><code>pub trait Co: Base&lt;Assoc = u8&gt; { }</code></pre>"##,
+    );
+    let wh = rd_page(
+        "trait",
+        "Wh in demo - Rust",
+        r##"<pre class="rust item-decl"><code>pub trait Wh<div class="where">where Self: Base&lt;Assoc = u8&gt;,</div>{ }</code></pre>"##,
+    );
+    let s = adapt_html(&[&root, &colon, &wh]).unwrap();
+    let rels = |id: &str| -> Vec<(String, String)> {
+        get(&s, id)
+            .supertypes
+            .iter()
+            .map(|x| (x.relation.clone(), x.ty.text.clone()))
+            .collect()
+    };
+    assert_eq!(
+        rels("demo::Co"),
+        [("extends".to_string(), "Base<Assoc = u8>".to_string())]
+    );
+    assert_eq!(rels("demo::Wh"), rels("demo::Co"));
+}

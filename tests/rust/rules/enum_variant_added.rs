@@ -38,3 +38,19 @@ fn a_variant_added_to_a_non_exhaustive_enum_is_not_breaking() {
     );
     assert!(run("ENUM_VARIANT_ADDED", &old, &new).is_empty());
 }
+
+#[test]
+fn a_variant_added_where_the_old_enum_omitted_variants_is_not_reported() {
+    let mut old = sample();
+    symbol_mut(&mut old, "sample_api::Repr")
+        .ext
+        .insert("has_stripped_variants".into(), serde_json::json!(true));
+    let mut new = old.clone();
+    add_like(
+        &mut new,
+        "sample_api::Repr::X",
+        "sample_api::Repr::Z",
+        "sample_api::Repr",
+    );
+    assert!(run("ENUM_VARIANT_ADDED", &old, &new).is_empty());
+}

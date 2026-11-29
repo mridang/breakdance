@@ -40,6 +40,10 @@ impl Symbol {
         self.attr("ext.has_stripped_fields") == Some("true")
     }
 
+    pub(crate) fn has_stripped_variants(&self) -> bool {
+        self.attr("ext.has_stripped_variants") == Some("true")
+    }
+
     /// The written type of every relation with this word, in snapshot order.
     pub(crate) fn related(&self, relation: &str) -> Vec<&str> {
         self.relations

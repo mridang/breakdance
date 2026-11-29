@@ -77,3 +77,20 @@ fn html_free_function_signature_and_bounds() {
     assert_eq!(m.type_params[0].bounds[0].text, "Clone");
     assert_eq!(m.type_params[1].bounds[0].text, "Default");
 }
+
+#[test]
+fn html_enum_with_omitted_variants_is_marked_stripped() {
+    let root = rd_page("mod crate", "demo - Rust", "");
+    let e = rd_page(
+        "enum",
+        "E in demo - Rust",
+        r##"<pre class="rust item-decl"><code>pub enum E {
+    A,
+    <span class="comment">// some variants omitted</span>
+}</code></pre>
+<h2 id="variants">Variants</h2><div class="variants">
+<section id="variant.A" class="variant"><h3 class="code-header">A</h3></section></div>"##,
+    );
+    let s = adapt_html(&[&root, &e]).unwrap();
+    assert_eq!(get(&s, "demo::E").ext["has_stripped_variants"], json!(true));
+}
