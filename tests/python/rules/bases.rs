@@ -1,0 +1,63 @@
+//! CLASS_REMOVED_BASE: a class no longer inherits from a base it had before.
+
+use super::testing::{alias, base, class, package, run};
+use super_ast::python::rules::bases::*;
+
+fn with_base(text: &str) -> super_ast::model::Symbol {
+    let mut c = class("pkg.C", "pkg");
+    c.supertypes.push(base(text));
+    c
+}
+
+#[test]
+fn a_removed_base_is_one_finding_named_by_its_text() {
+    let old = package(vec![with_base("ValueError")]);
+    let new = package(vec![with_base("RuntimeError")]);
+    let findings = run(&ClassRemovedBase, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].symbol, "pkg.C");
+    assert_eq!(
+        findings[0].message,
+        "pkg.C no longer inherits from ValueError"
+    );
+}
+
+#[test]
+fn an_alias_to_a_different_target_is_a_removed_base() {
+    let old = package(vec![
+        alias("Error", "pkg", "builtins.ValueError"),
+        with_base("Error"),
+    ]);
+    let new = package(vec![
+        alias("Error", "pkg", "builtins.RuntimeError"),
+        with_base("Error"),
+    ]);
+    let findings = run(&ClassRemovedBase, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(
+        findings[0].message,
+        "pkg.C no longer inherits from builtins.ValueError"
+    );
+}
+
+#[test]
+fn two_aliases_of_one_target_are_the_same_base() {
+    let old = package(vec![
+        alias("Error", "pkg", "builtins.ValueError"),
+        with_base("Error"),
+    ]);
+    let new = package(vec![
+        alias("Other", "pkg", "builtins.ValueError"),
+        with_base("Other"),
+    ]);
+    assert!(run(&ClassRemovedBase, &old, &new).is_empty());
+}
+
+#[test]
+fn an_added_base_gives_no_finding() {
+    let old = package(vec![with_base("ValueError")]);
+    let mut both = with_base("ValueError");
+    both.supertypes.push(base("TypeError"));
+    let new = package(vec![both]);
+    assert!(run(&ClassRemovedBase, &old, &new).is_empty());
+}

@@ -1,0 +1,63 @@
+//! MEMBER_ADDED_TO_IMPLEMENTABLE: a member is added to a Protocol or an abstract base class.
+
+use super::testing::{base, class, member, package, run};
+use super_ast::model::{Kind, Symbol};
+use super_ast::python::rules::implementable::*;
+
+fn protocol() -> Symbol {
+    member("pkg.P", Kind::Protocol, "pkg")
+}
+
+/// The class `pkg.C` with an `ABC` base.
+fn abc() -> Symbol {
+    let mut c = class("pkg.C", "pkg");
+    c.supertypes.push(base("ABC"));
+    c
+}
+
+#[test]
+fn a_member_added_to_a_protocol_is_one_finding() {
+    let old = package(vec![protocol(), member("pkg.P.run", Kind::Method, "pkg.P")]);
+    let new = package(vec![
+        protocol(),
+        member("pkg.P.run", Kind::Method, "pkg.P"),
+        member("pkg.P.close", Kind::Method, "pkg.P"),
+    ]);
+    let findings = run(&MemberAddedToImplementable, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(
+        findings[0].message,
+        "pkg.P.close was added to protocol pkg.P"
+    );
+}
+
+#[test]
+fn an_abstract_member_added_to_an_abc_is_one_finding() {
+    let old = package(vec![abc()]);
+    let mut run_method = member("pkg.C.run", Kind::Method, "pkg.C");
+    run_method.modifiers.push("abstract".into());
+    let new = package(vec![abc(), run_method]);
+    let findings = run(&MemberAddedToImplementable, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(
+        findings[0].message,
+        "pkg.C.run was added to abstract base class pkg.C"
+    );
+}
+
+#[test]
+fn a_concrete_member_added_to_an_abc_gives_no_finding() {
+    let old = package(vec![abc()]);
+    let new = package(vec![abc(), member("pkg.C.helper", Kind::Method, "pkg.C")]);
+    assert!(run(&MemberAddedToImplementable, &old, &new).is_empty());
+}
+
+#[test]
+fn a_member_added_to_a_plain_class_gives_no_finding() {
+    let old = package(vec![class("pkg.C", "pkg")]);
+    let new = package(vec![
+        class("pkg.C", "pkg"),
+        member("pkg.C.run", Kind::Method, "pkg.C"),
+    ]);
+    assert!(run(&MemberAddedToImplementable, &old, &new).is_empty());
+}

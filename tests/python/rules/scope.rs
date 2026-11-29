@@ -1,0 +1,56 @@
+//! MEMBER_BECAME_STATIC and MEMBER_BECAME_INSTANCE: a method stops or starts taking its receiver.
+
+use super::testing::{class, member, package, run};
+use super_ast::model::Kind;
+use super_ast::python::rules::became_instance::*;
+use super_ast::python::rules::scope::*;
+
+/// A method `pkg.C.m` with the given modifier words, inside the class `pkg.C`.
+fn method(modifiers: &[&str]) -> super_ast::model::Symbol {
+    let mut s = member("pkg.C.m", Kind::Method, "pkg.C");
+    s.modifiers = modifiers.iter().map(|m| m.to_string()).collect();
+    s
+}
+
+fn with(m: super_ast::model::Symbol) -> super_ast::model::Snapshot {
+    package(vec![class("pkg.C", "pkg"), m])
+}
+
+#[test]
+fn an_instance_method_that_becomes_static_is_one_finding() {
+    let old = with(method(&[]));
+    let new = with(method(&["static"]));
+    let findings = run(&MemberBecameStatic, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(
+        findings[0].message,
+        "member pkg.C.m changed scope: instance -> static"
+    );
+}
+
+#[test]
+fn an_instance_method_that_becomes_a_classmethod_is_one_finding() {
+    let old = with(method(&[]));
+    let new = with(method(&["classmethod"]));
+    let findings = run(&MemberBecameStatic, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(
+        findings[0].message,
+        "member pkg.C.m changed scope: instance -> classmethod"
+    );
+}
+
+#[test]
+fn a_static_method_that_becomes_an_instance_method_is_one_finding() {
+    let old = with(method(&["static"]));
+    let new = with(method(&[]));
+    assert_eq!(run(&MemberBecameInstance, &old, &new).len(), 1);
+    assert!(run(&MemberBecameStatic, &old, &new).is_empty());
+}
+
+#[test]
+fn an_unchanged_scope_gives_no_finding() {
+    let old = with(method(&["classmethod"]));
+    assert!(run(&MemberBecameStatic, &old, &old).is_empty());
+    assert!(run(&MemberBecameInstance, &old, &old).is_empty());
+}
