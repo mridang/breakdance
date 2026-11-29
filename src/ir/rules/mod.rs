@@ -1,6 +1,4 @@
 pub mod object_removed;
-pub mod php;
-pub mod rust;
 
 use super::rule::Rule;
 use object_removed::ObjectRemoved;
@@ -13,13 +11,13 @@ fn shared() -> Vec<Box<dyn Rule>> {
 
 fn php_rules() -> Vec<Box<dyn Rule>> {
     let mut rules = shared();
-    rules.extend(php::rules());
+    rules.extend(crate::php::rules::rules());
     rules
 }
 
 fn rust_rules() -> Vec<Box<dyn Rule>> {
     let mut rules = shared();
-    rules.extend(rust::rules());
+    rules.extend(crate::rust::rules::rules());
     rules
 }
 

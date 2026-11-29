@@ -1,0 +1,43 @@
+//! Parameter and return types: widening and narrowing are not breaking.
+
+use super::*;
+
+#[test]
+fn a_parameter_gaining_null_is_a_widening_not_a_change() {
+    let old = vec![callable(
+        "A",
+        "m",
+        Vis::Public,
+        vec![param("x", ParamKind::Positional, Some("int"))],
+        None,
+    )];
+    let new = vec![callable(
+        "A",
+        "m",
+        Vis::Public,
+        vec![param("x", ParamKind::Positional, Some("int|null"))],
+        None,
+    )];
+    assert!(run("PARAMETER_CHANGED_TYPE", old, new).is_empty());
+}
+
+#[test]
+fn a_return_type_losing_null_is_a_narrowing_not_a_change() {
+    let old = vec![callable("A", "m", Vis::Public, vec![], Some("int|null"))];
+    let new = vec![callable("A", "m", Vis::Public, vec![], Some("int"))];
+    assert!(run("RETURN_CHANGED_TYPE", old, new).is_empty());
+}
+
+#[test]
+fn dropping_a_return_type_is_breaking() {
+    let old = vec![callable("A", "m", Vis::Public, vec![], Some("int"))];
+    let new = vec![callable("A", "m", Vis::Public, vec![], None)];
+    let found = messages("RETURN_CHANGED_TYPE", old, new);
+    assert_eq!(
+        found,
+        vec![(
+            "A::m".to_string(),
+            "return type of A::m changed: int -> no type".to_string()
+        )]
+    );
+}

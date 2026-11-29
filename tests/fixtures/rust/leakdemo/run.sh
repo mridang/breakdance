@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Builds the leakdemo-rust workspace and writes its rustdoc JSON API to languages/rust/fixtures/samples/leakdemo.json.
+# Builds the leakdemo-rust workspace and writes its rustdoc JSON API to tests/fixtures/rust/samples/leakdemo.json.
 # The rustdoc JSON format is unstable, so the nightly toolchain is kept inside the project (.devbox/rustup).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../../.." && pwd)"
-OUT="${1:-$ROOT/languages/rust/fixtures/samples/leakdemo.json}"
+OUT="${1:-$ROOT/tests/fixtures/rust/samples/leakdemo.json}"
 export RUSTUP_HOME="$ROOT/.devbox/rustup"
 rustup toolchain install nightly --profile minimal --no-self-update >&2
 # The devbox cargo is not a rustup proxy, so put the nightly toolchain's bin directory first.

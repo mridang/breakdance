@@ -1,7 +1,6 @@
 //! Member rules: instance and static changes, and members added to implementable or final classes.
 
 use super::*;
-use super_ast::model::Kind;
 
 #[test]
 fn an_instance_member_that_becomes_static_is_became_static() {

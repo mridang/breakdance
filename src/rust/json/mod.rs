@@ -1,0 +1,47 @@
+//! The rustdoc JSON adapter: converts the JSON dump into a snapshot, one concept per file.
+
+mod adapt;
+mod add_unreached;
+mod apply_attrs;
+mod apply_generics;
+mod assoc_symbol;
+mod base;
+mod build_params;
+mod compute_reachability;
+mod convert_generics;
+mod emit_all;
+mod emit_constant;
+mod emit_enum;
+mod emit_fields;
+mod emit_impls;
+mod emit_item;
+mod emit_macro;
+mod emit_module;
+mod emit_struct;
+mod emit_trait_impl;
+mod emit_variant;
+mod function_symbol;
+mod id_map;
+mod keep_snapshot_level;
+mod kind_rank;
+mod names_of;
+mod origin_of;
+mod out;
+mod render_dyn_trait;
+mod render_hrtb;
+mod render_term;
+mod render_type;
+mod render_where;
+mod supported_format_version;
+mod tref;
+mod unknown;
+mod walk;
+mod where_rest;
+
+pub(crate) use adapt::*;
+pub(crate) use id_map::*;
+pub(crate) use kind_rank::*;
+pub(crate) use out::*;
+pub(crate) use render_where::*;
+pub(crate) use supported_format_version::*;
+pub(crate) use tref::*;

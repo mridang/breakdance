@@ -1,0 +1,18 @@
+//! Rule tests for `visibility_narrowed`: each case runs the rule on two snapshots and checks its findings.
+
+use crate::common::*;
+use super_ast::ir::rule::Severity;
+
+#[test]
+fn a_public_function_made_crate_only_is_breaking() {
+    let old = sample();
+    let mut new = old.clone();
+    symbol_mut(&mut new, "sample_api::leaks").visibility = super_ast::model::Visibility::Internal;
+    let found = run("VISIBILITY_NARROWED", &old, &new);
+    assert_one(
+        &found,
+        "VISIBILITY_NARROWED",
+        "sample_api::leaks",
+        Severity::Breaking,
+    );
+}

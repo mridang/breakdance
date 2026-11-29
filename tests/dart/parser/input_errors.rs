@@ -2,7 +2,6 @@
 
 use crate::common::*;
 use super_ast::dart::parser::{adapt, adapt_html};
-use super_ast::model::*;
 
 #[test]
 fn html_input_errors() {

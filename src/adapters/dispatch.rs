@@ -5,11 +5,11 @@ use crate::dart;
 use crate::dotnet;
 use crate::go::parser::GoParser;
 use crate::java;
-use crate::languages::php::phpdoc;
-use crate::languages::{php, rust};
 use crate::model::Snapshot;
+use crate::php::{parser, phpdoc};
 use crate::python;
 use crate::ruby;
+use crate::rust;
 use crate::swift;
 use crate::typescript;
 use anyhow::{Result, bail};
@@ -65,7 +65,7 @@ fn adapt_json(language: &str, inputs: &[&str]) -> Result<Snapshot> {
             };
             match language {
                 "java" => java::parser::adapt(input),
-                "php" => php::adapt(input),
+                "php" => parser::adapt(input),
                 "python" => python::parser::adapt(input),
                 "ruby" => ruby::parser::adapt(input),
                 "typescript" => typescript::parser::adapt(input),

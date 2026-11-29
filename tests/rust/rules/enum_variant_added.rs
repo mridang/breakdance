@@ -1,0 +1,40 @@
+//! Rule tests for `enum_variant_added`: each case runs the rule on two snapshots and checks its findings.
+
+use crate::common::*;
+use super_ast::ir::rule::Severity;
+
+#[test]
+fn a_variant_added_to_an_exhaustive_enum_is_breaking() {
+    let old = sample();
+    let mut new = old.clone();
+    add_like(
+        &mut new,
+        "sample_api::Repr::X",
+        "sample_api::Repr::Z",
+        "sample_api::Repr",
+    );
+    let found = run("ENUM_VARIANT_ADDED", &old, &new);
+    assert_one(
+        &found,
+        "ENUM_VARIANT_ADDED",
+        "sample_api::Repr",
+        Severity::Breaking,
+    );
+    assert_eq!(
+        found[0].message,
+        "public enum sample_api::Repr gained variant Z"
+    );
+}
+
+#[test]
+fn a_variant_added_to_a_non_exhaustive_enum_is_not_breaking() {
+    let old = sample();
+    let mut new = old.clone();
+    add_like(
+        &mut new,
+        "sample_api::shapes::Kind::A",
+        "sample_api::shapes::Kind::Z",
+        "sample_api::shapes::Kind",
+    );
+    assert!(run("ENUM_VARIANT_ADDED", &old, &new).is_empty());
+}
