@@ -2,6 +2,7 @@
 //! The readers' helpers are in the submodules.
 
 mod anchors;
+mod arith;
 mod class;
 mod functions;
 mod members;
@@ -12,4 +13,4 @@ mod select;
 mod types;
 
 pub(crate) use class::read_class;
-pub(crate) use functions::{has_class_article, read_functions};
+pub(crate) use functions::{has_class_article, has_file_article, read_functions};

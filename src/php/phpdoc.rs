@@ -56,7 +56,7 @@ pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
         } else {
             let found =
                 html::read_functions(page).with_context(|| format!("php HTML page {}", i + 1))?;
-            if found.is_empty() {
+            if found.is_empty() && !html::has_file_article(page) {
                 bail!(
                     "php HTML page {} has neither a class nor a function article",
                     i + 1

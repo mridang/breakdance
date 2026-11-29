@@ -19,6 +19,12 @@ pub(crate) fn has_class_article(page: &str) -> bool {
     })
 }
 
+/// True when the page is a phpDocumentor file page (`files/<name>.html`), which may hold no function.
+pub(crate) fn has_file_article(page: &str) -> bool {
+    let doc = Html::parse_document(page);
+    doc.select(&sel("article")).any(|a| has(&a, "-file"))
+}
+
 /// Namespace-level functions of a phpDocumentor file page (`files/<name>.html`). Each function is
 /// an article with the `-function` token. phpDocumentor prints `mixed` for a function with no
 /// declared return type, so `mixed` is read as no declared type.
@@ -42,6 +48,10 @@ pub(crate) fn read_functions(page: &str) -> Result<Vec<Value>> {
                     .map(norm_text)
             })
             .context("function without a name")?;
+        let name = match namespace_of(&art) {
+            Some(ns) if !ns.is_empty() => format!("{ns}\\{name}"),
+            _ => name,
+        };
         let ret = sig
             .and_then(|s| {
                 s.select(&sel(".phpdocumentor-signature__response_type"))

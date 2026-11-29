@@ -36,6 +36,22 @@ pub(crate) fn visibility(e: &ElementRef) -> &'static str {
         .unwrap_or("public")
 }
 
+/// The namespace of a function article, from its heading link `namespaces/<slug>.html#...`. The
+/// global namespace is the slug `default` and is read as empty. The slug is lower case, with `-`
+/// for `\`. Without this, functions of one short name in two namespaces would collapse into one.
+pub(crate) fn namespace_of(art: &ElementRef) -> Option<String> {
+    let href = art
+        .select(&sel("a.headerlink"))
+        .next()?
+        .value()
+        .attr("href")?;
+    let slug = href.strip_prefix("namespaces/")?.split(".html").next()?;
+    Some(match slug {
+        "default" => String::new(),
+        slug => slug.replace('-', "\\"),
+    })
+}
+
 /// The summary of an element as a docblock string, or `null` when the summary is empty.
 pub(crate) fn doc_comment(e: Option<ElementRef>) -> Value {
     match e.map(norm_text).filter(|s| !s.is_empty()) {
