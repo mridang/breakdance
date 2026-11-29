@@ -29,6 +29,9 @@ pub(crate) fn item(page: &Page, acc: &mut Acc, krate: &str) {
     if raw.contains("private fields") || raw.contains("fields omitted") {
         sym.ext.insert("has_stripped_fields".into(), json!(true));
     }
+    if raw.contains("variants omitted") {
+        sym.ext.insert("has_stripped_variants".into(), json!(true));
+    }
     for line in raw.lines().map(str::trim).filter(|l| l.starts_with("#[")) {
         let ann = line
             .trim_start_matches("#[")
