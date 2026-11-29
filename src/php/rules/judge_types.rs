@@ -18,7 +18,8 @@ pub(crate) fn parameter_type_changed(qualified: &str, o: &Sym, n: &Sym) -> Vec<H
     let mut hits = Vec::new();
     for (op, np) in os.params.iter().zip(&ns.params) {
         let nt = np.ty.clone().unwrap_or_default();
-        if nt.is_empty() {
+        // No type, or `mixed`, accepts every value the old type did, so it widens rather than breaks.
+        if nt.is_empty() || nt == "mixed" {
             continue;
         }
         let ot = op.ty.clone().unwrap_or_default();
