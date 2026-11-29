@@ -1,0 +1,37 @@
+//! A method's parameter list on a javadoc page: types, names, varargs and parameter annotations.
+
+use crate::common::*;
+use crate::html_pages::page;
+use serde_json::json;
+use super_ast::java::parser::adapt_html;
+use super_ast::model::*;
+
+fn method_page() -> String {
+    page(
+        "demo",
+        "Class Lits",
+        r#"<section class="class-description"><div class="type-signature"><span class="modifiers">public class </span><span class="element-name type-name-label">Lits</span></div></section><section class="details"><section class="method-details"><ul class="member-list"><li><section class="detail" id="m(int,java.lang.String...)"><h3>m</h3><div class="horizontal-scroll"><div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">m</span><wbr><span class="parameters">(@java.lang.Deprecated final int&nbsp;n, java.lang.String...&nbsp;names)</span></div></div></section></li></ul></section></section>"#,
+    )
+}
+
+#[test]
+fn a_parameter_list_splits_into_types_names_and_varargs() {
+    let s = adapt_html(&[method_page().as_str()]).unwrap();
+    let m = get(&s, "demo.Lits#m(int,java.lang.String[])");
+    let params = &m.signature.as_ref().unwrap().params;
+    assert_eq!(params[0].name, "n");
+    assert_eq!(params[0].ty.as_ref().unwrap().text, "int");
+    assert_eq!(params[1].kind, ParamKind::Variadic);
+    assert_eq!(params[1].name, "names");
+    assert_eq!(params[1].ty.as_ref().unwrap().text, "java.lang.String[]");
+}
+
+#[test]
+fn a_parameter_annotation_is_kept_under_its_parameter_name() {
+    let s = adapt_html(&[method_page().as_str()]).unwrap();
+    let m = get(&s, "demo.Lits#m(int,java.lang.String[])");
+    assert_eq!(
+        m.ext["param_annotations"]["n"],
+        json!(["@java.lang.Deprecated"])
+    );
+}
