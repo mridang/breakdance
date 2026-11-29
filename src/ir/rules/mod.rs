@@ -1,13 +1,6 @@
-pub mod dart;
-pub mod dotnet;
-pub mod java;
 pub mod object_removed;
 pub mod php;
-pub mod python;
-pub mod ruby;
 pub mod rust;
-pub mod swift;
-pub mod typescript;
 
 use super::rule::Rule;
 use object_removed::ObjectRemoved;
@@ -31,16 +24,16 @@ fn rust_rules() -> Vec<Box<dyn Rule>> {
 }
 
 const REGISTRY: &[(&str, Factory)] = &[
-    ("dart", dart::rules),
-    ("dotnet", dotnet::rules),
+    ("dart", crate::dart::rules::rules),
+    ("dotnet", crate::dotnet::rules::rules),
     ("go", crate::go::rules::rules),
-    ("java", java::rules),
+    ("java", crate::java::rules::rules),
     ("php", php_rules),
-    ("python", python::rules),
-    ("ruby", ruby::rules),
+    ("python", crate::python::rules::rules),
+    ("ruby", crate::ruby::rules::rules),
     ("rust", rust_rules),
-    ("swift", swift::rules),
-    ("typescript", typescript::rules),
+    ("swift", crate::swift::rules::rules),
+    ("typescript", crate::typescript::rules::rules),
 ];
 
 pub fn for_language(language: &str) -> Option<Vec<Box<dyn Rule>>> {
