@@ -5,6 +5,9 @@ use super_ast::php::phpdoc::adapt_html;
 use super_ast::php::phpdoc::adapt_xml;
 
 mod fixture;
+mod html {
+    mod types;
+}
 mod html_members;
 mod html_pages;
 mod xml_classes;

@@ -4,6 +4,8 @@
 use scraper::{ElementRef, Node};
 use serde_json::{Value, json};
 
+use super::arith::int_expr;
+
 /// Text of a type or signature fragment; a `<abbr title="\Ns\C">` gives the FQCN, not its label.
 pub(crate) fn type_text(e: ElementRef) -> String {
     let mut out = String::new();
@@ -47,9 +49,10 @@ pub(crate) fn ty(text: &str) -> Option<Value> {
     Some(json!({ "type": text, "nullable": nullable }))
 }
 
-/// Literal default from the page: JSON for numbers and booleans, otherwise the source text.
+/// Literal default from the page: JSON for null, booleans, numbers and integer expressions, otherwise
+/// the source text. phpDocumentor writes the keywords with a leading namespace `\`, as `\null`.
 pub(crate) fn literal(src: &str) -> Value {
-    match src {
+    match src.trim_start_matches('\\') {
         "null" => Value::Null,
         "true" => Value::Bool(true),
         "false" => Value::Bool(false),
@@ -57,6 +60,7 @@ pub(crate) fn literal(src: &str) -> Value {
             .parse::<i64>()
             .map(Value::from)
             .or_else(|_| src.parse::<f64>().map(|f| json!(f)))
+            .or_else(|_| int_expr(src).map(Value::from).ok_or(()))
             .unwrap_or_else(|_| Value::String(src.to_string())),
     }
 }
