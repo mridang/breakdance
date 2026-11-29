@@ -10,11 +10,11 @@ Counts are TP (breaking change caught), FN (breaking change missed), FP (false a
 
 - **Java, japicmp 0.27.0:** tuning 15 / 0 / 0 / 11, held-out 15 / 0 / 0 / 9. IR HTML and IR JSON
   match japicmp on every scored case. The Java rules were written against all 50 cases, so the
-  held-out result is not clean. Source: `languages/java/benchmarks/comparison.tsv` (commit 387f267).
+  held-out result is not clean. Source: `tests/benchmarks/java/comparison.tsv` (commit 387f267).
 - **Swift, SwiftPM diagnose:** SwiftPM matches its labels by construction (tuning 6 / 0 / 0 / 7,
   held-out 8 / 0 / 0 / 4). IR HTML: tuning 4 / 2 / 1 / 6, held-out 8 / 0 / 0 / 4. IR JSON identical
   to HTML. Misses: c07 (protocol requirement added) and c14 (generic constraint added). False alarm:
-  spm06 (change only in a non-vended target). Source: `languages/swift/benchmarks/` (commit e2da8b4).
+  spm06 (change only in a non-vended target). Source: `tests/benchmarks/swift/` (commit e2da8b4).
 
 ## IR rules against the old numbers (same cases, from the workers' reports)
 
@@ -62,7 +62,7 @@ What changed in this run, by gap:
 - Rust: the rustdoc JSON and `cargo doc` HTML inputs are regenerated for all 287 cases (nightly rustdoc, format version 61) and kept under `scratchpad/bench-rust`. Four cases had errored and were rerun. `dependency_warnings_with_deny` and `semver_trick_self_referential` needed their sibling path dependencies copied in; `broken_rustdoc` needed `--cap-lints=warn` because the crate denies `missing_docs` and broken links. `infinite_importable_paths` overflowed the stack in the importer: a module that re-exports its parent (`pub use super::nested;` inside `nested`) recursed with a longer path each time. The walk in `src/languages/rust/mod.rs` now stops at a module already on the current chain. That case still gives a JSON false alarm, which an acyclic variant also gives, so it is a separate modelling gap (a function re-exported from a private module is reported as removed).
 - Ruby: YARD 0.9.46 is installed in the scratchpad gem folder (`scratchpad/ruby-gems`). `emit.rb` needs rbs, which the system Ruby 2.6 cannot install, so it runs under the scratchpad Ruby 3.4 devbox environment. YARD HTML and emit JSON were generated for all 22 cases and imported into one db per case.
 - Dart: the JSON and HTML inputs were regenerated for the errored cases. The HTML leg documents only the entry library, the one the JSON extractor reads, because the test packages hold several libraries that export the same names. Git sources are cloned whole so sibling path dependencies resolve, and `example` apps are removed before pub get because they depend on the package by path.
-- Go original: `languages/go/benchmarks/apidiff-metrics.md` still describes the earlier run with 2 ERR; `apidiff-results.tsv` has the rerun.
+- Go original: `tests/benchmarks/go/apidiff-metrics.md` still describes the earlier run with 2 ERR; `apidiff-results.tsv` has the rerun.
 - Go: the HTML pages from the earlier pkgsite pass (`scratchpad/bench-go/out/<case>/{old,new}.html`) were already on disk for all 32 cases; the 24 HTML cases with no kept input now import and check.
 - PHP: the HTML adapter only read class pages, so the 66 function-only slices (phpDocumentor writes them to `files/`) errored. `src/languages/php/phpdoc.rs` now reads function articles from file pages, and treats `mixed` as no declared return type. That reading misses `@internal` functions and attributes, which phpDocumentor HTML does not render, so those cases are FN (30) and the two `ShouldNotBeDetected` cases, whose oracle says compatible, give FP (2). No case timed out under the 600 second limit.
 

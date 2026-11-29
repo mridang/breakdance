@@ -1,5 +1,5 @@
 //! The Java breakage rules: japicmp's compatibility checks (JLS 13.4) over the IR, one typed rule
-//! per kind in `languages/java/rules/breaking.txt`. Each rule compares a public symbol of the old
+//! per kind in `src/ir/rules/breaking/java.txt`. Each rule compares a public symbol of the old
 //! snapshot with the new one; `facts` holds the derived relations they read. The shared
 //! `OBJECT_REMOVED` rule is not registered for Java: it compares qualified names only, so it
 //! reports a method that a subclass still inherits from its superclass as removed, which japicmp
@@ -205,7 +205,7 @@ mod tests {
     #[test]
     fn the_java_registry_has_every_breaking_kind_once_and_nothing_else() {
         let ids: Vec<&str> = rules().iter().map(|r| r.id()).collect();
-        let breaking = include_str!("../../../../languages/java/rules/breaking.txt");
+        let breaking = include_str!("../breaking/java.txt");
         let kinds: Vec<&str> = breaking
             .lines()
             .filter(|l| !l.starts_with('#') && !l.trim().is_empty())

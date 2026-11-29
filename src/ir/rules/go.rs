@@ -3,7 +3,7 @@
 //! when it and every enclosing symbol are public, so a method of an unexported type is not API.
 
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair, render};
-use crate::ir::schema::{IrParam, IrSignature, IrSymbol, IrType};
+use crate::ir::schema::{IrModifier, IrParam, IrSignature, IrSymbol, IrType};
 use crate::store::db;
 use anyhow::Result;
 use rusqlite::{Connection, Row};
@@ -129,6 +129,8 @@ struct Symbol {
     type_text: Option<String>,
     /// True when the symbol has a signature row (a callable).
     callable: bool,
+    /// True when the type is written as an alias (`type U = T`), not a defined type (`type U T`).
+    alias: bool,
     /// The written result type of a callable; `None` when it has none.
     returns: Option<String>,
     params: Vec<Param>,
@@ -157,6 +159,7 @@ impl Side {
         let rows = symbol_rows(conn, snapshot)?;
         let returns = signature_rows(conn, snapshot)?;
         let mut params = param_rows(conn, snapshot)?;
+        let aliases = alias_ids(conn, snapshot)?;
         let public_ids = public_ids(&rows);
 
         let mut side = Side {
@@ -181,6 +184,7 @@ impl Side {
             side.index.insert(row.qualified.clone(), side.symbols.len());
             side.symbols.push(Symbol {
                 callable: signature.is_some(),
+                alias: aliases.contains(&row.id),
                 returns: signature.cloned().flatten(),
                 params: params.remove(&row.id).unwrap_or_default(),
                 qualified: row.qualified,
@@ -263,7 +267,8 @@ fn object_changed_kind(old: &Side, new: &Side) -> Vec<Hit> {
 }
 
 /// apidiff "X: changed from A to B" for variables, aliases, constants and fields. Only symbols
-/// without a signature carry a type to compare.
+/// without a signature carry a type to compare. An alias that becomes a defined type changes type
+/// even when both name the same type (`type U = T` to `type U T`), so it is flagged as well.
 fn type_changed(old: &Side, new: &Side) -> Vec<Hit> {
     public_pairs(old, new)
         .into_iter()
@@ -271,13 +276,25 @@ fn type_changed(old: &Side, new: &Side) -> Vec<Hit> {
             o.source_kind == n.source_kind
                 && !o.callable
                 && !n.callable
-                && o.type_text != n.type_text
+                && (o.type_text != n.type_text || alias_became_defined(o, n))
         })
         .map(|(o, n)| {
-            let detail = format!("{} -> {}", written(&o.type_text), written(&n.type_text));
+            let detail = if alias_became_defined(o, n) {
+                format!(
+                    "alias of {} -> defined type {}",
+                    written(&o.type_text),
+                    written(&n.type_text)
+                )
+            } else {
+                format!("{} -> {}", written(&o.type_text), written(&n.type_text))
+            };
             hit(n, n, detail)
         })
         .collect()
+}
+
+fn alias_became_defined(old: &Symbol, new: &Symbol) -> bool {
+    old.alias && !new.alias
 }
 
 /// apidiff "X: value changed from 1 to -1": a public constant's value differs (both recorded).
@@ -488,6 +505,29 @@ impl SymbolRow {
     }
 }
 
+/// The ids of the symbols written as aliases. Both adapters record an alias with the modifier
+/// `alias` and a defined type with `defined`.
+fn alias_ids(conn: &Connection, snapshot: i64) -> Result<HashSet<i64>> {
+    let ids = db::fetch(conn, &alias_query(snapshot), |row| {
+        row.get::<_, i64>("symbol_id")
+    })?;
+    Ok(ids.into_iter().collect())
+}
+
+fn alias_query(snapshot: i64) -> SelectStatement {
+    let mut q = Query::select();
+    q.column((IrModifier::Table, IrModifier::SymbolId))
+        .from(IrModifier::Table)
+        .inner_join(
+            IrSymbol::Table,
+            Expr::col((IrSymbol::Table, IrSymbol::Id))
+                .equals((IrModifier::Table, IrModifier::SymbolId)),
+        )
+        .and_where(Expr::col((IrSymbol::Table, IrSymbol::SnapshotId)).eq(snapshot))
+        .and_where(Expr::col((IrModifier::Table, IrModifier::SourceKeyword)).eq("alias"));
+    q
+}
+
 fn symbol_rows(conn: &Connection, snapshot: i64) -> Result<Vec<SymbolRow>> {
     Ok(db::fetch(
         conn,
@@ -646,6 +686,13 @@ mod tests {
 
     fn variable(id: &str, text: &str) -> ModelSymbol {
         let mut s = symbol(id, Kind::Variable, Some("example.com/lib"));
+        s.ty = Some(ty(text));
+        s
+    }
+
+    fn type_alias(id: &str, modifier: &str, text: &str) -> ModelSymbol {
+        let mut s = symbol(id, Kind::TypeAlias, Some("example.com/lib"));
+        s.modifiers = vec![modifier.into()];
         s.ty = Some(ty(text));
         s
     }
@@ -885,6 +932,25 @@ mod tests {
     fn a_function_whose_signature_is_the_same_text_is_not_a_type_change() {
         let old = snapshot(vec![function("example.com/lib.F", &[("a", "int")], None)]);
         let new = snapshot(vec![function("example.com/lib.F", &[("a", "int")], None)]);
+        assert!(run("TYPE_CHANGED", &old, &new).is_empty());
+    }
+
+    #[test]
+    fn an_alias_that_becomes_a_defined_type_is_flagged_even_with_the_same_type() {
+        let old = snapshot(vec![type_alias("example.com/lib.U", "alias", "int")]);
+        let new = snapshot(vec![type_alias("example.com/lib.U", "defined", "int")]);
+        let findings = run("TYPE_CHANGED", &old, &new);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(
+            findings[0].message,
+            "public example.com/lib.U changed type: alias of int -> defined type int"
+        );
+    }
+
+    #[test]
+    fn an_alias_that_stays_an_alias_is_not_a_type_change() {
+        let old = snapshot(vec![type_alias("example.com/lib.U", "alias", "int")]);
+        let new = snapshot(vec![type_alias("example.com/lib.U", "alias", "int")]);
         assert!(run("TYPE_CHANGED", &old, &new).is_empty());
     }
 

@@ -191,11 +191,9 @@ mod tests {
     use sea_query::{Alias, Asterisk, Expr, Func, Query};
     use serde_json::json;
 
-    const GO: &str = include_str!("../../languages/go/fixtures/snapshots/leakdemo-go.json");
-    const GO_HTML: &str =
-        include_str!("../../languages/go/fixtures/snapshots/leakdemo-go-html.json");
-    const PYTHON: &str =
-        include_str!("../../languages/python/fixtures/snapshots/leakdemo-python.json");
+    const GO: &str = include_str!("../../tests/fixtures/go/snapshots/leakdemo-go.json");
+    const GO_HTML: &str = include_str!("../../tests/fixtures/go/snapshots/leakdemo-go-html.json");
+    const PYTHON: &str = include_str!("../../tests/fixtures/python/snapshots/leakdemo-python.json");
 
     fn parse(text: &str) -> Snapshot {
         serde_json::from_str(text).unwrap()

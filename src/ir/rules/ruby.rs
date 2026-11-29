@@ -894,8 +894,7 @@ mod tests {
     };
     use serde_json::json;
 
-    const BASE: &str =
-        include_str!("../../../languages/ruby/fixtures/snapshots/leakdemo-ruby.json");
+    const BASE: &str = include_str!("../../../tests/fixtures/ruby/snapshots/leakdemo-ruby.json");
 
     fn snapshot(symbols: Vec<Symbol>) -> Snapshot {
         let mut snap: Snapshot = serde_json::from_str(BASE).unwrap();

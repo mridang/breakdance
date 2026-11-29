@@ -1,4 +1,4 @@
-//! Ruby adapter: merges the YARD objects and RBS declarations emitted by `languages/ruby/code/extractor/emit.rb`
+//! Ruby adapter: merges the YARD objects and RBS declarations emitted by the external dump
 //! (the JSON path, [`adapt`]), or the pages `yard doc` writes (the HTML path, [`adapt_html`]: YARD
 //! only, no RBS; see the `html` module).
 //!
@@ -2119,14 +2119,14 @@ pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
 mod tests {
     use super::*;
 
-    const SAMPLE: &str = include_str!("../../../languages/ruby/fixtures/samples/api.json");
+    const SAMPLE: &str = include_str!("../../../tests/fixtures/ruby/samples/api.json");
 
     // `yard doc` (YARD 0.9.45, default template) over a small lib: Rich and Util in one file, and
     // Outer::Inner built with `--protected --private` (for visibility, aliases and writers).
-    const RICH: &str = include_str!("../../../languages/ruby/fixtures/samples/yard-html/Rich.html");
-    const UTIL: &str = include_str!("../../../languages/ruby/fixtures/samples/yard-html/Util.html");
+    const RICH: &str = include_str!("../../../tests/fixtures/ruby/samples/yard-html/Rich.html");
+    const UTIL: &str = include_str!("../../../tests/fixtures/ruby/samples/yard-html/Util.html");
     const INNER: &str =
-        include_str!("../../../languages/ruby/fixtures/samples/yard-html/Outer/Inner.html");
+        include_str!("../../../tests/fixtures/ruby/samples/yard-html/Outer/Inner.html");
 
     fn html_snap() -> Snapshot {
         adapt_html(&[RICH, UTIL]).unwrap()
@@ -2589,7 +2589,7 @@ mod tests {
         assert_eq!(ret.origin, Origin::Builtin);
     }
 
-    const LEAK: &str = include_str!("../../../languages/ruby/fixtures/samples/leakdemo.json");
+    const LEAK: &str = include_str!("../../../tests/fixtures/ruby/samples/leakdemo.json");
 
     #[test]
     fn leak_demo_api_private_type_is_internal() {

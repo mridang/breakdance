@@ -1,4 +1,4 @@
-//! The PHP breakage rules: the 26 kinds in `languages/php/rules/breaking.txt`, each a Roave
+//! The PHP breakage rules: the 26 kinds in `src/ir/rules/breaking/php.txt`, each a Roave
 //! BackwardCompatibility detector, ported from the Cozo rules to typed reads of the IR. A rule
 //! compares one symbol, matched by qualified name, between the old and the new snapshot, and reads
 //! only the normalised columns and the raw words the IR keeps beside them.
@@ -1320,7 +1320,7 @@ mod tests {
     #[test]
     fn the_ids_are_the_kinds_of_breaking_txt_in_order() {
         // breaking.txt lists Roave's kinds; the concept rules below are added on top of them.
-        let listed: Vec<&str> = include_str!("../../../languages/php/rules/breaking.txt")
+        let listed: Vec<&str> = include_str!("breaking/php.txt")
             .lines()
             .filter(|l| !l.is_empty() && !l.starts_with('#'))
             .collect();

@@ -1,4 +1,4 @@
-//! The TypeScript breakage rules over the IR, with ids and severity from `languages/typescript/rules/breaking.txt`. Members are matched by path, `parent.name` with a root
+//! The TypeScript breakage rules over the IR, with ids and severity from `src/ir/rules/breaking/typescript.txt`. Members are matched by path, `parent.name` with a root
 //! member written `.name`, not by qualified name: a TypeScript callable's qualified name carries its
 //! parameter list, so a changed signature would otherwise look like a removed member. Findings are
 //! unique per (path, detail), as the Cozo result sets were.

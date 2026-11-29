@@ -1050,11 +1050,11 @@ mod tests {
     use super::*;
 
     fn snapshot_files() -> Vec<std::path::PathBuf> {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("languages");
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
         let mut v: Vec<_> = std::fs::read_dir(root)
             .unwrap()
             .flat_map(|lang| {
-                std::fs::read_dir(lang.unwrap().path().join("fixtures/snapshots"))
+                std::fs::read_dir(lang.unwrap().path().join("snapshots"))
                     .into_iter()
                     .flatten()
             })
@@ -1107,7 +1107,7 @@ mod tests {
     fn raw_inputs_come_back_byte_equal_and_split_again() {
         let snap = crate::adapters::adapt(
             "java",
-            include_str!("../../languages/java/fixtures/samples/leakdemo.json"),
+            include_str!("../../tests/fixtures/java/samples/leakdemo.json"),
         )
         .unwrap();
         let inputs = vec![
@@ -1134,7 +1134,7 @@ mod tests {
     fn revisions_are_kept_apart() {
         let snap = crate::adapters::adapt(
             "java",
-            include_str!("../../languages/java/fixtures/samples/leakdemo.json"),
+            include_str!("../../tests/fixtures/java/samples/leakdemo.json"),
         )
         .unwrap();
         let mut store = Store::in_memory().unwrap();
@@ -1151,7 +1151,7 @@ mod tests {
     fn scalar_top_level_keys_become_snapshot_extras() {
         let snap = crate::adapters::adapt(
             "java",
-            include_str!("../../languages/java/fixtures/samples/leakdemo.json"),
+            include_str!("../../tests/fixtures/java/samples/leakdemo.json"),
         )
         .unwrap();
         let mut store = Store::in_memory().unwrap();

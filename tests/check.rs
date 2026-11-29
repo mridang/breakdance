@@ -10,7 +10,7 @@ fn root() -> PathBuf {
 fn leakdemo(lang: &str) -> String {
     root()
         .join(format!(
-            "languages/{lang}/fixtures/snapshots/leakdemo-{lang}.json"
+            "tests/fixtures/{lang}/snapshots/leakdemo-{lang}.json"
         ))
         .to_string_lossy()
         .into_owned()
@@ -245,9 +245,10 @@ fn explicit_marker_mode_reports_a_public_but_unmarked_class() {
 fn sample(rel: &str) -> String {
     let (lang, file) = rel.split_once('/').unwrap();
     root()
-        .join("languages")
+        .join("tests")
+        .join("fixtures")
         .join(lang)
-        .join("fixtures/samples")
+        .join("samples")
         .join(file)
         .to_string_lossy()
         .into_owned()

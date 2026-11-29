@@ -78,9 +78,9 @@ mod tests {
     use crate::model::Snapshot;
     use sea_query::{ExplainStatement, SqliteQueryBuilder};
 
-    const GO: &str = include_str!("../../../languages/go/fixtures/snapshots/leakdemo-go.json");
+    const GO: &str = include_str!("../../../tests/fixtures/go/snapshots/leakdemo-go.json");
     const PYTHON: &str =
-        include_str!("../../../languages/python/fixtures/snapshots/leakdemo-python.json");
+        include_str!("../../../tests/fixtures/python/snapshots/leakdemo-python.json");
 
     fn snapshot(text: &str) -> Snapshot {
         serde_json::from_str(text).unwrap()

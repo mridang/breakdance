@@ -1,4 +1,4 @@
-//! Dart breakage rules over the IR. Each rule owns one breaking kind listed in `languages/dart/rules/breaking.txt`, and the last two follow the Dart checks of the
+//! Dart breakage rules over the IR. Each rule owns one breaking kind listed in `src/ir/rules/breaking/dart.txt`, and the last two follow the Dart checks of the
 //! former native diff engine that the Cozo rules did not cover: a writable field that becomes a read-only
 //! property, and a member added to a type other code can implement.
 //!

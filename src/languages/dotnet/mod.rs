@@ -2193,7 +2193,7 @@ mod tests {
     use super::*;
 
     const CLIENT: &str =
-        include_str!("../../../languages/dotnet/fixtures/samples/docfx-rawmodel-sample.json");
+        include_str!("../../../tests/fixtures/dotnet/samples/docfx-rawmodel-sample.json");
 
     fn one(json: &str) -> Snapshot {
         adapt_many(&[json]).unwrap()
@@ -2455,29 +2455,29 @@ mod tests {
         assert_eq!(sig.returns.as_ref().unwrap().nullable, Some(true));
     }
 
-    /// `docfx metadata` + `build` with `exportRawModel` on languages/dotnet/fixtures/leakdemo (all members
+    /// `docfx metadata` + `build` with `exportRawModel` on tests/fixtures/dotnet/leakdemo (all members
     /// and types, no default filter).
     const LEAK: [&str; 8] = [
         include_str!(
-            "../../../languages/dotnet/fixtures/samples/leakdemo-docfx/Demo.Lib.Client.raw.json"
+            "../../../tests/fixtures/dotnet/samples/leakdemo-docfx/Demo.Lib.Client.raw.json"
         ),
         include_str!(
-            "../../../languages/dotnet/fixtures/samples/leakdemo-docfx/Demo.Lib.Internal.Cache.raw.json"
+            "../../../tests/fixtures/dotnet/samples/leakdemo-docfx/Demo.Lib.Internal.Cache.raw.json"
         ),
         include_str!(
-            "../../../languages/dotnet/fixtures/samples/leakdemo-docfx/Demo.Lib.Internal.Plumbing.raw.json"
+            "../../../tests/fixtures/dotnet/samples/leakdemo-docfx/Demo.Lib.Internal.Plumbing.raw.json"
         ),
         include_str!(
-            "../../../languages/dotnet/fixtures/samples/leakdemo-docfx/Demo.Lib.Internal.raw.json"
+            "../../../tests/fixtures/dotnet/samples/leakdemo-docfx/Demo.Lib.Internal.raw.json"
         ),
         include_str!(
-            "../../../languages/dotnet/fixtures/samples/leakdemo-docfx/Demo.Lib.ITransport.raw.json"
+            "../../../tests/fixtures/dotnet/samples/leakdemo-docfx/Demo.Lib.ITransport.raw.json"
         ),
         include_str!(
-            "../../../languages/dotnet/fixtures/samples/leakdemo-docfx/Demo.Lib.Response.raw.json"
+            "../../../tests/fixtures/dotnet/samples/leakdemo-docfx/Demo.Lib.Response.raw.json"
         ),
-        include_str!("../../../languages/dotnet/fixtures/samples/leakdemo-docfx/Demo.Lib.raw.json"),
-        include_str!("../../../languages/dotnet/fixtures/samples/leakdemo-docfx/toc.raw.json"),
+        include_str!("../../../tests/fixtures/dotnet/samples/leakdemo-docfx/Demo.Lib.raw.json"),
+        include_str!("../../../tests/fixtures/dotnet/samples/leakdemo-docfx/toc.raw.json"),
     ];
 
     fn leak() -> Snapshot {
@@ -2559,7 +2559,7 @@ mod tests {
 
     /// A real `docfx build` page for `Rich.Repo<T>` (generic, abstract, nullable members).
     const REPO_PAGE: &str =
-        include_str!("../../../languages/dotnet/fixtures/samples/docfx-html/Rich.Repo-1.html");
+        include_str!("../../../tests/fixtures/dotnet/samples/docfx-html/Rich.Repo-1.html");
 
     /// A minimal DocFX type page: its title, namespace and syntax, then `body`.
     fn type_page(kind_word: &str, name: &str, uid: &str, decl: &str, body: &str) -> String {

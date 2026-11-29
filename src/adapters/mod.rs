@@ -200,7 +200,7 @@ mod tests {
     fn json_still_goes_through_the_json_adapter() {
         let s = adapt(
             "go",
-            include_str!("../../languages/go/fixtures/samples/leakdemo.json"),
+            include_str!("../../tests/fixtures/go/samples/leakdemo.json"),
         )
         .unwrap();
         assert!(s.source.tool.contains("extractors/go"));

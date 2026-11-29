@@ -1,7 +1,7 @@
 //! Dart adapter. The input is the HTML `dart doc` writes ([`adapt_html`], the main path): the
 //! library page and one page per class, enum, mixin, extension or extension type, plus the
 //! member pages for annotations. The JSON dump of the analyzer-based extractor
-//! (`languages/dart/code/extractor/bin/extract.dart`, kept for reference) is read by [`adapt`], and
+//! is read by [`adapt`], and
 //! the unit tests use it to check the HTML path against the same API. Both produce a [`Snapshot`].
 //! The dartdoc `index.json` is not supported (it has no signatures).
 //!
@@ -2177,9 +2177,8 @@ mod tests {
     use super::*;
 
     const CORE: &str =
-        include_str!("../../../languages/dart/fixtures/samples/testcontainers_core.api.json");
-    const FIX: &str =
-        include_str!("../../../languages/dart/fixtures/samples/fixture-features.json");
+        include_str!("../../../tests/fixtures/dart/samples/testcontainers_core.api.json");
+    const FIX: &str = include_str!("../../../tests/fixtures/dart/samples/fixture-features.json");
 
     fn get<'a>(s: &'a Snapshot, id: &str) -> &'a Symbol {
         s.symbols
@@ -2442,7 +2441,7 @@ mod tests {
         assert_eq!(s.unresolved.len(), 1);
     }
 
-    const LEAK: &str = include_str!("../../../languages/dart/fixtures/samples/leakdemo.json");
+    const LEAK: &str = include_str!("../../../tests/fixtures/dart/samples/leakdemo.json");
     const LIB: &str = "package:demo_lib/demo_lib.dart";
 
     fn ret_of<'a>(s: &'a Snapshot, id: &str) -> &'a TypeRef {
@@ -2458,7 +2457,7 @@ mod tests {
     #[test]
     fn json_fields_without_a_slot_are_kept_in_ext() {
         let s = adapt(include_str!(
-            "../../../languages/dart/fixtures/samples/testcontainers_core.api.json"
+            "../../../tests/fixtures/dart/samples/testcontainers_core.api.json"
         ))
         .unwrap();
         let d = s
@@ -2474,7 +2473,7 @@ mod tests {
             .unwrap();
         assert!(p.ext["parameters"][0].get("kind").is_some());
         let leak = adapt(include_str!(
-            "../../../languages/dart/fixtures/samples/leakdemo.json"
+            "../../../tests/fixtures/dart/samples/leakdemo.json"
         ))
         .unwrap();
         assert!(leak.symbols[0].ext["referencedTypes"].is_object());
@@ -2556,15 +2555,15 @@ mod tests {
     }
 
     const H_INDEX: &str =
-        include_str!("../../../languages/dart/fixtures/samples/leakdemo-html/demo_lib/index.html");
+        include_str!("../../../tests/fixtures/dart/samples/leakdemo-html/demo_lib/index.html");
     const H_CLIENT: &str = include_str!(
-        "../../../languages/dart/fixtures/samples/leakdemo-html/demo_lib/Client-class.html"
+        "../../../tests/fixtures/dart/samples/leakdemo-html/demo_lib/Client-class.html"
     );
     const H_RESPONSE: &str = include_str!(
-        "../../../languages/dart/fixtures/samples/leakdemo-html/demo_lib/Response-class.html"
+        "../../../tests/fixtures/dart/samples/leakdemo-html/demo_lib/Response-class.html"
     );
     const H_TRANSPORT: &str = include_str!(
-        "../../../languages/dart/fixtures/samples/leakdemo-html/demo_lib/Transport-class.html"
+        "../../../tests/fixtures/dart/samples/leakdemo-html/demo_lib/Transport-class.html"
     );
 
     fn html_snap() -> Snapshot {

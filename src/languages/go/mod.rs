@@ -1,5 +1,5 @@
 //! Go adapter: converts Go documentation into a [`Snapshot`]. The default input is pkgsite HTML
-//! (one pkg.go.dev-shaped page per package, see [`adapt_html`]); the `languages/go/code/extractor` JSON dump
+//! (one pkg.go.dev-shaped page per package, see [`adapt_html`]); the JSON dump
 //! (go/packages + go/types + go/doc) is still read by [`adapt`] for comparison runs only.
 //!
 //! Decisions:
@@ -1513,8 +1513,7 @@ mod html {
 mod tests {
     use super::*;
 
-    const SAMPLE: &str =
-        include_str!("../../../languages/go/fixtures/samples/zitadel-go-subset.json");
+    const SAMPLE: &str = include_str!("../../../tests/fixtures/go/samples/zitadel-go-subset.json");
     const M: &str = "github.com/zitadel/zitadel-go/v3";
 
     fn snap() -> Snapshot {
@@ -1762,12 +1761,12 @@ mod tests {
         assert_eq!(s.unresolved.len(), 1);
     }
 
-    const LEAK: &str = include_str!("../../../languages/go/fixtures/samples/leakdemo.json");
+    const LEAK: &str = include_str!("../../../tests/fixtures/go/samples/leakdemo.json");
 
     #[test]
     fn json_fields_without_a_slot_are_kept_in_ext() {
         let s = adapt(include_str!(
-            "../../../languages/go/fixtures/samples/leakdemo.json"
+            "../../../tests/fixtures/go/samples/leakdemo.json"
         ))
         .unwrap();
         let t = s.symbols.iter().find(|x| x.kind == Kind::Struct).unwrap();
@@ -1817,9 +1816,9 @@ mod tests {
     }
 
     const HTML_LIB: &str =
-        include_str!("../../../languages/go/fixtures/samples/leakdemo-html-real/lib.html");
+        include_str!("../../../tests/fixtures/go/samples/leakdemo-html-real/lib.html");
     const HTML_STORE: &str =
-        include_str!("../../../languages/go/fixtures/samples/leakdemo-html-real/store.html");
+        include_str!("../../../tests/fixtures/go/samples/leakdemo-html-real/store.html");
     const LIB: &str = "example.com/lib";
 
     fn html_snap() -> Snapshot {

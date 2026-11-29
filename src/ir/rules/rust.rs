@@ -1059,7 +1059,7 @@ mod tests {
     use sea_query::{ExplainStatement, SqliteQueryBuilder};
     use serde_json::json;
 
-    const SAMPLE: &str = include_str!("../../../languages/rust/fixtures/samples/sample_api.json");
+    const SAMPLE: &str = include_str!("../../../tests/fixtures/rust/samples/sample_api.json");
 
     fn sample() -> Snapshot {
         adapt(SAMPLE).unwrap()

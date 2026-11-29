@@ -1813,13 +1813,12 @@ mod html {
 mod tests {
     use super::*;
 
-    const COMPOSE: &str = include_str!(
-        "../../../languages/swift/fixtures/samples/TestcontainersCompose.symbols.json"
-    );
+    const COMPOSE: &str =
+        include_str!("../../../tests/fixtures/swift/samples/TestcontainersCompose.symbols.json");
     const CORE: &str = include_str!(
-        "../../../languages/swift/fixtures/samples/TestcontainersCore.symbols.trimmed.json"
+        "../../../tests/fixtures/swift/samples/TestcontainersCore.symbols.trimmed.json"
     );
-    const LEAKDEMO: &str = include_str!("../../../languages/swift/fixtures/samples/leakdemo.json");
+    const LEAKDEMO: &str = include_str!("../../../tests/fixtures/swift/samples/leakdemo.json");
 
     fn find<'a>(s: &'a Snapshot, id: &str) -> &'a Symbol {
         s.symbols

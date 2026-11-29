@@ -1,6 +1,6 @@
 //! The Swift breakage rules over the IR. They compare the public API of two snapshots. A symbol is
 //! public API when it is public and every ancestor is public too (`public_symbols`), which is what
-//! SwiftPM's diagnose counts. Each rule owns one breaking kind from `languages/swift/rules/breaking.txt`.
+//! SwiftPM's diagnose counts. Each rule owns one breaking kind from `src/ir/rules/breaking/swift.txt`.
 //!
 //! PROTOCOL_REQUIREMENT_ADDED is breaking for every conforming type that has no default. A default
 //! supplied in an extension is not recorded in the IR, so such a case is reported as breaking too.
@@ -1122,8 +1122,7 @@ mod tests {
     use sea_query_rusqlite::RusqliteBinder;
     use serde_json::json;
 
-    const SWIFT: &str =
-        include_str!("../../../languages/swift/fixtures/snapshots/leakdemo-swift.json");
+    const SWIFT: &str = include_str!("../../../tests/fixtures/swift/snapshots/leakdemo-swift.json");
 
     fn base() -> Snapshot {
         serde_json::from_str(SWIFT).unwrap()

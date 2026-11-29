@@ -2336,10 +2336,10 @@ mod tests {
     use super::*;
 
     const PROBE: &str = include_str!(
-        "../../../languages/typescript/fixtures/samples/typedoc-probe-all-constructs.json"
+        "../../../tests/fixtures/typescript/samples/typedoc-probe-all-constructs.json"
     );
     const ESLINT: &str =
-        include_str!("../../../languages/typescript/fixtures/samples/typedoc-eslint-defaults.json");
+        include_str!("../../../tests/fixtures/typescript/samples/typedoc-eslint-defaults.json");
 
     fn sym<'a>(s: &'a Snapshot, id: &str) -> &'a Symbol {
         s.symbols
@@ -2649,7 +2649,7 @@ mod tests {
     }
 
     const LEAK_DEMO: &str =
-        include_str!("../../../languages/typescript/fixtures/samples/leakdemo.json");
+        include_str!("../../../tests/fixtures/typescript/samples/leakdemo.json");
 
     fn leak_demo_return<'a>(s: &'a Snapshot, id: &str) -> &'a TypeRef {
         sym(s, id)

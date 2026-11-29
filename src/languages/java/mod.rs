@@ -1,4 +1,4 @@
-//! Adapter for the `java-api/1` JSON emitted by `languages/java/code/extractor/JsonDoclet.java`, and for the HTML
+//! Adapter for the `java-api/1` JSON emitted by the external dump, and for the HTML
 //! that `javadoc -d` writes ([`adapt_html`]). Both build the same symbols; the HTML input notes what
 //! it cannot give in `ext["html_omits"]`.
 //!
@@ -1417,7 +1417,7 @@ mod html {
 mod tests {
     use super::*;
 
-    const SAMPLE: &str = include_str!("../../../languages/java/fixtures/samples/api-sample.json");
+    const SAMPLE: &str = include_str!("../../../tests/fixtures/java/samples/api-sample.json");
 
     fn snap() -> Snapshot {
         adapt(SAMPLE).unwrap()
@@ -1662,7 +1662,7 @@ mod tests {
         assert!(s.symbols.is_empty());
     }
 
-    const LEAK: &str = include_str!("../../../languages/java/fixtures/samples/leakdemo.json");
+    const LEAK: &str = include_str!("../../../tests/fixtures/java/samples/leakdemo.json");
 
     #[test]
     fn leakdemo_hidden_type_is_internal() {

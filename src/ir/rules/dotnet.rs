@@ -1043,7 +1043,7 @@ mod tests {
     use serde_json::json;
 
     const FIXTURE: &str =
-        include_str!("../../../languages/dotnet/fixtures/snapshots/leakdemo-dotnet.json");
+        include_str!("../../../tests/fixtures/dotnet/snapshots/leakdemo-dotnet.json");
 
     const CLIENT: &str = "Demo.Lib.Client";
     const CTOR: &str = "Demo.Lib.Client#.ctor(Demo.Lib.ITransport)";

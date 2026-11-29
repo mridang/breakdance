@@ -1,5 +1,5 @@
 //! The Python breakage rules: Griffe's breakage kinds (`griffe/_internal/diff.py`) read from the
-//! IR. Each rule keeps the id, severity and breaking set of `languages/python/rules/breaking.txt`.
+//! IR. Each rule keeps the id, severity and breaking set of `src/ir/rules/breaking/python.txt`.
 //! The two attribute kinds of the Cozo rules (ATTRIBUTE_CHANGED_TYPE, ATTRIBUTE_CHANGED_VALUE)
 //! are not here: Griffe never yields them and `Severity` has no non-breaking level to report them at.
 
@@ -40,7 +40,7 @@ mod tests {
 
     #[test]
     fn registry_ids_are_the_breaking_kinds_of_breaking_txt() {
-        let listed: Vec<&str> = include_str!("../../../../languages/python/rules/breaking.txt")
+        let listed: Vec<&str> = include_str!("../breaking/python.txt")
             .lines()
             .filter(|l| !l.starts_with('#') && !l.trim().is_empty())
             .collect();

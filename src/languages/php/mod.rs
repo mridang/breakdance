@@ -1,4 +1,4 @@
-//! PHP adapter: converts the roave/better-reflection emitter JSON (`languages/php/code/extractor/dump-api.php`)
+//! PHP adapter: converts the roave/better-reflection emitter JSON
 //! into the shared [`Snapshot`].
 //!
 //! Decisions:
@@ -1135,7 +1135,7 @@ mod tests {
     use super::*;
 
     const SAMPLE: &str =
-        include_str!("../../../languages/php/fixtures/samples/better-reflection.sample.json");
+        include_str!("../../../tests/fixtures/php/samples/better-reflection.sample.json");
 
     fn snap() -> Snapshot {
         adapt(SAMPLE).unwrap()
@@ -1379,7 +1379,7 @@ mod tests {
         assert!(adapt("{}").is_err());
     }
 
-    const LEAK: &str = include_str!("../../../languages/php/fixtures/samples/leakdemo.json");
+    const LEAK: &str = include_str!("../../../tests/fixtures/php/samples/leakdemo.json");
 
     #[test]
     fn leak_demo_internal_external_and_interface_are_visible() {

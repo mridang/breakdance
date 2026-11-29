@@ -11,9 +11,10 @@ fn root() -> PathBuf {
 
 fn fixture(lang: &str) -> PathBuf {
     root()
-        .join("languages")
+        .join("tests")
+        .join("fixtures")
         .join(lang)
-        .join("fixtures/snapshots")
+        .join("snapshots")
         .join(format!("leakdemo-{lang}.json"))
 }
 
@@ -99,7 +100,7 @@ fn import_prints_the_snapshot_id_and_writes_the_database() {
 fn import_reads_a_raw_extractor_sample_through_the_adapter() {
     let dir = scratch("raw-sample");
     let db = dir.join("store.db");
-    let sample = root().join("languages/go/fixtures/samples/leakdemo.json");
+    let sample = root().join("tests/fixtures/go/samples/leakdemo.json");
     assert_eq!(import("go", &sample, &db), "1");
 }
 

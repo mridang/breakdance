@@ -197,43 +197,43 @@ mod tests {
     const LANGS: [(&str, &str); 10] = [
         (
             "java",
-            include_str!("../../languages/java/fixtures/snapshots/leakdemo-java.json"),
+            include_str!("../../tests/fixtures/java/snapshots/leakdemo-java.json"),
         ),
         (
             "dotnet",
-            include_str!("../../languages/dotnet/fixtures/snapshots/leakdemo-dotnet.json"),
+            include_str!("../../tests/fixtures/dotnet/snapshots/leakdemo-dotnet.json"),
         ),
         (
             "php",
-            include_str!("../../languages/php/fixtures/snapshots/leakdemo-php.json"),
+            include_str!("../../tests/fixtures/php/snapshots/leakdemo-php.json"),
         ),
         (
             "python",
-            include_str!("../../languages/python/fixtures/snapshots/leakdemo-python.json"),
+            include_str!("../../tests/fixtures/python/snapshots/leakdemo-python.json"),
         ),
         (
             "ruby",
-            include_str!("../../languages/ruby/fixtures/snapshots/leakdemo-ruby.json"),
+            include_str!("../../tests/fixtures/ruby/snapshots/leakdemo-ruby.json"),
         ),
         (
             "typescript",
-            include_str!("../../languages/typescript/fixtures/snapshots/leakdemo-typescript.json"),
+            include_str!("../../tests/fixtures/typescript/snapshots/leakdemo-typescript.json"),
         ),
         (
             "go",
-            include_str!("../../languages/go/fixtures/snapshots/leakdemo-go.json"),
+            include_str!("../../tests/fixtures/go/snapshots/leakdemo-go.json"),
         ),
         (
             "rust",
-            include_str!("../../languages/rust/fixtures/snapshots/leakdemo-rust.json"),
+            include_str!("../../tests/fixtures/rust/snapshots/leakdemo-rust.json"),
         ),
         (
             "swift",
-            include_str!("../../languages/swift/fixtures/snapshots/leakdemo-swift.json"),
+            include_str!("../../tests/fixtures/swift/snapshots/leakdemo-swift.json"),
         ),
         (
             "dart",
-            include_str!("../../languages/dart/fixtures/snapshots/leakdemo-dart.json"),
+            include_str!("../../tests/fixtures/dart/snapshots/leakdemo-dart.json"),
         ),
     ];
 

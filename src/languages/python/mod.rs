@@ -1895,9 +1895,8 @@ mod html {
 mod tests {
     use super::*;
 
-    const SAMPLE: &str = include_str!(
-        "../../../languages/python/fixtures/samples/zitadel_client.griffe.sample.json"
-    );
+    const SAMPLE: &str =
+        include_str!("../../../tests/fixtures/python/samples/zitadel_client.griffe.sample.json");
 
     fn snap() -> Snapshot {
         adapt(SAMPLE).unwrap()
@@ -2447,7 +2446,7 @@ mod tests {
         assert!(adapt(r#"{"p": 3}"#).is_err());
     }
 
-    const LEAK: &str = include_str!("../../../languages/python/fixtures/samples/leakdemo.json");
+    const LEAK: &str = include_str!("../../../tests/fixtures/python/samples/leakdemo.json");
 
     #[test]
     fn leak_demo_private_type_is_private() {
