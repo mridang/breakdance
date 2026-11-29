@@ -1,6 +1,7 @@
 //! Field and property rules: type changes, becoming final, and becoming a read-only property.
 
 use super::*;
+use super_ast::dart::parser::adapt;
 use super_ast::model::Kind;
 
 #[test]
@@ -67,5 +68,23 @@ fn a_writable_field_that_gains_a_getter_and_setter_is_not_a_read_only_property()
         with_modifiers(member("C", "v", Kind::Property, Some("bool")), &["get"]),
         with_modifiers(member("C", "v=", Kind::Property, Some("bool")), &["set"]),
     ]);
+    assert!(run("FIELD_BECAME_PROPERTY", &old, &new).is_empty());
+}
+
+#[test]
+fn a_field_that_becomes_a_getter_and_setter_pair_in_json_is_not_a_read_only_property() {
+    let old = adapt(
+        r#"{"package":"p","entry":"lib/p.dart","classes":[{"name":"C","exportedAs":"C",
+          "fields":[{"name":"debug","type":"bool","nullable":false}]}]}"#,
+    )
+    .unwrap();
+    let new = adapt(
+        r#"{"package":"p","entry":"lib/p.dart","classes":[{"name":"C","exportedAs":"C",
+          "getters":[{"name":"debug","returnType":"bool","parameters":[]}],
+          "setters":[{"name":"debug","returnType":"void","parameters":[{"name":"newValue","type":"bool","kind":"requiredPositional","nullable":false}]}],
+          "fields":[{"name":"debug","type":"bool","nullable":false,"synthetic":true}]}]}"#,
+    )
+    .unwrap();
+    assert!(new.symbols.iter().any(|x| x.id == "package:p/p.dart#C.debug="));
     assert!(run("FIELD_BECAME_PROPERTY", &old, &new).is_empty());
 }
