@@ -31,6 +31,10 @@ fn bases(conn: &Connection, cmp: &Comparison, old: bool, class: &SymbolRow) -> R
 }
 
 impl Rule for ClassRemovedBase {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "CLASS_REMOVED_BASE"
     }

@@ -18,6 +18,10 @@ use rusqlite::Connection;
 pub(crate) struct RubyObjectRemoved;
 
 impl Rule for RubyObjectRemoved {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "OBJECT_REMOVED"
     }

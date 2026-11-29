@@ -53,6 +53,10 @@ fn member_less_accessible(old: &Side, new: &Side) -> Vec<String> {
 pub struct MemberLessAccessible;
 
 impl Rule for MemberLessAccessible {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "MEMBER_LESS_ACCESSIBLE"
     }

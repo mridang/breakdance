@@ -24,6 +24,10 @@ fn nested_type_removed(old: &Side, new: &Side) -> Vec<String> {
 pub struct NestedTypeRemoved;
 
 impl Rule for NestedTypeRemoved {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "NESTED_TYPE_REMOVED"
     }

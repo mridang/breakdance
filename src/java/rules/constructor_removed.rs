@@ -26,6 +26,10 @@ fn constructor_removed(old: &Side, new: &Side) -> Vec<String> {
 pub struct ConstructorRemoved;
 
 impl Rule for ConstructorRemoved {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "CONSTRUCTOR_REMOVED"
     }

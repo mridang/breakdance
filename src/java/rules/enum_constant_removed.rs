@@ -25,6 +25,10 @@ fn enum_constant_removed(old: &Side, new: &Side) -> Vec<String> {
 pub struct EnumConstantRemoved;
 
 impl Rule for EnumConstantRemoved {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "ENUM_CONSTANT_REMOVED"
     }

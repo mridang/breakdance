@@ -19,6 +19,10 @@ fn method_now_static(old: &Side, new: &Side) -> Vec<String> {
 pub struct MethodNowStatic;
 
 impl Rule for MethodNowStatic {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "METHOD_NOW_STATIC"
     }

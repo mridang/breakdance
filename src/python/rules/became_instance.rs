@@ -12,6 +12,10 @@ use rusqlite::Connection;
 pub struct MemberBecameInstance;
 
 impl Rule for MemberBecameInstance {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "MEMBER_BECAME_INSTANCE"
     }

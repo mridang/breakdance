@@ -31,6 +31,10 @@ impl<S: Spec + 'static> Typed<S> {
 }
 
 impl<S: Spec + 'static> Rule for Typed<S> {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         S::ID
     }

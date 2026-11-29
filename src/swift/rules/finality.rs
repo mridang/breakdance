@@ -23,6 +23,10 @@ fn was_open(before: &Public) -> bool {
 pub struct ClassBecameFinal;
 
 impl Rule for ClassBecameFinal {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "CLASS_BECAME_FINAL"
     }
@@ -59,6 +63,10 @@ impl Rule for ClassBecameFinal {
 pub struct MemberBecameFinal;
 
 impl Rule for MemberBecameFinal {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "MEMBER_BECAME_FINAL"
     }

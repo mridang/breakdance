@@ -15,6 +15,10 @@ use rusqlite::Connection;
 pub struct ParameterRemoved;
 
 impl Rule for ParameterRemoved {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "PARAMETER_REMOVED"
     }
@@ -54,6 +58,10 @@ impl Rule for ParameterRemoved {
 pub struct ParameterAddedRequired;
 
 impl Rule for ParameterAddedRequired {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "PARAMETER_ADDED_REQUIRED"
     }

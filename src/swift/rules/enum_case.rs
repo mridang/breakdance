@@ -19,6 +19,10 @@ use std::collections::BTreeMap;
 pub struct EnumCaseAdded;
 
 impl Rule for EnumCaseAdded {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "ENUM_CASE_ADDED"
     }

@@ -38,6 +38,10 @@ fn return_type_changed(old: &Side, new: &Side) -> Vec<String> {
 pub struct ReturnTypeChanged;
 
 impl Rule for ReturnTypeChanged {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "RETURN_TYPE_CHANGED"
     }

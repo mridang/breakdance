@@ -32,6 +32,10 @@ fn field_type_changed(old: &Side, new: &Side) -> Vec<String> {
 pub struct FieldTypeChanged;
 
 impl Rule for FieldTypeChanged {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "FIELD_TYPE_CHANGED"
     }

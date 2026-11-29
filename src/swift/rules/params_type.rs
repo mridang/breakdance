@@ -15,6 +15,10 @@ use rusqlite::Connection;
 pub struct ParameterChangedType;
 
 impl Rule for ParameterChangedType {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "PARAMETER_CHANGED_TYPE"
     }
@@ -60,6 +64,10 @@ impl Rule for ParameterChangedType {
 pub struct ParameterChangedRequired;
 
 impl Rule for ParameterChangedRequired {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "PARAMETER_CHANGED_REQUIRED"
     }

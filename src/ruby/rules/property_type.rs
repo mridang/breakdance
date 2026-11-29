@@ -17,6 +17,10 @@ use rusqlite::Connection;
 pub(crate) struct PropertyTypeChanged;
 
 impl Rule for PropertyTypeChanged {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "PROPERTY_TYPE_CHANGED"
     }

@@ -24,6 +24,10 @@ pub(super) const fn rule(
 }
 
 impl Rule for DartRule {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         self.id
     }

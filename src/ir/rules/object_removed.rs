@@ -34,6 +34,10 @@ pub fn query(pair: SnapshotPair) -> SelectStatement {
 }
 
 impl Rule for ObjectRemoved {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "OBJECT_REMOVED"
     }

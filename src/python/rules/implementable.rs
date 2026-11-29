@@ -21,6 +21,10 @@ pub struct MemberAddedToImplementable;
 const MESSAGE: &str = "{symbol} was added to {detail}";
 
 impl Rule for MemberAddedToImplementable {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "MEMBER_ADDED_TO_IMPLEMENTABLE"
     }

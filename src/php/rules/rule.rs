@@ -15,6 +15,10 @@ pub struct PhpRule {
 }
 
 impl Rule for PhpRule {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     /// The rule id, as `breaking.txt` names it.
     fn id(&self) -> &'static str {
         self.id

@@ -21,6 +21,10 @@ fn interface_method_added(old: &Side, new: &Side) -> Vec<String> {
 pub struct MethodAddedToInterface;
 
 impl Rule for MethodAddedToInterface {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "METHOD_ADDED_TO_INTERFACE"
     }

@@ -19,6 +19,10 @@ fn abstract_method_added_to_class(old: &Side, new: &Side) -> Vec<String> {
 pub struct AbstractMethodAddedToClass;
 
 impl Rule for AbstractMethodAddedToClass {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "ABSTRACT_METHOD_ADDED_TO_CLASS"
     }

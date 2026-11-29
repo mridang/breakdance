@@ -24,6 +24,10 @@ fn class_type_changed(old: &Side, new: &Side) -> Vec<String> {
 pub struct ClassTypeChanged;
 
 impl Rule for ClassTypeChanged {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "CLASS_TYPE_CHANGED"
     }

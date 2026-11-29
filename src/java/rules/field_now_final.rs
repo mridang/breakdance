@@ -21,6 +21,10 @@ fn field_now_final(old: &Side, new: &Side) -> Vec<String> {
 pub struct FieldNowFinal;
 
 impl Rule for FieldNowFinal {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "FIELD_NOW_FINAL"
     }

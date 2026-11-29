@@ -4,6 +4,8 @@
 use anyhow::Result;
 use rusqlite::Connection;
 
+pub use super::render::render;
+
 /// How serious a finding is. Only breaking findings fail a check; a review finding is reported
 /// for a person to judge.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -18,6 +20,49 @@ impl Severity {
         match self {
             Severity::Breaking => "breaking",
             Severity::Review => "review",
+        }
+    }
+}
+
+/// The generic category every rule belongs to. The same vocabulary serves every language.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Category {
+    /// A public symbol or part of one is gone.
+    Removed,
+    /// Something new appeared that a consumer may not expect.
+    Added,
+    /// A symbol is less visible than before.
+    Narrowed,
+    /// A symbol changed what kind of object it is, such as class to interface.
+    Kind,
+    /// A modifier changed, such as static, final, abstract, readonly or required.
+    Modifier,
+    /// A declared type changed.
+    Type,
+    /// A constant or default value changed.
+    Value,
+    /// The shape of a parameter list changed, such as its order or its kinds.
+    Signature,
+    /// The supertypes or conformances of a type changed.
+    Supertype,
+    /// A symbol was marked deprecated.
+    Deprecated,
+}
+
+impl Category {
+    /// The lower-case word a report prints for the category.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Category::Removed => "removed",
+            Category::Added => "added",
+            Category::Narrowed => "narrowed",
+            Category::Kind => "kind",
+            Category::Modifier => "modifier",
+            Category::Type => "type",
+            Category::Value => "value",
+            Category::Signature => "signature",
+            Category::Supertype => "supertype",
+            Category::Deprecated => "deprecated",
         }
     }
 }
@@ -45,30 +90,9 @@ pub trait Rule {
     /// Stable identifier, upper snake case.
     fn id(&self) -> &'static str;
     fn severity(&self) -> Severity;
+    /// The generic category of the rule's findings, looked up from its id.
+    fn category(&self) -> Category;
     /// Message template; `{kind}` and `{symbol}` are the placeholders.
     fn message(&self) -> &'static str;
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>>;
-}
-
-/// Replaces `{name}` placeholders in a template. Unknown placeholders are left as written.
-pub fn render(template: &str, vars: &[(&str, &str)]) -> String {
-    let mut out = template.to_string();
-    for (name, value) in vars {
-        out = out.replace(&format!("{{{name}}}"), value);
-    }
-    out
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn render_fills_known_placeholders_and_keeps_unknown_ones() {
-        let text = render(
-            "public {kind} {symbol} was removed {other}",
-            &[("kind", "Function"), ("symbol", "p.f")],
-        );
-        assert_eq!(text, "public Function p.f was removed {other}");
-    }
 }

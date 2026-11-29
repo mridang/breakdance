@@ -20,6 +20,10 @@ use std::collections::BTreeMap;
 pub struct ProtocolRequirementAdded;
 
 impl Rule for ProtocolRequirementAdded {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "PROTOCOL_REQUIREMENT_ADDED"
     }

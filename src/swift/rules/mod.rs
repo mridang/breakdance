@@ -19,6 +19,7 @@ mod public_set;
 mod raw_value;
 mod readonly;
 mod removal;
+mod return_type;
 mod static_member;
 mod type_param;
 mod types;
@@ -37,9 +38,10 @@ use protocol::ProtocolRequirementAdded;
 use raw_value::ConstantValueChanged;
 use readonly::PropertyBecameReadonly;
 use removal::PublicObjectRemoved;
+use return_type::ReturnChangedType;
 use static_member::{MemberBecameInstance, MemberBecameStatic};
 use type_param::TypeParameterConstraintAdded;
-use types::{ReturnChangedType, TypeChanged};
+use types::TypeChanged;
 use visibility::ObjectVisibilityNarrowed;
 
 /// The rules of the Swift language, in the order they run.

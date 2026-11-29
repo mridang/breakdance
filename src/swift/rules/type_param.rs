@@ -16,6 +16,10 @@ use rusqlite::Connection;
 pub struct TypeParameterConstraintAdded;
 
 impl Rule for TypeParameterConstraintAdded {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "TYPE_PARAMETER_CONSTRAINT_ADDED"
     }

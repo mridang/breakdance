@@ -35,6 +35,10 @@ fn constant_value_changed(old: &Side, new: &Side) -> Vec<String> {
 pub struct ConstantValueChanged;
 
 impl Rule for ConstantValueChanged {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "CONSTANT_VALUE_CHANGED"
     }

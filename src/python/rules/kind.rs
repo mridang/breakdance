@@ -15,6 +15,10 @@ pub struct ObjectChangedKind;
 const MESSAGE: &str = "{symbol} changed kind ({detail})";
 
 impl Rule for ObjectChangedKind {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "OBJECT_CHANGED_KIND"
     }

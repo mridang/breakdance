@@ -25,6 +25,10 @@ fn method_removed_in_superclass(old: &Side, new: &Side) -> Vec<String> {
 pub struct MethodRemovedInSuperclass;
 
 impl Rule for MethodRemovedInSuperclass {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "METHOD_REMOVED_IN_SUPERCLASS"
     }

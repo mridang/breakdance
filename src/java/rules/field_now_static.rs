@@ -19,6 +19,10 @@ fn field_now_static(old: &Side, new: &Side) -> Vec<String> {
 pub struct FieldNowStatic;
 
 impl Rule for FieldNowStatic {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "FIELD_NOW_STATIC"
     }

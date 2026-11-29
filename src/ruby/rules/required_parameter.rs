@@ -17,6 +17,10 @@ use rusqlite::Connection;
 pub(crate) struct RequiredParameterAdded;
 
 impl Rule for RequiredParameterAdded {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "REQUIRED_PARAMETER_ADDED"
     }

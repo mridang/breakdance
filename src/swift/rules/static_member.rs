@@ -16,6 +16,10 @@ use rusqlite::Connection;
 pub struct MemberBecameStatic;
 
 impl Rule for MemberBecameStatic {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "MEMBER_BECAME_STATIC"
     }
@@ -51,6 +55,10 @@ impl Rule for MemberBecameStatic {
 pub struct MemberBecameInstance;
 
 impl Rule for MemberBecameInstance {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "MEMBER_BECAME_INSTANCE"
     }

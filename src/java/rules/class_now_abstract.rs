@@ -21,6 +21,10 @@ fn class_now_abstract(old: &Side, new: &Side) -> Vec<String> {
 pub struct ClassNowAbstract;
 
 impl Rule for ClassNowAbstract {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "CLASS_NOW_ABSTRACT"
     }

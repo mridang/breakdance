@@ -17,6 +17,10 @@ use rusqlite::Connection;
 pub(crate) struct SuperclassChanged;
 
 impl Rule for SuperclassChanged {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "SUPERCLASS_CHANGED"
     }

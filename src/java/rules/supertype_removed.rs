@@ -28,6 +28,10 @@ fn supertype_removed(old: &Side, new: &Side) -> Vec<String> {
 pub struct SupertypeRemoved;
 
 impl Rule for SupertypeRemoved {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "SUPERTYPE_REMOVED"
     }

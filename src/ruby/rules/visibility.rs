@@ -15,6 +15,10 @@ use rusqlite::Connection;
 pub(crate) struct VisibilityNarrowed;
 
 impl Rule for VisibilityNarrowed {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         "VISIBILITY_NARROWED"
     }

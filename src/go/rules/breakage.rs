@@ -23,6 +23,10 @@ pub(crate) struct Breakage {
 }
 
 impl Rule for Breakage {
+    fn category(&self) -> crate::ir::rule::Category {
+        crate::ir::category_table::category_of(self.id())
+    }
+
     fn id(&self) -> &'static str {
         self.id
     }
