@@ -1,0 +1,44 @@
+//! TypeScript rule tests: parameter types.
+
+use crate::rules::helpers::*;
+use crate::rules::runner::*;
+use super_ast::typescript::rules::parameter_types::*;
+
+#[test]
+fn parameter_changed_type_reports_the_old_and_new_text() {
+    let old = client(callable(
+        Some("Client"),
+        "send",
+        &[("payload", "string", false)],
+        None,
+    ));
+    let new = client(callable(
+        Some("Client"),
+        "send",
+        &[("payload", "number", false)],
+        None,
+    ));
+    let findings = run(&ParameterChangedType, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(
+        findings[0].message,
+        "Client.send parameter type changed: payload: string -> number"
+    );
+}
+
+#[test]
+fn parameter_changed_type_ignores_a_widening() {
+    let old = client(callable(
+        Some("Client"),
+        "send",
+        &[("payload", "string", false)],
+        None,
+    ));
+    let new = client(callable(
+        Some("Client"),
+        "send",
+        &[("payload", "string | number", false)],
+        None,
+    ));
+    assert!(run(&ParameterChangedType, &old, &new).is_empty());
+}
