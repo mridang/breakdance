@@ -319,7 +319,6 @@ pub fn derive(conn: &Connection) -> rusqlite::Result<()> {
             .and_where(col(Symbol::Table, Symbol::Internal).eq(0));
     };
 
-    // Visible: public/protected, not internal, and every ancestor visible.
     let mut anchor = Query::select()
         .column((Symbol::Table, Symbol::Id))
         .from(Symbol::Table)
@@ -351,7 +350,6 @@ pub fn derive(conn: &Connection) -> rusqlite::Result<()> {
     let base = base.with(WithClause::new().recursive(true).cte(walk).to_owned());
     db::exec(conn, &base)?;
 
-    // Public API: visible symbols; in explicit mode only those that carry a marker.
     db::exec(
         conn,
         Query::insert()
@@ -407,7 +405,6 @@ pub fn derive(conn: &Connection) -> rusqlite::Result<()> {
             .expect("columns match"),
     )?;
 
-    // A symbol exposes its visible members.
     db::exec(
         conn,
         Query::insert()

@@ -150,7 +150,6 @@ pub fn load(conn: &mut Connection, snapshot: &Snapshot) -> Result<i64> {
         insert(&tx, &stmt)?;
     }
 
-    // Pass 1: every symbol, without parents or types, so that forward references resolve.
     let mut ids: Vec<i64> = Vec::with_capacity(snapshot.symbols.len());
     let mut by_qualified: HashMap<&str, i64> = HashMap::new();
     for symbol in &snapshot.symbols {
@@ -159,7 +158,6 @@ pub fn load(conn: &mut Connection, snapshot: &Snapshot) -> Result<i64> {
         ids.push(id);
     }
 
-    // Pass 2: links to other symbols, and everything that hangs off a symbol.
     for (symbol, &id) in snapshot.symbols.iter().zip(&ids) {
         if let Some(parent) = symbol.parent.as_deref().and_then(|p| by_qualified.get(p)) {
             set_symbol_column(&tx, id, IrSymbol::ParentId, *parent)?;

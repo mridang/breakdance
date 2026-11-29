@@ -171,7 +171,6 @@ fn check_revision_needs_a_known_revision_and_a_db() {
 
 #[test]
 fn verify_names_the_unrepresented_json_keys_of_a_sample() {
-    // A copy of the sample with one key the adapter has never heard of.
     let raw = std::fs::read_to_string(path("tests/fixtures/java/samples/leakdemo.json")).unwrap();
     let mut json: serde_json::Value = serde_json::from_str(&raw).unwrap();
     json["types"][0]["zz_unmapped_field"] = serde_json::json!("not stored");

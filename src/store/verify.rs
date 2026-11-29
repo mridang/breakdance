@@ -222,7 +222,6 @@ impl Index {
         };
         for v in &values {
             add(v);
-            // A symbol's `ext` is stored as JSON text: index its keys and leaves too.
             if let Ok(j) = serde_json::from_str::<Value>(v)
                 && j.is_object()
             {

@@ -484,8 +484,6 @@ impl Store {
                 },
             ));
         }
-        // Children have larger ref ids than their parent, so folding from the back finishes
-        // every subtree before it is attached.
         let mut by_id: HashMap<i64, usize> = HashMap::new();
         for (i, (rid, _, _)) in flat.iter().enumerate() {
             by_id.insert(*rid, i);
@@ -860,7 +858,6 @@ fn now_utc() -> String {
 
 fn rfc3339(secs: i64) -> String {
     let (days, rem) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
-    // Civil-from-days (Howard Hinnant).
     let z = days + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z.rem_euclid(146_097);

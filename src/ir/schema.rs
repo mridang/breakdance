@@ -567,8 +567,6 @@ pub fn create(conn: &Connection) -> rusqlite::Result<()> {
         ))
         .to_owned();
 
-    // The breakage rules look symbols up by (snapshot, qualified name) and by (snapshot,
-    // visibility); the parent, type-target and attribute indexes serve the tree and type walks.
     let indexes = [
         index(
             Idx::SymbolQualifiedName,
