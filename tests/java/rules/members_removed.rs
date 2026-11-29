@@ -1,0 +1,83 @@
+//! Removed members of public containers, declared or inherited.
+
+use super::builders::*;
+use super::support::*;
+use super_ast::java::rules::constructor_removed::ConstructorRemoved;
+use super_ast::java::rules::enum_constant_removed::EnumConstantRemoved;
+use super_ast::java::rules::field_removed::FieldRemoved;
+use super_ast::java::rules::method_removed::MethodRemoved;
+use super_ast::java::rules::nested_type_removed::NestedTypeRemoved;
+
+#[test]
+fn a_public_method_removed_from_a_public_class_is_reported() {
+    let old = snapshot(vec![container("public"), method("p.C#m()", "public", &[])]);
+    let new = snapshot(vec![container("public")]);
+    assert_eq!(reported(&run(&MethodRemoved, &old, &new)), ["p.C#m()"]);
+}
+
+#[test]
+fn a_method_still_declared_with_the_same_signature_is_not_removed() {
+    let old = snapshot(vec![container("public"), method("p.C#m()", "public", &[])]);
+    let new = snapshot(vec![container("public"), method("p.C#m()", "public", &[])]);
+    assert!(run(&MethodRemoved, &old, &new).is_empty());
+}
+
+#[test]
+fn a_method_removed_from_a_non_public_class_is_not_reported() {
+    let old = snapshot(vec![
+        container("internal"),
+        method("p.C#m()", "public", &[]),
+    ]);
+    let new = snapshot(vec![container("internal")]);
+    assert!(run(&MethodRemoved, &old, &new).is_empty());
+}
+
+#[test]
+fn a_private_method_removed_is_not_reported() {
+    let old = snapshot(vec![container("public"), method("p.C#m()", "private", &[])]);
+    let new = snapshot(vec![container("public")]);
+    assert!(run(&MethodRemoved, &old, &new).is_empty());
+}
+
+#[test]
+fn a_public_field_removed_is_reported() {
+    let old = snapshot(vec![
+        container("public"),
+        sym("p.C.f", "field", "public", Some(C), &[]),
+    ]);
+    let new = snapshot(vec![container("public")]);
+    assert_eq!(reported(&run(&FieldRemoved, &old, &new)), ["p.C.f"]);
+}
+
+#[test]
+fn a_constructor_removed_is_reported() {
+    let old = snapshot(vec![
+        container("public"),
+        sym("p.C#<init>(int)", "constructor", "public", Some(C), &[]),
+    ]);
+    let new = snapshot(vec![container("public")]);
+    assert_eq!(
+        reported(&run(&ConstructorRemoved, &old, &new)),
+        ["p.C#<init>(int)"]
+    );
+}
+
+#[test]
+fn an_enum_constant_removed_is_reported_whatever_its_access() {
+    let old = snapshot(vec![
+        sym("p.E", "enum", "public", None, &[]),
+        sym("p.E.A", "enum_case", "internal", Some("p.E"), &[]),
+    ]);
+    let new = snapshot(vec![sym("p.E", "enum", "public", None, &[])]);
+    assert_eq!(reported(&run(&EnumConstantRemoved, &old, &new)), ["p.E.A"]);
+}
+
+#[test]
+fn a_nested_public_type_removed_is_reported() {
+    let old = snapshot(vec![
+        container("public"),
+        sym("p.C.N", "class", "public", Some(C), &[]),
+    ]);
+    let new = snapshot(vec![container("public")]);
+    assert_eq!(reported(&run(&NestedTypeRemoved, &old, &new)), ["p.C.N"]);
+}

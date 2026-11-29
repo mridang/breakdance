@@ -1,0 +1,37 @@
+//! Members a class loses from its superclass, reported on the class.
+
+use super::builders::*;
+use super::support::*;
+use super_ast::java::rules::field_removed_in_superclass::FieldRemovedInSuperclass;
+use super_ast::java::rules::method_removed::MethodRemoved;
+use super_ast::java::rules::method_removed_in_superclass::MethodRemovedInSuperclass;
+
+#[test]
+fn an_inherited_method_lost_is_reported_on_the_container() {
+    let old = snapshot(vec![
+        with_base(container("public")),
+        sym("p.B", "class", "public", None, &[]),
+        sym("p.B#m()", "method", "public", Some("p.B"), &[]),
+    ]);
+    let new = snapshot(vec![
+        with_base(container("public")),
+        sym("p.B", "class", "public", None, &[]),
+    ]);
+    let superclass = run(&MethodRemovedInSuperclass, &old, &new);
+    assert_eq!(reported(&superclass), [C]);
+    assert_eq!(reported(&run(&MethodRemoved, &old, &new)), ["p.B#m()"]);
+}
+
+#[test]
+fn an_inherited_public_field_lost_is_reported_on_the_container() {
+    let old = snapshot(vec![
+        with_base(container("public")),
+        sym("p.B", "class", "public", None, &[]),
+        sym("p.B.f", "field", "public", Some("p.B"), &[]),
+    ]);
+    let new = snapshot(vec![
+        with_base(container("public")),
+        sym("p.B", "class", "public", None, &[]),
+    ]);
+    assert_eq!(reported(&run(&FieldRemovedInSuperclass, &old, &new)), [C]);
+}
