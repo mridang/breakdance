@@ -6,6 +6,7 @@ use super_ast::php::phpdoc::adapt_xml;
 
 mod fixture;
 mod html {
+    mod functions;
     mod property;
     mod types;
 }

@@ -38,5 +38,8 @@ fn html_integer_expression_respects_multiplication_first() {
 #[test]
 fn html_quoted_expression_stays_text() {
     let value = value_of_k("'101 + 5'").unwrap();
-    assert!(value.contains("101 + 5") && !value.contains("106"), "{value}");
+    assert!(
+        value.contains("101 + 5") && !value.contains("106"),
+        "{value}"
+    );
 }
