@@ -12,4 +12,4 @@ mod select;
 mod types;
 
 pub(crate) use class::read_class;
-pub(crate) use functions::{has_class_article, read_functions};
+pub(crate) use functions::{has_class_article, has_file_article, read_functions};
