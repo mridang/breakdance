@@ -16,6 +16,6 @@ case	label	original_tool_verdict	ir_html_verdict	ir_json_verdict	split
 15-added-optional-parameter	none	breaking	none	none	tuning
 16-added-exported-function	none	none	none	none	heldout
 17-added-class-method	none	none	none	none	tuning
-18-return-type-narrowed	none	breaking	breaking	breaking	heldout
-19-parameter-type-widened	none	breaking	breaking	breaking	tuning
+18-return-type-narrowed	none	breaking	none	none	heldout
+19-parameter-type-widened	none	breaking	none	none	tuning
 20-renamed-parameter	none	breaking	none	none	heldout

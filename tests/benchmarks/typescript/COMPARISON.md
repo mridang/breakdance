@@ -5,7 +5,7 @@ The 20 cases in `cases/` have labels in `labels.tsv`, hand-written before this r
 | Column | TP | FN | FP | TN |
 |---|---|---|---|---|
 | API Extractor (original) | 12 | 1 | 4 | 3 |
-| IR, TypeDoc HTML | 12 | 1 | 2 | 5 |
-| IR, TypeDoc JSON | 12 | 1 | 2 | 5 |
+| IR, TypeDoc HTML | 12 | 1 | 0 | 7 |
+| IR, TypeDoc JSON | 12 | 1 | 0 | 7 |
 
 The two IR columns agree on all 20 cases, and both miss case 03 (added required interface member), where the API report only gains a line. The original tool disagrees with IR on 15 (added optional parameter) and 20 (renamed parameter), both of which it flags because the report text changes, while the IR rules see no breakage.
