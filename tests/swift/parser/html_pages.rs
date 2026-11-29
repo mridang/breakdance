@@ -1,0 +1,49 @@
+//! Parser-level Swift tests: symbol-graph and DocC HTML inputs through the public adapter entry points.
+
+use crate::common::*;
+use super_ast::swift::parser::adapt_html;
+
+#[test]
+fn html_skips_collections_and_needs_a_symbol_page() {
+    let module = docc_page("lib", &[], "Framework", "Lib", "", "");
+    let collection = docc_page("lib/things", &["Lib"], "API Collection", "Things", "", "");
+    let tag = docc_page("lib/tag", &["Lib"], "Structure", "Tag", "", "");
+    let s = adapt_html(&[&module, &collection, &tag]).unwrap();
+    assert_eq!(
+        s.symbols.iter().map(|x| x.id.as_str()).collect::<Vec<_>>(),
+        ["Lib.Tag"]
+    );
+}
+
+#[test]
+fn html_generic_parameters_and_where_clause_become_type_params() {
+    let module = docc_page("lib", &[], "Framework", "Lib", "", "");
+    let tokens = r#"<span class="token-keyword">func</span> <span class="token-identifier">h</span>&lt;<span class="token-genericParameter">T</span>&gt;(<span class="token-externalParam">_</span> <span class="token-internalParam">t</span>: <span class="type-identifier-link"><span>T</span></span>) -&gt; <span class="type-identifier-link"><span>T</span></span> where T : Hashable"#;
+    let h = docc_page(
+        "lib/h(_:)",
+        &["Lib"],
+        "Function",
+        "h(_:)",
+        "",
+        &html_decl(tokens),
+    );
+    let s = adapt_html(&[&module, &h]).unwrap();
+    let f = html_symbol(&s, "Lib.h(_:)");
+    assert_eq!(f.type_params.len(), 1);
+    assert_eq!(f.type_params[0].name, "T");
+    let bounds: Vec<&str> = f.type_params[0]
+        .bounds
+        .iter()
+        .map(|b| b.text.as_str())
+        .collect();
+    assert_eq!(bounds, ["Hashable"]);
+}
+
+#[test]
+fn html_module_without_public_api_is_empty_and_no_pages_is_an_error() {
+    let module = docc_page("lib", &[], "Framework", "Lib", "", "");
+    let s = adapt_html(&[&module]).unwrap();
+    assert!(s.symbols.is_empty());
+    assert_eq!(s.package, "Lib");
+    assert!(adapt_html(&[]).is_err());
+}
