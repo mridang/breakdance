@@ -25,22 +25,6 @@ pub(crate) fn has_file_article(page: &str) -> bool {
     doc.select(&sel("article")).any(|a| has(&a, "-file"))
 }
 
-/// The namespace of a function article, from its heading link `namespaces/<slug>.html#...`. The
-/// global namespace is the slug `default` and is read as empty. The slug is lower case, with `-`
-/// for `\`. Without this, functions of one short name in two namespaces would collapse into one.
-fn namespace_of(art: &scraper::ElementRef) -> Option<String> {
-    let href = art
-        .select(&sel("a.headerlink"))
-        .next()?
-        .value()
-        .attr("href")?;
-    let slug = href.strip_prefix("namespaces/")?.split(".html").next()?;
-    Some(match slug {
-        "default" => String::new(),
-        slug => slug.replace('-', "\\"),
-    })
-}
-
 /// Namespace-level functions of a phpDocumentor file page (`files/<name>.html`). Each function is
 /// an article with the `-function` token. phpDocumentor prints `mixed` for a function with no
 /// declared return type, so `mixed` is read as no declared type.
