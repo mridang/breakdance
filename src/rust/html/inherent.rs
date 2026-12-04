@@ -9,7 +9,7 @@ pub(crate) fn inherent(sec: ElementRef, sc: &Scope, path: &str, out: &mut Acc) {
     let Some(h3) = sec.select(&sel("h3.code-header")).next() else {
         return;
     };
-    let header = ws(&raw_text(h3, skip_where));
+    let header = collapse_whitespace(&raw_text(h3, skip_where));
     let (igen, rest) = impl_header(&header);
     let isc = sc.with(
         &generic_list(&igen)
@@ -34,7 +34,7 @@ pub(crate) fn trait_impl(sec: ElementRef, sc: &Scope, sym: &mut Symbol, list: &m
     let Some(h3) = sec.select(&sel("h3.code-header")).next() else {
         return;
     };
-    let header = ws(&raw_text(h3, skip_where));
+    let header = collapse_whitespace(&raw_text(h3, skip_where));
     let (igen, rest) = impl_header(&header);
     let negative = rest.starts_with('!');
     let rest = rest.trim_start_matches('!').trim_start();

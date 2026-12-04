@@ -2,8 +2,9 @@
 
 use super::super::json::{BUILTINS, Obj};
 use super::context::{Cx, arr};
-use super::dom::{sel, text};
+use super::dom::sel;
 use super::keywords::SKIP;
+use crate::base::html::Source;
 use crate::model::Unresolved;
 use scraper::Html;
 use serde_json::{Value, json};
@@ -39,7 +40,13 @@ pub(super) fn unlinked_notes(
     let mut tparams = cx.tparams.clone();
     tparams.extend(docs.iter().flat_map(|d| {
         d.select(&sel("h1 .type-parameter"))
-            .filter_map(|p| text(p).split_whitespace().next().map(String::from))
+            .filter_map(|p| {
+                Source::Text
+                    .read(p)
+                    .split_whitespace()
+                    .next()
+                    .map(String::from)
+            })
             .collect::<Vec<_>>()
     }));
     let mut note_names = vec![];

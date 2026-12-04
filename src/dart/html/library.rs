@@ -3,11 +3,12 @@
 use super::super::json::Obj;
 use super::context::{Cx, arr};
 use super::declared::pair_setter;
-use super::dom::{sel, text};
+use super::dom::sel;
 use super::member::member;
 use super::member_kind::Member;
 use super::summary::{doc_lines, rows, summary};
 use super::types::type_text;
+use crate::base::html::Source;
 use scraper::Html;
 use serde_json::json;
 
@@ -50,7 +51,11 @@ pub(super) fn library_page(doc: &Html, root: &mut Obj, prefix: &str, cx: &mut Cx
                     }
                 }
                 "typedefs" => {
-                    let Some(n) = dt.select(&sel(".name")).next().map(text) else {
+                    let Some(n) = dt
+                        .select(&sel(".name"))
+                        .next()
+                        .map(|e| Source::Text.read(e))
+                    else {
                         continue;
                     };
                     let sig = dt

@@ -3,10 +3,11 @@
 
 use super::docs::{doc_text, notes};
 use super::heading::source_at;
-use super::helpers::{kid, sel, text, text_skipping};
+use super::helpers::{kid, sel, text_skipping};
 use super::member::Member;
 use super::page::VisMap;
 use super::tags::tag_sections;
+use crate::base::html::Source;
 use scraper::ElementRef;
 
 /// Reads a member from its detail block `d`, its heading `h3` and the heading's name `strong`.
@@ -17,7 +18,7 @@ pub(crate) fn read_member(
     vis_of: &VisMap,
 ) -> Member {
     let id = h3.value().attr("id").unwrap_or("").to_string();
-    let member = text(strong);
+    let member = Source::Text.read(strong);
     let stat = id.ends_with("-class_method");
     let scope = if stat { "class" } else { "instance" };
     let sep = if stat { "." } else { "#" };
@@ -35,7 +36,7 @@ pub(crate) fn read_member(
     let extras = h3
         .select(&sel("span.extras"))
         .next()
-        .map(text)
+        .map(|e| Source::Text.read(e))
         .unwrap_or_default();
     let (listed_vis, listed_deprecated) = match vis_of.get(&id) {
         Some((v, dep)) => (*v, *dep),
@@ -54,7 +55,10 @@ pub(crate) fn read_member(
         tags: vec![],
         file: None,
         line: None,
-        aliases: h3.select(&sel(".aliases span[id]")).map(text).collect(),
+        aliases: h3
+            .select(&sel(".aliases span[id]"))
+            .map(|e| Source::Text.read(e))
+            .collect(),
     };
     let fallback = ["private", "protected"]
         .into_iter()

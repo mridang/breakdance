@@ -16,7 +16,7 @@ pub(crate) fn variants(doc: &Html, sc: &Scope, path: &str, out: &mut Acc) {
         let head = v
             .select(&sel("h3.code-header"))
             .next()
-            .map(|h| ws(&raw_text(h, skip_chrome)))
+            .map(|h| collapse_whitespace(&raw_text(h, skip_chrome)))
             .unwrap_or_default();
         let id = format!("{path}::{vname}");
         let mut s = Symbol::new(id.clone(), Kind::EnumCase, vname);
@@ -58,7 +58,7 @@ pub(crate) fn variants(doc: &Html, sc: &Scope, path: &str, out: &mut Acc) {
         };
         let id = format!("{path}::{vname}");
         for code in block.select(&sel(".sub-variant-field code")) {
-            let text = ws(&raw_text(code, skip_chrome));
+            let text = collapse_whitespace(&raw_text(code, skip_chrome));
             if let Some((name, ty)) = split_colon(&text) {
                 let mut f = Symbol::new(format!("{id}.{name}"), Kind::Field, name);
                 f.parent = Some(id.clone());

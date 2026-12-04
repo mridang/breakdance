@@ -28,4 +28,3 @@ mod text;
 mod types;
 
 pub(crate) use snapshot::build;
-pub(crate) use text::norm;

@@ -1,17 +1,11 @@
 //! Reading the rendered DOM: selectors, text, links, declaration fragments and platform badges.
 
-use crate::swift::convert::norm;
-use scraper::{ElementRef, Selector};
+use scraper::Selector;
 use serde_json::{Value, json};
 
 /// Compiles a selector that is known to be valid.
 pub(super) fn sel(s: &str) -> Selector {
     Selector::parse(s).expect("static selector")
-}
-
-/// The normalised text of an element.
-pub(super) fn text_of(e: ElementRef) -> String {
-    norm(&e.text().collect::<String>())
 }
 
 /// Lowercase path below `documentation/` for a DocC URL or href (percent-decoded).

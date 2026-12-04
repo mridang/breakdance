@@ -1,17 +1,16 @@
 //! The docstring of a YARD page as plain text, and the notes (deprecation, private API, `@note`) it
 //! carries.
 
-use super::helpers::{sel, text};
-use crate::base::html::has_class;
+use super::helpers::sel;
+use crate::base::html::{Source, collapse_whitespace, has_class};
 use crate::ruby::dump::Tag;
-use crate::ruby::text::norm;
 use scraper::{ElementRef, node::Node};
 
 /// The docstring as plain text. Notes are left out (see [`notes`]); paragraphs are separated
 /// by blank lines and code blocks keep their line breaks.
 pub(crate) fn doc_text(e: ElementRef) -> Option<String> {
     pub(crate) fn flush(paras: &mut Vec<String>, cur: &mut String) {
-        let t = norm(cur);
+        let t = collapse_whitespace(cur);
         if !t.is_empty() {
             paras.push(t);
         }
@@ -62,7 +61,7 @@ pub(crate) fn notes(doc: ElementRef) -> Vec<Tag> {
     let inline = |n: ElementRef| {
         n.select(&sel(".inline"))
             .next()
-            .map(text)
+            .map(|e| Source::Text.read(e))
             .filter(|s| !s.is_empty())
     };
     let mut out = vec![];

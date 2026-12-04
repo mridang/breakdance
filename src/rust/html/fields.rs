@@ -14,7 +14,7 @@ pub(crate) fn fields(doc: &Html, sc: &Scope, path: &str, out: &mut Acc) {
         let Some(code) = s.select(&sel("code")).next() else {
             continue;
         };
-        let text = ws(&raw_text(code, skip_chrome));
+        let text = collapse_whitespace(&raw_text(code, skip_chrome));
         let ty = split_colon(&text).map_or(text.clone(), |(_, t)| t);
         let mut f = Symbol::new(format!("{path}.{fname}"), Kind::Field, fname);
         f.parent = Some(path.to_string());

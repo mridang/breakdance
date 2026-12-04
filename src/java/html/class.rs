@@ -9,7 +9,8 @@ use super::modifiers::{class_implicit_modifiers, ordered};
 use super::names::{kind_of, package_of};
 use super::params::name_type_params;
 use super::split::split_annotations;
-use super::text::{norm, qtext, sel, text_of, words};
+use super::text::{qtext, sel, words};
+use crate::base::html::{Source, collapse_whitespace};
 use crate::java::dump::{JMember, JType};
 use scraper::Html;
 use std::collections::BTreeMap;
@@ -36,14 +37,14 @@ pub(crate) fn class_page(doc: &Html, consts: &BTreeMap<String, (String, String)>
         .unwrap_or_else(|| doc.root_element());
     let nested = scope
         .select(&sel("dl.notes dt"))
-        .any(|dt| text_of(dt).starts_with("Enclosing"));
+        .any(|dt| Source::Text.read(dt).starts_with("Enclosing"));
     let nesting = if nested { "MEMBER" } else { "TOP_LEVEL" };
 
     let name_el = sig.select(&sel("span.element-name")).next()?;
     let mut modifiers: Vec<String> = sig
         .select(&sel("span.modifiers"))
         .next()
-        .map(|m| words(&text_of(m)))
+        .map(|m| words(&Source::Text.read(m)))
         .unwrap_or_default()
         .into_iter()
         .filter(|w| {
@@ -57,12 +58,12 @@ pub(crate) fn class_page(doc: &Html, consts: &BTreeMap<String, (String, String)>
     let annotations = sig
         .select(&sel("span.annotations"))
         .next()
-        .map(|a| split_annotations(&norm(&qtext(a))))
+        .map(|a| split_annotations(&collapse_whitespace(&qtext(a))))
         .unwrap_or_default();
     let heritage_text = sig
         .select(&sel("span.extends-implements"))
         .next()
-        .map(|e| norm(&qtext(e)))
+        .map(|e| collapse_whitespace(&qtext(e)))
         .unwrap_or_default();
     let (superclass, interfaces, permits) = heritage(&heritage_text, kind, &qn);
 
@@ -79,7 +80,7 @@ pub(crate) fn class_page(doc: &Html, consts: &BTreeMap<String, (String, String)>
             members.push(m);
         }
     }
-    let type_parameters = name_type_params(&norm(&qtext(name_el)));
+    let type_parameters = name_type_params(&collapse_whitespace(&qtext(name_el)));
     Some(JType {
         kind: kind.into(),
         qualified_name: qn.clone(),

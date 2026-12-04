@@ -2,7 +2,8 @@
 
 use crate::dotnet::html::names::to_uid;
 use crate::dotnet::html::params::params_of;
-use crate::dotnet::html::text::{all, lang, text_of};
+use crate::base::html::Source;
+use crate::dotnet::html::text::{all, lang};
 use crate::dotnet::html::types::Page;
 use crate::dotnet::raw::node::{Node, Syntax};
 use crate::dotnet::raw::types::{RawReturn, TypeObj};
@@ -48,6 +49,6 @@ pub(crate) fn invoke_node(p: &Page) -> Option<Node> {
 pub(crate) fn names_in(e: ElementRef) -> Vec<String> {
     all(e, "span.parametername")
         .into_iter()
-        .map(text_of)
+        .map(|e| Source::Text.read(e))
         .collect()
 }

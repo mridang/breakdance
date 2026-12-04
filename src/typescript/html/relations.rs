@@ -10,7 +10,7 @@ pub(crate) fn relation_notes(desc: ElementRef) -> Vec<(&'static str, String)> {
     children(aside, "p")
         .into_iter()
         .filter_map(|p| {
-            let t = text_of(p);
+            let t = Source::Text.read(p);
             [
                 ("Inherited from ", "inherited_from"),
                 ("Overrides ", "overwrites"),
@@ -35,8 +35,8 @@ pub(crate) fn param_defaults(desc: ElementRef) -> Vec<(String, String)> {
     children(list, "li")
         .into_iter()
         .filter_map(|li| {
-            let name = one(li, "span.tsd-kind-parameter").map(text_of)?;
-            let text = text_of(li);
+            let name = one(li, "span.tsd-kind-parameter").map(|e| Source::Text.read(e))?;
+            let text = Source::Text.read(li);
             let (_, default) = text.split_once(" = ")?;
             Some((name, default.trim().to_string()))
         })

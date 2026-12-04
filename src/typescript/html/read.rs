@@ -13,7 +13,7 @@ pub(crate) fn read_page(text: &str) -> Option<HtmlPage> {
     let tags = tag_texts(h1);
     let mut crumbs: Vec<String> = all(root, "div.tsd-page-title ul.tsd-breadcrumb li")
         .into_iter()
-        .map(text_of)
+        .map(|e| Source::Text.read(e))
         .collect();
     let name = crumbs
         .pop()

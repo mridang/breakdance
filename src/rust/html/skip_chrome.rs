@@ -36,7 +36,7 @@ pub(crate) fn push_text(e: ElementRef, skip: fn(&ElementRef) -> bool, out: &mut 
 pub(crate) fn where_of(e: ElementRef) -> String {
     e.select(&sel(".where"))
         .next()
-        .map(|w| ws(&raw_text(w, keep)))
+        .map(|w| collapse_whitespace(&raw_text(w, keep)))
         .unwrap_or_default()
 }
 
@@ -60,12 +60,12 @@ pub(crate) fn docs_of(e: ElementRef) -> Option<String> {
         _ => e,
     };
     let next = anchor.next_siblings().find_map(ElementRef::wrap)?;
-    has_class(&next, "docblock").then(|| ws(&raw_text(next, keep)))
+    has_class(&next, "docblock").then(|| collapse_whitespace(&raw_text(next, keep)))
 }
 
 /// Deprecation badge of a member, if the member carries one.
 pub(crate) fn dep_of(e: ElementRef) -> Option<Deprecation> {
     e.select(&sel(".stab.deprecated"))
         .next()
-        .map(|d| deprecation(&ws(&raw_text(d, keep))))
+        .map(|d| deprecation(&collapse_whitespace(&raw_text(d, keep))))
 }

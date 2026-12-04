@@ -2,7 +2,8 @@
 //! pairs.
 
 use super::super::json::norm;
-use super::dom::{has_class, sel, text};
+use super::dom::sel;
+use crate::base::html::{Source, has_class};
 use scraper::ElementRef;
 use scraper::node::Node;
 
@@ -14,9 +15,9 @@ pub(super) fn features(dt: ElementRef, dd: Option<ElementRef>) -> Vec<String> {
     let mut v = vec![];
     for row in std::iter::once(dt).chain(dd) {
         for block in row.select(&blocks) {
-            let spans: Vec<String> = block.select(&badge).map(text).collect();
+            let spans: Vec<String> = block.select(&badge).map(|e| Source::Text.read(e)).collect();
             if spans.is_empty() {
-                v.push(text(block));
+                v.push(Source::Text.read(block));
             } else {
                 v.extend(spans);
             }

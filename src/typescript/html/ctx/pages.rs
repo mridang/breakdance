@@ -61,7 +61,7 @@ impl HtmlCtx {
             self.note(&p.id, "page has no declaration signature");
             return;
         };
-        let parsed = parse_sig(&text_of(sig_el));
+        let parsed = parse_sig(&Source::Text.read(sig_el));
         let type_params = p.generics.as_deref().map(parse_tparams).unwrap_or_default();
         let scope: Vec<String> = type_params.iter().map(|t| t.name.clone()).collect();
         let kind = match p.kind {

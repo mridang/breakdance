@@ -31,14 +31,16 @@ pub(crate) fn parse_tparams(text: &str) -> Vec<TypeParam> {
             let mut bound = None;
             if let Some(r) = rest.strip_prefix("extends ") {
                 let cut = find_top(r, " = ").unwrap_or(r.len());
-                bound = Some(collapse(&r[..cut]));
+                bound = Some(collapse_whitespace(&r[..cut]));
                 rest = r[cut..].trim();
             }
             Some(TypeParam {
                 name: item[..end].to_string(),
                 bounds: bound.map(|b| vec![TypeRef::text(b)]).unwrap_or_default(),
                 variance: None,
-                default: rest.strip_prefix('=').map(|d| TypeRef::text(collapse(d))),
+                default: rest
+                    .strip_prefix('=')
+                    .map(|d| TypeRef::text(collapse_whitespace(d))),
             })
         })
         .collect()

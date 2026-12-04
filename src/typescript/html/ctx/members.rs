@@ -25,7 +25,7 @@ impl HtmlCtx {
             return;
         };
         let name = first_child(h3, "span", None)
-            .map(text_of)
+            .map(|e| Source::Text.read(e))
             .unwrap_or_default();
         if name.is_empty() {
             self.note(&p.id, "member without a name");

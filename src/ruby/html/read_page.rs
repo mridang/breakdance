@@ -2,18 +2,17 @@
 
 use super::constants::read_constants;
 use super::docs::{doc_text, notes};
-use super::helpers::{kids, sel, text};
+use super::helpers::{kids, sel};
 use super::methods::read_methods;
 use super::page::{field, names, summary};
 use super::tags::tag_sections;
-use crate::base::html::has_class;
+use crate::base::html::{Page, Source, has_class};
 use crate::ruby::dump::YObj;
 use anyhow::{Result, bail};
-use scraper::Html;
 
 /// Reads the page of the class or module `name` (`kind` says which) into a YARD object.
-pub(crate) fn read_page(doc: &Html, kind: &str, name: &str) -> Result<YObj> {
-    let Some(content) = doc.select(&sel("#content")).next() else {
+pub(crate) fn read_page(doc: &Page, kind: &str, name: &str) -> Result<YObj> {
+    let Some(content) = doc.select("#content")?.into_iter().next() else {
         bail!("{name}: no content element");
     };
     let vis_of = summary(content);
@@ -31,7 +30,10 @@ pub(crate) fn read_page(doc: &Html, kind: &str, name: &str) -> Result<YObj> {
         tags.extend(notes(ds));
     }
     let superclass = match (kind, field(content, "Inherits:")) {
-        ("class", Some(dd)) => dd.select(&sel(".inheritName")).next().map(text),
+        ("class", Some(dd)) => dd
+            .select(&sel(".inheritName"))
+            .next()
+            .map(|e| Source::Text.read(e)),
         _ => None,
     };
     Ok(YObj {

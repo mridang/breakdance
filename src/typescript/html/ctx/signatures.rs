@@ -7,7 +7,7 @@ impl HtmlCtx {
         let Some(sig_el) = first_child(li, "div", Some("tsd-signature")) else {
             return;
         };
-        let sig = parse_sig(&text_of(sig_el));
+        let sig = parse_sig(&Source::Text.read(sig_el));
         let Some(key) = sig.index_key.clone() else {
             self.note(&p.id, "index signature without a key");
             return;

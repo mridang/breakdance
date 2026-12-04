@@ -2,8 +2,9 @@
 
 use super::super::json::Obj;
 use super::context::Cx;
-use super::dom::{has_class, sel, text};
+use super::dom::sel;
 use super::types::type_text;
+use crate::base::html::{Source, has_class};
 use scraper::ElementRef;
 use scraper::node::Node;
 use serde_json::{Value, json};
@@ -39,10 +40,14 @@ pub(super) fn params(sig: ElementRef, cx: &mut Cx) -> Vec<Value> {
                 if !has_class(&p, "parameter") || has_class(&p, "returntype") || in_type {
                     continue;
                 }
-                let Some(name) = p.select(&sel(".parameter-name")).next().map(text) else {
+                let Some(name) = p
+                    .select(&sel(".parameter-name"))
+                    .next()
+                    .map(|e| Source::Text.read(e))
+                else {
                     continue;
                 };
-                let required = text(p).starts_with("required ");
+                let required = Source::Text.read(p).starts_with("required ");
                 let kind = match (named, optional, required) {
                     (true, _, true) => "requiredNamed",
                     (true, _, false) => "optionalNamed",
@@ -58,8 +63,13 @@ pub(super) fn params(sig: ElementRef, cx: &mut Cx) -> Vec<Value> {
                 let default = p
                     .select(&sel(".default-value"))
                     .next()
-                    .map(text)
-                    .or_else(|| text(p).split_once(" = ").map(|(_, d)| d.to_string()));
+                    .map(|e| Source::Text.read(e))
+                    .or_else(|| {
+                        Source::Text
+                            .read(p)
+                            .split_once(" = ")
+                            .map(|(_, d)| d.to_string())
+                    });
                 if let Some(d) = default {
                     o.insert("default".into(), json!(d.trim_start_matches('=').trim()));
                 }

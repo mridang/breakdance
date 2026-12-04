@@ -4,7 +4,7 @@ use super::*;
 
 pub(crate) fn read_entry(scope: ElementRef, sig_el: ElementRef) -> Entry {
     let desc = first_child(scope, "div", Some("tsd-description")).unwrap_or(scope);
-    let text = text_of(sig_el);
+    let text = Source::Text.read(sig_el);
     let by_keyword = match text.split_once(' ').map(|(k, _)| k) {
         Some("get") => Some(K_GET.to_string()),
         Some("set") => Some(K_SET.to_string()),
@@ -65,5 +65,5 @@ pub(crate) fn signature_lines(e: ElementRef) -> Vec<String> {
             line.push_str(&piece);
         }
     }
-    lines.iter().map(|l| collapse(l)).collect()
+    lines.iter().map(|l| collapse_whitespace(l)).collect()
 }

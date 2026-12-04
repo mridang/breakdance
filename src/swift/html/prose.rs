@@ -1,6 +1,7 @@
 //! The prose and the supertype lists of a rendered page.
 
-use super::dom::{sel, text_of, url_key};
+use super::dom::{sel, url_key};
+use crate::base::html::Source;
 use scraper::{ElementRef, Html};
 
 /// The abstract and the body paragraphs of a page, joined one per line. Paragraphs inside a list or
@@ -9,7 +10,7 @@ pub(super) fn docs(doc: &Html) -> String {
     let mut docs: Vec<String> = doc
         .select(&sel(".abstract"))
         .next()
-        .map(text_of)
+        .map(|e| Source::Text.read(e))
         .into_iter()
         .collect();
     for p in doc.select(&sel(".primary-content .content p")) {
@@ -18,7 +19,7 @@ pub(super) fn docs(doc: &Html) -> String {
             .filter_map(ElementRef::wrap)
             .any(|a| matches!(a.value().name(), "dl" | "aside"));
         if !inside_list {
-            docs.push(text_of(p));
+            docs.push(Source::Text.read(p));
         }
     }
     docs.iter()
@@ -36,7 +37,7 @@ pub(super) fn supers(doc: &Html) -> Vec<(&'static str, Option<String>, String)> 
         let Some(title) = section.select(&sel("h3.contenttable-title")).next() else {
             continue;
         };
-        let rel = match text_of(title).as_str() {
+        let rel = match Source::Text.read(title).as_str() {
             "Conforms To" => "conformsTo",
             "Inherits From" => "inheritsFrom",
             _ => continue,
@@ -47,7 +48,7 @@ pub(super) fn supers(doc: &Html) -> Vec<(&'static str, Option<String>, String)> 
                 .next()
                 .and_then(|a| a.value().attr("href"))
                 .and_then(url_key);
-            supers.push((rel, link, text_of(item)));
+            supers.push((rel, link, Source::Text.read(item)));
         }
     }
     supers

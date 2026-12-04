@@ -2,7 +2,8 @@
 
 use super::params::parse_params;
 use super::split::{balanced, split_outside};
-use super::text::{norm, qtext, ty_text};
+use super::text::{qtext, ty_text};
+use crate::base::html::collapse_whitespace;
 use crate::java::dump::JMember;
 use scraper::ElementRef;
 
@@ -50,8 +51,8 @@ pub(crate) fn heritage(
 
 /// The record components, from the parenthesised list after the name in the signature.
 pub(crate) fn record_components(sig: ElementRef, name: ElementRef) -> Vec<JMember> {
-    let whole = norm(&qtext(sig));
-    let name = norm(&qtext(name));
+    let whole = collapse_whitespace(&qtext(sig));
+    let name = collapse_whitespace(&qtext(name));
     let Some(at) = whole.find(&name) else {
         return Vec::new();
     };

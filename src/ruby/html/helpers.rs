@@ -1,7 +1,6 @@
-//! Small CSS and text helpers for reading YARD's HTML pages.
+//! Small CSS helpers for reading YARD's HTML pages; element text comes from the shared `Source`.
 
-use crate::base::html::has_class;
-use crate::ruby::text::norm;
+use crate::base::html::{collapse_whitespace, has_class};
 use scraper::{ElementRef, Selector, node::Node};
 
 /// Compiles a static CSS selector, which must be valid.
@@ -17,11 +16,6 @@ pub(crate) fn kids(e: ElementRef) -> Vec<ElementRef> {
 /// The first element child of `e` with the class `class`.
 pub(crate) fn kid<'a>(e: ElementRef<'a>, class: &str) -> Option<ElementRef<'a>> {
     kids(e).into_iter().find(|c| has_class(c, class))
-}
-
-/// The whitespace-collapsed text of `e`.
-pub(crate) fn text(e: ElementRef) -> String {
-    norm(&e.text().collect::<String>())
 }
 
 /// Text of `e`, leaving out the subtrees of elements with one of the `skip` classes.
@@ -43,5 +37,5 @@ pub(crate) fn text_skipping(e: ElementRef, skip: &[&str]) -> String {
     }
     let mut out = String::new();
     walk(e, skip, &mut out);
-    norm(&out)
+    collapse_whitespace(&out)
 }

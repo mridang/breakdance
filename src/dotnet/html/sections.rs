@@ -3,8 +3,9 @@
 
 use super::invoke::names_in;
 use super::names::section_kind;
-use super::text::{all, raw_text, text_of};
+use super::text::{all, raw_text};
 use super::types::{Member, Pending};
+use crate::base::html::{Source, has_class};
 use scraper::ElementRef;
 
 /// Reads the page's C# declaration, its docs, its type parameters and every member, in page order.
@@ -38,8 +39,7 @@ pub(crate) fn page_sections(article: ElementRef<'_>) -> (String, String, Vec<Str
                 pending = Pending::Nothing;
             }
             "h5" => {
-                let class = el.value().attr("class").unwrap_or("");
-                pending = if class.split_whitespace().any(|c| c == "declaration") {
+                pending = if has_class(&el, "declaration") {
                     Pending::Decl
                 } else if el
                     .value()
@@ -47,7 +47,7 @@ pub(crate) fn page_sections(article: ElementRef<'_>) -> (String, String, Vec<Str
                     .is_some_and(|i| i.ends_with("_syntax"))
                 {
                     Pending::Syntax
-                } else if class.split_whitespace().any(|c| c == "typeParameters") {
+                } else if has_class(&el, "typeParameters") {
                     Pending::TypeParams
                 } else {
                     Pending::Other
@@ -75,7 +75,7 @@ pub(crate) fn page_sections(article: ElementRef<'_>) -> (String, String, Vec<Str
                         members.push(Member {
                             uid: None,
                             kind: Some("field"),
-                            decl: text_of(td),
+                            decl: Source::Text.read(td),
                             docs: String::new(),
                             tparams: vec![],
                         });
@@ -83,7 +83,7 @@ pub(crate) fn page_sections(article: ElementRef<'_>) -> (String, String, Vec<Str
                 }
             }
             _ => {
-                let t = text_of(el);
+                let t = Source::Text.read(el);
                 match current {
                     Some(i) => members[i].docs = t,
                     None => docs = t,

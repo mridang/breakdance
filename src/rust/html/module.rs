@@ -22,16 +22,18 @@ pub(crate) fn module(page: &Page, acc: &mut Acc, krate: &str) {
     sym.docs = doc
         .select(&sel("details.top-doc .docblock"))
         .next()
-        .map(|d| ws(&raw_text(d, keep)));
+        .map(|d| collapse_whitespace(&raw_text(d, keep)));
     if is_root {
         if let Some(v) = doc.select(&sel(".sidebar-crate .version")).next() {
-            sym.ext
-                .insert("crate_version".into(), json!(ws(&raw_text(v, keep))));
+            sym.ext.insert(
+                "crate_version".into(),
+                json!(collapse_whitespace(&raw_text(v, keep))),
+            );
         }
         sym.ext.insert("html_gaps".into(), json!(GAPS));
     }
     for dt in doc.select(&sel("dl.reexports > dt")) {
-        let spec = ws(&raw_text(dt, keep));
+        let spec = collapse_whitespace(&raw_text(dt, keep));
         let spec = spec
             .trim_start_matches("pub ")
             .trim_start_matches("use ")

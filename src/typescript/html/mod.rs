@@ -2,6 +2,7 @@
 //! per-page builders.
 
 use super::*;
+use crate::base::html::{Source, collapse_whitespace};
 
 mod constants;
 mod convert;

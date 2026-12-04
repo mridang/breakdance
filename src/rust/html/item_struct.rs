@@ -62,7 +62,7 @@ pub(crate) fn item_struct(
                 assoc(m, &sc, &id, None, provided, members);
             }
             if let Some(d) = doc.select(&sel(".dyn-compatibility-info")).next() {
-                let t = ws(&raw_text(d, keep));
+                let t = collapse_whitespace(&raw_text(d, keep));
                 if t.contains("not dyn compatible") || t.contains("not object safe") {
                     sym.ext.insert("dyn_compatible".into(), json!(false));
                 } else if t.contains("dyn compatible") || t.contains("object safe") {

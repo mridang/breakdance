@@ -1,21 +1,24 @@
 //! Reads the tag sections of a YARD page: parameters, returns, raises, see-also and examples.
 
-use super::helpers::{kid, kids, sel, text};
-use crate::base::html::has_class;
+use super::helpers::{kid, kids, sel};
+use crate::base::html::{Source, has_class};
 use crate::ruby::dump::Tag;
 use scraper::ElementRef;
 
 /// One item of a tag list: its name, its types (one `<tt>` each) and its description.
 pub(crate) fn tag_item(tag: &str, li: ElementRef) -> Tag {
-    let types: Vec<String> = li.select(&sel(".type tt")).map(text).collect();
+    let types: Vec<String> = li
+        .select(&sel(".type tt"))
+        .map(|e| Source::Text.read(e))
+        .collect();
     let desc = if tag == "see" {
-        Some(text(li))
+        Some(Source::Text.read(li))
     } else {
-        kid(li, "inline").map(text)
+        kid(li, "inline").map(|e| Source::Text.read(e))
     };
     Tag {
         tag: Some(tag.into()),
-        name: kid(li, "name").map(text),
+        name: kid(li, "name").map(|e| Source::Text.read(e)),
         types: (!types.is_empty()).then_some(types),
         text: desc.filter(|s| !s.is_empty()),
     }

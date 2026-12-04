@@ -34,7 +34,7 @@ impl HtmlCtx {
         let root = p.doc.root_element();
         let mut found: Vec<(&str, TypeRef)> = vec![];
         for target in all(root, "section.tsd-hierarchy span.tsd-hierarchy-target") {
-            if text_of(target) != p.name {
+            if Source::Text.read(target) != p.name {
                 continue;
             }
             let base_item = target
@@ -48,7 +48,7 @@ impl HtmlCtx {
             }
         }
         for panel in all(root, "section.tsd-panel") {
-            let relation = match one(panel, "h4").map(text_of).as_deref() {
+            let relation = match one(panel, "h4").map(|e| Source::Text.read(e)).as_deref() {
                 Some("Extends") => "extends",
                 Some("Implements") => "implements",
                 _ => continue,

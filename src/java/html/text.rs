@@ -1,34 +1,20 @@
-//! Text helpers for the javadoc HTML reader: whitespace, qualified type text and links.
+//! Text helpers for the javadoc HTML reader: selectors, words, qualified type text and links.
 
+use crate::base::html::{Source, collapse_whitespace};
 use scraper::{ElementRef, Selector};
 
 pub(crate) fn sel(s: &str) -> Selector {
     Selector::parse(s).expect("static selector")
 }
 
-/// Collapses whitespace, including the `&nbsp;` javadoc puts between a type and a name.
-pub(crate) fn norm(s: &str) -> String {
-    s.replace('\u{a0}', " ")
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
-pub(crate) fn text_of(e: ElementRef) -> String {
-    norm(&e.text().collect::<String>())
-}
-
+/// The whitespace-separated words of a text.
 pub(crate) fn words(s: &str) -> Vec<String> {
-    norm(s)
-        .split(' ')
-        .filter(|w| !w.is_empty())
-        .map(String::from)
-        .collect()
+    s.split_whitespace().map(String::from).collect()
 }
 
 /// A type as the JSON dump writes it: spaces after commas inside `<...>` are dropped.
 pub(crate) fn ty_text(s: &str) -> String {
-    norm(s).replace(", ", ",")
+    collapse_whitespace(s).replace(", ", ",")
 }
 
 /// The text of `e` with each type link replaced by its qualified name.
@@ -51,7 +37,7 @@ pub(crate) fn qtext(e: ElementRef) -> String {
 /// The qualified name a link stands for, from its `title` ("class or interface in java.lang")
 /// and the file it points at. Anchors (members, type parameters) and unknown links keep their text.
 pub(crate) fn link_name(a: ElementRef) -> String {
-    let shown = text_of(a);
+    let shown = Source::Text.read(a);
     let href = a.value().attr("href").unwrap_or("");
     let title = a.value().attr("title").unwrap_or("");
     if href.is_empty() || href.contains('#') {

@@ -10,7 +10,10 @@ pub(crate) fn parse_sig(text: &str) -> HtmlSig {
     if t.starts_with('[') {
         if let Some(c) = close_of(t, 0) {
             sig.index_key = Some(t[1..c].trim().to_string());
-            sig.ty = t[c + 1..].trim_start().strip_prefix(':').map(collapse);
+            sig.ty = t[c + 1..]
+                .trim_start()
+                .strip_prefix(':')
+                .map(collapse_whitespace);
         }
         return sig;
     }
@@ -35,16 +38,19 @@ pub(crate) fn parse_sig(text: &str) -> HtmlSig {
     if rest.starts_with('(') {
         if let Some(c) = close_of(rest, 0) {
             sig.params = Some(parse_params(&rest[1..c]));
-            sig.ty = rest[c + 1..].trim_start().strip_prefix(':').map(collapse);
+            sig.ty = rest[c + 1..]
+                .trim_start()
+                .strip_prefix(':')
+                .map(collapse_whitespace);
         }
     } else if let Some(r) = rest.strip_prefix(':') {
         let r = r.trim_start();
         match find_top(r, " = ") {
             Some(i) => {
-                sig.ty = Some(collapse(&r[..i]));
-                sig.value = Some(collapse(&r[i + 3..]));
+                sig.ty = Some(collapse_whitespace(&r[..i]));
+                sig.value = Some(collapse_whitespace(&r[i + 3..]));
             }
-            None => sig.ty = Some(collapse(r)),
+            None => sig.ty = Some(collapse_whitespace(r)),
         }
     }
     sig
@@ -70,7 +76,7 @@ pub(crate) fn parse_params(s: &str) -> Vec<HtmlParam> {
                 name: p[..end].trim().to_string(),
                 rest,
                 optional,
-                ty: after.strip_prefix(':').map(collapse),
+                ty: after.strip_prefix(':').map(collapse_whitespace),
             }
         })
         .collect()

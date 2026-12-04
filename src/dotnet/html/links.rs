@@ -1,7 +1,8 @@
 //! Collects the links of a type page: each linked type by its link text, and the page's own type.
 
 use super::names::href_uid;
-use super::text::{all, text_of};
+use super::text::all;
+use crate::base::html::Source;
 use super::types::Links;
 use scraper::ElementRef;
 
@@ -9,7 +10,7 @@ use scraper::ElementRef;
 pub(crate) fn page_links(article: ElementRef<'_>, uid: &str) -> Links {
     let mut links = Links::new();
     for a in all(article, "a.xref") {
-        let text = text_of(a);
+        let text = Source::Text.read(a);
         if text.is_empty() || !text.chars().all(|c| c.is_alphanumeric() || c == '_') {
             continue;
         }

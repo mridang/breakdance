@@ -1,8 +1,9 @@
 //! Works out what a `dart doc` page is from its heading and its description.
 
 use super::super::json::norm;
-use super::dom::{sel, text};
+use super::dom::sel;
 use super::page::{Page, declaration_word, member_page, strip_generics};
+use crate::base::html::Source;
 use scraper::Html;
 
 /// What a page is: the library, a declaration with its kind, a member's own page, or a typedef. A
@@ -32,7 +33,7 @@ pub(super) fn classify(doc: &Html) -> Option<Page> {
         let entry = doc
             .select(&sel(".self-crumb"))
             .next()
-            .map(text)
+            .map(|e| Source::Text.read(e))
             .filter(|e| e.ends_with(".dart"));
         return Some(Page::Library {
             name: heading,

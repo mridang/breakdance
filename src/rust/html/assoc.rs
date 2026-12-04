@@ -5,7 +5,6 @@ use crate::model::{Kind, Symbol, Visibility};
 use scraper::ElementRef;
 use serde_json::json;
 
-
 /// An associated item (method, function, type or constant) of an impl or a trait. `ext` is
 /// the impl's `(for, generics, where)` for impl members; `provided` marks a trait's default.
 pub(crate) fn assoc(
@@ -24,7 +23,7 @@ pub(crate) fn assoc(
     let Some(h4) = m.select(&sel("h4.code-header")).next() else {
         return;
     };
-    let text = ws(&raw_text(h4, skip_where));
+    let text = collapse_whitespace(&raw_text(h4, skip_where));
     let wheres = where_of(h4);
     let owner = format!("{path}::{name_part}");
     let mut s = if mid.starts_with("associatedtype.") {

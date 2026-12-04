@@ -1,6 +1,7 @@
 //! The type parameters of a declaration heading or a member's signature on a `dart doc` page.
 
-use super::dom::{has_class, sel, text};
+use super::dom::sel;
+use crate::base::html::{Source, has_class};
 use scraper::ElementRef;
 use serde_json::{Value, json};
 
@@ -19,7 +20,7 @@ pub(super) fn type_params_in(main: ElementRef, scope: &str) -> Vec<Value> {
                 .any(|a| has_class(&a, "type-parameter"))
         })
         .map(|p| {
-            let t = text(p);
+            let t = Source::Text.read(p);
             let (name, bound) = match t.split_once(" extends ") {
                 Some((n, b)) => (n.to_string(), Some(b.to_string())),
                 None => (t, None),

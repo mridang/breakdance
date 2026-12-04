@@ -4,10 +4,11 @@
 use super::super::json::Obj;
 use super::context::Cx;
 use super::decl_members::decl_members;
-use super::dom::{sel, text};
+use super::dom::sel;
 use super::inheritance::decl_inheritance;
 use super::summary::doc_lines;
 use super::typeparams::type_params;
+use crate::base::html::Source;
 use scraper::{ElementRef, Html};
 use serde_json::{Value, json};
 
@@ -57,7 +58,7 @@ fn decl_docs(main: ElementRef, o: &mut Obj) {
         o.insert("doc".into(), json!(doc_lines(&docs.join("\n\n"))));
     }
     for f in main.select(&sel("h1 a.feature")) {
-        let key = match text(f).as_str() {
+        let key = match Source::Text.read(f).as_str() {
             "abstract" => "abstract",
             "interface" => "interface",
             "base" => "base",

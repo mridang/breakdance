@@ -17,14 +17,6 @@ pub(crate) fn first<'a>(e: ElementRef<'a>, s: &str) -> Option<ElementRef<'a>> {
     e.select(&s).next()
 }
 
-pub(crate) fn text_of(e: ElementRef) -> String {
-    e.text()
-        .collect::<String>()
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
 pub(crate) fn raw_text(e: ElementRef) -> String {
     e.text().collect::<String>().trim().to_string()
 }

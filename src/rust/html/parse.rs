@@ -24,7 +24,7 @@ impl Page {
             .find(|c| c.as_str() != "rustdoc" && c.as_str() != "crate")?
             .clone();
         let title_el = doc.select(&sel("title")).next()?;
-        let title = ws(&raw_text(title_el, keep));
+        let title = collapse_whitespace(&raw_text(title_el, keep));
         let title = title.strip_suffix(" - Rust").unwrap_or(&title).to_string();
         let version = doc
             .select(&sel("meta[name=rustdoc-vars]"))

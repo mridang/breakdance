@@ -39,7 +39,7 @@ pub(crate) fn names_of(doc: &Html, krate: &str) -> HashMap<String, (Origin, Opti
         if !LINK_KINDS.contains(&kind) {
             continue;
         }
-        let text = ws(&raw_text(a, keep));
+        let text = collapse_whitespace(&raw_text(a, keep));
         if text.is_empty() || m.contains_key(&text) {
             continue;
         }

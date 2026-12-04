@@ -6,7 +6,7 @@ use crate::model::{Origin, TypeRef};
 /// The type as a [`TypeRef`]. Origin and target come from the page's links when it has one,
 /// and from the primitive and generic names otherwise.
 pub(crate) fn type_ref(text: &str, sc: &Scope) -> TypeRef {
-    let t = ws(text);
+    let t = collapse_whitespace(text);
     let (origin, target) = head(&t, sc);
     let args = generic_args(&t).iter().map(|a| type_ref(a, sc)).collect();
     TypeRef {

@@ -1,7 +1,7 @@
 //! Constant values from `constant-values.html` and the literal spelling the JSON dump uses.
 
-use super::text::{sel, text_of};
-use crate::base::html::has_class;
+use super::text::sel;
+use crate::base::html::{Source, has_class};
 use scraper::{ElementRef, Html};
 use std::collections::BTreeMap;
 
@@ -22,12 +22,13 @@ pub(crate) fn constants(doc: &Html, out: &mut BTreeMap<String, (String, String)>
                 continue;
             };
             let id = code.value().attr("id").unwrap_or_default().to_string();
-            let ty = text_of(*first)
+            let ty = Source::Text
+                .read(*first)
                 .split(' ')
                 .next_back()
                 .unwrap_or_default()
                 .to_string();
-            out.insert(id, (ty, text_of(*last)));
+            out.insert(id, (ty, Source::Text.read(*last)));
         }
     }
 }

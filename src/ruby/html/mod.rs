@@ -11,12 +11,11 @@ mod page;
 mod read_page;
 mod tags;
 
+use crate::base::html::Page;
 use crate::ruby::dump::Input;
 use anyhow::{Result, anyhow, bail};
-use helpers::{sel, text};
 use page::page;
 use read_page::read_page;
-use scraper::Html;
 use serde_json::json;
 
 /// Reads the class and module pages among the inputs into one input, with the YARD version that
@@ -28,12 +27,10 @@ pub(crate) fn read(pages: &[&str]) -> Result<(Input, Option<String>)> {
     let mut objs = vec![];
     let mut version = None;
     for p in pages {
-        let doc = Html::parse_document(p);
+        let doc = Page::parse(p);
         if version.is_none() {
             version = doc
-                .select(&sel("title"))
-                .next()
-                .map(text)
+                .first_text("title")?
                 .and_then(|t| t.split("YARD ").nth(1).map(str::to_string))
                 .and_then(|v| v.split_whitespace().next().map(str::to_string));
         }

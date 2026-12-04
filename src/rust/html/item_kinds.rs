@@ -1,5 +1,6 @@
-//! Rustdoc HTML conversion of ITEM_KINDS, sel, ws, has_class and others.
+//! Rustdoc HTML conversion of ITEM_KINDS, sel and others.
 
+use crate::base::html::has_class;
 use scraper::{ElementRef, Selector};
 
 /// Body classes of rustdoc's item pages.
@@ -50,16 +51,6 @@ pub(crate) const GAPS: &[&str] = &[
 
 pub(crate) fn sel(s: &str) -> Selector {
     Selector::parse(s).expect("static selector")
-}
-
-pub(crate) fn ws(s: &str) -> String {
-    s.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
-pub(crate) fn has_class(e: &ElementRef, class: &str) -> bool {
-    e.value()
-        .attr("class")
-        .is_some_and(|v| v.split_whitespace().any(|x| x == class))
 }
 
 pub(crate) fn attr_of(e: &ElementRef, name: &str) -> String {

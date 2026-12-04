@@ -1,8 +1,9 @@
 //! Finds the library of each `dart doc` page and the package name the pages give.
 
 use super::context::Cx;
-use super::dom::{sel, text};
+use super::dom::sel;
 use super::page::Page;
+use crate::base::html::Source;
 use crate::model::Unresolved;
 use anyhow::{Result, anyhow};
 use scraper::Html;
@@ -10,7 +11,11 @@ use scraper::Html;
 /// The package name the first page that names one gives, or an error when none does.
 pub(super) fn package_name(docs: &[Html]) -> Result<String> {
     docs.iter()
-        .find_map(|d| d.select(&sel(".package-name")).next().map(text))
+        .find_map(|d| {
+            d.select(&sel(".package-name"))
+                .next()
+                .map(|e| Source::Text.read(e))
+        })
         .filter(|p| !p.is_empty())
         .ok_or_else(|| anyhow!("dart HTML pages name no package (dartdoc layout)"))
 }

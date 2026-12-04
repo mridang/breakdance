@@ -11,7 +11,7 @@ pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
     let package = pages
         .iter()
         .find_map(|p| one(p.doc.root_element(), "a.title"))
-        .map(text_of)
+        .map(|e| Source::Text.read(e))
         .filter(|t| t != "Documentation")
         .unwrap_or_default();
     let mut cx = HtmlCtx {

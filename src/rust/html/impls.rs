@@ -44,7 +44,7 @@ pub(crate) fn impls(doc: &Html, sc: &Scope, path: &str, sym: &mut Symbol, out: &
 pub(crate) fn header_of(sec: ElementRef) -> Option<String> {
     sec.select(&sel("h3.code-header"))
         .next()
-        .map(|h| ws(&raw_text(h, skip_where)))
+        .map(|h| collapse_whitespace(&raw_text(h, skip_where)))
 }
 
 /// Member sections of an impl. rustdoc wraps each impl in a `details` whose `.impl-items` block

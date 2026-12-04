@@ -50,12 +50,14 @@ pub(crate) fn read_doc(comments: &[ElementRef], labels: &[String]) -> HtmlDoc {
         for child in c.children().filter_map(ElementRef::wrap) {
             if has_class(&child, "tsd-tag-deprecated") {
                 doc.deprecated = Some(Deprecation {
-                    message: one(child, "p").map(text_of).filter(|m| !m.is_empty()),
+                    message: one(child, "p")
+                        .map(|e| Source::Text.read(e))
+                        .filter(|m| !m.is_empty()),
                     since: None,
                     for_removal: false,
                 });
             } else if !child.value().classes().any(|k| k.starts_with("tsd-tag")) {
-                let t = text_of(child);
+                let t = Source::Text.read(child);
                 if !t.is_empty() {
                     parts.push(t);
                 }

@@ -6,7 +6,8 @@ use super::docs::docs_of;
 use super::modifiers::{implicit_modifiers, ordered};
 use super::params::{name_type_params, parse_params};
 use super::split::{split_annotations, split_outside};
-use super::text::{norm, qtext, sel, text_of, ty_text, words};
+use super::text::{qtext, sel, ty_text, words};
+use crate::base::html::{Source, collapse_whitespace};
 use crate::java::dump::JMember;
 use scraper::ElementRef;
 use std::collections::BTreeMap;
@@ -20,20 +21,22 @@ pub(crate) fn member(
 ) -> Option<JMember> {
     let sig = detail.select(&sel("div.member-signature")).next()?;
     let part = |c: &str| sig.select(&sel(c)).next();
-    let name = part("span.element-name").map(text_of).unwrap_or_default();
+    let name = part("span.element-name")
+        .map(|e| Source::Text.read(e))
+        .unwrap_or_default();
     let mut modifiers = part("span.modifiers")
-        .map(|m| words(&text_of(m)))
+        .map(|m| words(&Source::Text.read(m)))
         .unwrap_or_default();
     let annotations = part("span.annotations")
-        .map(|a| split_annotations(&norm(&qtext(a))))
+        .map(|a| split_annotations(&collapse_whitespace(&qtext(a))))
         .unwrap_or_default();
     let type_parameters = part("span.type-parameters")
-        .map(|t| name_type_params(&norm(&qtext(t))))
+        .map(|t| name_type_params(&collapse_whitespace(&qtext(t))))
         .unwrap_or_default();
     let ret = part("span.return-type").map(|r| ty_text(&qtext(r)));
     let (parameters, var_args) = part("span.parameters")
         .map(|p| {
-            let t = norm(&qtext(p));
+            let t = collapse_whitespace(&qtext(p));
             let inner = t
                 .strip_prefix('(')
                 .and_then(|x| x.strip_suffix(')'))
@@ -43,7 +46,7 @@ pub(crate) fn member(
         .unwrap_or_default();
     let throws = part("span.exceptions")
         .map(|x| {
-            split_outside(&norm(&qtext(x)), ',')
+            split_outside(&collapse_whitespace(&qtext(x)), ',')
                 .iter()
                 .map(|t| ty_text(t))
                 .collect()

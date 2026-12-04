@@ -27,6 +27,7 @@ mod supertraits;
 mod type_ref;
 mod variants;
 
+pub(crate) use crate::base::html::{collapse_whitespace, has_class};
 pub(crate) use adapt::*;
 pub(crate) use apply_callable::*;
 pub(crate) use assoc::*;

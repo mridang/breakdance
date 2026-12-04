@@ -15,16 +15,18 @@ pub(crate) fn item(page: &Page, acc: &mut Acc, krate: &str) {
     sym.docs = doc
         .select(&sel("details.top-doc .docblock"))
         .next()
-        .map(|d| ws(&raw_text(d, keep)));
-    sym.deprecated =
-        item_level(doc, ".stab.deprecated").map(|d| deprecation(&ws(&raw_text(d, keep))));
+        .map(|d| collapse_whitespace(&raw_text(d, keep)));
+    sym.deprecated = item_level(doc, ".stab.deprecated")
+        .map(|d| deprecation(&collapse_whitespace(&raw_text(d, keep))));
     if let Some(p) = item_level(doc, ".stab.portability") {
-        sym.ext
-            .insert("portability".into(), json!(ws(&raw_text(p, keep))));
+        sym.ext.insert(
+            "portability".into(),
+            json!(collapse_whitespace(&raw_text(p, keep))),
+        );
     }
     let decl_el = doc.select(&sel("pre.item-decl code")).next();
     let raw = decl_el.map(|e| raw_text(e, skip_where)).unwrap_or_default();
-    let decl = ws(&raw);
+    let decl = collapse_whitespace(&raw);
     let wheres = decl_el.map(where_of).unwrap_or_default();
     if raw.contains("private fields") || raw.contains("fields omitted") {
         sym.ext.insert("has_stripped_fields".into(), json!(true));
@@ -35,7 +37,7 @@ pub(crate) fn item(page: &Page, acc: &mut Acc, krate: &str) {
     let attrs: Vec<String> = decl_el
         .map(|e| {
             e.select(&sel("div.code-attribute"))
-                .map(|a| ws(&raw_text(a, keep)))
+                .map(|a| collapse_whitespace(&raw_text(a, keep)))
                 .collect()
         })
         .unwrap_or_default();

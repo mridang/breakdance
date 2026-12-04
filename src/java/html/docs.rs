@@ -1,7 +1,8 @@
 //! What a declaration's own section says: its deprecation, description and notes.
 
 use super::block::block_text;
-use super::text::{norm, qtext, sel, text_of, ty_text};
+use super::text::{qtext, sel, ty_text};
+use crate::base::html::{Source, collapse_whitespace};
 use scraper::ElementRef;
 
 /// What a declaration's own section says: deprecation, description and notes.
@@ -27,8 +28,8 @@ pub(crate) fn docs_of(scope: ElementRef) -> Docs {
         match block.select(&sel("span.deprecated-label")).next() {
             Some(label) => {
                 docs.deprecated = true;
-                let whole = norm(&block_text(block));
-                let label = text_of(label);
+                let whole = collapse_whitespace(&block_text(block));
+                let label = Source::Text.read(label);
                 let msg = whole.strip_prefix(label.as_str()).unwrap_or(&whole);
                 docs.message = Some(msg.trim().to_string());
             }
@@ -40,7 +41,7 @@ pub(crate) fn docs_of(scope: ElementRef) -> Docs {
         let mut label = String::new();
         for child in dl.children().filter_map(ElementRef::wrap) {
             match child.value().name() {
-                "dt" => label = text_of(child),
+                "dt" => label = Source::Text.read(child),
                 "dd" => {
                     let body = ty_text(&qtext(child));
                     let (name, desc) = match body.split_once(" - ") {
@@ -54,7 +55,7 @@ pub(crate) fn docs_of(scope: ElementRef) -> Docs {
                         "Returns:" => format!("@return {body}"),
                         "Since:" => format!("@since {body}"),
                         "Default:" => {
-                            docs.default = Some(norm(&qtext(child)));
+                            docs.default = Some(collapse_whitespace(&qtext(child)));
                             continue;
                         }
                         _ => continue,

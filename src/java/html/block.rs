@@ -1,7 +1,7 @@
 //! Block text with paragraphs kept apart, and the doc comment the rules read from the docs.
 
 use super::docs::Docs;
-use super::text::norm;
+use crate::base::html::collapse_whitespace;
 use scraper::ElementRef;
 
 /// Text of a block with the paragraphs kept apart.
@@ -17,7 +17,7 @@ pub(crate) fn block_text(e: ElementRef) -> String {
         }
     }
     out.split('\n')
-        .map(norm)
+        .map(collapse_whitespace)
         .filter(|l| !l.is_empty())
         .collect::<Vec<_>>()
         .join("\n")

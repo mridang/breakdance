@@ -36,14 +36,6 @@ pub(crate) fn has_class(e: &ElementRef, class: &str) -> bool {
     e.value().classes().any(|c| c == class)
 }
 
-pub(crate) fn collapse(s: &str) -> String {
-    s.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
-pub(crate) fn text_of(e: ElementRef) -> String {
-    collapse(&e.text().collect::<String>())
-}
-
 /// Text of `e` without the text of its child elements named in `skip`.
 pub(crate) fn own_text(e: ElementRef, skip: &[&str]) -> String {
     let mut out = String::new();
@@ -56,7 +48,7 @@ pub(crate) fn own_text(e: ElementRef, skip: &[&str]) -> String {
             out.push_str(&c.text().collect::<String>());
         }
     }
-    collapse(&out)
+    collapse_whitespace(&out)
 }
 
 /// Text of the `code.tsd-tag` labels directly inside `e` (`Optional`, `Static`, `Internal`...).
@@ -64,6 +56,6 @@ pub(crate) fn tag_texts(e: ElementRef) -> Vec<String> {
     children(e, "code")
         .into_iter()
         .filter(|c| has_class(c, "tsd-tag"))
-        .map(text_of)
+        .map(|e| Source::Text.read(e))
         .collect()
 }

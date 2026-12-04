@@ -2,7 +2,8 @@
 //! leaves unlinked.
 
 use super::context::Cx;
-use super::dom::{sel, text};
+use super::dom::sel;
+use crate::base::html::Source;
 use scraper::ElementRef;
 
 /// The type name and declaring library a link points to. Classes, mixins and extension types are
@@ -82,7 +83,8 @@ pub(super) fn type_text(e: ElementRef, cx: &mut Cx) -> String {
             cx.unlinked.extend(idents(t));
         }
     }
-    text(e)
+    Source::Text
+        .read(e)
         .trim_start_matches(['\u{2190}', '\u{2192}', '\u{2194}'])
         .trim()
         .to_string()

@@ -1,6 +1,5 @@
 //! Rustdoc HTML conversion of matching, find_top, split_top, ident.
 
-
 /// Index of the bracket that closes the one at `open`. A `->` is not a closing bracket.
 pub(crate) fn matching(s: &str, open: usize) -> Option<usize> {
     let b = s.as_bytes();

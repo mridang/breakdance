@@ -3,12 +3,13 @@
 use super::super::json::Obj;
 use super::context::Cx;
 use super::declared::declares;
-use super::dom::{has_class, sel, text};
+use super::dom::sel;
 use super::member_fill::{fill_common, fill_field, fill_setter};
 use super::member_kind::{Member, member_kind};
 use super::member_routine::fill_routine;
 use super::summary::features;
 use super::types::type_text;
+use crate::base::html::{Source, has_class};
 use scraper::ElementRef;
 use serde_json::json;
 
@@ -31,14 +32,14 @@ pub(super) fn member(
     let feats = features(dt, dd);
     let id = dt.value().attr("id").unwrap_or("");
     let name_el = dt.select(&sel(".name")).next()?;
-    let shown = text(name_el);
+    let shown = Source::Text.read(name_el);
     let (sig, generic) = member_signatures(dt);
     let ret = dt
         .select(&sel(".returntype"))
         .next()
         .map(|r| type_text(r, cx));
     let is_static = sec.starts_with("static") || feats.iter().any(|f| f == "static");
-    let arrow_mark = sig.and_then(|s| text(s).chars().next());
+    let arrow_mark = sig.and_then(|s| Source::Text.read(s).chars().next());
     let decl = cx
         .member_decl
         .get(&(owner.to_string(), shown.clone()))
@@ -85,8 +86,13 @@ fn member_signatures(dt: ElementRef) -> (Option<ElementRef>, Option<ElementRef>)
     let sig = sigs
         .iter()
         .copied()
-        .find(|s| text(*s).starts_with('(') || s.select(&sel(".parameter")).next().is_some())
+        .find(|s| {
+            Source::Text.read(*s).starts_with('(') || s.select(&sel(".parameter")).next().is_some()
+        })
         .or_else(|| sigs.last().copied());
-    let generic = sigs.iter().copied().find(|s| text(*s).starts_with('<'));
+    let generic = sigs
+        .iter()
+        .copied()
+        .find(|s| Source::Text.read(*s).starts_with('<'));
     (sig, generic)
 }

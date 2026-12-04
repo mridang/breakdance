@@ -12,7 +12,7 @@ pub(crate) struct Callable {
 
 /// A function declaration or a method heading, with `pub`, `fn` and the rest parsed out.
 pub(crate) fn callable(decl: &str) -> Option<Callable> {
-    let t = ws(decl);
+    let t = collapse_whitespace(decl);
     let (head, rest) = match t.strip_prefix("fn ") {
         Some(r) => ("", r),
         None => t.split_once(" fn ")?,

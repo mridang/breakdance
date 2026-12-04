@@ -1,10 +1,10 @@
 //! Reads the page-level fields of a YARD class or module page: inheritance, mixins, the file, and
 //! the summary entries.
 
-use super::helpers::{kids, sel, text, text_skipping};
-use crate::base::html::has_class;
+use super::helpers::{kids, sel, text_skipping};
+use crate::base::html::{Page, Source, has_class};
 
-use scraper::{ElementRef, Html};
+use scraper::ElementRef;
 use std::collections::BTreeMap;
 
 /// The summary entries of a page, by heading anchor: the visibility each carries and whether it is
@@ -16,7 +16,7 @@ pub(crate) fn field<'a>(content: ElementRef<'a>, label: &str) -> Option<ElementR
     for dl in content.select(&sel("dl")) {
         let items = kids(dl);
         for (i, dt) in items.iter().enumerate() {
-            if dt.value().name() == "dt" && text(*dt) == label {
+            if dt.value().name() == "dt" && Source::Text.read(*dt) == label {
                 return items.get(i + 1).copied();
             }
         }
@@ -26,9 +26,13 @@ pub(crate) fn field<'a>(content: ElementRef<'a>, label: &str) -> Option<ElementR
 
 /// Names listed in a field: its links, else its comma-separated text.
 pub(crate) fn names(dd: ElementRef) -> Vec<String> {
-    let links: Vec<String> = dd.select(&sel(".object_link")).map(text).collect();
+    let links: Vec<String> = dd
+        .select(&sel(".object_link"))
+        .map(|e| Source::Text.read(e))
+        .collect();
     if links.is_empty() {
-        text(dd)
+        Source::Text
+            .read(dd)
             .split(',')
             .map(str::trim)
             .filter(|s| !s.is_empty())
@@ -63,8 +67,8 @@ pub(crate) fn summary(content: ElementRef) -> VisMap {
 }
 
 /// `(kind, name)` when the page documents a class or a module.
-pub(crate) fn page(doc: &Html) -> Option<(&'static str, String)> {
-    let h1 = doc.select(&sel("#content h1")).next()?;
+pub(crate) fn page(doc: &Page) -> Option<(&'static str, String)> {
+    let h1 = doc.select("#content h1").ok()?.into_iter().next()?;
     let title = text_skipping(h1, &["note"]);
     let (kind, name) = if let Some(n) = title.strip_prefix("Class: ") {
         ("class", n)

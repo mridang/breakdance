@@ -3,8 +3,9 @@
 
 use super::super::json::Obj;
 use super::context::Cx;
-use super::dom::{sel, text};
+use super::dom::sel;
 use super::types::type_text;
+use crate::base::html::Source;
 use scraper::ElementRef;
 use serde_json::json;
 
@@ -23,7 +24,7 @@ pub(super) fn decl_inheritance(main: ElementRef, o: &mut Obj, cx: &mut Cx) {
         else {
             continue;
         };
-        let key = match text(dt).as_str() {
+        let key = match Source::Text.read(dt).as_str() {
             "Implemented types" => "implements",
             "Mixed in types" => "mixins",
             "Superclass constraints" => "on",

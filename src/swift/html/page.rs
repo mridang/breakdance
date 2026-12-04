@@ -1,10 +1,11 @@
 //! One rendered DocC page: its canonical path, its declaration and the facts the JSON path reads.
 
 use super::badges::{availability, requirement};
-use super::dom::{sel, text_of};
+use super::dom::sel;
 use super::fragments::fragments;
 use super::kind::kind_for;
 use super::prose::{docs, supers};
+use crate::base::html::Source;
 use scraper::Html;
 use serde_json::Value;
 
@@ -34,11 +35,11 @@ pub(super) fn parse_page(src: &str) -> Option<Page> {
     let eyebrow = doc
         .select(&sel(".topictitle .eyebrow"))
         .next()
-        .map(text_of)?;
+        .map(|e| Source::Text.read(e))?;
     let title = doc
         .select(&sel(".topictitle h1.title"))
         .next()
-        .map(text_of)?;
+        .map(|e| Source::Text.read(e))?;
     let url = doc
         .select(&sel("meta[property='og:url']"))
         .next()
@@ -46,7 +47,7 @@ pub(super) fn parse_page(src: &str) -> Option<Page> {
         .and_then(super::dom::url_key)?;
     let ancestors: Vec<String> = doc
         .select(&sel(".hierarchy-item a.parent"))
-        .map(text_of)
+        .map(|e| Source::Text.read(e))
         .collect();
     let path = canonical_path(ancestors, title);
     let mut decl = Vec::new();

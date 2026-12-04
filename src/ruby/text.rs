@@ -1,8 +1,10 @@
 //! String helpers that normalise, split and match the Ruby type text and names the converter reads.
 
+use crate::base::html::collapse_whitespace;
+
 /// Collapses runs of whitespace into single spaces and trims both ends.
 pub(crate) fn norm(s: &str) -> String {
-    s.split_whitespace().collect::<Vec<_>>().join(" ")
+    collapse_whitespace(s)
 }
 
 /// Index of the bracket closing the one at byte `start`.

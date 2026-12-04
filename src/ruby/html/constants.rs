@@ -1,7 +1,8 @@
 //! Reads a page's constants: each `dt` with its id and the value in the following `dd`.
 
 use super::docs::doc_text;
-use super::helpers::{kids, sel, text};
+use super::helpers::{kids, sel};
+use crate::base::html::Source;
 use crate::ruby::dump::YConst;
 use scraper::ElementRef;
 
@@ -26,7 +27,7 @@ pub(crate) fn read_constants(content: ElementRef) -> Vec<YConst> {
                 }
                 "dd" => {
                     if let Some(mut k) = pending.take() {
-                        k.value = c.select(&sel("pre")).next().map(text);
+                        k.value = c.select(&sel("pre")).next().map(|e| Source::Text.read(e));
                         constants.push(k);
                     }
                 }
