@@ -36,6 +36,24 @@ fn unknown_package_owns_no_name() {
 }
 
 #[test]
+/// With the package itself counted, a module path names its own module as well as the packages
+/// under it.
+fn own_match_counts_the_package_itself_when_asked() {
+    let names = Names::new("github.com/acme/tool").with_own_match(OwnMatch::UnderOrSelf);
+    assert!(names.is_own("github.com/acme/tool", "/"));
+    assert!(names.is_own("github.com/acme/tool/parse", "/"));
+    assert!(!names.is_own("github.com/acme/toolkit", "/"));
+}
+
+#[test]
+/// By default the package itself is not its own, only the names under it are.
+fn own_match_excludes_the_package_itself_by_default() {
+    let names = Names::new("github.com/acme/tool");
+    assert!(!names.is_own("github.com/acme/tool", "/"));
+    assert!(names.is_own("github.com/acme/tool/parse", "/"));
+}
+
+#[test]
 /// A name resolves to the innermost enclosing declaration first.
 fn resolve_prefers_the_innermost_namespace() {
     let names = Names::new("").with_declared(["a::b::X".to_string(), "a::X".to_string()]);

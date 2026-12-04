@@ -20,6 +20,10 @@ use std::collections::BTreeMap;
 pub struct Scope {
     /// The names, in the order they were added.
     names: Vec<String>,
+    /// The type parameter names in declaration order, for positional lookup. Dotnet uses it.
+    type_names: Vec<String>,
+    /// The method parameter names in declaration order, for positional lookup. Dotnet uses it.
+    method_names: Vec<String>,
 }
 
 impl Scope {
@@ -27,7 +31,57 @@ impl Scope {
     pub fn of(params: &[TypeParam]) -> Self {
         Self {
             names: params.iter().map(|p| p.name.clone()).collect(),
+            ..Self::default()
         }
+    }
+
+    /// The scope a declaration opens with the given parameter names, for a language that has only
+    /// the names and not the parameters themselves.
+    pub fn of_names(names: &[&str]) -> Self {
+        Self {
+            names: names.iter().map(|n| n.to_string()).collect(),
+            ..Self::default()
+        }
+    }
+
+    /// This scope with type parameter names added after its own, each also kept by position so
+    /// [`Scope::type_param_at`] can find it. Dotnet's positional references need this. The names
+    /// are in reach like any other.
+    pub fn with_type_params(self, names: &[&str]) -> Self {
+        Self {
+            names: Self::appended(self.names, names),
+            type_names: Self::appended(self.type_names, names),
+            ..self
+        }
+    }
+
+    /// This scope with method parameter names added after its own, each also kept by position so
+    /// [`Scope::method_param_at`] can find it. Dotnet's positional references need this. The names
+    /// are in reach like any other.
+    pub fn with_method_params(self, names: &[&str]) -> Self {
+        Self {
+            names: Self::appended(self.names, names),
+            method_names: Self::appended(self.method_names, names),
+            ..self
+        }
+    }
+
+    /// The type parameter name at a position, counting from 0 in declaration order.
+    pub fn type_param_at(&self, index: usize) -> Option<&str> {
+        self.type_names.get(index).map(String::as_str)
+    }
+
+    /// The method parameter name at a position, counting from 0 in declaration order.
+    pub fn method_param_at(&self, index: usize) -> Option<&str> {
+        self.method_names.get(index).map(String::as_str)
+    }
+
+    /// The names with more added after them.
+    fn appended(names: Vec<String>, more: &[&str]) -> Vec<String> {
+        names
+            .into_iter()
+            .chain(more.iter().map(|n| n.to_string()))
+            .collect()
     }
 
     /// This scope with one more declaration's type parameters added after its own.
@@ -35,7 +89,8 @@ impl Scope {
         self.joined(&Self::of(params))
     }
 
-    /// This scope with an outer scope's names added after its own.
+    /// This scope with an outer scope's names added after its own. The positional lists are those
+    /// of this scope.
     pub fn joined(&self, outer: &Scope) -> Self {
         Self {
             names: self
@@ -44,6 +99,8 @@ impl Scope {
                 .chain(outer.names.iter())
                 .cloned()
                 .collect(),
+            type_names: self.type_names.clone(),
+            method_names: self.method_names.clone(),
         }
     }
 

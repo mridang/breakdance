@@ -79,3 +79,70 @@ fn apply_replaces_existing_key_and_keeps_others() {
     assert_eq!(after.ext.get("k"), Some(&json!("new")));
     assert_eq!(after.ext.get("other"), Some(&json!("kept")));
 }
+
+#[test]
+/// An optional value that is present is stored under its key.
+fn opt_value_stores_a_present_value() {
+    let s = Ext::new().opt_value("k", Some(json!(3))).apply(symbol());
+    assert_eq!(s.ext.get("k"), Some(&json!(3)));
+}
+
+#[test]
+/// An optional value that is absent leaves its key out of the map, not stored as `null`.
+fn opt_value_leaves_out_an_absent_value() {
+    let s = Ext::new().opt_value("k", None).apply(symbol());
+    assert!(!s.ext.contains_key("k"));
+}
+
+#[test]
+/// A value set under a true condition is stored under its key.
+fn when_stores_the_value_when_the_condition_holds() {
+    let s = Ext::new().when(true, "k", json!("v")).apply(symbol());
+    assert_eq!(s.ext.get("k"), Some(&json!("v")));
+}
+
+#[test]
+/// A value set under a false condition leaves its key out of the map.
+fn when_leaves_out_the_value_when_the_condition_fails() {
+    let s = Ext::new().when(false, "k", json!("v")).apply(symbol());
+    assert!(!s.ext.contains_key("k"));
+}
+
+#[test]
+/// The first merged value is stored as it is, without being wrapped in a list.
+fn merge_keeps_the_first_value() {
+    let s = Ext::new().merge("k", json!("a")).apply(symbol());
+    assert_eq!(s.ext.get("k"), Some(&json!("a")));
+}
+
+#[test]
+/// A later merged value that differs turns the entry into a list of both values, in order.
+fn merge_turns_a_different_later_value_into_a_list() {
+    let s = Ext::new()
+        .merge("k", json!("a"))
+        .merge("k", json!("b"))
+        .apply(symbol());
+    assert_eq!(s.ext.get("k"), Some(&json!(["a", "b"])));
+}
+
+#[test]
+/// Merged members are deduplicated, keeping each member at its first position.
+fn merge_deduplicates_members_in_first_seen_order() {
+    let s = Ext::new()
+        .merge("k", json!("a"))
+        .merge("k", json!("b"))
+        .merge("k", json!("a"))
+        .merge("k", json!("c"))
+        .apply(symbol());
+    assert_eq!(s.ext.get("k"), Some(&json!(["a", "b", "c"])));
+}
+
+#[test]
+/// Merging a value equal to the stored one keeps the entry as a single value.
+fn merge_of_the_same_value_stays_a_single_value() {
+    let s = Ext::new()
+        .merge("k", json!("a"))
+        .merge("k", json!("a"))
+        .apply(symbol());
+    assert_eq!(s.ext.get("k"), Some(&json!("a")));
+}
