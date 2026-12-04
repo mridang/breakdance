@@ -160,7 +160,7 @@ impl TypePage {
         let (file, line) = path.split_once("#L")?;
         Some(Location {
             file: file.trim_end_matches('/').to_string(),
-            line: line.split('-').next()?.parse().ok()?,
+            line: Some(line.split('-').next()?.parse().ok()?),
         })
     }
 

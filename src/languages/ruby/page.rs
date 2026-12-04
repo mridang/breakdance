@@ -223,7 +223,7 @@ impl Namespace {
 
     /// Where the namespace is defined, and whether that is derived rather than named: the first
     /// file `Defined in:` names, else the file its name gives by the gem layout convention.
-    /// YARD names no line for a namespace, so the line is 1.
+    /// YARD names no line for a namespace, so it has none.
     pub(crate) fn location(&self) -> (Location, bool) {
         let named = self
             .file()
@@ -233,13 +233,7 @@ impl Namespace {
             Some(file) => (file.to_string(), false),
             None => (self.derived_file(), true),
         };
-        (
-            Location {
-                file,
-                line: Some(1),
-            },
-            derived,
-        )
+        (Location { file, line: None }, derived)
     }
 
     /// The file the gem layout convention gives the namespace: each segment of its name in snake
@@ -457,14 +451,11 @@ impl<'a> Block<'a> {
         number.trim().parse().ok()
     }
 
-    /// Where the source table says the block is defined: its file, and its line, else line 1.
+    /// Where the source table says the block is defined: its file, and its line when it names one.
     pub(crate) fn location(&self) -> Option<Location> {
         let file = self.file()?.trim_start_matches("./").to_string();
         let line = self.line().and_then(|line| u32::try_from(line).ok());
-        Some(Location {
-            file,
-            line: Some(line.unwrap_or(1)),
-        })
+        Some(Location { file, line })
     }
 
     /// The parameters the heading lists after the name.

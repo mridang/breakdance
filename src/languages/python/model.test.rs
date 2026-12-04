@@ -37,7 +37,7 @@ fn a_member_takes_its_containers_file_without_the_line() {
     assert_eq!(exact.location().line, Some(12));
     let derived = Place::Derived("pkg/mod.py".into());
     assert_eq!(derived.inner(), derived);
-    assert_eq!(derived.location().line, Some(1));
+    assert_eq!(derived.location().line, None);
     assert!(derived.derived());
     assert!(!Place::File("a.py".into()).derived());
 }
