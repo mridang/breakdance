@@ -4,7 +4,7 @@ use super::super::json::Obj;
 use super::context::Cx;
 use super::declared::pair_setter;
 use super::dom::sel;
-use super::entries::entry;
+use super::entries::{Sig, entry};
 use super::member::member;
 use super::member_kind::Member;
 use super::summary::{doc_lines, rows, summary};
@@ -15,7 +15,7 @@ use serde_json::json;
 
 /// The entries of a library page, in row order: functions, getters, setters, variables and
 /// typedefs. Each member is declared in the entry file named by `prefix`.
-pub(super) fn library_page(doc: ElementRef, prefix: &str, cx: &mut Cx) -> Vec<Entry<Obj>> {
+pub(super) fn library_page(doc: ElementRef, prefix: &str, cx: &mut Cx) -> Vec<Entry<Sig>> {
     let Some(main) = doc.select(&sel("#dartdoc-main-content")).next() else {
         return vec![];
     };
@@ -58,7 +58,7 @@ pub(super) fn library_page(doc: ElementRef, prefix: &str, cx: &mut Cx) -> Vec<En
 }
 
 /// The typedef a summary row declares: its name, the type it aliases and its docs.
-fn typedef(dt: ElementRef, dd: Option<ElementRef>, cx: &mut Cx) -> Option<Entry<Obj>> {
+fn typedef(dt: ElementRef, dd: Option<ElementRef>, cx: &mut Cx) -> Option<Entry<Sig>> {
     let n = dt
         .select(&sel(".name"))
         .next()

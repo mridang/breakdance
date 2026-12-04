@@ -1,7 +1,7 @@
 use super::*;
-use crate::dart::html::entries::entry;
+use crate::dart::html::entries::{Declared, Sig, Source, entry};
 
-fn named(kind: &'static str, name: &str) -> Entry<Obj> {
+fn named(kind: &'static str, name: &str) -> Entry<Sig> {
     let mut o = Obj::new();
     o.insert("name".into(), json!(name));
     entry(kind, o)
@@ -12,7 +12,10 @@ fn declaration_members_are_filed_under_their_lists() {
     let mut root = Obj::new();
     let mut d = named("class", "A");
     d.members = vec![named("method", "m"), named("constant", "c")];
-    d.extra.insert("exportedAs".into(), json!("A"));
+    d.sig.declared = Some(Declared {
+        declared_in: String::new(),
+        exported_as: "A".into(),
+    });
     place(&mut root, d, &mut MemberSource::new());
     let a = &root["classes"][0];
     assert_eq!(a["methods"][0]["name"], "m");
@@ -31,11 +34,13 @@ fn library_members_go_to_the_root() {
 fn first_member_page_wins() {
     let mut root = Obj::new();
     let mut src = MemberSource::new();
-    for (anns, factory) in [(json!(["a"]), true), (json!(["b"]), false)] {
+    for (anns, factory) in [("a", true), ("b", false)] {
         let mut e = named("member", "m");
-        e.extra.insert("owner".into(), json!("A"));
-        e.extra.insert("annotations".into(), anns);
-        e.extra.insert("factory".into(), json!(factory));
+        e.sig.source = Some(Source {
+            owner: "A".into(),
+            annotations: vec![anns.to_string()],
+            factory,
+        });
         place(&mut root, e, &mut src);
     }
     assert_eq!(

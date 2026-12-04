@@ -4,7 +4,7 @@ use super::super::json::Obj;
 use super::context::Cx;
 use super::decl_members::decl_members;
 use super::dom::sel;
-use super::entries::entry;
+use super::entries::{Sig, entry};
 use super::inheritance::decl_inheritance;
 use super::summary::doc_lines;
 use super::typeparams::type_params;
@@ -20,7 +20,7 @@ pub(super) fn decl_page(
     kind: &str,
     name: &str,
     cx: &mut Cx,
-) -> Option<Entry<Obj>> {
+) -> Option<Entry<Sig>> {
     let main = doc.select(&sel("#dartdoc-main-content")).next()?;
     let kind = match kind {
         "class" => "class",
