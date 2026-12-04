@@ -6,6 +6,7 @@
 //! japicmp does not. Java's member removals are the rules below, which do follow inheritance.
 
 mod facts;
+mod prelude;
 
 /// The CLASS_ABSTRACT_ADDED breakage rule.
 pub mod class_abstract_added;

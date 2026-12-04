@@ -1,9 +1,6 @@
 //! The MEMBER_VISIBILITY_NARROWED breakage rule, one of the Java rules over the IR.
 
-use super::facts::Change;
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// Catches a public or protected method, constructor, field, constant or enum constant of a public
 /// class that narrows to a lower access level.
@@ -12,25 +9,29 @@ use rusqlite::Connection;
 /// Exceptions: members of a non-public container, and members whose kind changed on the same id.
 pub struct MemberVisibilityNarrowed;
 
-impl Rule for MemberVisibilityNarrowed {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::rule::Category::Narrowed
-    }
+impl Compare for MemberVisibilityNarrowed {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "MEMBER_VISIBILITY_NARROWED",
+        severity: Severity::Breaking,
+        category: Category::Narrowed,
+        message: "{kind} {symbol} became less accessible",
+    };
 
-    fn id(&self) -> &'static str {
-        "MEMBER_VISIBILITY_NARROWED"
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn message(&self) -> &'static str {
-        "{kind} {symbol} became less accessible"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        Ok(change.report(self, change.narrowed_members()))
+    fn hits(change: &Change) -> Vec<Hit> {
+        let kinds = [
+            SymbolKind::Method,
+            SymbolKind::Field,
+            SymbolKind::Constant,
+            SymbolKind::Constructor,
+            SymbolKind::EnumMember,
+        ];
+        let containers = change.old().public_symbols();
+        let members = containers.flat_map(|container| change.old().children(container.qualified()));
+        let found = members.filter(|old| {
+            let new = change.new().get(old.qualified());
+            old.is_any(&kinds)
+                && new.is_some_and(|new| old.shares_kind(new, &kinds) && old.narrows_to(new))
+        });
+        change.report(found.collect())
     }
 }

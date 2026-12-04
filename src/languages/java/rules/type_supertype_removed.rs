@@ -1,9 +1,6 @@
 //! The TYPE_SUPERTYPE_REMOVED breakage rule, one of the Java rules over the IR.
 
-use super::facts::Change;
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// Catches a public type that no longer reaches a direct supertype it had, neither directly nor
 /// through a new supertype.
@@ -12,25 +9,21 @@ use rusqlite::Connection;
 /// Exceptions: a supertype still reached through a new supertype, and a type removed entirely.
 pub struct TypeSupertypeRemoved;
 
-impl Rule for TypeSupertypeRemoved {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::rule::Category::Supertype
-    }
+impl Compare for TypeSupertypeRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "TYPE_SUPERTYPE_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Supertype,
+        message: "{kind} {symbol} no longer has a supertype it had",
+    };
 
-    fn id(&self) -> &'static str {
-        "TYPE_SUPERTYPE_REMOVED"
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn message(&self) -> &'static str {
-        "{kind} {symbol} no longer has a supertype it had"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        Ok(change.report(self, change.supertypes_removed()))
+    fn hits(change: &Change) -> Vec<Hit> {
+        let pairs = change.public_pairs().into_iter();
+        let found = pairs.filter(|pair| {
+            let reached = change.new().ancestors(pair.old.qualified());
+            let bases = pair.old.shape().supertype_names();
+            bases.iter().any(|base| !reached.contains(base))
+        });
+        change.report(found.map(|pair| pair.old).collect())
     }
 }

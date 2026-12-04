@@ -1,9 +1,6 @@
 //! The METHOD_DECLARATION_REMOVED breakage rule, one of the Java rules over the IR.
 
-use super::facts::Change;
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// Catches a public or protected method declared by a public class that the new side no longer has,
 /// including one whose parameter list changed.
@@ -13,25 +10,15 @@ use rusqlite::Connection;
 /// methods.
 pub struct MethodDeclarationRemoved;
 
-impl Rule for MethodDeclarationRemoved {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::rule::Category::Removed
-    }
+impl Compare for MethodDeclarationRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "METHOD_DECLARATION_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Removed,
+        message: "public {kind} {symbol} was removed",
+    };
 
-    fn id(&self) -> &'static str {
-        "METHOD_DECLARATION_REMOVED"
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn message(&self) -> &'static str {
-        "public {kind} {symbol} was removed"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        Ok(change.report(self, change.declared_methods_removed()))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.removed_declared(|member| member.is_kind(SymbolKind::Method) && member.is_exposed())
     }
 }

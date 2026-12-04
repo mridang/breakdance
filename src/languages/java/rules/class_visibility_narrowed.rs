@@ -1,9 +1,6 @@
 //! The CLASS_VISIBILITY_NARROWED breakage rule, one of the Java rules over the IR.
 
-use super::facts::Change;
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// Catches a public or protected type, with public containers, that narrows to a lower access
 /// level.
@@ -13,25 +10,20 @@ use rusqlite::Connection;
 /// private.
 pub struct ClassVisibilityNarrowed;
 
-impl Rule for ClassVisibilityNarrowed {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::rule::Category::Narrowed
-    }
+impl Compare for ClassVisibilityNarrowed {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "CLASS_VISIBILITY_NARROWED",
+        severity: Severity::Breaking,
+        category: Category::Narrowed,
+        message: "{kind} {symbol} became less accessible",
+    };
 
-    fn id(&self) -> &'static str {
-        "CLASS_VISIBILITY_NARROWED"
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn message(&self) -> &'static str {
-        "{kind} {symbol} became less accessible"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        Ok(change.report(self, change.narrowed_types()))
+    fn hits(change: &Change) -> Vec<Hit> {
+        let old = change.old().public_symbols().filter(|old| old.is_type());
+        let found = old.filter(|old| {
+            let new = change.new().get(old.qualified());
+            new.is_some_and(|new| old.narrows_to(new))
+        });
+        change.report(found.collect())
     }
 }

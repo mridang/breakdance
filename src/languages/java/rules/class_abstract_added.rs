@@ -1,9 +1,6 @@
 //! The CLASS_ABSTRACT_ADDED breakage rule, one of the Java rules over the IR.
 
-use super::facts::Change;
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// Catches a public class that gains the abstract modifier.
 /// Example: `public class Shape {}` becomes `public abstract class Shape {}`.
@@ -12,25 +9,15 @@ use rusqlite::Connection;
 /// here.
 pub struct ClassAbstractAdded;
 
-impl Rule for ClassAbstractAdded {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::rule::Category::Modifier
-    }
+impl Compare for ClassAbstractAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "CLASS_ABSTRACT_ADDED",
+        severity: Severity::Breaking,
+        category: Category::Modifier,
+        message: "public {kind} {symbol} became abstract",
+    };
 
-    fn id(&self) -> &'static str {
-        "CLASS_ABSTRACT_ADDED"
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn message(&self) -> &'static str {
-        "public {kind} {symbol} became abstract"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        Ok(change.report(self, change.classes_made_abstract()))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.changed_types(SymbolKind::Class, |pair| pair.gained_modifier("abstract"))
     }
 }
