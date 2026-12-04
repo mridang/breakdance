@@ -7,9 +7,8 @@
 
 use super::ext::{Ext, yard_method_ext};
 use super::model::{Access, Input, RbSig, Scope, Tag};
-use super::node::appended;
-use super::signature::{YardParam, classify, matching, norm, split_top, strip_abs, yard_types};
-use crate::base::html::Entry;
+use super::signature::{YardParam, classify, matching, split_top, strip_abs, yard_types};
+use crate::base::html::{Entry, collapse_whitespace};
 use crate::model::{
     Deprecation, Kind, Origin, Param, ParamKind, SCHEMA_VERSION, Signature, Snapshot, SourceInfo,
     Supertype, Symbol, TypeRef, Unresolved, Visibility,
@@ -248,7 +247,7 @@ impl Ctx {
     /// Builds a `TypeRef` from the type text `s`, in the scope of the owning type `scope`. A union
     /// is built from its members, and a `(...)` group is unwrapped.
     fn ty(&self, s: &str, scope: &str) -> TypeRef {
-        let text = norm(s);
+        let text = collapse_whitespace(s);
         let parts = split_top(&text, '|');
         if parts.len() > 1 {
             return self.union_type(text, &parts, scope);
@@ -431,7 +430,7 @@ fn tag_annotations(tags: &[Tag]) -> Vec<String> {
         .iter()
         .filter(|t| !MAPPED.contains(&t.tag.as_deref().unwrap_or("")))
         .map(|t| {
-            norm(&format!(
+            collapse_whitespace(&format!(
                 "@{} {}",
                 t.tag.as_deref().unwrap_or(""),
                 t.text.as_deref().unwrap_or("")
@@ -486,7 +485,7 @@ fn from_yard(
     let params: Vec<Param> = ycls
         .iter()
         .map(|(n, k, d)| {
-            let ty = if *k == ParamKind::Block {
+            let ty = if matches!(k, ParamKind::Block) {
                 None
             } else {
                 yard_type_of(ytags, "param", Some(n)).map(|t| ctx.ty(&t, owner))
@@ -582,13 +581,12 @@ fn with_supertype(list: Vec<Supertype>, relation: &str, ty: TypeRef) -> Vec<Supe
     if seen {
         list
     } else {
-        appended(
-            list,
-            Supertype {
+        list.into_iter()
+            .chain(std::iter::once(Supertype {
                 relation: relation.into(),
                 ty,
-            },
-        )
+            }))
+            .collect()
     }
 }
 
@@ -686,7 +684,9 @@ fn with_annotation(list: Vec<String>, annotation: String) -> Vec<String> {
     if list.contains(&annotation) {
         list
     } else {
-        appended(list, annotation)
+        list.into_iter()
+            .chain(std::iter::once(annotation))
+            .collect()
     }
 }
 
@@ -796,7 +796,11 @@ fn attr_acc<'a>(parts: &[AttrPart<'a>]) -> AAcc<'a> {
             stat: *stat,
             read: acc.read || !*writer,
             write: acc.write || *writer,
-            methods: appended(acc.methods, *method),
+            methods: acc
+                .methods
+                .into_iter()
+                .chain(std::iter::once(*method))
+                .collect(),
             ..acc
         },
         AttrPart::Property {
