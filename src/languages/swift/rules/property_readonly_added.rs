@@ -7,7 +7,7 @@ use crate::ir::vocab::SymbolKind;
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// PROPERTY_BECAME_READONLY catches a public `var` that becomes `let`.
+/// PROPERTY_READONLY_ADDED catches a public `var` that becomes `let`.
 ///
 /// Old: `public var count: Int`. New: `public let count: Int`. An assignment such as `obj.count =
 /// 1` stops compiling.
@@ -15,15 +15,15 @@ use rusqlite::Connection;
 /// It breaks users because the property can no longer be written to. Exceptions: the change is
 /// detected by the
 /// gain of `let` on a property or variable, so a `var` that stays `var` is not reported.
-pub struct PropertyBecameReadonly;
+pub struct PropertyReadonlyAdded;
 
-impl Rule for PropertyBecameReadonly {
+impl Rule for PropertyReadonlyAdded {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Modifier
     }
 
     fn id(&self) -> &'static str {
-        "PROPERTY_BECAME_READONLY"
+        "PROPERTY_READONLY_ADDED"
     }
 
     fn severity(&self) -> Severity {

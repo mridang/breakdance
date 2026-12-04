@@ -52,3 +52,9 @@ pub(super) fn is_callable(p: &Public) -> bool {
     .into_iter()
     .any(|kind| kind_is(p, kind))
 }
+
+/// Whether the old side was `open`, so that clients outside the module could subclass or
+/// override it.
+pub(super) fn was_open(before: &Public) -> bool {
+    before.modifiers.contains("open")
+}

@@ -1,10 +1,10 @@
-use super::super::facts::matched_params;
-use super::super::helpers::{finding, sides};
+use super::facts::matched_params;
+use super::helpers::{finding, sides};
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// PARAMETER_CHANGED_REQUIRED catches a parameter that had a default and no longer has one.
+/// PARAMETER_REQUIRED_CHANGED catches a parameter that had a default and no longer has one.
 ///
 /// Old: `func connect(timeout: Int = 30)`. New: `func connect(timeout: Int)`. Calls that omit
 /// `timeout` stop compiling.
@@ -12,15 +12,15 @@ use rusqlite::Connection;
 /// It breaks users because every caller that relied on the default must now pass a value.
 /// Exceptions: a parameter that never had a default is not reported, and a new parameter is not
 /// matched here.
-pub struct ParameterChangedRequired;
+pub struct ParameterRequiredChanged;
 
-impl Rule for ParameterChangedRequired {
+impl Rule for ParameterRequiredChanged {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Modifier
     }
 
     fn id(&self) -> &'static str {
-        "PARAMETER_CHANGED_REQUIRED"
+        "PARAMETER_REQUIRED_CHANGED"
     }
 
     fn severity(&self) -> Severity {

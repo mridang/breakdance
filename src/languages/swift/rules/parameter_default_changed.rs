@@ -6,7 +6,7 @@ use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// PARAMETER_CHANGED_DEFAULT catches a parameter whose default expression changes between the
+/// PARAMETER_DEFAULT_CHANGED catches a parameter whose default expression changes between the
 /// snapshots.
 ///
 /// Old: `func retry(times: Int = 3)`. New: `func retry(times: Int = 5)`. Callers that omitted the
@@ -15,15 +15,15 @@ use rusqlite::Connection;
 ///
 /// It breaks users because the behaviour of an omitted argument silently changes. Exceptions: a
 /// parameter that gains or loses its default is not reported here.
-pub struct ParameterChangedDefault;
+pub struct ParameterDefaultChanged;
 
-impl Rule for ParameterChangedDefault {
+impl Rule for ParameterDefaultChanged {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Value
     }
 
     fn id(&self) -> &'static str {
-        "PARAMETER_CHANGED_DEFAULT"
+        "PARAMETER_DEFAULT_CHANGED"
     }
 
     fn severity(&self) -> Severity {

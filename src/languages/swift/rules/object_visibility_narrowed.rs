@@ -13,12 +13,12 @@ use rusqlite::Connection;
 ///
 /// It breaks users because clients outside the module can no longer subclass or override the
 /// symbol. Exceptions:
-/// dropping `open` to `internal` or lower is a removal, so OBJECT_REMOVED reports it instead.
+/// dropping `open` to `internal` or lower is a removal, so OBJECT_DECLARATION_REMOVED reports it instead.
 pub struct ObjectVisibilityNarrowed;
 
 impl Rule for ObjectVisibilityNarrowed {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Narrowed
     }
 
     fn id(&self) -> &'static str {

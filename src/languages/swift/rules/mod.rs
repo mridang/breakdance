@@ -2,72 +2,82 @@
 //! snapshots: a symbol is public API when it is public and every ancestor is public too, which is
 //! what SwiftPM's diagnose counts. Each rule owns one breaking kind from `breaking/swift.txt`.
 
-mod conformance;
-mod enum_case;
+mod class_final_added;
+mod constant_value_changed;
+mod enum_case_added;
 mod facts;
-mod finality;
+mod generic_constraint_added;
 mod helpers;
-mod kind;
 mod load;
-mod params_default;
-mod params_passing;
-mod params_shape;
-mod params_type;
-mod protocol;
+mod member_final_added;
+mod member_static_added;
+mod member_static_removed;
+mod member_type_changed;
+mod object_declaration_removed;
+mod object_kind_changed;
+mod object_visibility_narrowed;
+mod parameter_declaration_removed;
+mod parameter_default_changed;
+mod parameter_kind_changed;
+mod parameter_reference_changed;
+mod parameter_required_added;
+mod parameter_required_changed;
+mod parameter_type_changed;
+mod property_readonly_added;
+mod protocol_requirement_added;
 mod public;
 mod public_set;
-mod raw_value;
-mod readonly;
-mod removal;
-mod return_type;
-mod static_member;
-mod type_param;
-mod types;
-mod visibility;
+mod return_type_changed;
+mod type_supertype_removed;
 
 use crate::ir::rule::Rule;
-use conformance::ConformanceRemoved;
-use enum_case::EnumCaseAdded;
-use finality::{ClassBecameFinal, MemberBecameFinal};
-use kind::ObjectChangedKind;
-use params_default::ParameterChangedDefault;
-use params_passing::{ParameterChangedByReference, ParameterChangedKind};
-use params_shape::{ParameterAddedRequired, ParameterRemoved};
-use params_type::{ParameterChangedRequired, ParameterChangedType};
-use protocol::ProtocolRequirementAdded;
-use raw_value::ConstantValueChanged;
-use readonly::PropertyBecameReadonly;
-use removal::PublicObjectRemoved;
-use return_type::ReturnChangedType;
-use static_member::{MemberBecameInstance, MemberBecameStatic};
-use type_param::TypeParameterConstraintAdded;
-use types::TypeChanged;
-use visibility::ObjectVisibilityNarrowed;
+use class_final_added::ClassFinalAdded;
+use constant_value_changed::ConstantValueChanged;
+use enum_case_added::EnumCaseAdded;
+use generic_constraint_added::GenericConstraintAdded;
+use member_final_added::MemberFinalAdded;
+use member_static_added::MemberStaticAdded;
+use member_static_removed::MemberStaticRemoved;
+use member_type_changed::MemberTypeChanged;
+use object_declaration_removed::ObjectDeclarationRemoved;
+use object_kind_changed::ObjectKindChanged;
+use object_visibility_narrowed::ObjectVisibilityNarrowed;
+use parameter_declaration_removed::ParameterDeclarationRemoved;
+use parameter_default_changed::ParameterDefaultChanged;
+use parameter_kind_changed::ParameterKindChanged;
+use parameter_reference_changed::ParameterReferenceChanged;
+use parameter_required_added::ParameterRequiredAdded;
+use parameter_required_changed::ParameterRequiredChanged;
+use parameter_type_changed::ParameterTypeChanged;
+use property_readonly_added::PropertyReadonlyAdded;
+use protocol_requirement_added::ProtocolRequirementAdded;
+use return_type_changed::ReturnTypeChanged;
+use type_supertype_removed::TypeSupertypeRemoved;
 
 /// The rules of the Swift language, in the order they run.
 pub fn rules() -> Vec<Box<dyn Rule>> {
     vec![
-        Box::new(PublicObjectRemoved),
-        Box::new(ObjectChangedKind),
-        Box::new(TypeChanged),
-        Box::new(ReturnChangedType),
-        Box::new(ParameterChangedType),
-        Box::new(ParameterChangedRequired),
-        Box::new(ConformanceRemoved),
+        Box::new(ObjectDeclarationRemoved),
+        Box::new(ObjectKindChanged),
+        Box::new(MemberTypeChanged),
+        Box::new(ReturnTypeChanged),
+        Box::new(ParameterTypeChanged),
+        Box::new(ParameterRequiredChanged),
+        Box::new(TypeSupertypeRemoved),
         Box::new(EnumCaseAdded),
-        Box::new(ClassBecameFinal),
-        Box::new(MemberBecameFinal),
-        Box::new(MemberBecameStatic),
-        Box::new(MemberBecameInstance),
-        Box::new(PropertyBecameReadonly),
+        Box::new(ClassFinalAdded),
+        Box::new(MemberFinalAdded),
+        Box::new(MemberStaticAdded),
+        Box::new(MemberStaticRemoved),
+        Box::new(PropertyReadonlyAdded),
         Box::new(ObjectVisibilityNarrowed),
         Box::new(ProtocolRequirementAdded),
-        Box::new(TypeParameterConstraintAdded),
+        Box::new(GenericConstraintAdded),
         Box::new(ConstantValueChanged),
-        Box::new(ParameterRemoved),
-        Box::new(ParameterAddedRequired),
-        Box::new(ParameterChangedDefault),
-        Box::new(ParameterChangedKind),
-        Box::new(ParameterChangedByReference),
+        Box::new(ParameterDeclarationRemoved),
+        Box::new(ParameterRequiredAdded),
+        Box::new(ParameterDefaultChanged),
+        Box::new(ParameterKindChanged),
+        Box::new(ParameterReferenceChanged),
     ]
 }

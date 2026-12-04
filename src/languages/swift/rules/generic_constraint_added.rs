@@ -5,7 +5,7 @@ use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// TYPE_PARAMETER_CONSTRAINT_ADDED catches a new bound on a type parameter that both sides declare.
+/// GENERIC_CONSTRAINT_ADDED catches a new bound on a type parameter that both sides declare.
 ///
 /// Old: `public func store<T>(_ value: T)`. New: `public func store<T: Codable>(_ value: T)`. A
 /// caller that
@@ -16,15 +16,15 @@ use rusqlite::Connection;
 /// a type parameter that the old symbol did not have is a new parameter, not a new bound, so it is
 /// not reported;
 /// a bound that already existed is not reported again.
-pub struct TypeParameterConstraintAdded;
+pub struct GenericConstraintAdded;
 
-impl Rule for TypeParameterConstraintAdded {
+impl Rule for GenericConstraintAdded {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Added
     }
 
     fn id(&self) -> &'static str {
-        "TYPE_PARAMETER_CONSTRAINT_ADDED"
+        "GENERIC_CONSTRAINT_ADDED"
     }
 
     fn severity(&self) -> Severity {

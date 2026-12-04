@@ -5,7 +5,7 @@ use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// RETURN_CHANGED_TYPE catches a public callable whose return type changes or disappears.
+/// RETURN_TYPE_CHANGED catches a public callable whose return type changes or disappears.
 ///
 /// Old: `public func count() -> Int`. New: `public func count() -> Int64`, or no return type at
 /// all.
@@ -13,15 +13,15 @@ use rusqlite::Connection;
 ///
 /// It breaks users because callers depend on the type they receive. Exceptions: a callable that had
 /// no return type on the old side is not reported when the new side adds one.
-pub struct ReturnChangedType;
+pub struct ReturnTypeChanged;
 
-impl Rule for ReturnChangedType {
+impl Rule for ReturnTypeChanged {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Type
     }
 
     fn id(&self) -> &'static str {
-        "RETURN_CHANGED_TYPE"
+        "RETURN_TYPE_CHANGED"
     }
 
     fn severity(&self) -> Severity {

@@ -1,16 +1,12 @@
 //! The parameter type and default rules: a parameter's type changes, or its default is dropped.
 
-mod required;
-
 use super::facts::matched_params;
 use super::helpers::{finding, sides};
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
 
-pub(super) use required::ParameterChangedRequired;
-
-/// PARAMETER_CHANGED_TYPE catches a parameter at the same position and with the same name whose
+/// PARAMETER_TYPE_CHANGED catches a parameter at the same position and with the same name whose
 /// type changes.
 ///
 /// Old: `func send(_ data: Data)`. New: `func send(_ data: String)`. Calls passing `Data` no longer
@@ -19,15 +15,15 @@ pub(super) use required::ParameterChangedRequired;
 /// It breaks users because a caller's argument must match the declared type. Exceptions: a
 /// parameter that moves to another position or changes its name is not matched, so it is not
 /// reported here.
-pub struct ParameterChangedType;
+pub struct ParameterTypeChanged;
 
-impl Rule for ParameterChangedType {
+impl Rule for ParameterTypeChanged {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Type
     }
 
     fn id(&self) -> &'static str {
-        "PARAMETER_CHANGED_TYPE"
+        "PARAMETER_TYPE_CHANGED"
     }
 
     fn severity(&self) -> Severity {

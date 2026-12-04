@@ -5,7 +5,7 @@ use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// TYPE_CHANGED catches a public symbol with no signature whose written type changes.
+/// MEMBER_TYPE_CHANGED catches a public symbol with no signature whose written type changes.
 ///
 /// Old: `public typealias Handler = (Int) -> Void`. New: `public typealias Handler = (String) ->
 /// Void`.
@@ -14,15 +14,15 @@ use rusqlite::Connection;
 /// It breaks users because the type a property, alias or constant promises is part of its contract.
 /// Exceptions: a symbol with a signature is not compared here, and a symbol that gains or loses its
 /// type entirely is not reported, since it is not a change between two written types.
-pub struct TypeChanged;
+pub struct MemberTypeChanged;
 
-impl Rule for TypeChanged {
+impl Rule for MemberTypeChanged {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Type
     }
 
     fn id(&self) -> &'static str {
-        "TYPE_CHANGED"
+        "MEMBER_TYPE_CHANGED"
     }
 
     fn severity(&self) -> Severity {

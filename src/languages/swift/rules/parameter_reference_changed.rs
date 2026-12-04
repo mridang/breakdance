@@ -1,10 +1,10 @@
-use super::super::facts::{by_reference, matched_params};
-use super::super::helpers::{finding, pairs, sides};
+use super::facts::{by_reference, matched_params};
+use super::helpers::{finding, pairs, sides};
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// PARAMETER_CHANGED_BY_REFERENCE catches a parameter that starts or stops being passed `inout`.
+/// PARAMETER_REFERENCE_CHANGED catches a parameter that starts or stops being passed `inout`.
 ///
 /// Old: `func read(into buffer: Data)`. New: `func read(into buffer: inout Data)`. Calls that pass
 /// a value rather than a variable stop compiling.
@@ -12,15 +12,15 @@ use rusqlite::Connection;
 /// It breaks users because `inout` changes what a call must pass and whether the callee can write
 /// back. Exceptions: only a parameter present on both sides, at the same position and name, is
 /// compared.
-pub struct ParameterChangedByReference;
+pub struct ParameterReferenceChanged;
 
-impl Rule for ParameterChangedByReference {
+impl Rule for ParameterReferenceChanged {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Modifier
     }
 
     fn id(&self) -> &'static str {
-        "PARAMETER_CHANGED_BY_REFERENCE"
+        "PARAMETER_REFERENCE_CHANGED"
     }
 
     fn severity(&self) -> Severity {

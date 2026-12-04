@@ -23,7 +23,7 @@ pub struct EnumCaseAdded;
 
 impl Rule for EnumCaseAdded {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Added
     }
 
     fn id(&self) -> &'static str {
