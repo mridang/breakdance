@@ -7,14 +7,8 @@ use crate::model::{Origin, TypeRef};
 impl Ctx {
     /// Builds the reference for the union `text`, whose top-level members are `parts`, in the scope
     /// `scope`.
-    pub(crate) fn union_type(
-        &self,
-        text: String,
-        parts: &[String],
-        scope: &str,
-        tv: &[String],
-    ) -> TypeRef {
-        let subs: Vec<TypeRef> = parts.iter().map(|p| self.build(p, scope, tv)).collect();
+    pub(crate) fn union_type(&self, text: String, parts: &[String], scope: &str) -> TypeRef {
+        let subs: Vec<TypeRef> = parts.iter().map(|p| self.build(p, scope)).collect();
         let nullable = subs.iter().any(|t| t.nullable == Some(true));
         let rest: Vec<&TypeRef> = subs
             .iter()

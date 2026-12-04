@@ -53,37 +53,3 @@ pub(crate) fn split_top(s: &str, sep: char) -> Vec<String> {
 pub(crate) fn strip_abs(s: &str) -> &str {
     s.trim().trim_start_matches("::")
 }
-
-/// True when the text looks like a Ruby method or variable name.
-pub(crate) fn is_ident(s: &str) -> bool {
-    let mut cs = s.chars();
-    matches!(cs.next(), Some(c) if c.is_ascii_lowercase() || c == '_')
-        && cs.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '?' || c == '!')
-}
-
-/// Splits `Type name` into its parts; the name is the last top-level word when it looks like one.
-pub(crate) fn split_name(t: &str) -> (String, Option<String>) {
-    let mut depth = 0i32;
-    let mut last = None;
-    for (i, c) in t.char_indices() {
-        match c {
-            '(' | '[' | '{' => depth += 1,
-            ')' | ']' | '}' => depth -= 1,
-            c if c.is_whitespace() && depth == 0 => last = Some(i),
-            _ => {}
-        }
-    }
-    if let Some(i) = last {
-        let before = t[..i].trim();
-        let cand = t[i..].trim();
-        if !before.is_empty()
-            && is_ident(cand)
-            && !before.ends_with('|')
-            && !before.ends_with('&')
-            && !before.ends_with("->")
-        {
-            return (before.to_string(), Some(cand.to_string()));
-        }
-    }
-    (t.trim().to_string(), None)
-}

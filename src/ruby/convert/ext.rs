@@ -1,76 +1,74 @@
-//! Stores the raw YARD and RBS fields that have no model slot in a symbol's extension map.
+//! The one place a symbol's extension map is written. The model keeps the YARD fields that have no
+//! slot of their own in `Symbol.ext`; every value reaches the map through the methods of `Ext`.
+//! The list-merging methods live in `ext/add.rs`, the method fields in `ext/method.rs`, and the tag
+//! encoding in `ext/tags.rs`.
 
-use crate::base::html::Entry;
-use crate::ruby::dump::{RMember, RbSig};
+mod add;
+mod method;
+mod tags;
+
+pub(crate) use method::yard_method_ext;
+
+use crate::ruby::dump::Tag;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
+use tags::tag_list;
 
-/// Adds `val` under `key`; a second distinct value turns the entry into a list.
-pub(crate) fn put(ext: &mut BTreeMap<String, Value>, key: &str, val: Value) {
-    match ext.get_mut(key) {
-        None => {
-            ext.insert(key.into(), val);
-        }
-        Some(Value::Array(a)) if a.first().is_some_and(|f| f.is_array()) || !val.is_array() => {
-            if !a.contains(&val) {
-                a.push(val);
-            }
-        }
-        Some(cur) => {
-            if *cur != val {
-                let old = cur.take();
-                *cur = json!([old, val]);
-            }
-        }
-    }
-}
+/// A symbol's extension map, written through typed methods.
+pub(crate) struct Ext<'a>(&'a mut BTreeMap<String, Value>);
 
-/// Stores the raw YARD method fields that have no model slot.
-pub(crate) fn yard_method_ext(ext: &mut BTreeMap<String, Value>, m: &Entry<RbSig>) {
-    let s = &m.sig;
-    put(ext, "scope", json!(s.scope.word()));
-    if let Some(v) = s.visibility {
-        put(ext, "visibility", json!(v.word()));
+impl<'a> Ext<'a> {
+    /// A writer over the map `map`.
+    pub(crate) fn new(map: &'a mut BTreeMap<String, Value>) -> Self {
+        Self(map)
     }
-    put(ext, "path", json!(m.path));
-    if let Some(v) = &s.file {
-        put(ext, "file", json!(v));
+
+    /// Stores the text under `key`, replacing any value there.
+    pub(crate) fn set_text(&mut self, key: &str, text: &str) {
+        self.0.insert(key.into(), Value::from(text));
     }
-    if let Some(v) = s.line {
-        put(ext, "line", json!(v));
+
+    /// Stores the number under `key`, replacing any value there.
+    pub(crate) fn set_number(&mut self, key: &str, number: u64) {
+        self.0.insert(key.into(), Value::from(number));
     }
-    if s.explicit {
-        put(ext, "explicit", json!(true));
+
+    /// Stores the list of texts under `key`, replacing any value there.
+    pub(crate) fn set_texts(&mut self, key: &str, texts: &[&str]) {
+        self.0.insert(key.into(), json!(texts));
     }
-    if s.accessor {
-        put(ext, "attr", json!(true));
+
+    /// Stores the tags under `tags`, unless there are none.
+    pub(crate) fn set_tags(&mut self, tags: &[Tag]) {
+        if !tags.is_empty() {
+            self.0.insert("tags".into(), tag_list(tags));
+        }
     }
-    if !s.params.is_empty() {
-        let raw: Vec<Value> = s
-            .params
+
+    /// Stores the `@example` tags under `examples` as a list of name and text pairs, unless there
+    /// are none.
+    pub(crate) fn set_examples(&mut self, tags: &[Tag]) {
+        let examples: Vec<Value> = tags
             .iter()
-            .map(|p| json!({"name": p.name, "default": p.default}))
+            .filter(|t| t.tag.as_deref() == Some("example"))
+            .map(|t| json!({"name": t.name, "text": t.text}))
             .collect();
-        put(ext, "params", json!(raw));
+        if !examples.is_empty() {
+            self.0.insert("examples".into(), Value::Array(examples));
+        }
     }
-    if !s.tags.is_empty() {
-        put(ext, "tags", json!(s.tags));
-    }
-}
 
-/// Stores the raw RBS member fields that have no model slot.
-pub(crate) fn rbs_member_ext(ext: &mut BTreeMap<String, Value>, m: &RMember) {
-    put(ext, "member", json!(m.member));
-    if let Some(v) = &m.kind {
-        put(ext, "kind", json!(v));
+    /// Stores the text under `key` unless the key already has a value.
+    pub(crate) fn keep_text(&mut self, key: &str, text: &str) {
+        self.0
+            .entry(key.into())
+            .or_insert_with(|| Value::from(text));
     }
-    if let Some(v) = &m.visibility {
-        put(ext, "rbs_visibility", json!(v));
-    }
-    if let Some(v) = &m.ty {
-        put(ext, "rbs_type", json!(v));
-    }
-    for o in &m.overloads {
-        put(ext, "overloads", json!(o));
+
+    /// Stores the number under `key` unless the key already has a value.
+    pub(crate) fn keep_number(&mut self, key: &str, number: u64) {
+        self.0
+            .entry(key.into())
+            .or_insert_with(|| Value::from(number));
     }
 }

@@ -1,7 +1,7 @@
 //! Entry points that read Ruby input, YARD's HTML pages, into a snapshot.
 
 use super::convert::snapshot_from;
-use super::html::read;
+use super::html::Pages;
 use crate::adapters::InputFormat;
 use crate::base::parser::LanguageParser;
 use crate::model::{Snapshot, Unresolved};
@@ -29,7 +29,7 @@ impl LanguageParser for RubyParser {
 /// Parses YARD's HTML pages (`yard doc`, default template) into a snapshot, noting what HTML cannot
 /// carry.
 pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
-    let (inp, version) = read(pages)?;
+    let (inp, version) = Pages::new(pages).read()?;
     let tool = format!("yard html (yard {})", version.as_deref().unwrap_or("?"));
     let notes = vec![
         Unresolved {

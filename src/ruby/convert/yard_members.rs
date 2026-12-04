@@ -45,7 +45,6 @@ fn push_method<'a>(m: &mut Merge<'a>, id: &str, mt: &'a Entry<RbSig>, name: &str
             name: name.to_string(),
             stat,
             yard: None,
-            rbs: vec![],
         });
     e.yard = Some(mt);
 }

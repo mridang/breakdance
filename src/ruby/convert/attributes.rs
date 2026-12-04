@@ -2,15 +2,14 @@
 //! raw fields.
 
 use super::docs::{clean_doc, deprecation, is_internal};
-use super::ext::{put, rbs_member_ext, yard_method_ext};
+use super::ext::{Ext, yard_method_ext};
 use super::filter::vis;
 use super::merge::Merge;
 use super::yard::yard_type_of;
 use crate::model::{Kind, Symbol};
 use crate::ruby::dump::Access;
-use serde_json::json;
 
-/// Builds one property symbol for each merged attribute, from its accessors and RBS members.
+/// Builds one property symbol for each merged attribute, from its accessors.
 pub(crate) fn attributes(m: &mut Merge<'_>) {
     for (id, a) in &m.aacc {
         let mut s = Symbol::new(id, Kind::Property, &a.name);
@@ -28,25 +27,27 @@ pub(crate) fn attributes(m: &mut Merge<'_>) {
             .iter()
             .find_map(|mt| mt.sig.visibility)
             .map(Access::word);
-        let rv = a.rbs.iter().find_map(|mb| mb.visibility.as_deref());
-        s.visibility = vis(yv.or(rv).or(Some("public")));
+        s.visibility = vis(yv.or(Some("public")));
         let reader = a.methods.iter().find(|mt| !mt.name.ends_with('='));
         let writer = a.methods.iter().find(|mt| mt.name.ends_with('='));
-        let ty = a
-            .rbs
-            .iter()
-            .find_map(|mb| mb.ty.clone())
-            .or_else(|| reader.and_then(|mt| yard_type_of(&mt.sig.tags, "return", None)))
+        let ty = reader
+            .and_then(|mt| yard_type_of(&mt.sig.tags, "return", None))
             .or_else(|| writer.and_then(|mt| yard_type_of(&mt.sig.tags, "param", None)));
         s.ty = ty.map(|t| m.ctx.ty(&t, &a.owner));
-        for (k, v) in &a.extra {
-            put(&mut s.ext, k, v.clone());
-        }
-        for mb in &a.rbs {
-            rbs_member_ext(&mut s.ext, mb);
-        }
-        for mt in &a.methods {
-            yard_method_ext(&mut s.ext, mt);
+        {
+            let mut ext = Ext::new(&mut s.ext);
+            if let Some(scope) = a.fields.scope {
+                ext.add_text("scope", scope.word());
+            }
+            if a.fields.read {
+                ext.add_flag("read");
+            }
+            if a.fields.write {
+                ext.add_flag("write");
+            }
+            for mt in &a.methods {
+                yard_method_ext(&mut ext, mt);
+            }
         }
         for mt in reader.into_iter().chain(writer) {
             let doc = mt.docs.clone().unwrap_or_default();
@@ -56,12 +57,9 @@ pub(crate) fn attributes(m: &mut Merge<'_>) {
                 .deprecated
                 .take()
                 .or_else(|| deprecation(mt.sig.deprecated, &mt.sig.tags));
-            if let (Some(f), false) = (&mt.sig.file, s.ext.contains_key("file")) {
-                s.ext.insert("file".into(), json!(f));
+            if let Some(f) = &mt.sig.file {
+                Ext::new(&mut s.ext).keep_text("file", f);
             }
-        }
-        if a.rbs.iter().any(|mb| mb.deprecated) && s.deprecated.is_none() {
-            s.deprecated = deprecation(true, &[]);
         }
         m.syms.insert(id.clone(), s);
     }

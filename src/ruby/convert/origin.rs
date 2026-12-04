@@ -6,14 +6,8 @@ use crate::model::Origin;
 use crate::ruby::text::strip_abs;
 
 impl Ctx {
-    /// Classifies a base name (no brackets) written in the scope `scope`, with the type parameters
-    /// `tv` in scope.
-    pub(crate) fn base_origin(
-        &self,
-        base: &str,
-        scope: &str,
-        tv: &[String],
-    ) -> (Origin, Option<String>) {
+    /// Classifies a base name (no brackets) written in the scope `scope`.
+    pub(crate) fn base_origin(&self, base: &str, scope: &str) -> (Origin, Option<String>) {
         let b = base.trim();
         let first = b.chars().next().unwrap_or(' ');
         if matches!(first, ':' if !b.starts_with("::"))
@@ -22,9 +16,6 @@ impl Ctx {
             || first == '-'
         {
             return (Origin::Builtin, None);
-        }
-        if tv.iter().any(|t| t == b) {
-            return (Origin::TypeParam, None);
         }
         if let Some(t) = self.resolve(b, scope) {
             return (Origin::Internal, Some(t));

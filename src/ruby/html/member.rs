@@ -1,10 +1,12 @@
-//! Reads one method entry of a YARD page: its heading, visibility, docstring, tags and source
-//! location.
+//! One method or attribute of a YARD page, read from its heading and detail block, and the entries
+//! it becomes.
 
+use super::attribute::Attribute;
+use super::param_list::ParamList;
 use crate::base::html::Entry;
 use crate::ruby::dump::{Access, RbSig, Scope, Tag};
 
-/// One method or attribute entry of a page, read from its heading and detail block.
+/// A member: its heading, visibility, docstring, tags and source location.
 pub(crate) struct Member {
     pub(crate) attr: bool,
     pub(crate) member: String,
@@ -29,6 +31,23 @@ impl Member {
             .any(|x| x == word)
     }
 
+    /// The entries the member becomes: an attribute with its reader and writer, or one method.
+    pub(crate) fn entries(&self, owner: &str) -> Vec<Entry<RbSig>> {
+        if self.attr {
+            Attribute::new(self).entries(owner)
+        } else {
+            vec![self.method(owner)]
+        }
+    }
+
+    /// The method entry under `owner`, with the parameters and aliases its heading lists.
+    fn method(&self, owner: &str) -> Entry<RbSig> {
+        let mut e = self.entry(owner, self.member.clone(), false);
+        e.sig.params = ParamList::new(&self.rest).params();
+        e.sig.aliases = self.aliases.clone();
+        e
+    }
+
     /// The method entry named `name` under the type `owner`, with the fields every member shares.
     pub(crate) fn entry(&self, owner: &str, name: String, accessor: bool) -> Entry<RbSig> {
         let path = format!("{owner}{}{name}", self.sep);
@@ -48,13 +67,4 @@ impl Member {
         e.docs = self.doc.clone();
         e
     }
-}
-
-/// The reader and writer an attribute member expands to: its name, and whether it has each.
-pub(crate) fn attribute_of(m: &Member) -> (String, bool, bool) {
-    let writer_entry = m.member.ends_with('=');
-    let base = m.member.trim_end_matches('=').to_string();
-    let read = !writer_entry && !m.has("writeonly");
-    let write = writer_entry || !m.has("readonly");
-    (base, read, write)
 }

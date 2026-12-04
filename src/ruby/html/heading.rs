@@ -1,77 +1,59 @@
-//! Reads a method heading's parameter list and its source location, in YARD's spelling.
+//! The heading of a method or attribute entry: its anchor, the name it gives, its parameter text,
+//! its extra words and its aliases.
 
-use super::helpers::sel;
-use crate::ruby::dump::YParam;
-use crate::ruby::text::matching;
-use crate::ruby::text::split_top;
-use scraper::ElementRef;
+use super::element::Element;
 
-/// True when the text is a non-empty run of letters, digits and underscores.
-pub(crate) fn is_word(s: &str) -> bool {
-    !s.is_empty() && s.chars().all(|c| c.is_alphanumeric() || c == '_')
-}
+/// The `h3` heading of one member, `<h3 id="name-instance_method" class="signature">`.
+#[derive(Clone, Copy)]
+pub(crate) struct Heading<'a>(Element<'a>);
 
-/// One entry of a heading's parameter list, in YARD's spelling: `*rest`, `**opts`, `&blk`,
-/// `times:` (keyword, with its default) and `loud` (with its default).
-pub(crate) fn yparam(p: &str) -> YParam {
-    let p = p.trim();
-    if p.starts_with(['&', '*']) {
-        return YParam {
-            name: p.to_string(),
-            default: None,
-        };
-    }
-    if let Some((left, right)) = p.split_once('=')
-        && is_word(left.trim())
-    {
-        return YParam {
-            name: left.trim().to_string(),
-            default: Some(right.trim().to_string()),
-        };
-    }
-    if let Some((left, right)) = p.split_once(':')
-        && is_word(left.trim())
-    {
-        let right = right.trim();
-        return YParam {
-            name: format!("{}:", left.trim()),
-            default: (!right.is_empty()).then(|| right.to_string()),
-        };
-    }
-    YParam {
-        name: p.to_string(),
-        default: None,
-    }
-}
+impl<'a> Heading<'a> {
+    const NAME: &'static str = "strong";
+    const EXTRAS: &'static str = "span.extras";
+    const ALIASES: &'static str = ".aliases span[id]";
+    const SKIPPED: [&'static str; 4] = ["aliases", "extras", "note", "deprecated"];
+    const CLASS_METHOD: &'static str = "-class_method";
 
-/// The parameters of a heading: `rest` is what follows the name, `(a, b = 1)  ⇒ Type`.
-pub(crate) fn heading_params(rest: &str) -> Vec<YParam> {
-    let rest = rest.trim_start();
-    if !rest.starts_with('(') {
-        return vec![];
+    /// Wraps a heading element.
+    pub(crate) fn new(heading: Element<'a>) -> Self {
+        Self(heading)
     }
-    let Some(close) = matching(rest, 0) else {
-        return vec![];
-    };
-    split_top(&rest[1..close], ',')
-        .iter()
-        .map(|p| yparam(p))
-        .collect()
-}
 
-/// File and line from `# File 'lib/x.rb', line 12`.
-pub(crate) fn source_at(table: ElementRef) -> (Option<String>, Option<u64>) {
-    let info = table
-        .select(&sel(".info.file"))
-        .next()
-        .map(|e| e.text().collect::<String>())
-        .unwrap_or_default();
-    let file = info
-        .split_once("File '")
-        .and_then(|(_, r)| r.split_once('\''))
-        .map(|(f, _)| f.to_string());
-    let line = info
-        .rsplit_once("line ")
-        .and_then(|(_, n)| n.trim().parse::<u64>().ok());
-    (file, line)
+    /// The heading's anchor, the id YARD gives it; empty when it has none.
+    pub(crate) fn anchor(&self) -> String {
+        self.0.attr("id").unwrap_or("").to_string()
+    }
+
+    /// True when the anchor names a class method rather than an instance method.
+    pub(crate) fn is_class_method(&self) -> bool {
+        self.anchor().ends_with(Self::CLASS_METHOD)
+    }
+
+    /// The member's name: the text of the heading's `strong`, when there is one.
+    pub(crate) fn member_name(&self) -> Option<String> {
+        self.0.first(Self::NAME).map(|e| e.text())
+    }
+
+    /// What follows the member's name in the heading, such as `(a, b = 1)  ⇒ Type`.
+    pub(crate) fn rest(&self, member: &str) -> String {
+        self.0
+            .text_skipping(&Self::SKIPPED)
+            .trim_start_matches(['#', '.'])
+            .strip_prefix(member)
+            .unwrap_or("")
+            .to_string()
+    }
+
+    /// The words in the heading's extras, such as `readonly` or `private`.
+    pub(crate) fn extras(&self) -> String {
+        self.0
+            .first(Self::EXTRAS)
+            .map(|e| e.text())
+            .unwrap_or_default()
+    }
+
+    /// The names of the aliases listed under the heading.
+    pub(crate) fn aliases(&self) -> Vec<String> {
+        self.0.all(Self::ALIASES).iter().map(|e| e.text()).collect()
+    }
 }
