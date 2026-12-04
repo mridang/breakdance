@@ -3,6 +3,7 @@
 mod body;
 mod constants;
 mod declarations;
+mod dialect;
 mod entries;
 mod fields;
 mod following;

@@ -1,13 +1,13 @@
 //! Reads constant and variable blocks from a pkg.go.dev page.
 
+use super::dialect::GoSig;
 use super::links::{Links, flatten};
-use super::values::parse_values;
-use crate::base::html::{Page, collapse_whitespace};
-use crate::go::dump::ValueSpec;
+use crate::base::html::{Entry, Page, collapse_whitespace};
 use scraper::ElementRef;
 
-/// Reads every constant and variable block on the page into value specs, with their documentation.
-pub fn constant_values(page: &Page, path: &str, vis: &str) -> anyhow::Result<Vec<ValueSpec>> {
+/// Reads every constant and variable block on the page into `value` entries holding the block as
+/// the declaration, with their documentation.
+pub fn constant_values(page: &Page, path: &str) -> anyhow::Result<Vec<Entry<GoSig>>> {
     let mut values = vec![];
     for section in
         page.select("section.Documentation-constants, section.Documentation-variables")?
@@ -27,7 +27,14 @@ pub fn constant_values(page: &Page, path: &str, vis: &str) -> anyhow::Result<Vec
                 .map(|p| collapse_whitespace(&flatten(p, path, &mut links)))
                 .collect::<Vec<_>>()
                 .join("\n\n");
-            values.extend(parse_values(&text, &docs, vis, path, &links));
+            let sig = GoSig {
+                decl: Some(text),
+                extra: vec![],
+                links,
+            };
+            let mut entry = Entry::new("value", String::new(), vec![], sig);
+            entry.docs = Some(docs);
+            values.push(entry);
         }
     }
     Ok(values)

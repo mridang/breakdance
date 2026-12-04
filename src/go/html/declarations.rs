@@ -1,9 +1,10 @@
 //! Turns page headings into types, functions, values and warnings for one package.
 
-use super::entries::Heading;
+use super::dialect::GoSig;
 use super::func::parse_func;
 use super::types::parse_type;
 use super::values::parse_values;
+use crate::base::html::Entry;
 use crate::go::dump::{FuncSpec, TypeSpec, ValueSpec};
 
 /// The declarations read from one page, together with the warnings for anything that could not be
@@ -18,25 +19,33 @@ pub struct Declared {
 
 /// Parses every heading into types, functions and values, then attaches methods to their receiver
 /// types.
-pub fn collect_declarations(headings: Vec<Heading>, path: &str, vis: &str) -> Declared {
+pub fn collect_declarations(objects: Vec<Entry<GoSig>>, path: &str, vis: &str) -> Declared {
     let mut declared = Declared::default();
     let mut methods: Vec<(String, FuncSpec)> = vec![];
-    for heading in headings {
-        let Heading {
-            id,
+    for object in objects {
+        let Entry {
             kind,
-            decl,
+            path: id,
             docs,
-            extra,
-            links,
-        } = heading;
+            sig,
+            extra: tags,
+            ..
+        } = object;
+        let docs = docs.unwrap_or_default();
+        let GoSig { decl, extra, links } = sig;
         let Some(decl) = decl else {
             declared
                 .warnings
                 .push(format!("{id}: no declaration block"));
             continue;
         };
-        let parsed = match kind.as_str() {
+        let parsed = match kind {
+            "value" => {
+                declared
+                    .values
+                    .extend(parse_values(&decl, &docs, vis, path, &links));
+                continue;
+            }
             "function" => {
                 parse_func(&decl, &docs, vis, path, &links).map(|f| declared.funcs.push(f))
             }
@@ -44,7 +53,8 @@ pub fn collect_declarations(headings: Vec<Heading>, path: &str, vis: &str) -> De
                 methods.push((id.split('.').next().unwrap_or("").to_string(), f));
             }),
             "type" => parse_type(&decl, &docs, vis, path, &links).map(|t| declared.types.push(t)),
-            other => {
+            _ => {
+                let other = tags.get("dataKind").and_then(|v| v.as_str()).unwrap_or("");
                 declared
                     .warnings
                     .push(format!("{id}: unknown data-kind `{other}`"));
