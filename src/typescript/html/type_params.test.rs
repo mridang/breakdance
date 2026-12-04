@@ -1,10 +1,10 @@
-//! Unit tests for `tparams`, kept beside the private code they check.
+//! Unit tests for `type_params`, kept beside the private code they check.
 
 use super::*;
 
 #[test]
 fn html_type_parameters_keep_bounds_and_defaults() {
-    let tp = parse_tparams("<T extends object = {}, U>");
+    let tp = TypeParams::parse("<T extends object = {}, U>");
     assert_eq!(tp.len(), 2);
     assert_eq!(tp[0].name, "T");
     assert_eq!(tp[0].bounds[0].text, "object");

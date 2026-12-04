@@ -1,11 +1,17 @@
 //! Builds functions, methods and constructors from signature entries.
 
-use super::base::slot;
-use super::*;
+use super::HtmlCtx;
+use crate::base::html::Entry;
+use crate::model::*;
+use crate::typescript::html::scope::Scope;
+use crate::typescript::html::slot::Slot;
+use crate::typescript::html::ts_sig::TsSig;
+use crate::typescript::html::type_params::TypeParams;
 
 impl HtmlCtx {
-    pub(crate) fn callable(&mut self, kind: Kind, e: &Entry<TsSig>, scope: &[String]) {
-        let slot = slot(e);
+    /// Builds one callable from an entry that has a parameter list; anything else builds nothing.
+    pub(crate) fn callable(&mut self, kind: Kind, e: &Entry<TsSig>, scope: &Scope) {
+        let slot = Slot::of(e);
         let sig = &e.sig.sig;
         let Some(params) = sig.params.as_ref() else {
             return;
@@ -22,10 +28,9 @@ impl HtmlCtx {
         let type_params = sig
             .tparams
             .as_deref()
-            .map(parse_tparams)
+            .map(TypeParams::parse)
             .unwrap_or_default();
-        let mut scope: Vec<String> = scope.to_vec();
-        scope.extend(type_params.iter().map(|t| t.name.clone()));
+        let scope = scope.extended(&type_params);
         let signature = Signature {
             params: params
                 .iter()
@@ -43,13 +48,13 @@ impl HtmlCtx {
                         } else {
                             ParamKind::Positional
                         },
-                        ty: q.ty.as_deref().map(|t| type_ref(t, &scope)),
+                        ty: q.ty.as_deref().map(|t| scope.type_ref(t)),
                         optional: q.optional || default.is_some(),
                         default,
                     }
                 })
                 .collect(),
-            returns: sig.ty.as_deref().map(|t| type_ref(t, &scope)),
+            returns: sig.ty.as_deref().map(|t| scope.type_ref(t)),
             throws: vec![],
         };
         let mut modifiers = slot.modifiers.clone();

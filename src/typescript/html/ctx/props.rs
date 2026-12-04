@@ -1,12 +1,17 @@
 //! Builds properties, accessors, enum cases and index signatures from object entries.
 
-use super::base::slot;
-use super::*;
+use super::HtmlCtx;
+use crate::base::html::Entry;
+use crate::model::*;
+use crate::typescript::html::ext::Ext;
+use crate::typescript::html::scope::Scope;
+use crate::typescript::html::slot::Slot;
+use crate::typescript::html::ts_sig::TsSig;
 
 impl HtmlCtx {
     /// A property, or an accessor pair merged into one, which carries `accessor`.
-    pub(crate) fn property(&mut self, e: &Entry<TsSig>, scope: &[String]) {
-        let slot = slot(e);
+    pub(crate) fn property(&mut self, e: &Entry<TsSig>, scope: &Scope) {
+        let slot = Slot::of(e);
         let mut modifiers = slot.modifiers.clone();
         if e.sig.sig.optional && !modifiers.iter().any(|m| m == "optional") {
             modifiers.push("optional".into());
@@ -16,10 +21,10 @@ impl HtmlCtx {
         s.parent = slot.parent.clone();
         s.visibility = slot.visibility;
         s.modifiers = modifiers;
-        s.ty = e.sig.sig.ty.as_deref().map(|t| type_ref(t, scope));
+        s.ty = e.sig.sig.ty.as_deref().map(|t| scope.type_ref(t));
         s.value = e.sig.sig.value.clone();
         if let Some(accessor) = e.sig.accessor {
-            s.ext.insert("accessor".into(), json!(accessor));
+            Ext::Text("accessor", accessor.to_string()).apply(&mut s);
         }
         self.decorate(&mut s, e);
         self.out.push(s);
@@ -29,18 +34,18 @@ impl HtmlCtx {
         let id = self.unique(e.path.clone());
         let mut s = Symbol::new(id, Kind::EnumCase, e.name.clone());
         s.visibility = Visibility::Public;
-        s.parent = slot(e).parent;
+        s.parent = Slot::of(e).parent;
         s.value = e.sig.sig.ty.clone();
         self.decorate(&mut s, e);
         self.out.push(s);
     }
 
-    pub(crate) fn index_signature(&mut self, e: &Entry<TsSig>, scope: &[String]) {
+    pub(crate) fn index_signature(&mut self, e: &Entry<TsSig>, scope: &Scope) {
         let id = self.unique(e.path.clone());
         let mut s = Symbol::new(id, Kind::Other, e.name.clone());
-        s.parent = slot(e).parent;
-        s.ty = e.sig.sig.ty.as_deref().map(|t| type_ref(t, scope));
-        s.ext.insert("ts_kind".into(), json!("index_signature"));
+        s.parent = Slot::of(e).parent;
+        s.ty = e.sig.sig.ty.as_deref().map(|t| scope.type_ref(t));
+        Ext::Text("ts_kind", "index_signature".into()).apply(&mut s);
         self.out.push(s);
     }
 }

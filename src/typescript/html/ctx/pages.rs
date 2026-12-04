@@ -1,12 +1,18 @@
-//! Builds the symbols of an object entry and its members, whatever kind of page it came from.
+//! Dispatches object entries to their builders, and builds namespace and value symbols.
 
-use super::base::slot;
-use super::*;
+use super::HtmlCtx;
+use crate::base::html::Entry;
+use crate::model::*;
+use crate::typescript::html::ext::Ext;
+use crate::typescript::html::scope::Scope;
+use crate::typescript::html::slot::Slot;
+use crate::typescript::html::ts_sig::TsSig;
+use crate::typescript::html::type_params::TypeParams;
 
 impl HtmlCtx {
     /// Builds the symbol of `e`, then those of its members. `scope` names the type parameters in
     /// reach of `e`.
-    pub(crate) fn build(&mut self, e: &Entry<TsSig>, scope: &[String]) {
+    pub(crate) fn build(&mut self, e: &Entry<TsSig>, scope: &Scope) {
         match e.kind {
             "unresolved" => {
                 self.note(&e.path, e.sig.reason.as_deref().unwrap_or_default());
@@ -17,7 +23,7 @@ impl HtmlCtx {
             "call_signature" => {
                 self.callable(Kind::Method, e, scope);
                 if let Some(last) = self.out.last_mut() {
-                    last.ext.insert("call_signature".into(), json!(true));
+                    Ext::Flag("call_signature").apply(last);
                 }
             }
             "property" => self.property(e, scope),
@@ -31,17 +37,18 @@ impl HtmlCtx {
     }
 
     pub(crate) fn page_symbol(&self, e: &Entry<TsSig>, kind: Kind) -> Symbol {
+        let placed = Slot::of(e);
         let mut s = Symbol::new(e.path.clone(), kind, e.name.clone());
         s.visibility = Visibility::Public;
-        s.parent = slot(e).parent;
-        s.modifiers = slot(e).modifiers;
+        s.parent = placed.parent;
+        s.modifiers = placed.modifiers;
         self.decorate(&mut s, e);
         s
     }
 
     pub(crate) fn namespace_page(&mut self, e: &Entry<TsSig>) {
         let mut s = self.page_symbol(e, Kind::Other);
-        s.ext.insert("ts_kind".into(), json!(e.kind));
+        Ext::Text("ts_kind", e.kind.to_string()).apply(&mut s);
         self.out.push(s);
     }
 
@@ -50,9 +57,9 @@ impl HtmlCtx {
         let type_params = sig
             .tparams
             .as_deref()
-            .map(parse_tparams)
+            .map(TypeParams::parse)
             .unwrap_or_default();
-        let scope: Vec<String> = type_params.iter().map(|t| t.name.clone()).collect();
+        let scope = Scope::of(&type_params);
         let kind = match e.kind {
             "constant" => Kind::Constant,
             "variable" => Kind::Variable,
@@ -60,7 +67,7 @@ impl HtmlCtx {
         };
         let mut s = self.page_symbol(e, kind);
         s.type_params = type_params;
-        s.ty = sig.ty.as_deref().map(|t| type_ref(t, &scope));
+        s.ty = sig.ty.as_deref().map(|t| scope.type_ref(t));
         if kind != Kind::TypeAlias {
             s.value = sig.value.clone();
         }
