@@ -23,6 +23,10 @@ pub struct Names {
     package: String,
     /// Every id the snapshot declares.
     declared: BTreeSet<String>,
+    /// Whether a written name that is no declared id may match a declared id by its bare name,
+    /// the part after the last separator. The Dart reader uses this, since Dart writes a type
+    /// by its bare name.
+    bare: bool,
 }
 
 impl Names {
@@ -31,6 +35,7 @@ impl Names {
         Self {
             package: package.to_string(),
             declared: BTreeSet::new(),
+            bare: false,
         }
     }
 
@@ -42,6 +47,12 @@ impl Names {
         }
     }
 
+    /// These names with a written name also matched against declared ids by their bare name. Dart
+    /// writes a type by its bare name, so `Foo` finds the declared `lib.Foo`.
+    pub fn with_bare_names(self) -> Self {
+        Self { bare: true, ..self }
+    }
+
     /// The analysed package.
     pub fn package(&self) -> &str {
         &self.package
@@ -50,6 +61,25 @@ impl Names {
     /// Whether the snapshot declares an id.
     pub fn is_declared(&self, id: &str) -> bool {
         self.declared.contains(id)
+    }
+
+    /// The declared id a written name means: the name itself when it is declared, and otherwise,
+    /// with bare names on, the first declared id whose part after the last `separator` is the
+    /// name. `None` when nothing matches.
+    pub fn declared_id(&self, name: &str, separator: &str) -> Option<String> {
+        if self.is_declared(name) {
+            Some(name.to_string())
+        } else if self.bare {
+            self.declared
+                .iter()
+                .find(|id| {
+                    let bare = id.rsplit_once(separator).map_or(id.as_str(), |(_, b)| b);
+                    bare == name
+                })
+                .cloned()
+        } else {
+            None
+        }
     }
 
     /// Whether a qualified name lies under the analysed package, joined by `separator`. A package

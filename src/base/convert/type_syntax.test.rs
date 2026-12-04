@@ -188,3 +188,249 @@ fn split_top_keeps_empty_parts_and_respects_brackets() {
 fn split_top_ignores_commas_inside_brackets() {
     assert_eq!(JAVA.split_top("a<b, c>, d", ','), vec!["a<b, c>", "d"]);
 }
+
+#[test]
+/// Trim mode keeps the inner whitespace of a type text and trims only its ends.
+fn trim_whitespace_keeps_inner_whitespace() {
+    let go = JAVA.with_whitespace(Whitespace::Trim);
+    let t = go.parse(
+        "  java.util.Map< String,  int>  ",
+        &Scope::default(),
+        &names(),
+    );
+    assert_eq!(t.text, "java.util.Map< String,  int>");
+}
+
+#[test]
+/// Collapse mode, the default, turns every run of whitespace into one space.
+fn collapse_whitespace_is_the_default() {
+    let t = JAVA.parse("java.util.Map< String,  int>", &Scope::default(), &names());
+    assert_eq!(t.text, "java.util.Map< String, int>");
+}
+
+#[test]
+/// An array prefix makes a type an array of its element, as Go writes `[]T`.
+fn array_prefix_makes_an_array_of_its_element() {
+    let go = TypeSyntax::new(".")
+        .with_array_prefix("[]")
+        .with_builtins(&["int"]);
+    let t = go.parse("[]int", &Scope::default(), &names());
+    assert_eq!(t.origin, Origin::Builtin);
+    assert_eq!(t.args[0].text, "int");
+}
+
+#[test]
+/// Without an array prefix, a leading `[]` is part of an unresolved name with no arguments.
+fn without_array_prefix_the_brackets_are_part_of_the_name() {
+    let t = TypeSyntax::new(".").parse("[]int", &Scope::default(), &names());
+    assert_eq!(t.origin, Origin::Unknown);
+    assert!(t.args.is_empty());
+}
+
+#[test]
+/// An element array origin makes an array take the origin and target of its element.
+fn element_array_origin_takes_the_element_origin() {
+    let java = JAVA.with_array_origin(ArrayOrigin::Element);
+    let t = java.parse("com.acme.Foo[]", &Scope::default(), &names());
+    assert_eq!(t.origin, Origin::Internal);
+    assert_eq!(t.target.as_deref(), Some("com.acme.Foo"));
+    assert!(t.args.is_empty());
+}
+
+#[test]
+/// A pointer marker makes a type a builtin pointer to its element.
+fn pointer_marker_makes_a_builtin_of_its_element() {
+    let dotnet = TypeSyntax::new(".").with_pointer('*');
+    let t = dotnet.parse("com.acme.Foo*", &Scope::default(), &names());
+    assert_eq!(t.origin, Origin::Builtin);
+    assert_eq!(t.args[0].target.as_deref(), Some("com.acme.Foo"));
+}
+
+#[test]
+/// Without a pointer marker, a trailing `*` is part of an unresolved name with no arguments.
+fn without_pointer_marker_the_star_is_part_of_the_name() {
+    let t = TypeSyntax::new(".").parse("org.other.Foo*", &Scope::default(), &names());
+    assert_eq!(t.origin, Origin::External);
+    assert!(t.args.is_empty());
+}
+
+#[test]
+/// A rank array such as `Foo[,]` makes a builtin array of its element.
+fn rank_arrays_make_a_builtin_of_the_element() {
+    let dotnet = TypeSyntax::new(".").with_rank_arrays();
+    let t = dotnet.parse("com.acme.Foo[,]", &Scope::default(), &names());
+    assert_eq!(t.origin, Origin::Builtin);
+    assert_eq!(t.args[0].target.as_deref(), Some("com.acme.Foo"));
+}
+
+#[test]
+/// Without rank arrays, `[,]` is part of an unresolved name with no arguments.
+fn without_rank_arrays_the_brackets_are_part_of_the_name() {
+    let t = TypeSyntax::new(".").parse("org.other.Foo[,]", &Scope::default(), &names());
+    assert_eq!(t.origin, Origin::External);
+    assert!(t.args.is_empty());
+}
+
+#[test]
+/// A wildcard takes the origin of its bound, and the bound is its single argument.
+fn wildcard_takes_the_origin_of_its_bound() {
+    let java = JAVA.with_wildcards(&["? extends ", "? super "]);
+    let t = java.parse("? extends com.acme.Foo", &Scope::default(), &names());
+    assert_eq!(t.origin, Origin::Internal);
+    assert_eq!(t.args[0].target.as_deref(), Some("com.acme.Foo"));
+}
+
+#[test]
+/// Without wildcard prefixes, a `? extends` text is part of an unresolved name with no arguments.
+fn without_wildcards_the_bound_text_is_part_of_the_name() {
+    let t = JAVA.parse("? extends org.other.Foo", &Scope::default(), &names());
+    assert_eq!(t.origin, Origin::External);
+    assert!(t.args.is_empty());
+}
+
+#[test]
+/// A bare `?` stays as it is, even with wildcard prefixes set.
+fn bare_question_mark_stays_a_plain_name() {
+    let java = JAVA.with_wildcards(&["? extends ", "? super "]);
+    let t = java.parse("?", &Scope::default(), &names());
+    assert_eq!(t.origin, Origin::Unknown);
+    assert!(t.args.is_empty());
+}
+
+#[test]
+/// With builtins first, a stdlib name the snapshot declares is a builtin with no target.
+fn builtins_first_beats_a_declared_stdlib_name() {
+    let names = Names::new("com.acme").with_declared(["java.util.Date".to_string()]);
+    let t = JAVA
+        .with_builtins_first()
+        .parse("java.util.Date", &Scope::default(), &names);
+    assert_eq!(t.origin, Origin::Builtin);
+    assert_eq!(t.target, None);
+}
+
+#[test]
+/// By default a declared stdlib name is internal and targets its id.
+fn declared_stdlib_name_is_internal_by_default() {
+    let names = Names::new("com.acme").with_declared(["java.util.Date".to_string()]);
+    let t = JAVA.parse("java.util.Date", &Scope::default(), &names);
+    assert_eq!(t.origin, Origin::Internal);
+    assert_eq!(t.target.as_deref(), Some("java.util.Date"));
+}
+
+#[test]
+/// Case-insensitive matching finds a builtin whatever the case of the written name.
+fn case_insensitive_matches_a_builtin_in_any_case() {
+    let php = TypeSyntax::new("\\")
+        .with_builtins(&["string"])
+        .with_case_insensitive();
+    let t = php.parse("STRING", &Scope::default(), &names());
+    assert_eq!(t.origin, Origin::Builtin);
+}
+
+#[test]
+/// By default builtin names are matched in their exact case.
+fn builtins_are_case_sensitive_by_default() {
+    let php = TypeSyntax::new("\\").with_builtins(&["string"]);
+    let t = php.parse("STRING", &Scope::default(), &names());
+    assert_eq!(t.origin, Origin::Unknown);
+}
+
+#[test]
+/// An origin hook that answers wins over the built-in rules.
+fn origin_hook_answer_wins_over_the_builtin_rules() {
+    let java = JAVA.with_origin(|base, _, _| (base == "int").then_some((Origin::External, None)));
+    let t = java.parse("int", &Scope::default(), &names());
+    assert_eq!(t.origin, Origin::External);
+}
+
+#[test]
+/// An origin hook that answers `None` lets the built-in rules decide.
+fn origin_hook_none_falls_through_to_the_builtin_rules() {
+    let java = JAVA.with_origin(|_, _, _| None);
+    let t = java.parse("int", &Scope::default(), &names());
+    assert_eq!(t.origin, Origin::Builtin);
+}
+
+#[test]
+/// A nullable hook decides nullability from the text, here a `| None` suffix.
+fn nullable_hook_reads_the_text() {
+    let python =
+        TypeSyntax::new(".").with_nullable(|text| text.ends_with("| None").then_some(true));
+    let t = python.parse("com.acme.Foo | None", &Scope::default(), &names());
+    assert_eq!(t.nullable, Some(true));
+}
+
+#[test]
+/// Without a nullable hook, a text with no marker has unknown nullability.
+fn unmarked_text_has_unknown_nullability_by_default() {
+    let t = JAVA.parse("com.acme.Foo | None", &Scope::default(), &names());
+    assert_eq!(t.nullable, None);
+}
+
+#[test]
+/// With unmarked nullability, a type with no marker is not nullable.
+fn unmarked_type_is_not_nullable() {
+    let dart = TypeSyntax::new(".").with_unmarked_nullable();
+    let t = dart.parse("int", &Scope::default(), &names());
+    assert_eq!(t.nullable, Some(false));
+}
+
+#[test]
+/// A marked type stays nullable when unmarked types are not.
+fn marked_type_stays_nullable_with_unmarked_nullability() {
+    let dart = TypeSyntax::new(".")
+        .with_nullable_suffix('?')
+        .with_unmarked_nullable();
+    let t = dart.parse("int?", &Scope::default(), &names());
+    assert_eq!(t.nullable, Some(true));
+}
+
+#[test]
+/// An argument hook parses each generic argument, here to a fixed text.
+fn argument_hook_parses_each_argument() {
+    let php = TypeSyntax::new("\\").with_argument(|_, _, _, _| TypeRef::text("hooked"));
+    let t = php.parse("Foo<int, string>", &Scope::default(), &names());
+    assert_eq!(t.args.len(), 2);
+    assert_eq!(t.args[0].text, "hooked");
+}
+
+#[test]
+/// With the arity suffix on, a trailing `` `N `` is dropped before the name is looked up.
+fn arity_suffix_is_stripped_before_lookup() {
+    let dotnet = TypeSyntax::new(".").with_arity_suffix();
+    let t = dotnet.parse("com.acme.Foo`1", &Scope::default(), &names());
+    assert_eq!(t.origin, Origin::Internal);
+    assert_eq!(t.target.as_deref(), Some("com.acme.Foo"));
+}
+
+#[test]
+/// By default the arity suffix is part of the name, so the name is not found.
+fn arity_suffix_is_kept_by_default() {
+    let t = TypeSyntax::new(".").parse("org.other.Foo`1", &Scope::default(), &names());
+    assert_eq!(t.origin, Origin::External);
+    assert_eq!(t.target, None);
+}
+
+#[test]
+/// With text arguments, generic arguments are not filled, and the base name is still resolved.
+fn text_arguments_leave_the_arguments_empty() {
+    let ts = JAVA.with_text_arguments();
+    let t = ts.parse(
+        "java.util.Map<String, com.acme.Foo>",
+        &Scope::default(),
+        &names(),
+    );
+    assert_eq!(t.origin, Origin::Builtin);
+    assert!(t.args.is_empty());
+}
+
+#[test]
+/// With bare names on, a bare type name is internal and targets the declared id that ends in it.
+fn bare_names_make_a_bare_type_internal() {
+    let names = Names::new("")
+        .with_declared(["lib.Foo".to_string()])
+        .with_bare_names();
+    let t = TypeSyntax::new(".").parse("Foo", &Scope::default(), &names);
+    assert_eq!(t.origin, Origin::Internal);
+    assert_eq!(t.target.as_deref(), Some("lib.Foo"));
+}
