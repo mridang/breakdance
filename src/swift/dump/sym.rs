@@ -1,19 +1,13 @@
-//! One symbol record of a graph and the small shapes it nests: the kind, the identifier, the
-//! declaration fragments and the doc comment.
+//! One symbol record of a graph, with the fields the converter reads.
 
 use super::availability::Availability;
-use super::signature::{ExtInfo, FnSig, Generics};
-
-/// One token of a declaration, as the tool splits it.
-#[derive(Clone, Default)]
-pub(crate) struct Frag {
-    /// The token class: `keyword`, `identifier`, `typeIdentifier`, `attribute`, `text`, ...
-    pub(crate) kind: String,
-    /// The text of the token exactly as written.
-    pub(crate) spelling: String,
-    /// The precise USR a type token refers to, when the tool resolved one.
-    pub(crate) precise: Option<String>,
-}
+use super::doc::Doc;
+use super::ext_info::ExtInfo;
+use super::fn_sig::FnSig;
+use super::frag::Frag;
+use super::generics::Generics;
+use super::ident::Ident;
+use super::kind_info::KindInfo;
 
 /// One symbol of a graph, with the fields the converter reads.
 #[derive(Clone)]
@@ -43,32 +37,4 @@ pub(crate) struct Sym {
     /// Generic parameters of the enclosing types (not this symbol's own), filled in from the
     /// `memberOf` relationships before conversion.
     pub(crate) outer_tparams: Vec<String>,
-}
-
-/// The kind of a symbol.
-#[derive(Clone)]
-pub(crate) struct KindInfo {
-    /// The kind identifier, such as `swift.struct`.
-    pub(crate) identifier: String,
-}
-
-/// The unique reference of a symbol.
-#[derive(Clone)]
-pub(crate) struct Ident {
-    /// The USR that identifies the symbol across the graphs.
-    pub(crate) precise: String,
-}
-
-/// The doc comment of a symbol.
-#[derive(Clone, Default)]
-pub(crate) struct Doc {
-    /// The lines of the comment.
-    pub(crate) lines: Vec<DocLine>,
-}
-
-/// One line of a doc comment.
-#[derive(Clone)]
-pub(crate) struct DocLine {
-    /// The text of the line.
-    pub(crate) text: String,
 }
