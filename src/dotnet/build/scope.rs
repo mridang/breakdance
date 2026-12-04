@@ -2,7 +2,6 @@
 
 use crate::dotnet::ctx::scope::{Scope, names_of};
 use crate::dotnet::raw::node::Node;
-use crate::dotnet::text::csharp::uid_of;
 use std::collections::BTreeMap;
 
 /// The type parameters in scope for a type: those of its enclosing types, outermost first, then its
@@ -21,7 +20,7 @@ pub(crate) fn type_scope(
         chain.push(pu);
         p = by_uid
             .get(pu)
-            .and_then(|n| uid_of(&n.parent))
+            .and_then(|n| n.parent.as_deref())
             .filter(|x| by_uid.contains_key(x));
     }
     let mut scope = Scope::default();

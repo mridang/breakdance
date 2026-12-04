@@ -1,18 +1,17 @@
 //! Reads nullability context and annotations from raw attributes.
 
 use crate::dotnet::raw::attrs::RawAttr;
-use crate::dotnet::text::csharp::arg_text;
 
 pub(crate) fn nullable_context(attrs: &[RawAttr]) -> Option<u8> {
     attrs
         .iter()
         .find(|a| a.ty.ends_with("NullableContextAttribute"))
         .and_then(|a| a.arguments.first())
-        .and_then(|a| arg_text(&a.value).parse().ok())
+        .and_then(|a| a.value.parse().ok())
 }
 
 pub(crate) fn annotation(a: &RawAttr) -> String {
-    let args: Vec<String> = a.arguments.iter().map(|x| arg_text(&x.value)).collect();
+    let args: Vec<String> = a.arguments.iter().map(|x| x.value.clone()).collect();
     if args.is_empty() {
         a.ty.clone()
     } else {

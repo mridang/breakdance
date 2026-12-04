@@ -1,9 +1,9 @@
 //! Attaches the parameters and the signature or type of a member symbol.
 
+use crate::dotnet::ext;
 use crate::dotnet::member::callable::Callable;
 use crate::dotnet::text::split::top_level_eq;
 use crate::model::*;
-use serde_json::json;
 
 /// Records the parameter extensions of a callable member, and flags a parameter list that does not
 /// match.
@@ -17,10 +17,10 @@ pub(crate) fn attach_params(
         return;
     };
     if !cs.param_ext.is_empty() {
-        s.ext.insert("parameters".into(), json!(cs.param_ext));
+        ext::set(&mut s.ext, "parameters", ext::parameters(&cs.param_ext));
     }
     if !cs.in_params.is_empty() {
-        s.ext.insert("in_params".into(), json!(cs.in_params));
+        ext::set(&mut s.ext, "in_params", cs.in_params.clone());
     }
     if !cs.matched {
         unresolved.push(Unresolved {

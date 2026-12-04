@@ -4,6 +4,7 @@ use crate::dotnet::attrs::nullable::nullable_context;
 use crate::dotnet::clr::names::clr_text;
 use crate::dotnet::ctx::ctx::Ctx;
 use crate::dotnet::ctx::scope::{Scope, names_of, type_ref};
+use crate::dotnet::ext;
 use crate::dotnet::member::callable::callable;
 use crate::dotnet::member::naming::member_name;
 use crate::dotnet::raw::node::Node;
@@ -19,7 +20,6 @@ use crate::dotnet::text::csharp::content_csharp;
 use crate::dotnet::text::leading::leading;
 use crate::dotnet::text::visibility::vis_of;
 use crate::model::*;
-use serde_json::json;
 
 /// Where a member sits: its owning type node, the type's scope and its visibility and kind.
 #[derive(Clone, Copy)]
@@ -88,7 +88,7 @@ pub(crate) fn member_symbol(
 
     let returns = ret_uid.map(|r| type_ref(c, r, &mscope, member_ctx));
     if let Some(r) = &returns {
-        s.ext.insert("returnNullable".into(), json!(r.nullable));
+        ext::set(&mut s.ext, "returnNullable", r.nullable);
     }
     attach_params(&mut s, &sig, &mid, unresolved);
     let void = ret_uid.is_none_or(|r| r.uid == "System.Void");

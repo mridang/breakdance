@@ -2,7 +2,7 @@
 
 use crate::dotnet::raw::node::Node;
 use crate::dotnet::text::brackets::skip_attrs;
-use crate::dotnet::text::csharp::{content_csharp, uid_of};
+use crate::dotnet::text::csharp::content_csharp;
 use crate::dotnet::text::leading::leading;
 use crate::dotnet::text::visibility::{rank, vis_of};
 use crate::model::*;
@@ -29,7 +29,7 @@ pub(crate) fn effective_vis(
     let Some(n) = uid.and_then(|u| by_uid.get(u)) else {
         return Visibility::Public;
     };
-    let parent = uid_of(&n.parent).filter(|p| by_uid.contains_key(p));
+    let parent = n.parent.as_deref().filter(|p| by_uid.contains_key(p));
     let (vis, _, _) = leading(skip_attrs(content_csharp(&n.syntax)));
     let own = match vis {
         Some(v) => vis_of(&v),

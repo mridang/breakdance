@@ -4,9 +4,9 @@ use crate::adapters::InputFormat;
 use crate::base::html::{Page, Reader};
 use crate::base::parser::LanguageParser;
 use crate::dotnet::build::build;
-use crate::dotnet::html::nodes::nodes;
-use crate::dotnet::html::page::Docfx;
-use crate::dotnet::html::types::Item;
+use crate::dotnet::html::dialect::Docfx;
+use crate::dotnet::html::sig::Item;
+use crate::dotnet::html::type_nodes::TypeNodes;
 use crate::model::*;
 use anyhow::{Result, bail, ensure};
 
@@ -44,7 +44,7 @@ pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
     if parsed.is_empty() {
         bail!("no DocFX type page in the HTML input; pass the api/*.html pages of docfx build");
     }
-    let (types, mut unresolved) = nodes(&parsed);
+    let (types, mut unresolved) = TypeNodes::new(&parsed).convert();
     unresolved.push(Unresolved {
         symbol: None,
         reason: "DocFX HTML has no assembly version, target framework or reference list; enum \

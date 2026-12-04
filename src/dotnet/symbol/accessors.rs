@@ -1,8 +1,8 @@
 //! Reads property accessors and their visibility from C# text.
 
+use crate::dotnet::ext;
 use crate::dotnet::raw::consts::VIS;
 use crate::model::Symbol;
-use serde_json::json;
 
 /// Accessor visibility of a property (`get`, `set` or `init`). Missing accessors give `None`;
 /// an accessor with no keyword takes the property's visibility.
@@ -39,9 +39,9 @@ pub(crate) fn accessors(rest: &str, prop_vis: &str) -> (Option<String>, Option<S
 /// Records the getter and setter visibility of a property symbol, and whether it is init-only.
 pub(crate) fn attach_accessors(s: &mut Symbol, rest: &str, prop_vis: &str) {
     let (getter, setter, init) = accessors(rest, prop_vis);
-    s.ext.insert("getter".into(), json!(getter));
-    s.ext.insert("setter".into(), json!(setter));
+    ext::set(&mut s.ext, "getter", getter);
+    ext::set(&mut s.ext, "setter", setter);
     if init {
-        s.ext.insert("init_only".into(), json!(true));
+        ext::set(&mut s.ext, "init_only", true);
     }
 }

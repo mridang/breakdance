@@ -8,10 +8,10 @@ mod scope;
 mod types;
 
 use crate::dotnet::ctx::ctx::Ctx;
+use crate::dotnet::ext;
 use crate::dotnet::raw::node::Node;
 use crate::model::*;
 use anyhow::Result;
-use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Builds the snapshot from declarations read from JSON or HTML. `source` is the tool and the
@@ -58,7 +58,7 @@ pub(crate) fn build(
     unresolved.sort_by(|a, b| (&a.symbol, &a.reason).cmp(&(&b.symbol, &b.reason)));
     if html {
         for s in &mut unique {
-            s.ext.insert("source".into(), json!("html"));
+            ext::set(&mut s.ext, "source", "html");
         }
     }
 

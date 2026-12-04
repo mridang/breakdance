@@ -2,19 +2,20 @@
 
 use crate::dotnet::raw::attrs::{RawAttr, TpId};
 use crate::dotnet::raw::types::{RawParam, RawReturn};
-use serde_json::Value;
 
 #[derive(Default)]
 pub(crate) struct Node {
     pub(crate) uid: String,
     pub(crate) kind: String,
-    pub(crate) parent: Value,
-    pub(crate) namespace: Value,
+    /// The uid of the enclosing type, when the node has one.
+    pub(crate) parent: Option<String>,
+    /// The uid of the namespace, when the type names one.
+    pub(crate) namespace: Option<String>,
     pub(crate) syntax: Option<Syntax>,
     pub(crate) children: Vec<Node>,
     pub(crate) attributes: Vec<RawAttr>,
-    pub(crate) inheritance: Vec<Value>,
-    pub(crate) implements: Vec<Value>,
+    pub(crate) inheritance: Vec<String>,
+    pub(crate) implements: Vec<String>,
     pub(crate) assemblies: Vec<String>,
     pub(crate) summary: Option<String>,
     pub(crate) is_extension_method: bool,
@@ -34,4 +35,14 @@ pub(crate) struct Syntax {
 pub(crate) struct Lang {
     pub(crate) lang: String,
     pub(crate) value: String,
+}
+
+impl Lang {
+    /// A C# declaration or type text.
+    pub(crate) fn csharp(value: &str) -> Self {
+        Self {
+            lang: "csharp".into(),
+            value: value.into(),
+        }
+    }
 }

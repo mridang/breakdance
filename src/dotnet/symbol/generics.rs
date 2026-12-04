@@ -3,9 +3,9 @@
 use crate::dotnet::clr::generics::where_clauses;
 use crate::dotnet::ctx::ctx::Ctx;
 use crate::dotnet::ctx::scope::Scope;
+use crate::dotnet::ext;
 use crate::dotnet::raw::node::Syntax;
 use crate::model::*;
-use serde_json::json;
 
 pub(crate) fn type_params(
     c: &Ctx,
@@ -60,7 +60,7 @@ pub(crate) fn number_enum_cases(members: &mut [Symbol]) {
             Some(Err(_)) => next = None,
             None => {
                 m.value = next.map(|v| v.to_string());
-                m.ext.insert("implicit_value".into(), json!(true));
+                ext::set(&mut m.ext, "implicit_value", true);
                 next = next.map(|v| v + 1);
             }
         }
