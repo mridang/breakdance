@@ -1,10 +1,7 @@
 //! Breakage rule `FUNCTION_DECLARATION_ADDED`.
 
-use anyhow::Result;
-use rusqlite::Connection;
-
-use super::facts::Change;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 
 /// A new public free function at the package root. Reported for review.
 ///
@@ -15,40 +12,24 @@ use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 /// Exceptions: functions inside modules, which are not package-root functions.
 pub struct FunctionDeclarationAdded;
 
-impl Rule for FunctionDeclarationAdded {
-    /// The stable rule id.
-    fn id(&self) -> &'static str {
-        "FUNCTION_DECLARATION_ADDED"
-    }
+impl Compare for FunctionDeclarationAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "FUNCTION_DECLARATION_ADDED",
+        severity: Severity::Review,
+        category: Category::Added,
+        message: "public function {symbol} was added",
+    };
 
-    /// How serious a finding of this rule is.
-    fn severity(&self) -> Severity {
-        Severity::Review
-    }
-
-    /// The generic category the rule's findings belong to.
-    fn category(&self) -> Category {
-        Category::Added
-    }
-
-    /// The message template; `{symbol}` and `{detail}` are filled in per finding.
-    fn message(&self) -> &'static str {
-        "public function {symbol} was added"
-    }
-
-    /// Compares the two snapshots and returns one finding per change the rule catches.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let new = change.new();
-        let hits = change
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
             .added(&["function"])
             .into_iter()
             .filter(|s| {
                 s.parent()
-                    .and_then(|parent| new.symbol(parent))
-                    .is_some_and(|parent| parent.kind() == "package")
+                    .and_then(|parent| change.new().get(parent))
+                    .is_some_and(|parent| parent.source_kind() == "package")
             })
-            .map(|s| s.named_hit());
-        Ok(hits.map(|hit| hit.finding(self)).collect())
+            .map(Hit::named)
+            .collect()
     }
 }

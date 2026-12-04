@@ -1,10 +1,8 @@
 //! Breakage rule `RETURN_TYPE_CHANGED`.
 
-use anyhow::Result;
-use rusqlite::Connection;
-
-use super::facts::Change;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
+use super::facts::Transition;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 
 /// A public function or method changed its declared return type.
 ///
@@ -15,34 +13,22 @@ use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 /// Exceptions: functions that record no return type on either side.
 pub struct ReturnTypeChanged;
 
-impl Rule for ReturnTypeChanged {
-    /// The stable rule id.
-    fn id(&self) -> &'static str {
-        "RETURN_TYPE_CHANGED"
-    }
+impl Compare for ReturnTypeChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "RETURN_TYPE_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Type,
+        message: "public {symbol} changed result type: {detail}",
+    };
 
-    /// How serious a finding of this rule is.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The generic category the rule's findings belong to.
-    fn category(&self) -> Category {
-        Category::Type
-    }
-
-    /// The message template; `{symbol}` and `{detail}` are filled in per finding.
-    fn message(&self) -> &'static str {
-        "public {symbol} changed result type: {detail}"
-    }
-
-    /// Compares the two snapshots and returns one finding per change the rule catches.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
             .pairs(&["function", "method"])
             .into_iter()
-            .filter_map(|p| p.return_transition().map(|t| p.hit(t.describe())));
-        Ok(hits.map(|hit| hit.finding(self)).collect())
+            .filter_map(|p| {
+                Transition::between(None, p.old.returns(), p.new.returns())
+                    .map(|t| Hit::about(p.new, t.describe()))
+            })
+            .collect()
     }
 }

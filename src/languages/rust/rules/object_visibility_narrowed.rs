@@ -1,10 +1,8 @@
 //! Breakage rule `OBJECT_VISIBILITY_NARROWED`.
 
-use anyhow::Result;
-use rusqlite::Connection;
-
-use super::facts::Change;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::vocab::Visibility;
 
 /// A public item became crate-visible only, from `pub` to `pub(crate)`.
 ///
@@ -15,34 +13,21 @@ use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 /// Exceptions: items that were not public in the old snapshot.
 pub struct ObjectVisibilityNarrowed;
 
-impl Rule for ObjectVisibilityNarrowed {
-    /// The stable rule id.
-    fn id(&self) -> &'static str {
-        "OBJECT_VISIBILITY_NARROWED"
-    }
+impl Compare for ObjectVisibilityNarrowed {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "OBJECT_VISIBILITY_NARROWED",
+        severity: Severity::Breaking,
+        category: Category::Narrowed,
+        message: "public {symbol} was narrowed to {detail}",
+    };
 
-    /// How serious a finding of this rule is.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The generic category the rule's findings belong to.
-    fn category(&self) -> Category {
-        Category::Narrowed
-    }
-
-    /// The message template; `{symbol}` and `{detail}` are filled in per finding.
-    fn message(&self) -> &'static str {
-        "public {symbol} was narrowed to {detail}"
-    }
-
-    /// Compares the two snapshots and returns one finding per change the rule catches.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
-            .narrowed_to_internal()
-            .into_iter()
-            .map(|s| s.hit("pub(crate)"));
-        Ok(hits.map(|hit| hit.finding(self)).collect())
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
+            .old()
+            .public_symbols()
+            .filter_map(|old| change.new().get(old.qualified()))
+            .filter(|new| new.visibility() == Some(Visibility::Internal))
+            .map(|new| Hit::about(new, "pub(crate)".to_string()))
+            .collect()
     }
 }

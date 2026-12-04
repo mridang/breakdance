@@ -1,10 +1,8 @@
 //! Breakage rule `CONSTANT_VALUE_CHANGED`.
 
-use anyhow::Result;
-use rusqlite::Connection;
-
-use super::facts::Change;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
+use super::facts::Transition;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 
 /// A public constant's value changed. Reported for review.
 ///
@@ -16,34 +14,22 @@ use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 /// Exceptions: constants without a recorded value on either side.
 pub struct ConstantValueChanged;
 
-impl Rule for ConstantValueChanged {
-    /// The stable rule id.
-    fn id(&self) -> &'static str {
-        "CONSTANT_VALUE_CHANGED"
-    }
+impl Compare for ConstantValueChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "CONSTANT_VALUE_CHANGED",
+        severity: Severity::Review,
+        category: Category::Value,
+        message: "public {symbol} changed value: {detail}",
+    };
 
-    /// How serious a finding of this rule is.
-    fn severity(&self) -> Severity {
-        Severity::Review
-    }
-
-    /// The generic category the rule's findings belong to.
-    fn category(&self) -> Category {
-        Category::Value
-    }
-
-    /// The message template; `{symbol}` and `{detail}` are filled in per finding.
-    fn message(&self) -> &'static str {
-        "public {symbol} changed value: {detail}"
-    }
-
-    /// Compares the two snapshots and returns one finding per change the rule catches.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
             .pairs(&["constant"])
             .into_iter()
-            .filter_map(|p| p.value_transition().map(|t| p.hit(t.describe())));
-        Ok(hits.map(|hit| hit.finding(self)).collect())
+            .filter_map(|p| {
+                Transition::between(None, p.old.value(), p.new.value())
+                    .map(|t| Hit::about(p.new, t.describe()))
+            })
+            .collect()
     }
 }

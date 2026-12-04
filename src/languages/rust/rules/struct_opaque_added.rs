@@ -1,10 +1,7 @@
 //! Breakage rule `STRUCT_OPAQUE_ADDED`.
 
-use anyhow::Result;
-use rusqlite::Connection;
-
-use super::facts::Change;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 
 /// A new public struct with private fields and no `non_exhaustive`. Reported for review.
 ///
@@ -16,35 +13,23 @@ use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 /// Exceptions: structs marked `non_exhaustive`.
 pub struct StructOpaqueAdded;
 
-impl Rule for StructOpaqueAdded {
-    /// The stable rule id.
-    fn id(&self) -> &'static str {
-        "STRUCT_OPAQUE_ADDED"
-    }
+impl Compare for StructOpaqueAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "STRUCT_OPAQUE_ADDED",
+        severity: Severity::Review,
+        category: Category::Added,
+        message: "public struct {symbol} was added with private fields and without non_exhaustive",
+    };
 
-    /// How serious a finding of this rule is.
-    fn severity(&self) -> Severity {
-        Severity::Review
-    }
-
-    /// The generic category the rule's findings belong to.
-    fn category(&self) -> Category {
-        Category::Added
-    }
-
-    /// The message template; `{symbol}` and `{detail}` are filled in per finding.
-    fn message(&self) -> &'static str {
-        "public struct {symbol} was added with private fields and without non_exhaustive"
-    }
-
-    /// Compares the two snapshots and returns one finding per change the rule catches.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
             .added(&["struct"])
             .into_iter()
-            .filter(|s| !s.is_non_exhaustive() && s.has_stripped_fields())
-            .map(|s| s.named_hit());
-        Ok(hits.map(|hit| hit.finding(self)).collect())
+            .filter(|s| {
+                !s.has_modifier("non_exhaustive")
+                    && s.shape().attribute("ext.has_stripped_fields") == Some("true")
+            })
+            .map(Hit::named)
+            .collect()
     }
 }

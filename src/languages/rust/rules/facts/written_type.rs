@@ -25,6 +25,11 @@ impl<'a> WrittenType<'a> {
         Self { text }
     }
 
+    /// The name two written types are compared by: the [`name`](Self::name) of `text`.
+    pub fn key(text: &str) -> &str {
+        WrittenType::new(text).name()
+    }
+
     /// The type as written.
     pub fn text(&self) -> &'a str {
         self.text

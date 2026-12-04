@@ -1,10 +1,7 @@
 //! Breakage rule `FUNCTION_UNSAFE_REMOVED`.
 
-use anyhow::Result;
-use rusqlite::Connection;
-
-use super::facts::Change;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 
 /// A public function or method stopped being `unsafe`. Reported for review.
 ///
@@ -16,35 +13,20 @@ use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 /// Exceptions: functions still unsafe in the new snapshot.
 pub struct FunctionUnsafeRemoved;
 
-impl Rule for FunctionUnsafeRemoved {
-    /// The stable rule id.
-    fn id(&self) -> &'static str {
-        "FUNCTION_UNSAFE_REMOVED"
-    }
+impl Compare for FunctionUnsafeRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "FUNCTION_UNSAFE_REMOVED",
+        severity: Severity::Review,
+        category: Category::Modifier,
+        message: "public function {symbol} is no longer unsafe",
+    };
 
-    /// How serious a finding of this rule is.
-    fn severity(&self) -> Severity {
-        Severity::Review
-    }
-
-    /// The generic category the rule's findings belong to.
-    fn category(&self) -> Category {
-        Category::Modifier
-    }
-
-    /// The message template; `{symbol}` and `{detail}` are filled in per finding.
-    fn message(&self) -> &'static str {
-        "public function {symbol} is no longer unsafe"
-    }
-
-    /// Compares the two snapshots and returns one finding per change the rule catches.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
             .pairs(&["function", "method"])
             .into_iter()
             .filter(|p| p.lost_modifier("unsafe"))
-            .map(|p| p.named_hit());
-        Ok(hits.map(|hit| hit.finding(self)).collect())
+            .map(|p| Hit::named(p.new))
+            .collect()
     }
 }
