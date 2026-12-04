@@ -1,34 +1,19 @@
-//! The PHP language adapter: turns the phpDocumentor `structure.xml` and phpDocumentor HTML into
-//! snapshots, and exposes the PHP breaking-change rules. The HTML pages are read into the typed
-//! model in `model`, through the shared `base::html` reader, the `article` and `signature` readers,
-//! then `class_page` and `file_page` read each page, `convert` builds the symbols and `ext` writes
-//! the JSON the symbols carry. The `structure.xml` is read through `xml` and `xml_symbol`.
+//! The PHP language adapter: turns phpDocumentor's `structure.xml` and its HTML pages into
+//! snapshots, and exposes the PHP rules. `page` describes an HTML page as a spec and reads it
+//! through views, `xml` reads the `structure.xml` into a tree and views, `doc` reads docblocks,
+//! `types` reads type text, and `convert` builds the snapshot from either.
 
-/// The adapter entry points: the HTML pages and the `structure.xml`, with the decisions they
-/// follow.
+/// Builds the snapshot from the pages or the `structure.xml`.
+mod convert;
+/// A docblock's description and tags.
+mod doc;
+/// The page spec of a phpDocumentor HTML page, and the views over what it reads.
+mod page;
+/// The parser entry points: the HTML pages and the `structure.xml`.
 pub mod parser;
 /// The PHP breaking-change rules, one struct per rule.
 pub mod rules;
-
-/// The article elements of a page: the kind token, signature, summary and `found in` aside.
-mod article;
-/// The class page reader: one phpDocumentor class page, read into its class.
-mod class_page;
-/// Builds the symbols from the language's model.
-mod convert;
-/// Docblocks: the tags, the deprecation and the template parameters.
-mod doc;
-/// The single place that writes a symbol's `ext` JSON.
-mod ext;
-/// The file page reader: one phpDocumentor file page, read into its namespace-level functions.
-mod file_page;
-/// The language's own model of the pages: classes, members, functions and literal values.
-mod model;
-/// The signature block of a declaration, and the type fragments it shows.
-mod signature;
-/// Type names: the naming context, type expressions, namespaces and type-parameter scopes.
+/// PHP type text read into type references.
 mod types;
-/// The `structure.xml` tree: the document read into elements.
+/// The `structure.xml` read into an element tree, and the views over its declarations.
 mod xml;
-/// The symbols of a `structure.xml`, read from its element tree.
-mod xml_symbol;
