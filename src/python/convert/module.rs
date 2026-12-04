@@ -2,9 +2,9 @@
 
 use super::Ctx;
 use super::ext::{raw_object, stash};
-use super::helpers::{last_seg, underscore_private};
-use super::symbol::{MemberCx, vis};
-use crate::model::{Kind, Symbol};
+use super::member_cx::MemberCx;
+use super::name::Name;
+use crate::model::{Kind, Symbol, Visibility};
 use crate::python::html::{Item, Object};
 
 impl<'a> Ctx<'a> {
@@ -15,11 +15,15 @@ impl<'a> Ctx<'a> {
         parent: Option<&str>,
         public: bool,
     ) {
-        let name = last_seg(path).to_string();
+        let name = Name(path).last().to_string();
         let mut s = Symbol::new(path, Kind::Package, &name);
         s.parent = parent.map(String::from);
-        s.visibility = vis(public);
-        s.internal = underscore_private(&name);
+        s.visibility = if public {
+            Visibility::Public
+        } else {
+            Visibility::Private
+        };
+        s.internal = Name(&name).is_private();
         s.docs = node.docs.clone();
         stash(&mut s, node);
         if let Some(all) = node.members.get("__all__") {
@@ -31,7 +35,7 @@ impl<'a> Ctx<'a> {
                 continue;
             }
             let cpath = format!("{path}.{n}");
-            let member_public = !underscore_private(n);
+            let member_public = !Name(n).is_private();
             self.emit_member(
                 &cpath,
                 c,

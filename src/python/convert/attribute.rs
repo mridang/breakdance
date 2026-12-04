@@ -1,10 +1,9 @@
 //! Builds the symbol of an attribute, with its annotation, value and kind.
 
 use super::Ctx;
-use super::deprecation::deprecation;
 use super::ext::put_labels;
-use super::helpers::{last_seg, underscore_private};
-use super::symbol::{MemberCx, base_symbol, has_label};
+use super::member_cx::MemberCx;
+use super::name::Name;
 use crate::model::{Kind, Symbol};
 use crate::python::html::{Item, Object};
 
@@ -22,14 +21,14 @@ impl<'a> Ctx<'a> {
             Item::Attribute { annotation, value } => (annotation.as_deref(), value.as_deref()),
             _ => (None, None),
         };
-        let name = last_seg(path);
+        let name = Name(path).last();
         let in_class = matches!(cx, MemberCx::Class { .. });
         let enum_class = matches!(cx, MemberCx::Class { enum_class: true });
         let mut ty = self.opt_type_ref(scope, annotation);
         let mut modifiers = Vec::new();
         let mut type_alias = false;
         if let Some(t) = &ty {
-            let head = last_seg(t.text.split('[').next().unwrap_or(""));
+            let head = Name(t.text.split('[').next().unwrap_or("")).last();
             match head {
                 "ClassVar" | "Final" | "ReadOnly" => {
                     modifiers.push(
@@ -56,7 +55,7 @@ impl<'a> Ctx<'a> {
                 .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_');
         let kind = if type_alias {
             Kind::TypeAlias
-        } else if enum_class && !underscore_private(name) && has_label(node, "class-attribute") {
+        } else if enum_class && !Name(name).is_private() && node.has_label("class-attribute") {
             Kind::EnumCase
         } else if modifiers.iter().any(|m| m == "final") || upper {
             Kind::Constant
@@ -65,7 +64,7 @@ impl<'a> Ctx<'a> {
         } else {
             Kind::Variable
         };
-        let mut s = base_symbol(path, kind, node, parent, public);
+        let mut s = Self::base_symbol(path, kind, node, parent, public);
         if type_alias {
             ty = self.opt_type_ref(scope, value);
         } else if let Some(v) = value {
@@ -73,7 +72,7 @@ impl<'a> Ctx<'a> {
         }
         s.ty = ty;
         s.modifiers = modifiers;
-        s.deprecated = deprecation(node.docs.as_deref());
+        s.deprecated = node.deprecation();
         put_labels(&mut s, node);
         s
     }

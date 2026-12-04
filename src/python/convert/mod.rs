@@ -7,10 +7,13 @@ mod class;
 mod deprecation;
 mod ext;
 mod function;
-mod helpers;
+mod inherit;
+mod member_cx;
 mod module;
+mod name;
 mod names;
 mod resolve;
+mod signature;
 mod symbol;
 mod type_ref;
 
