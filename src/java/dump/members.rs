@@ -1,7 +1,8 @@
 //! The member records the Java adapter builds from javadoc HTML: a method, field, constant or
-//! record
-//! component, and a parameter.
+//! record component, and a parameter.
 
+use super::member_kind::MemberKind;
+use super::modifier::Modifier;
 use super::types::JTypeParam;
 
 #[derive(Default)]
@@ -13,9 +14,9 @@ pub(crate) struct JParam {
 
 #[derive(Default)]
 pub(crate) struct JMember {
-    pub(crate) kind: String,
+    pub(crate) kind: MemberKind,
     pub(crate) name: String,
-    pub(crate) modifiers: Vec<String>,
+    pub(crate) modifiers: Vec<Modifier>,
     pub(crate) annotations: Vec<String>,
     pub(crate) deprecated: bool,
     pub(crate) doc: Option<String>,

@@ -1,41 +1,36 @@
-//! Block text with paragraphs kept apart, and the doc comment the rules read from the docs.
+//! A `div.block`: the description text of a declaration, with its paragraphs kept apart.
 
-use super::docs::Docs;
+use super::node::Node;
 use crate::base::html::collapse_whitespace;
-use scraper::ElementRef;
 
-/// Text of a block with the paragraphs kept apart.
-pub(crate) fn block_text(e: ElementRef) -> String {
-    let mut out = String::new();
-    for n in e.descendants() {
-        if let Some(t) = n.value().as_text() {
-            out.push_str(t);
-        } else if let Some(el) = n.value().as_element() {
-            if matches!(el.name(), "p" | "br" | "li" | "pre" | "div" | "dd" | "dt") {
-                out.push('\n');
+/// A description block.
+#[derive(Clone, Copy)]
+pub(crate) struct Block<'a>(Node<'a>);
+
+impl<'a> Block<'a> {
+    /// Elements whose text starts a new line.
+    const BREAKS: [&'static str; 7] = ["p", "br", "li", "pre", "div", "dd", "dt"];
+
+    pub(crate) fn new(node: Node<'a>) -> Self {
+        Self(node)
+    }
+
+    /// The text with the paragraphs on their own lines, each line collapsed and empty ones dropped.
+    pub(crate) fn text(self) -> String {
+        let mut out = String::new();
+        for n in self.0.element().descendants() {
+            if let Some(t) = n.value().as_text() {
+                out.push_str(t);
+            } else if let Some(el) = n.value().as_element() {
+                if Self::BREAKS.iter().any(|b| *b == el.name()) {
+                    out.push('\n');
+                }
             }
         }
+        out.split('\n')
+            .map(collapse_whitespace)
+            .filter(|l| !l.is_empty())
+            .collect::<Vec<_>>()
+            .join("\n")
     }
-    out.split('\n')
-        .map(collapse_whitespace)
-        .filter(|l| !l.is_empty())
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
-/// The docs as the raw comment would show them, for the rules that read tags.
-pub(crate) fn doc_comment(docs: &Docs) -> Option<String> {
-    let mut lines = Vec::new();
-    if let Some(t) = &docs.text {
-        lines.push(t.clone());
-    }
-    if let Some(m) = &docs.message {
-        lines.push(if m.is_empty() {
-            "@deprecated".to_string()
-        } else {
-            format!("@deprecated {m}")
-        });
-    }
-    lines.extend(docs.notes.iter().cloned());
-    (!lines.is_empty()).then(|| lines.join("\n"))
 }

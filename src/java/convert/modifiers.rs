@@ -1,21 +1,28 @@
 //! Visibility, internal marks and nullability read from modifiers and annotations.
 
+use crate::java::dump::Modifier;
 use crate::model::Visibility;
 
-pub(crate) fn split_vis(mods: &[String]) -> (Visibility, Vec<String>) {
-    let vis = if mods.iter().any(|m| m == "public") {
+/// The visibility the modifiers give, and the modifier words that are not visibility.
+pub(crate) fn split_vis(mods: &[Modifier]) -> (Visibility, Vec<String>) {
+    let vis = if mods.contains(&Modifier::Public) {
         Visibility::Public
-    } else if mods.iter().any(|m| m == "protected") {
+    } else if mods.contains(&Modifier::Protected) {
         Visibility::Protected
-    } else if mods.iter().any(|m| m == "private") {
+    } else if mods.contains(&Modifier::Private) {
         Visibility::Private
     } else {
         Visibility::Internal
     };
     let rest = mods
         .iter()
-        .filter(|m| !matches!(m.as_str(), "public" | "protected" | "private"))
-        .cloned()
+        .filter(|m| {
+            !matches!(
+                m,
+                Modifier::Public | Modifier::Protected | Modifier::Private
+            )
+        })
+        .map(|m| m.word().to_string())
         .collect();
     (vis, rest)
 }

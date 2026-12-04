@@ -1,17 +1,17 @@
 //! Converts a method or constructor record: its parameters, result, throws and type parameters.
 
 use super::context::Ctx;
+use super::ext::Ext;
 use super::generics::erase;
 use super::modifiers::has_nullable;
 use super::type_params::type_params;
 use super::type_ref::parse_type;
-use crate::java::dump::JMember;
+use crate::java::dump::{JMember, MemberKind};
 use crate::model::{Kind, Param, ParamKind, Signature, Symbol};
-use serde_json::{Value, json};
 
 /// Builds the symbol of a method or constructor, with its signature and its parameter annotations.
 pub(crate) fn method_symbol(m: &JMember, parent: &str, cx: &Ctx, nul: bool) -> Symbol {
-    let is_ctor = m.kind == "CONSTRUCTOR";
+    let is_ctor = m.kind == MemberKind::Constructor;
     let params: Vec<String> = m.parameters.iter().map(|p| erase(&p.ty)).collect();
     let id = format!("{parent}#{}({})", m.name, params.join(","));
     let kind = if is_ctor {
@@ -26,15 +26,11 @@ pub(crate) fn method_symbol(m: &JMember, parent: &str, cx: &Ctx, nul: bool) -> S
     };
     let mut s = Symbol::new(id, kind, name);
     let n = m.parameters.len();
-    let mut pann = serde_json::Map::new();
     let ps = m
         .parameters
         .iter()
         .enumerate()
         .map(|(i, p)| {
-            if !p.annotations.is_empty() {
-                pann.insert(p.name.clone(), json!(p.annotations));
-            }
             let variadic = m.var_args && i + 1 == n;
             Param {
                 name: p.name.clone(),
@@ -49,10 +45,7 @@ pub(crate) fn method_symbol(m: &JMember, parent: &str, cx: &Ctx, nul: bool) -> S
             }
         })
         .collect();
-    if !pann.is_empty() {
-        s.ext
-            .insert("param_annotations".into(), Value::Object(pann));
-    }
+    Ext::of_params(&m.parameters).apply(&mut s);
     s.signature = Some(Signature {
         params: ps,
         returns: if is_ctor {

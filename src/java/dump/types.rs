@@ -2,6 +2,9 @@
 //! declares.
 
 use super::members::JMember;
+use super::modifier::Modifier;
+use super::nesting::Nesting;
+use super::type_kind::TypeKind;
 
 #[derive(Default)]
 pub(crate) struct JTypeParam {
@@ -11,10 +14,10 @@ pub(crate) struct JTypeParam {
 
 #[derive(Default)]
 pub(crate) struct JType {
-    pub(crate) kind: String,
+    pub(crate) kind: TypeKind,
     pub(crate) qualified_name: String,
-    pub(crate) nesting: String,
-    pub(crate) modifiers: Vec<String>,
+    pub(crate) nesting: Nesting,
+    pub(crate) modifiers: Vec<Modifier>,
     pub(crate) annotations: Vec<String>,
     pub(crate) deprecated: bool,
     pub(crate) doc: Option<String>,

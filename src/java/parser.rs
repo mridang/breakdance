@@ -1,12 +1,11 @@
 //! The Java parser: the javadoc HTML pages, read into one snapshot.
 
-use super::convert::adapt_types;
-use super::html;
+use super::convert::{Ext, adapt_types};
+use super::html::{Javadoc, Omits};
 use crate::adapters::InputFormat;
 use crate::base::parser::LanguageParser;
 use crate::model::{Snapshot, SourceInfo};
 use anyhow::{Result, ensure};
-use serde_json::json;
 
 /// The Java implementation of the language parser contract, accepting javadoc HTML.
 pub struct JavaParser;
@@ -59,16 +58,16 @@ impl LanguageParser for JavaParser {
 ///   final field and no `constant-values.html` in the input) and `unlinked_type` (a type printed by
 ///   its simple name because javadoc did not link it, so its package is unknown).
 pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
-    let (types, has_constants) = html::read(pages)?;
+    let javadoc = Javadoc::read(pages)?;
     let source = SourceInfo {
         tool: "javadoc-html".into(),
         tool_version: None,
         format_version: None,
     };
-    let mut snap = adapt_types(&types, source)?;
+    let mut snap = adapt_types(&javadoc.types, source)?;
     for s in &mut snap.symbols {
-        let omits = html::omits(s, has_constants);
-        s.ext.insert("html_omits".into(), json!(omits));
+        let omits = Omits::of(s, javadoc.has_constants);
+        Ext::html_omits(omits.names()).apply(s);
     }
     Ok(snap)
 }

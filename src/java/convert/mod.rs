@@ -34,6 +34,7 @@
 
 mod context;
 mod deprecation;
+mod ext;
 mod field;
 mod generics;
 mod member;
@@ -46,4 +47,5 @@ mod type_heritage;
 mod type_params;
 mod type_ref;
 
+pub(crate) use ext::Ext;
 pub(crate) use snapshot::adapt_types;
