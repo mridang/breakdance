@@ -107,17 +107,22 @@ struct Mark {
 impl Brackets {
     /// One mark per character of the text, in order.
     fn marks(self, s: &str) -> Vec<Mark> {
-        s.char_indices()
-            .scan(State::default(), |state, (at, c)| {
-                let top = state.quote.is_none() && state.depth == 0;
-                let before = state.depth;
-                *state = state.step(c, self);
-                Some(Mark {
-                    at,
-                    top,
-                    before,
-                    after: state.depth,
-                })
+        let chars: Vec<(usize, char)> = s.char_indices().collect();
+        // The state before each character, then the state after the last one.
+        let states: Vec<State> =
+            std::iter::successors(Some((0, State::default())), |&(i, state)| {
+                chars.get(i).map(|&(_, c)| (i + 1, state.step(c, self)))
+            })
+            .map(|(_, state)| state)
+            .collect();
+        chars
+            .iter()
+            .zip(states.iter().zip(states.iter().skip(1)))
+            .map(|(&(at, _), (before, after))| Mark {
+                at,
+                top: before.quote.is_none() && before.depth == 0,
+                before: before.depth,
+                after: after.depth,
             })
             .collect()
     }
