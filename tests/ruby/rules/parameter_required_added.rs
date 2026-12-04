@@ -1,0 +1,89 @@
+//! The Ruby required-parameter rule tests: parameters a caller must now pass.
+
+use super::fixtures::*;
+
+mod keyword;
+
+#[test]
+fn adding_an_optional_positional_parameter_is_not_a_finding() {
+    let old = snapshot(vec![method(
+        "Client",
+        "run",
+        ModelVisibility::Public,
+        vec![param("a", ModelParam::Positional, false)],
+    )]);
+    let new = snapshot(vec![method(
+        "Client",
+        "run",
+        ModelVisibility::Public,
+        vec![
+            param("a", ModelParam::Positional, false),
+            param("b", ModelParam::Positional, true),
+        ],
+    )]);
+    assert!(run("PARAMETER_REQUIRED_ADDED", &old, &new).is_empty());
+    assert!(run("PARAMETER_DECLARATION_REMOVED", &old, &new).is_empty());
+}
+
+#[test]
+fn adding_a_required_positional_parameter_is_a_finding() {
+    let old = snapshot(vec![method(
+        "Client",
+        "run",
+        ModelVisibility::Public,
+        vec![param("a", ModelParam::Positional, false)],
+    )]);
+    let new = snapshot(vec![method(
+        "Client",
+        "run",
+        ModelVisibility::Public,
+        vec![
+            param("a", ModelParam::Positional, false),
+            param("b", ModelParam::Positional, false),
+        ],
+    )]);
+    assert_eq!(
+        messages(&run("PARAMETER_REQUIRED_ADDED", &old, &new)),
+        ["public Method Client#run gained required parameter b"]
+    );
+}
+
+#[test]
+fn adding_a_required_keyword_is_a_finding() {
+    let old = snapshot(vec![method(
+        "Client",
+        "run",
+        ModelVisibility::Public,
+        vec![param("x", ModelParam::Positional, false)],
+    )]);
+    let new = snapshot(vec![method(
+        "Client",
+        "run",
+        ModelVisibility::Public,
+        vec![
+            param("x", ModelParam::Positional, false),
+            param("token", ModelParam::KeywordOnly, false),
+        ],
+    )]);
+    assert_eq!(
+        messages(&run("PARAMETER_REQUIRED_ADDED", &old, &new)),
+        ["public Method Client#run gained required parameter token"]
+    );
+}
+
+#[test]
+fn adding_an_optional_keyword_is_not_a_finding() {
+    let old = snapshot(vec![method(
+        "Client",
+        "run",
+        ModelVisibility::Public,
+        vec![],
+    )]);
+    let new = snapshot(vec![method(
+        "Client",
+        "run",
+        ModelVisibility::Public,
+        vec![param("retries", ModelParam::KeywordOnly, true)],
+    )]);
+    assert!(run("PARAMETER_REQUIRED_ADDED", &old, &new).is_empty());
+}
