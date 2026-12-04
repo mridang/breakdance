@@ -1,7 +1,8 @@
 //! The Java language adapter: turns javadoc HTML into snapshots and exposes the Java breakage
-//! rules. The pages are read into the typed model in `model`, through the `node` element wrapper,
-//! the `signature` text readers and the `constants_page` reader, then `class_page` reads each class
-//! page, `convert` builds the snapshot and `ext` writes the JSON the symbols carry.
+//! rules. The pages are read through the shared HTML core in `base::html`, with the `signature`
+//! text readers and the `constants_page` reader, into the typed model in `model`; `class_page`
+//! reads each class page, `convert` builds the snapshot and `ext` writes the JSON the symbols
+//! carry.
 
 /// The class page reader: one javadoc class page, read into its type.
 mod class_page;
@@ -13,8 +14,6 @@ mod convert;
 mod ext;
 /// The typed values read from javadoc pages: types, members, parameters and kinds.
 mod model;
-/// An element of a javadoc page, with the reads the page readers need.
-mod node;
 /// The javadoc HTML parser, and the `LanguageParser` it implements.
 pub mod parser;
 /// The Java breakage rules, one struct per rule.

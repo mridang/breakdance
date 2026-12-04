@@ -6,13 +6,12 @@
 
 use super::constants_page::Constants;
 use super::model::{Member, MemberKind, Modifier, Nesting, Parameter, Type, TypeKind};
-use super::node::Node;
 use super::signature::{
     Heritage, member_modifiers, normalize, parameters, parenthesised, split_outside,
     take_annotations, type_modifiers, type_parameters_of_name,
 };
-use crate::base::html::collapse_whitespace;
-use scraper::{ElementRef, Node as DomNode};
+use crate::base::html::{Links, Node, collapse_whitespace};
+use scraper::Node as DomNode;
 
 /// The head of a class page: the `title` attribute of its heading.
 const HEADING: &str = "div.header h1";
@@ -66,7 +65,7 @@ pub(crate) fn read(root: Node<'_>, consts: &Constants) -> Option<Type> {
         kind,
         qualified_name: &qualified_name,
     };
-    let name_text = collapse_whitespace(&name.qualified_text());
+    let name_text = collapse_whitespace(&name.linked_text(&JavadocLinks));
     let members = read_members(root, signature, name, &owner, consts);
     Some(Type {
         kind,
@@ -133,14 +132,19 @@ fn text_of(node: Node<'_>, css: &str) -> String {
 fn heritage_text(signature: Node<'_>) -> String {
     signature
         .first(HERITAGE)
-        .map(|heritage| collapse_whitespace(&heritage.qualified_text()))
+        .map(|heritage| collapse_whitespace(&heritage.linked_text(&JavadocLinks)))
         .unwrap_or_default()
 }
 
 /// The annotations a signature prints before its declaration, with their arguments.
 fn annotations_of(node: Node<'_>) -> Vec<String> {
     node.first(ANNOTATIONS)
-        .map(|annotations| take_annotations(&collapse_whitespace(&annotations.qualified_text())).0)
+        .map(|annotations| {
+            take_annotations(&collapse_whitespace(
+                &annotations.linked_text(&JavadocLinks),
+            ))
+            .0
+        })
         .unwrap_or_default()
 }
 
@@ -175,8 +179,8 @@ fn read_members(
 /// The record components: the parenthesised list after the name in the signature, each read as a
 /// public member of its declared type.
 fn record_components(signature: Node<'_>, name: Node<'_>) -> Vec<Member> {
-    let whole = collapse_whitespace(&signature.qualified_text());
-    let name = collapse_whitespace(&name.qualified_text());
+    let whole = collapse_whitespace(&signature.linked_text(&JavadocLinks));
+    let name = collapse_whitespace(&name.linked_text(&JavadocLinks));
     let inner = whole
         .find(&name)
         .and_then(|at| parenthesised(whole[at + name.len()..].trim_start()));
@@ -209,7 +213,7 @@ fn member(detail: Node<'_>, owner: &Owner<'_>, consts: &Constants) -> Option<Mem
     };
     let return_type = signature
         .first(RETURN_TYPE)
-        .map(|result| normalize(&result.qualified_text()));
+        .map(|result| normalize(&result.linked_text(&JavadocLinks)));
     let (name, return_type, ty) = match kind {
         MemberKind::Constructor => ("<init>".to_string(), Some("void".to_string()), None),
         MemberKind::Method => (name, return_type, None),
@@ -228,7 +232,9 @@ fn member(detail: Node<'_>, owner: &Owner<'_>, consts: &Constants) -> Option<Mem
         doc: docs.comment(),
         type_parameters: signature
             .first(TYPE_PARAMETERS)
-            .map(|found| type_parameters_of_name(&collapse_whitespace(&found.qualified_text())))
+            .map(|found| {
+                type_parameters_of_name(&collapse_whitespace(&found.linked_text(&JavadocLinks)))
+            })
             .unwrap_or_default(),
         return_type,
         var_args,
@@ -242,13 +248,10 @@ fn member(detail: Node<'_>, owner: &Owner<'_>, consts: &Constants) -> Option<Mem
 
 /// The kind of member a detail section holds, from the nearest enclosing `section` element.
 fn member_kind_of(detail: Node<'_>) -> Option<MemberKind> {
-    let section = Node(
-        detail
-            .0
-            .ancestors()
-            .filter_map(ElementRef::wrap)
-            .find(|element| element.value().name() == "section")?,
-    );
+    let section = detail
+        .ancestors()
+        .into_iter()
+        .find(|element| element.tag() == "section")?;
     if section.has_class("constructor-details") {
         Some(MemberKind::Constructor)
     } else if section.has_class("method-details") || section.has_class("member-details") {
@@ -267,7 +270,7 @@ fn parameters_of(signature: Node<'_>) -> (Vec<Parameter>, bool) {
     signature
         .first(PARAMETERS)
         .map(|list| {
-            let text = collapse_whitespace(&list.qualified_text());
+            let text = collapse_whitespace(&list.linked_text(&JavadocLinks));
             let inner = text
                 .strip_prefix('(')
                 .and_then(|rest| rest.strip_suffix(')'))
@@ -282,12 +285,43 @@ fn throws_of(signature: Node<'_>) -> Vec<String> {
     signature
         .first(EXCEPTIONS)
         .map(|exceptions| {
-            split_outside(&collapse_whitespace(&exceptions.qualified_text()), ',')
-                .iter()
-                .map(|exception| normalize(exception))
-                .collect()
+            split_outside(
+                &collapse_whitespace(&exceptions.linked_text(&JavadocLinks)),
+                ',',
+            )
+            .iter()
+            .map(|exception| normalize(exception))
+            .collect()
         })
         .unwrap_or_default()
+}
+
+/// The javadoc link rule: a type link reads as its qualified name, built from the package its
+/// `title` names and the file its `href` points at (`Map.Entry.html` gives `java.util.Map.Entry`).
+/// Anchors and links without a package keep their shown text, whitespace collapsed.
+struct JavadocLinks;
+
+impl Links for JavadocLinks {
+    /// The qualified name of a type link, or its collapsed shown text when it has no package.
+    fn name(&self, link: Node<'_>) -> Option<String> {
+        let shown = link.text();
+        let href = link.attr("href").unwrap_or("");
+        let package = link
+            .attr("title")
+            .and_then(|title| title.rsplit_once(" in "))
+            .map(|(_, package)| package.trim())
+            .filter(|package| !package.is_empty());
+        let stem = href
+            .rsplit('/')
+            .next()
+            .and_then(|file| file.strip_suffix(".html"))
+            .filter(|_| !href.is_empty() && !href.contains('#'));
+        let at = if shown.starts_with('@') { "@" } else { "" };
+        Some(match (stem, package) {
+            (Some(stem), Some(package)) => format!("{at}{package}.{stem}"),
+            _ => shown,
+        })
+    }
 }
 
 /// What a declaration's own section says: its deprecation, description, notes and default value.
@@ -405,29 +439,20 @@ impl Note {
     }
 }
 
-/// The entries of one definition list. Each `dd` takes its label from the `dt` before it.
+/// The entries of one definition list. Each `dd` takes its label from the `dt` before it, which is
+/// the term the core `definitions` groups it under; `dd`s before the first term have no label and
+/// make no entry.
 fn notes_of(list: Node<'_>) -> Vec<Note> {
-    let children = list.children();
-    children
-        .iter()
-        .enumerate()
-        .filter(|(_, child)| child.tag() == "dd")
-        .filter_map(|(at, dd)| {
-            let label = children[..at]
-                .iter()
-                .rev()
-                .find(|child| child.tag() == "dt")
-                .map(|dt| dt.text())
-                .unwrap_or_default();
-            note(&label, *dd)
-        })
+    list.definitions()
+        .into_iter()
+        .flat_map(|(label, values)| values.into_iter().filter_map(move |dd| note(&label, dd)))
         .collect()
 }
 
 /// The entry a `dd` makes under its label. Javadoc's labels become tag lines, `Default:` becomes
 /// the value, and any other label makes no entry.
 fn note(label: &str, dd: Node<'_>) -> Option<Note> {
-    let body = normalize(&dd.qualified_text());
+    let body = normalize(&dd.linked_text(&JavadocLinks));
     let (name, description) = body.split_once(" - ").unwrap_or((body.as_str(), ""));
     let tag = |line: String| Note::Tag(line.trim_end().to_string());
     match label {
@@ -436,7 +461,9 @@ fn note(label: &str, dd: Node<'_>) -> Option<Note> {
         "Throws:" => Some(tag(format!("@throws {name} {description}"))),
         "Returns:" => Some(tag(format!("@return {body}"))),
         "Since:" => Some(tag(format!("@since {body}"))),
-        "Default:" => Some(Note::Default(collapse_whitespace(&dd.qualified_text()))),
+        "Default:" => Some(Note::Default(collapse_whitespace(
+            &dd.linked_text(&JavadocLinks),
+        ))),
         _ => None,
     }
 }
