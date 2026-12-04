@@ -1,73 +1,61 @@
-//! Rustdoc HTML conversion of type_ref, strip_qualifiers, head.
+//! Reads a type as written into a [`TypeRef`], resolving its head against the scope it sits in.
 
-use super::*;
+use super::names::Resolved;
+use super::scope::Scope;
+use super::text::Text;
+use crate::base::html::collapse_whitespace;
 use crate::model::{Origin, TypeRef};
 
-/// The type as a [`TypeRef`]. Origin and target come from the page's links when it has one,
-/// and from the primitive and generic names otherwise.
-pub(crate) fn type_ref(text: &str, sc: &Scope) -> TypeRef {
-    let t = collapse_whitespace(text);
-    let (origin, target) = head(&t, sc);
-    let args = generic_args(&t).iter().map(|a| type_ref(a, sc)).collect();
-    TypeRef {
-        text: t,
-        origin,
-        target,
-        args,
-        nullable: None,
-    }
-}
+const PRIMITIVES: &[&str] = &[
+    "bool", "char", "str", "f32", "f64", "i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16",
+    "u32", "u64", "u128", "usize", "never",
+];
 
-/// `t` without the reference, pointer and qualifier words in front of its head type.
-pub(crate) fn strip_qualifiers(mut t: &str) -> &str {
-    loop {
-        let before = t;
-        t = t.trim_start();
-        if let Some(r) = t.strip_prefix('&').or_else(|| t.strip_prefix('*')) {
-            t = r;
-        } else if t.starts_with('\'') {
-            t = t.split_once(' ').map_or("", |x| x.1);
-        }
-        for kw in ["mut ", "dyn ", "impl ", "const ", "unsafe "] {
-            if let Some(r) = t.strip_prefix(kw) {
-                t = r;
-                break;
-            }
-        }
-        if t == before {
-            return t;
+impl Scope<'_> {
+    /// The type as a [`TypeRef`]: its origin and target from the page's links, the generic
+    /// parameters in scope or the primitive names, and its generic arguments read recursively.
+    pub(crate) fn type_ref(&self, text: &str) -> TypeRef {
+        let t = collapse_whitespace(text);
+        let (origin, target) = self.resolve(&t);
+        let args = Text(&t)
+            .generic_args()
+            .iter()
+            .map(|a| self.type_ref(a))
+            .collect();
+        TypeRef {
+            text: t,
+            origin,
+            target,
+            args,
+            nullable: None,
         }
     }
-}
 
-pub(crate) fn head(t: &str, sc: &Scope) -> (Origin, Option<String>) {
-    let s = strip_qualifiers(t);
-    if s.starts_with('(')
-        || s.starts_with('[')
-        || s.starts_with('!')
-        || s.starts_with("fn(")
-        || s.starts_with("fn ")
-    {
-        return (Origin::Builtin, None);
-    }
-    let name = ident_path(s);
-    if name.is_empty() {
-        return (Origin::Unknown, None);
-    }
-    if name == "Self" {
-        return (Origin::Internal, sc.self_id.clone());
-    }
-    if name.contains("::") {
-        return origin_of_path(&name, sc.krate);
-    }
-    if sc.params.iter().any(|p| *p == name) {
-        return (Origin::TypeParam, None);
-    }
-    if PRIMITIVES.contains(&name.as_str()) {
-        return (Origin::Builtin, None);
-    }
-    match sc.names.get(&name) {
-        Some((o, t)) => (*o, t.clone()),
-        None => (Origin::Unknown, None),
+    fn resolve(&self, t: &str) -> (Origin, Option<String>) {
+        let s = Text(t).unqualified();
+        if s.starts_with(['(', '[', '!']) || s.starts_with("fn(") || s.starts_with("fn ") {
+            return (Origin::Builtin, None);
+        }
+        let name = Text(s).ident_path();
+        if name.is_empty() {
+            return (Origin::Unknown, None);
+        }
+        if name == "Self" {
+            return (Origin::Internal, self.self_id.clone());
+        }
+        if name.contains("::") {
+            let Resolved { origin, target } = Resolved::of_path(&name, self.krate);
+            return (origin, target);
+        }
+        if self.params.iter().any(|p| *p == name) {
+            return (Origin::TypeParam, None);
+        }
+        if PRIMITIVES.contains(&name.as_str()) {
+            return (Origin::Builtin, None);
+        }
+        match self.names.get(&name) {
+            Some(r) => (r.origin, r.target.clone()),
+            None => (Origin::Unknown, None),
+        }
     }
 }

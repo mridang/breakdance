@@ -1,7 +1,11 @@
-//! The rustdoc dialect: reads one rendered page into an entry whose members are the page's fields,
-//! variants, methods and impl members.
+//! The rustdoc dialect: reads one rendered page into one entry. The entry's signature is the
+//! page's own symbol, and its members are the symbols the page lists beneath it.
 
-use super::*;
+use super::head::Head;
+use super::item_kind::ItemKind;
+use super::item_page::ItemPage;
+use super::module_page::ModulePage;
+use super::rust_sig::RustSig;
 use crate::base::html::{Dialect, Entry, Page as Doc};
 use anyhow::Result;
 
@@ -12,16 +16,20 @@ impl Dialect for RustDialect {
     type Sig = RustSig;
 
     fn objects(&self, page: &Doc) -> Result<Vec<Entry<RustSig>>> {
-        let Some(head) = Page::parse(page) else {
+        let Some(head) = Head::parse(page) else {
             return Ok(vec![]);
         };
-        let krate = head.module.split("::").next().unwrap_or("").to_string();
-        let mut acc = Acc::default();
-        if head.kind == "mod" {
-            module(&head, &mut acc, &krate);
-        } else if ITEM_KINDS.contains(&head.kind.as_str()) {
-            item(&head, &mut acc, &krate);
-        }
-        Ok(vec![entry_of(&head, acc)])
+        let entry = if head.is_module() {
+            ModulePage::new(head).entry()
+        } else if let Some(kind) = ItemKind::of(head.kind()) {
+            ItemPage::new(head, kind).entry()
+        } else {
+            head.bare_entry()
+        };
+        Ok(vec![entry])
     }
 }
+
+#[cfg(test)]
+#[path = "dialect.test.rs"]
+mod tests;

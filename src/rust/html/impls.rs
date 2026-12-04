@@ -1,72 +1,55 @@
-//! Rustdoc HTML conversion of impls, header_of, impl_members.
+//! The impl blocks listed on a type's page: inherent members, trait implementations, auto traits
+//! and blanket impls.
 
-use super::*;
-use crate::model::Symbol;
-use scraper::ElementRef;
-use serde_json::{Value, json};
+use super::draft::Draft;
+use super::impl_block::ImplBlock;
+use super::impl_header::ImplHeader;
+use super::node::Node;
+use super::reading::Found;
+use super::scope::Scope;
+use super::text::Text;
+use super::trait_impl::TraitImpl;
 
-/// Inherent impls become members of the type; trait impls become supertypes (`implements`)
-/// and detail in `ext["trait_impls"]`. Auto-trait and blanket impls are listed by name in
-/// `ext["auto_traits"]` and `ext["blanket_impls"]`, the JSON path drops them.
-pub(crate) fn impls(doc: &ElementRef, sc: &Scope, path: &str, sym: &mut Symbol, out: &mut Acc) {
-    for sec in doc.select(&sel("#implementations-list section.impl")) {
-        inherent(sec, sc, path, out);
-    }
-    let mut list = vec![];
-    for sec in doc.select(&sel("#trait-implementations-list section.impl")) {
-        trait_impl(sec, sc, sym, &mut list);
-    }
-    if !list.is_empty() {
-        sym.ext.insert("trait_impls".into(), Value::Array(list));
-    }
-    let mut autos = vec![];
-    for sec in doc.select(&sel("#synthetic-implementations-list section.impl")) {
-        let Some(header) = header_of(sec) else {
-            continue;
-        };
-        let (_, rest) = impl_header(&header);
-        if let Some(i) = find_top(&rest, " for ") {
-            autos.push(rest[..i].trim().to_string());
+/// The impl lists of an item page, read from the page's root.
+pub(crate) struct ImplList<'a>(pub(crate) Node<'a>);
+
+impl ImplList<'_> {
+    const INHERENT: &'static str = "#implementations-list section.impl";
+    const TRAIT: &'static str = "#trait-implementations-list section.impl";
+    const AUTO: &'static str = "#synthetic-implementations-list section.impl";
+    const BLANKET: &'static str = "#blanket-implementations-list section.impl";
+
+    /// Adds the members of inherent impls to `found`, and the trait impls to the draft.
+    pub(crate) fn apply(&self, sc: &Scope<'_>, path: &str, draft: &mut Draft, found: &mut Found) {
+        for sec in self.0.select(Self::INHERENT) {
+            ImplBlock(sec).inherent(sc, path, found);
         }
+        let mut trait_impls: Vec<TraitImpl> = vec![];
+        for sec in self.0.select(Self::TRAIT) {
+            ImplBlock(sec).trait_impl(sc, &mut draft.symbol.supertypes, &mut trait_impls);
+        }
+        draft.extras.trait_impls = trait_impls;
+        draft.extras.auto_traits = self.auto_traits();
+        draft.extras.blanket_impls = self
+            .0
+            .select(Self::BLANKET)
+            .into_iter()
+            .filter_map(|s| ImplBlock(s).header())
+            .collect();
     }
-    if !autos.is_empty() {
-        sym.ext.insert("auto_traits".into(), json!(autos));
-    }
-    let blankets: Vec<String> = doc
-        .select(&sel("#blanket-implementations-list section.impl"))
-        .filter_map(header_of)
-        .collect();
-    if !blankets.is_empty() {
-        sym.ext.insert("blanket_impls".into(), json!(blankets));
-    }
-}
 
-pub(crate) fn header_of(sec: ElementRef) -> Option<String> {
-    sec.select(&sel("h3.code-header"))
-        .next()
-        .map(|h| collapse_whitespace(&raw_text(h, skip_where)))
-}
-
-/// Member sections of an impl. rustdoc wraps each impl in a `details` whose `.impl-items` block
-/// holds the members, so they are not descendants of the `section.impl` itself.
-pub(crate) fn impl_members(sec: ElementRef) -> Vec<ElementRef> {
-    let members = "section.method, section.associatedtype, section.associatedconstant";
-    let details = sec
-        .ancestors()
-        .filter_map(ElementRef::wrap)
-        .find(|a| a.value().name() == "details");
-    match details {
-        Some(d) => d
-            .select(&sel(&format!(
-                ".impl-items {}",
-                members.replace(", ", ", .impl-items ")
-            )))
-            .collect(),
-        None => sec
-            .next_siblings()
-            .filter_map(ElementRef::wrap)
-            .find(|a| has_class(a, "impl-items"))
-            .map(|items| items.select(&sel(members)).collect())
-            .unwrap_or_default(),
+    /// The traits of the auto-trait impls, as written.
+    fn auto_traits(&self) -> Vec<String> {
+        let mut autos = vec![];
+        for sec in self.0.select(Self::AUTO) {
+            let Some(header) = ImplBlock(sec).header() else {
+                continue;
+            };
+            let rest = ImplHeader::parse(&header).rest;
+            if let Some(i) = Text(&rest).find_top(" for ") {
+                autos.push(rest[..i].trim().to_string());
+            }
+        }
+        autos
     }
 }

@@ -1,62 +1,59 @@
-//! The rustdoc HTML adapter: reads the pages `cargo doc` writes into a snapshot, one concept per
-//! file.
+//! The rustdoc HTML adapter: reads the pages `cargo doc` writes into a snapshot.
+//!
+//! Each page is read into typed objects. `Head` names the page (its kind, module, item name and
+//! version). `ItemPage` and `ModulePage` read the declared content of an item or a module, through
+//! page objects that wrap the element they read: `Declaration`, `FieldList`, `VariantList`,
+//! `ImplBlock`, `AssocItem` and the rest. What a page yields is a `Draft` per symbol: a `Symbol`
+//! plus its Rust-only `Extras`, which `ext.rs` turns into the symbol's `ext` map.
 
 mod adapt;
 mod apply_callable;
 mod assoc;
-mod assoc_kinds;
+mod assoc_const;
+mod assoc_type;
+mod attribute;
 mod callable;
+mod declaration;
+mod declared;
 mod deprecation;
 mod dialect;
-mod entries;
+mod draft;
+mod ext;
+mod extras;
 mod fields;
-mod generic_list;
-mod ident_path;
-mod impl_scope_a;
+mod generic;
+mod head;
+mod head_read;
+mod impl_block;
+mod impl_block_trait;
+mod impl_header;
+mod impl_scope;
 mod impls;
-mod inherent;
-mod item;
 mod item_constant;
+mod item_fill;
 mod item_kind;
-mod item_kinds;
-mod item_struct;
-mod matching;
-mod module;
-mod parse;
-mod set_generics;
-mod sig;
-mod skip_chrome;
-mod split;
+mod item_page;
+mod module_page;
+mod names;
+mod node;
+mod node_text;
+mod param_list;
+mod reading;
+mod reexport;
+mod rust_sig;
+mod scope;
+mod self_param;
+mod skip;
+mod stripped;
 mod supertraits;
+mod text;
+mod text_args;
+mod text_split;
+mod trait_impl;
+mod type_item;
 mod type_ref;
+mod type_trait;
 mod variants;
+mod where_clause;
 
-pub(crate) use crate::base::html::{collapse_whitespace, has_class};
-pub(crate) use adapt::*;
-pub(crate) use apply_callable::*;
-pub(crate) use assoc::*;
-pub(crate) use assoc_kinds::*;
-pub(crate) use callable::*;
-pub(crate) use deprecation::*;
-pub(crate) use dialect::*;
-pub(crate) use entries::*;
-pub(crate) use fields::*;
-pub(crate) use generic_list::*;
-pub(crate) use ident_path::*;
-pub(crate) use impl_scope_a::*;
-pub(crate) use impls::*;
-pub(crate) use inherent::*;
-pub(crate) use item::*;
-pub(crate) use item_constant::*;
-pub(crate) use item_kind::*;
-pub(crate) use item_kinds::*;
-pub(crate) use item_struct::*;
-pub(crate) use matching::*;
-pub(crate) use module::*;
-pub(crate) use set_generics::*;
-pub(crate) use sig::*;
-pub(crate) use skip_chrome::*;
-pub(crate) use split::*;
-pub(crate) use supertraits::*;
-pub(crate) use type_ref::*;
-pub(crate) use variants::*;
+pub(crate) use adapt::adapt;

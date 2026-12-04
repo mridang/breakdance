@@ -1,18 +1,20 @@
-//! Rustdoc HTML conversion of adapt.
+//! Converts the rustdoc pages of one crate into a snapshot: reads every page, follows the
+//! re-exports to the items they name, and sorts the symbols by id.
 
-use super::*;
-use crate::base::html::{Page as Doc, Reader};
-use crate::model::{SCHEMA_VERSION, Snapshot, SourceInfo, Unresolved};
+use super::dialect::RustDialect;
+use super::draft::Draft;
+use super::rust_sig::RustSig;
+use crate::base::html::{Entry, Page as Doc, Reader};
+use crate::model::{SCHEMA_VERSION, Snapshot, SourceInfo, Symbol, Unresolved};
 use anyhow::{Context, Result, bail};
-use serde_json::json;
 use std::collections::BTreeSet;
 
 /// Converts the rustdoc HTML pages of one crate into a snapshot; see `parser::adapt_html`.
-pub fn adapt(pages: &[&str]) -> Result<Snapshot> {
+pub(crate) fn adapt(pages: &[&str]) -> Result<Snapshot> {
     let reader = Reader {
         dialect: RustDialect,
     };
-    let mut parsed = vec![];
+    let mut parsed: Vec<Entry<RustSig>> = vec![];
     for p in pages {
         parsed.extend(reader.objects(&Doc::parse(p))?);
     }
@@ -21,29 +23,24 @@ pub fn adapt(pages: &[&str]) -> Result<Snapshot> {
     }
     let root = parsed
         .iter()
-        .find(|p| p.sig.crate_root)
+        .find(|p| p.sig.notes.crate_root)
         .context("rust: no crate root page (index.html) among the pages")?;
     let krate = root.path.clone();
-    let version = root.sig.version.clone();
-    let mut acc = Acc::default();
+    let version = root.sig.notes.version.clone();
+    let mut drafts: Vec<Draft> = vec![];
+    let mut unresolved: Vec<Unresolved> = vec![];
+    let mut reexports: Vec<(String, String)> = vec![];
     for mut p in parsed {
-        acc.unresolved.append(&mut p.sig.unresolved);
-        acc.reexports.append(&mut p.sig.reexports);
-        acc.symbols.extend(symbols_of(p));
+        let notes = std::mem::take(&mut p.sig.notes);
+        unresolved.extend(notes.gaps);
+        reexports.extend(notes.reexports);
+        drafts.extend(Draft::of_entry(p));
     }
-    let mut symbols = std::mem::take(&mut acc.symbols);
-    let mut unresolved = std::mem::take(&mut acc.unresolved);
-    for (target, export) in std::mem::take(&mut acc.reexports) {
-        match symbols.iter_mut().find(|s| s.id == target) {
-            Some(s) => {
+    for (target, export) in reexports {
+        match drafts.iter_mut().find(|d| d.symbol.id == target) {
+            Some(d) => {
                 if export != target {
-                    let list = s
-                        .ext
-                        .entry("reexported_as".into())
-                        .or_insert_with(|| json!([]));
-                    if let Some(a) = list.as_array_mut() {
-                        a.push(json!(export));
-                    }
+                    d.extras.reexported_as.push(export);
                 }
             }
             None => unresolved.push(Unresolved {
@@ -52,6 +49,7 @@ pub fn adapt(pages: &[&str]) -> Result<Snapshot> {
             }),
         }
     }
+    let mut symbols: Vec<Symbol> = drafts.into_iter().map(Draft::finish).collect();
     symbols.sort_by(|a, b| a.id.cmp(&b.id));
     let mut seen = BTreeSet::new();
     for s in symbols.iter_mut() {
