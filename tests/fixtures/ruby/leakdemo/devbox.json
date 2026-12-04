@@ -1,5 +1,0 @@
-{
-  "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/main/.schema/devbox.schema.json",
-  "packages": ["ruby@3.4"],
-  "env": { "GEM_HOME": "$PWD/.gems", "GEM_PATH": "$PWD/.gems" }
-}
