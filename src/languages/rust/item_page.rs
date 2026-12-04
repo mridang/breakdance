@@ -5,7 +5,7 @@
 use super::members::{AssocItem, FieldList, ImplList, VariantList};
 use super::model::{Draft, Extras, Found, ItemKind, Reading, RustSig, Stripped};
 use super::page::{Head, Names};
-use super::read::{Skip, raw_text_of, text_of, where_of};
+use super::read::{Skip, where_of};
 use super::signature::{
     Attribute, Callable, Declared, Generic, Scope, Supertraits, Text, WhereClause, deprecation,
 };
@@ -163,7 +163,7 @@ impl<'a> Declaration<'a> {
     /// The declaration's text without its where-clause, not normalised.
     pub(crate) fn raw(&self) -> String {
         self.0
-            .map(|n| raw_text_of(n, Skip::Where))
+            .map(|n| n.raw_text_without(Skip::Where.selectors()))
             .unwrap_or_default()
     }
 
@@ -179,7 +179,7 @@ impl<'a> Declaration<'a> {
         };
         code.all(Self::ATTRIBUTE)
             .into_iter()
-            .map(|a| text_of(a, Skip::Nothing))
+            .map(|a| a.text_without(Skip::Nothing.selectors()))
             .map(|line| Attribute::parse(line.trim_start_matches("#[").trim_end_matches(']')))
             .collect()
     }
@@ -313,7 +313,7 @@ impl TypeItem<'_> {
         let dyn_compatible = page
             .node()
             .first(Self::DYN_INFO)
-            .and_then(|d| dyn_compatibility(&text_of(d, Skip::Nothing)));
+            .and_then(|d| dyn_compatibility(&d.text_without(Skip::Nothing.selectors())));
         let own = Draft {
             symbol: Symbol {
                 supertypes,

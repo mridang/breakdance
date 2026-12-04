@@ -2,7 +2,7 @@
 //! interface's call signatures, and each member section's signatures, accessors and index
 //! signatures.
 
-use super::declaration::{Declaration, SignatureSlot, direct_child, direct_children};
+use super::declaration::{Declaration, SignatureSlot};
 use super::model::{
     Labels, PageHeader, PageKind, SignatureEntry, TsSig, named, place, signature_entry, unresolved,
 };
@@ -86,12 +86,15 @@ struct MemberSection<'a>(Node<'a>);
 impl<'a> MemberSection<'a> {
     /// Every signature of the member: one per list item, else the section's own signature.
     fn slots(&self) -> Vec<SignatureSlot<'a>> {
-        match direct_child(self.0, SIGNATURE_LIST) {
-            Some(ul) => direct_children(ul, ITEM)
+        match self.0.child(SIGNATURE_LIST) {
+            Some(ul) => ul
+                .children_matching(ITEM)
                 .into_iter()
-                .filter_map(|li| direct_child(li, SIGNATURE).map(|sig| SignatureSlot::new(li, sig)))
+                .filter_map(|li| li.child(SIGNATURE).map(|sig| SignatureSlot::new(li, sig)))
                 .collect(),
-            None => direct_child(self.0, SIGNATURE)
+            None => self
+                .0
+                .child(SIGNATURE)
                 .map(|sig| SignatureSlot::new(self.0, sig))
                 .into_iter()
                 .collect(),
@@ -115,9 +118,7 @@ impl<'a> MemberSection<'a> {
         let Some(heading) = self.0.first(HEADING) else {
             return vec![];
         };
-        let name = direct_child(heading, NAME)
-            .map(|e| e.text())
-            .unwrap_or_default();
+        let name = heading.child(NAME).map(|e| e.text()).unwrap_or_default();
         if name.is_empty() {
             return vec![unresolved(&owner.id, "member without a name")];
         }
@@ -287,7 +288,7 @@ fn append_text(lines: Vec<String>, piece: &str) -> Vec<String> {
 /// An index signature such as `[key: string]: T` that the page lists, or a note when it has no
 /// key. Nothing when it has no signature text.
 fn index_signature(item: Node, p: &PageHeader) -> Option<Entry<TsSig>> {
-    let sig_el = direct_child(item, SIGNATURE)?;
+    let sig_el = item.child(SIGNATURE)?;
     let sig = SigText::parse(&sig_el.text());
     let Some(key) = sig.index_key.clone() else {
         return Some(unresolved(&p.id, "index signature without a key"));

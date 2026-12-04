@@ -2,9 +2,8 @@
 //! words before the name, the parameters, the types and the default value. The type text of a
 //! fragment is read by `TypeText`.
 
-use crate::base::html::Node;
+use crate::base::html::{Child, Node};
 use crate::languages::php::model::{Parameter, Ty};
-use scraper::{ElementRef, Node as DomNode};
 
 /// The signature block of one declaration. A declaration may have none.
 pub(crate) struct Signature<'a>(Option<Node<'a>>);
@@ -101,12 +100,6 @@ impl<'a> Signature<'a> {
     }
 }
 
-/// The text of an element exactly as the page holds it, whitespace included. The shared reader's
-/// `text` collapses whitespace, and a default value is cut at its `=` from the raw text.
-fn raw_text(node: Node<'_>) -> String {
-    node.0.text().collect()
-}
-
 /// One argument element of a signature, read into a typed parameter. A parameter is optional when
 /// its text has a `[`, or when it has a default; variadic when it has `...`; by reference when it
 /// has `&`. The default is the text after the first `=`, without a closing `]`.
@@ -121,7 +114,8 @@ fn parameter(arg: Node<'_>, position: u64) -> Parameter {
     let ty = arg
         .first(Signature::ARGUMENT_TYPE)
         .and_then(|t| TypeText::new(t).ty());
-    let default = raw_text(arg)
+    let default = arg
+        .raw_text()
         .split_once('=')
         .map(|(_, d)| d.trim().trim_end_matches(']').trim().to_string())
         .filter(|d| !d.is_empty());
@@ -151,17 +145,14 @@ impl<'a> TypeText<'a> {
     pub(crate) fn text(&self) -> String {
         let raw: String = self
             .0
-            .0
-            .children()
-            .map(|child| match child.value() {
-                DomNode::Text(t) => String::from(&**t),
-                DomNode::Element(el) if el.name() == "abbr" && el.attr("title").is_some() => {
+            .nodes()
+            .into_iter()
+            .map(|child| match child {
+                Child::Text(t) => String::from(t),
+                Child::Element(el) if el.tag() == "abbr" && el.attr("title").is_some() => {
                     el.attr("title").unwrap_or_default().to_string()
                 }
-                DomNode::Element(_) => ElementRef::wrap(child)
-                    .map(|inner| TypeText::new(Node(inner)).text())
-                    .unwrap_or_default(),
-                _ => String::new(),
+                Child::Element(el) => TypeText::new(el).text(),
             })
             .collect();
         normalize(&raw)

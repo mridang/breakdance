@@ -2,7 +2,6 @@
 //! its notes, and the tag sections that follow it (parameters, returns, raises, see-also and
 //! examples).
 
-use super::class_page::{child, raw_text};
 use super::model::Tag;
 use crate::base::html::{Node, collapse_whitespace};
 use scraper::ElementRef;
@@ -12,11 +11,11 @@ const NOTE: &str = "note";
 /// The notes a docstring carries: deprecation, the private API marker and `@note`.
 const NOTES: &str = ".note";
 /// The class of the inline text a note or a tag item carries.
-const INLINE: &str = "inline";
+const INLINE: &str = ".inline";
 /// The inline text of a note, as a descendant of the note.
 const NOTE_INLINE: &str = ".inline";
 /// The name of a tag item.
-const NAME: &str = "name";
+const NAME: &str = ".name";
 /// The types a tag item lists, each a `tt` inside its `type`.
 const TYPE_NAMES: &str = ".type tt";
 /// A code block, which keeps its line breaks.
@@ -96,7 +95,7 @@ fn element_pieces(e: Node<'_>) -> Vec<Piece> {
 /// The text of a code block: its lines as written, without the blank lines around them, or none
 /// when it is empty.
 fn code_block(pre: Node<'_>) -> Option<String> {
-    let code = raw_text(pre);
+    let code = pre.raw_text();
     let code = code.trim_matches('\n').trim_end();
     (!code.is_empty()).then(|| code.to_string())
 }
@@ -193,7 +192,7 @@ pub(crate) fn tag_list(tags: Node<'_>) -> Vec<Tag> {
 fn example_tag(pre: Node<'_>) -> Tag {
     Tag {
         tag: Some("example".into()),
-        text: Some(raw_text(pre).trim().to_string()),
+        text: Some(pre.raw_text().trim().to_string()),
         ..Default::default()
     }
 }
@@ -205,11 +204,11 @@ fn tag_item(kind: &'static str, li: Node<'_>) -> Tag {
     let description = if kind == "see" {
         Some(li.text())
     } else {
-        child(li, INLINE).map(|e| e.text())
+        li.child(INLINE).map(|e| e.text())
     };
     Tag {
         tag: Some(kind.into()),
-        name: child(li, NAME).map(|e| e.text()),
+        name: li.child(NAME).map(|e| e.text()),
         types: (!types.is_empty()).then_some(types),
         text: description.filter(|s| !s.is_empty()),
     }

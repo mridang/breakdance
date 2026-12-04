@@ -1,7 +1,6 @@
 //! The members of a YARD page: the summary entries that list them, the constants, and the methods
 //! and attributes read from their detail blocks, with the entries each one becomes.
 
-use super::class_page::{child, raw_text, text_skipping};
 use super::docstring::{Docstring, tag_list};
 use super::model::{Access, RbSig, Scope, Tag};
 use super::signature::heading_params;
@@ -16,7 +15,7 @@ const SUMMARY_LINK: &str = "a";
 /// The definition lists of constants.
 const CONSTANT_LISTS: &str = "dl.constants";
 /// The documentation of a member, as a child of its detail block.
-const DOCSTRING: &str = "docstring";
+const DOCSTRING: &str = ".docstring";
 /// The documentation a constant's `dt` carries, as a descendant of the term.
 const TERM_DOCSTRING: &str = ".docstring";
 /// The value of a constant, as a preformatted block.
@@ -24,11 +23,11 @@ const PRE: &str = "pre";
 /// The detail blocks of methods and attributes.
 const METHOD_DETAILS: &str = ".method_details";
 /// The heading of a member, which carries its name and parameters.
-const SIGNATURE: &str = "signature";
+const SIGNATURE: &str = ".signature";
 /// The tag section of a member's documentation.
-const TAGS: &str = "tags";
+const TAGS: &str = ".tags";
 /// The table that names the file and line a member is defined on.
-const SOURCE_CODE: &str = "source_code";
+const SOURCE_CODE: &str = ".source_code";
 /// The file line inside the source table.
 const SOURCE_FILE: &str = ".info.file";
 /// The name of a member inside its heading.
@@ -38,7 +37,7 @@ const HEADING_EXTRAS: &str = "span.extras";
 /// The aliases listed under a heading, each with its anchor.
 const ALIASES: &str = ".aliases span[id]";
 /// The parts of a heading that are not its parameter list and so are left out of its rest.
-const REST_SKIPPED: &[&str] = &["aliases", "extras", "note", "deprecated"];
+const REST_SKIPPED: &[&str] = &[".aliases", ".extras", ".note", ".deprecated"];
 
 /// What a page's summary says about one member: its visibility and whether it is deprecated. A
 /// member the summary does not list has no visibility and is not deprecated.
@@ -286,7 +285,7 @@ fn attribute_entries(member: &Member, owner: &str) -> Vec<Entry<RbSig>> {
 /// The member a detail block documents, read against the page's summary. A block whose heading is
 /// missing, or names nothing, documents no member.
 fn member(block: Node<'_>, summary: &Summary) -> Option<Member> {
-    let heading = Heading::new(child(block, SIGNATURE)?);
+    let heading = Heading::new(block.child(SIGNATURE)?);
     let name = heading.member_name()?;
     let listed = summary.listed(&heading.anchor());
     let class_method = heading.is_class_method();
@@ -295,14 +294,16 @@ fn member(block: Node<'_>, summary: &Summary) -> Option<Member> {
         .into_iter()
         .find(|w| has_word(&extras, w))
         .and_then(Access::parse);
-    let docstring = child(block, DOCSTRING).map(Docstring::new);
-    let tags: Vec<Tag> = child(block, TAGS)
+    let docstring = block.child(DOCSTRING).map(Docstring::new);
+    let tags: Vec<Tag> = block
+        .child(TAGS)
         .map(tag_list)
         .unwrap_or_default()
         .into_iter()
         .chain(docstring.into_iter().flat_map(|d| d.notes()))
         .collect();
-    let source = child(block, SOURCE_CODE)
+    let source = block
+        .child(SOURCE_CODE)
         .map(source_location)
         .unwrap_or_default();
     let deprecated =
@@ -358,7 +359,8 @@ impl<'a> Heading<'a> {
 
     /// What follows the member's name in the heading, such as `(a, b = 1)  ⇒ Type`.
     fn rest(self, member: &str) -> String {
-        text_skipping(self.0, REST_SKIPPED)
+        self.0
+            .text_without(REST_SKIPPED)
             .trim_start_matches(['#', '.'])
             .strip_prefix(member)
             .unwrap_or("")
@@ -391,7 +393,10 @@ struct SourceLocation {
 
 /// The file and line from a member's source table, such as `File 'lib/x.rb', line 12`.
 fn source_location(table: Node<'_>) -> SourceLocation {
-    let info = table.first(SOURCE_FILE).map(raw_text).unwrap_or_default();
+    let info = table
+        .first(SOURCE_FILE)
+        .map(Node::raw_text)
+        .unwrap_or_default();
     let file = info
         .split_once("File '")
         .and_then(|(_, r)| r.split_once('\''))

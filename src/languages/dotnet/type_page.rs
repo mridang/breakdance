@@ -40,13 +40,6 @@ impl CoreLinks for CrefLinks {
         link_uid(link.attr("href")?, &link.text())
     }
 }
-
-/// The text of an element trimmed at both ends, with its inner whitespace kept as written. The
-/// shared `Node::text` collapses whitespace, which would change a declaration's layout.
-fn raw_text(el: Node<'_>) -> String {
-    el.0.text().collect::<String>().trim().to_string()
-}
-
 /// Reads a DocFX type page into its type item. `None` when the page has no article, or its title
 /// is not a class, struct, interface, enum or delegate.
 pub(crate) fn read(doc: &Html) -> Option<Item> {
@@ -289,7 +282,7 @@ fn step(w: Walk, el: Node<'_>) -> Walk {
                     Some(i) => Walk {
                         members: update(w.members, i, |m| Item {
                             sig: Sig {
-                                decl: raw_text(el),
+                                decl: el.raw_text().trim().to_string(),
                                 ..m.sig
                             },
                             ..m
@@ -299,7 +292,7 @@ fn step(w: Walk, el: Node<'_>) -> Walk {
                     None => w,
                 },
                 Pending::Syntax => Walk {
-                    decl: raw_text(el),
+                    decl: el.raw_text().trim().to_string(),
                     ..w
                 },
                 _ => w,

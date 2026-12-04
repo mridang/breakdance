@@ -2,7 +2,7 @@
 
 use super::model::{Draft, Extras, Found, Reading, RustSig};
 use super::page::Head;
-use super::read::{Skip, text_of};
+use super::read::Skip;
 use super::signature::Reexport;
 use crate::base::html::{Entry, Node};
 use crate::model::{Kind, Symbol, Visibility};
@@ -60,7 +60,7 @@ impl<'a> ModulePage<'a> {
                     self.head
                         .node()
                         .first(Self::CRATE_VERSION)
-                        .map(|v| text_of(v, Skip::Nothing))
+                        .map(|v| v.text_without(Skip::Nothing.selectors()))
                 } else {
                     None
                 },
@@ -83,7 +83,7 @@ impl<'a> ModulePage<'a> {
     /// another crate becomes an `Other` member, and one with no link to its item is a gap.
     fn reexport(&self, dt: Node<'_>) -> Found {
         let module = self.head.module();
-        let Some(re) = Reexport::parse(&text_of(dt, Skip::Nothing)) else {
+        let Some(re) = Reexport::parse(&dt.text_without(Skip::Nothing.selectors())) else {
             return Found::default();
         };
         let name = re.export_name();

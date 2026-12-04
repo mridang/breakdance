@@ -3,9 +3,8 @@
 //! docstring that follows a member, and the deprecation badge.
 
 use super::signature::deprecation;
-use crate::base::html::{Node, collapse_whitespace};
+use crate::base::html::Node;
 use crate::model::Deprecation;
-use scraper::ElementRef;
 
 /// The where-clause element of a declaration or heading.
 const WHERE: &str = ".where";
@@ -28,45 +27,28 @@ pub(crate) enum Skip {
 }
 
 impl Skip {
-    /// True when the descendant is left out of the text.
-    fn skips(self, n: Node<'_>) -> bool {
+    /// The selectors of the descendants this read leaves out.
+    pub(crate) fn selectors(self) -> &'static [&'static str] {
         match self {
-            Self::Nothing => false,
-            Self::Where => n.has_class("where"),
-            Self::Chrome => {
-                ["where", "comment", "anchor", "rightside", "src", "since"]
-                    .iter()
-                    .any(|c| n.has_class(c))
-                    || n.tag() == "button"
-            }
+            Self::Nothing => &[],
+            Self::Where => &[".where"],
+            Self::Chrome => &[
+                ".where",
+                ".comment",
+                ".anchor",
+                ".rightside",
+                ".src",
+                ".since",
+                "button",
+            ],
         }
     }
-}
-
-/// The text under the element, with the skipped descendants left out. Not normalised.
-pub(crate) fn raw_text_of(node: Node<'_>, skip: Skip) -> String {
-    node.0
-        .children()
-        .map(|child| match child.value().as_text() {
-            Some(text) => text.to_string(),
-            None => ElementRef::wrap(child)
-                .map(Node)
-                .filter(|c| !skip.skips(*c))
-                .map(|c| raw_text_of(c, skip))
-                .unwrap_or_default(),
-        })
-        .collect()
-}
-
-/// The text under the element, whitespace collapsed, with the skipped descendants left out.
-pub(crate) fn text_of(node: Node<'_>, skip: Skip) -> String {
-    collapse_whitespace(&raw_text_of(node, skip))
 }
 
 /// The where-clause under the element, normalised; empty when it has none.
 pub(crate) fn where_of(node: Node<'_>) -> String {
     node.first(WHERE)
-        .map(|w| text_of(w, Skip::Nothing))
+        .map(|w| w.text_without(Skip::Nothing.selectors()))
         .unwrap_or_default()
 }
 
@@ -79,13 +61,13 @@ pub(crate) fn docblock_of(node: Node<'_>) -> Option<String> {
     };
     let next = anchor.next_siblings().into_iter().next()?;
     next.has_class(DOCBLOCK)
-        .then(|| text_of(next, Skip::Nothing))
+        .then(|| next.text_without(Skip::Nothing.selectors()))
 }
 
 /// The deprecation badge under the element, if it carries one.
 pub(crate) fn deprecated_of(node: Node<'_>) -> Option<Deprecation> {
     node.first(DEPRECATED)
-        .map(|d| deprecation(&text_of(d, Skip::Nothing)))
+        .map(|d| deprecation(&d.text_without(Skip::Nothing.selectors())))
 }
 
 /// True when the element sits inside a member section, not the page's main section.

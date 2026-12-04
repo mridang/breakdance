@@ -1,6 +1,4 @@
 //! A member's own page: it names the owner the member belongs to, and declares the member's source.
-
-use super::docs::raw_text;
 use super::model::{DeclSource, Entry, Kind, Sig};
 use super::page_kind::Heading;
 use super::signature::SourceText;
@@ -36,7 +34,10 @@ impl MemberPage {
             .strip_prefix("operator ")
             .map(str::to_string)
             .unwrap_or_else(|| heading_name.rsplit('.').next().unwrap_or("").to_string());
-        let source = main.first(Self::SOURCE).map(raw_text).unwrap_or_default();
+        let source = main
+            .first(Self::SOURCE)
+            .map(Node::raw_text)
+            .unwrap_or_default();
         Self {
             owner,
             name,

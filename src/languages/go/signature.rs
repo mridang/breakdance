@@ -93,12 +93,7 @@ impl<'a> Code<'a> {
 /// Splits text on a separator that sits outside any brackets. Each piece is trimmed and empty
 /// pieces are dropped, so a trailing separator adds nothing.
 pub fn split_top(s: &str, sep: char) -> Vec<String> {
-    ALL.split_top(s, sep)
-        .into_iter()
-        .map(str::trim)
-        .filter(|x| !x.is_empty())
-        .map(String::from)
-        .collect()
+    ALL.split_trimmed(s, sep, false)
 }
 
 /// Returns the type parameter names declared on a receiver such as `T[K, V]`, or none without a
