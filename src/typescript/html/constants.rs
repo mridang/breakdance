@@ -27,8 +27,6 @@ pub(crate) const K_GET: &str = "tsd-kind-get-signature";
 
 pub(crate) const K_SET: &str = "tsd-kind-set-signature";
 
-pub(crate) const K_CALL: &str = "tsd-kind-call-signature";
-
 pub(crate) const K_CTOR: &str = "tsd-kind-constructor-signature";
 
 pub(crate) const K_PROP: &str = "tsd-kind-property";

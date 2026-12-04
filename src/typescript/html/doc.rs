@@ -75,14 +75,3 @@ pub(crate) fn read_doc(comments: &[ElementRef], labels: &[String]) -> HtmlDoc {
     doc.internal = doc.annotations.iter().any(|a| a == "@internal");
     doc
 }
-
-pub(crate) fn apply_doc(s: &mut Symbol, d: &HtmlDoc) {
-    s.docs = d.docs.clone();
-    s.deprecated = d.deprecated.clone();
-    s.internal = d.internal;
-    for a in &d.annotations {
-        if !s.annotations.contains(a) {
-            s.annotations.push(a.clone());
-        }
-    }
-}

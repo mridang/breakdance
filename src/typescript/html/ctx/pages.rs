@@ -1,79 +1,69 @@
-//! Builds the symbols of namespace, function, variable and page-level HTML pages.
+//! Builds the symbols of an object entry and its members, whatever kind of page it came from.
 
+use super::base::{extra, slot};
 use super::*;
 
 impl HtmlCtx {
-    pub(crate) fn page(&mut self, p: &HtmlPage) {
-        match p.kind {
-            PageKind::Function => self.function_page(p),
-            PageKind::Variable | PageKind::TypeAlias => self.value_page(p),
-            PageKind::Class | PageKind::Interface => self.class_page(p),
-            PageKind::Enum => self.enum_page(p),
-            PageKind::Namespace | PageKind::Module => self.namespace_page(p),
+    /// Builds the symbol of `e`, then those of its members. `scope` names the type parameters in
+    /// reach of `e`.
+    pub(crate) fn build(&mut self, e: &Entry<TsSig>, scope: &[String]) {
+        match e.kind {
+            "unresolved" => {
+                let reason = extra::<String>(e, "reason").unwrap_or_default();
+                self.note(&e.path, &reason);
+            }
+            "function" => self.callable(Kind::Function, e, scope),
+            "method" => self.callable(Kind::Method, e, scope),
+            "constructor" => self.callable(Kind::Constructor, e, scope),
+            "call_signature" => {
+                self.callable(Kind::Method, e, scope);
+                if let Some(last) = self.out.last_mut() {
+                    last.ext.insert("call_signature".into(), json!(true));
+                }
+            }
+            "property" => self.property(e, scope),
+            "enum_case" => self.enum_member(e),
+            "index_signature" => self.index_signature(e, scope),
+            "namespace" | "module" => self.namespace_page(e),
+            "variable" | "constant" | "type_alias" => self.value_page(e),
+            "class" | "interface" | "enum" => self.class_page(e),
+            _ => {}
         }
     }
 
-    pub(crate) fn page_symbol(&self, p: &HtmlPage, kind: Kind) -> Symbol {
-        let mut s = Symbol::new(p.id.clone(), kind, p.name.clone());
+    pub(crate) fn page_symbol(&self, e: &Entry<TsSig>, kind: Kind) -> Symbol {
+        let mut s = Symbol::new(e.path.clone(), kind, e.name.clone());
         s.visibility = Visibility::Public;
-        s.parent = parent_of(p);
-        let root = p.doc.root_element();
-        apply_doc(&mut s, &read_doc(&page_comments(root), &p.labels));
-        s.location = page_aside(root).and_then(location_of);
+        s.parent = slot(e).parent;
+        s.modifiers = slot(e).modifiers;
+        self.decorate(&mut s, e);
         s
     }
 
-    pub(crate) fn namespace_page(&mut self, p: &HtmlPage) {
-        let mut s = self.page_symbol(p, Kind::Other);
-        let ts_kind = if p.kind == PageKind::Module {
-            "module"
-        } else {
-            "namespace"
-        };
-        s.ext.insert("ts_kind".into(), json!(ts_kind));
+    pub(crate) fn namespace_page(&mut self, e: &Entry<TsSig>) {
+        let mut s = self.page_symbol(e, Kind::Other);
+        s.ext.insert("ts_kind".into(), json!(e.kind));
         self.out.push(s);
     }
 
-    pub(crate) fn function_page(&mut self, p: &HtmlPage) {
-        let root = p.doc.root_element();
-        for li in all(root, "div.col-content ul.tsd-signatures > li") {
-            let Some(sig_el) = first_child(li, "div", Some("tsd-signature")) else {
-                continue;
-            };
-            let entry = read_entry(li, sig_el);
-            let slot = Slot {
-                name: p.name.clone(),
-                base: p.id.clone(),
-                parent: parent_of(p),
-                visibility: Visibility::Public,
-                modifiers: vec![],
-            };
-            self.callable(Kind::Function, slot, &entry, &[]);
-        }
-    }
-
-    pub(crate) fn value_page(&mut self, p: &HtmlPage) {
-        let root = p.doc.root_element();
-        let Some(sig_el) = all(root, "div.col-content > div.tsd-signature")
-            .into_iter()
-            .next()
-        else {
-            self.note(&p.id, "page has no declaration signature");
-            return;
-        };
-        let parsed = parse_sig(&Source::Text.read(sig_el));
-        let type_params = p.generics.as_deref().map(parse_tparams).unwrap_or_default();
+    pub(crate) fn value_page(&mut self, e: &Entry<TsSig>) {
+        let sig = &e.sig.sig;
+        let type_params = sig
+            .tparams
+            .as_deref()
+            .map(parse_tparams)
+            .unwrap_or_default();
         let scope: Vec<String> = type_params.iter().map(|t| t.name.clone()).collect();
-        let kind = match p.kind {
-            PageKind::Variable if p.is_const => Kind::Constant,
-            PageKind::Variable => Kind::Variable,
+        let kind = match e.kind {
+            "constant" => Kind::Constant,
+            "variable" => Kind::Variable,
             _ => Kind::TypeAlias,
         };
-        let mut s = self.page_symbol(p, kind);
+        let mut s = self.page_symbol(e, kind);
         s.type_params = type_params;
-        s.ty = parsed.ty.as_deref().map(|t| type_ref(t, &scope));
+        s.ty = sig.ty.as_deref().map(|t| type_ref(t, &scope));
         if kind != Kind::TypeAlias {
-            s.value = parsed.value;
+            s.value = sig.value.clone();
         }
         self.out.push(s);
     }

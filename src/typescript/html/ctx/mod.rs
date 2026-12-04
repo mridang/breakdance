@@ -1,12 +1,10 @@
-//! The HTML page builders: pages, classes, members, accessors, callables and signatures, all on the
-//! HTML context.
+//! Builds symbols from the object entries the TypeScript dialect reads: pages, classes, members,
+//! callables and properties, all on the HTML context that knows every page and every used id.
 
 use super::*;
 
-mod accessors;
 mod base;
 mod callable;
 mod classes;
-mod members;
 mod pages;
-mod signatures;
+mod props;

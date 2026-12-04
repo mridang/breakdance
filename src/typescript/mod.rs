@@ -9,7 +9,7 @@ use crate::adapters::InputFormat;
 use crate::base::parser::LanguageParser;
 use crate::model::*;
 use anyhow::{Result, bail, ensure};
-use scraper::{ElementRef, Html, Selector};
+use scraper::{ElementRef, Selector};
 use serde_json::json;
 use std::collections::HashSet;
 

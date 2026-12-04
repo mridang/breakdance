@@ -15,7 +15,6 @@ pub(crate) enum PageKind {
 }
 
 pub(crate) struct HtmlPage {
-    pub(crate) doc: Html,
     pub(crate) kind: PageKind,
     pub(crate) name: String,
     /// Names above this declaration in the breadcrumb (its namespace or module).
@@ -31,12 +30,19 @@ pub(crate) struct HtmlPage {
 }
 
 /// One signature of a member or function, with everything read from its container.
-pub(crate) struct Entry {
+pub(crate) struct SigEntry {
     pub(crate) kind: Option<String>,
     pub(crate) sig: HtmlSig,
     pub(crate) doc: HtmlDoc,
     pub(crate) location: Option<Location>,
     pub(crate) relations: Vec<(&'static str, String)>,
+    pub(crate) defaults: Vec<(String, String)>,
+}
+
+/// The TypeScript signature of an object entry: the parsed signature text and parameter defaults.
+#[derive(Default)]
+pub(crate) struct TsSig {
+    pub(crate) sig: HtmlSig,
     pub(crate) defaults: Vec<(String, String)>,
 }
 

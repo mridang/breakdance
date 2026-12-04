@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(crate) fn read_entry(scope: ElementRef, sig_el: ElementRef) -> Entry {
+pub(crate) fn read_entry(scope: ElementRef, sig_el: ElementRef) -> SigEntry {
     let desc = first_child(scope, "div", Some("tsd-description")).unwrap_or(scope);
     let text = Source::Text.read(sig_el);
     let by_keyword = match text.split_once(' ').map(|(k, _)| k) {
@@ -11,7 +11,7 @@ pub(crate) fn read_entry(scope: ElementRef, sig_el: ElementRef) -> Entry {
         Some("new") => Some(K_CTOR.to_string()),
         _ => None,
     };
-    Entry {
+    SigEntry {
         kind: sig_kind(sig_el).or(by_keyword),
         sig: parse_sig(&text),
         doc: read_doc(&comment_blocks(desc), &tag_texts(desc)),
