@@ -1,6 +1,7 @@
 //! Python adapter: converts the mkdocstrings-python HTML page rendered for each module into a
-//! [`Snapshot`] ([`parser::adapt_html`]). The pages are read into typed objects (`html`), which
-//! `convert` turns into symbols.
+//! [`Snapshot`] ([`parser::adapt_html`]). The pages are read into typed objects (`model`) through
+//! the declarative layout in `dialect`, one page kind at a time (`module_page`, `class_page`,
+//! `function_page`, `attribute_page`), and `convert` turns them into symbols.
 //!
 //! HTML input: what the page gives and what it does not.
 //! - Read: module, class, function, method, property and attribute objects, their dotted paths
@@ -33,12 +34,28 @@
 //! - Overload sets are not reported, because decorators are not on the page. Dynamic members are
 //!   invisible to static analysis.
 
+/// The attribute page kind.
+mod attribute_page;
+/// The class page kind.
+mod class_page;
+/// Builds the snapshot from the typed objects the page readers produce.
 mod convert;
-mod html;
+/// The mkdocstrings-python layout the page objects are read through.
+mod dialect;
+/// The `ext` JSON of a symbol: the single place that builds it.
+mod ext;
+/// The function, method, constructor and property page kind.
+mod function_page;
+/// The typed page model the readers and the conversion share.
+mod model;
+/// The module page kind and the module tree the pages form.
+mod module_page;
 /// The mkdocstrings HTML reader that builds snapshots.
 pub mod parser;
 /// The Python breaking-change rules.
 pub mod rules;
+/// Signature text parsing: callables, attributes and parameters.
+mod signature;
 
 use crate::adapters::InputFormat;
 use crate::base::parser::LanguageParser;
