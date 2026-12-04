@@ -1,473 +1,339 @@
-//! Builds the snapshot from the entries the page readers produce. Each entry becomes a symbol or an
-//! unresolved note in page order. Symbols whose id is claimed more than once get `~2`, `~3`... in
-//! page order, and the symbols and notes are then sorted, keeping page order for equal keys.
+//! Builds the TypeScript snapshot from the pages. Each page gives its own symbol, a function page
+//! one symbol per overload, and a class, interface or enum page its members, index signatures and
+//! call signatures after it. Members that claim an id more than once get `~2`, `~3`... in page
+//! order; the pages' own symbols keep theirs.
 
-use super::ext::Ext;
-use super::model::{Relation, TsSig};
-use super::signature::{ParamText, SigText, type_params};
-use crate::base::html::Entry;
+use super::doc::Doc;
+use super::page::{MemberSection, Slot, TsPage};
+use super::signature::SigText;
+use crate::base::convert::{Ext, Scope, SnapshotBuilder};
 use crate::model::{
-    Kind, Origin, Param, ParamKind, SCHEMA_VERSION, Signature, Snapshot, SourceInfo, Supertype,
-    Symbol, TypeParam, TypeRef, Unresolved, Visibility,
+    Kind, Origin, Param, Signature, Snapshot, SourceInfo, Supertype, Symbol, TypeRef, Unresolved,
+    Visibility,
 };
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::BTreeSet;
 use std::iter::once;
 
-/// The relations a symbol's label is stored under, in the order they are stored.
-const RELATIONS: [Relation; 3] = [
-    Relation::InheritedFrom,
-    Relation::Overwrites,
-    Relation::ImplementationOf,
-];
-
-/// What one entry becomes. A `Claimed` symbol carries the id it asks for, which may get a suffix
-/// once every entry is read.
-enum Built {
-    /// A symbol whose id is final.
-    Plain(Symbol),
-    /// A symbol whose id must be unique; its id is the claim.
-    Claimed(Symbol),
-    /// An entry that could not become a symbol.
-    Note(Unresolved),
+/// One conversion: the pages, and the ids they declare, which make a link internal and a
+/// relation label qualified.
+pub(crate) struct Conversion<'a> {
+    /// The declaration pages, in input order.
+    pages: &'a [TsPage],
+    /// The id of every page.
+    known: BTreeSet<String>,
 }
 
-/// The type parameter names in reach of an entry, and the type references they resolve to.
-#[derive(Clone, Default)]
-struct Scope(Vec<String>);
-
-impl Scope {
-    /// The scope a declaration's own type parameters open.
-    fn of(params: &[TypeParam]) -> Self {
-        Self(params.iter().map(|t| t.name.clone()).collect())
+impl<'a> Conversion<'a> {
+    /// The conversion of the pages.
+    pub(crate) fn new(pages: &'a [TsPage]) -> Self {
+        let known = pages.iter().map(TsPage::id).collect();
+        Self { pages, known }
     }
 
-    /// This scope with one more declaration's type parameters added.
-    fn extended(&self, params: &[TypeParam]) -> Self {
-        Self(
-            self.0
-                .iter()
-                .cloned()
-                .chain(params.iter().map(|t| t.name.clone()))
-                .collect(),
-        )
-    }
-
-    /// A type reference to `text`, marked as a type parameter when the scope names it.
-    fn type_ref(&self, text: &str) -> TypeRef {
-        let origin = if self.0.iter().any(|s| s == text) {
-            Origin::TypeParam
-        } else {
-            Origin::Unknown
+    /// The snapshot of the pages. The package is the first package a page links to, unless
+    /// that is TypeDoc's `Documentation` index.
+    pub(crate) fn snapshot(&self) -> Snapshot {
+        let package = self.pages.iter().find_map(TsPage::package);
+        let package = package.filter(|p| *p != "Documentation").unwrap_or("");
+        let source = SourceInfo {
+            tool: "typedoc".into(),
+            tool_version: None,
+            format_version: None,
         };
-        TypeRef {
-            text: text.to_string(),
-            origin,
-            target: None,
-            args: vec![],
-            nullable: None,
-        }
-    }
-}
-
-/// Where an entry goes: its name, id base, owner, visibility and modifiers.
-struct Slot {
-    name: String,
-    base: String,
-    parent: Option<String>,
-    visibility: Visibility,
-    modifiers: Vec<String>,
-}
-
-impl Slot {
-    /// The placement of an entry; a visibility the entry does not carry is public.
-    fn of(e: &Entry<TsSig>) -> Self {
-        Self {
-            name: e.name.clone(),
-            base: e.path.clone(),
-            parent: e.sig.parent.clone(),
-            visibility: e.sig.visibility.unwrap_or(Visibility::Public),
-            modifiers: e.sig.modifiers.clone(),
-        }
-    }
-}
-
-/// The read-only facts a build needs: the id of every page, which makes a link internal and a
-/// label qualified.
-struct Cx<'a> {
-    known: &'a HashSet<String>,
-}
-
-impl Cx<'_> {
-    /// The built items of one entry, then of its members in order.
-    fn build(&self, e: &Entry<TsSig>, scope: &Scope) -> Vec<Built> {
-        match e.kind {
-            "unresolved" => vec![Built::Note(Unresolved {
-                symbol: Some(e.path.clone()),
-                reason: e.sig.reason.clone().unwrap_or_default(),
-            })],
-            "function" => self.callable(Kind::Function, e, scope).claimed(),
-            "method" => self.callable(Kind::Method, e, scope).claimed(),
-            "constructor" => self.callable(Kind::Constructor, e, scope).claimed(),
-            "call_signature" => self
-                .callable(Kind::Method, e, scope)
-                .map(|s| Ext::Flag("call_signature").apply(s))
-                .claimed(),
-            "property" => vec![Built::Claimed(self.property(e, scope))],
-            "enum_case" => vec![Built::Claimed(self.enum_member(e))],
-            "index_signature" => vec![Built::Claimed(self.index_signature(e, scope))],
-            "namespace" | "module" => vec![Built::Plain(self.namespace_symbol(e))],
-            "variable" | "constant" | "type_alias" => {
-                vec![Built::Plain(self.value_symbol(e))]
-            }
-            "class" | "interface" | "enum" => self.class_items(e),
-            _ => vec![],
-        }
+        SnapshotBuilder::new("typescript", package)
+            .source(source)
+            .symbols(self.pages.iter().flat_map(|page| self.symbols(page)))
+            .notes(self.pages.iter().flat_map(Self::notes))
+            .keep_duplicate_notes()
+            .suffix_only(Self::claimed)
+            .suffix_duplicates(|s, n| format!("{}~{n}", s.id))
+            .build()
     }
 
-    /// A class, interface or enum symbol, then the built items of its members.
-    fn class_items(&self, e: &Entry<TsSig>) -> Vec<Built> {
-        let kind = match e.kind {
-            "interface" => Kind::Interface,
-            "enum" => Kind::Enum,
-            _ => Kind::Class,
-        };
-        let type_params = tparams_of(&e.sig.sig);
-        let scope = Scope::of(&type_params);
-        let symbol = Symbol {
-            supertypes: self.supertypes(e),
-            type_params,
-            ..self.page_symbol(e, kind)
-        };
-        once(Built::Plain(symbol))
-            .chain(e.members.iter().flat_map(|m| self.build(m, &scope)))
+    /// True for a member symbol, whose id is suffixed when it repeats one.
+    fn claimed(s: &Symbol) -> bool {
+        let members = [
+            Kind::Function,
+            Kind::Method,
+            Kind::Constructor,
+            Kind::Property,
+        ];
+        members.contains(&s.kind)
+            || s.kind == Kind::EnumCase
+            || s.ext.get("ts_kind").is_some_and(|k| k == "index_signature")
+    }
+
+    /// The notes of a page: a value page without a signature, and on a class, interface or enum
+    /// page a member without a name and an index signature without a key.
+    fn notes(page: &TsPage) -> Vec<Unresolved> {
+        let unsigned = page.is_value() && page.signature().is_none();
+        let typed = page.is_type();
+        let unnamed = page.members().into_iter().filter(|m| m.name().is_empty());
+        let keyless = page.index_signatures().into_iter();
+        let keyless = keyless.filter(|sig| sig.index_key.is_none());
+        let reasons = once("page has no declaration signature")
+            .filter(|_| unsigned)
+            .chain(unnamed.map(|_| "member without a name").filter(|_| typed))
+            .chain(
+                keyless
+                    .map(|_| "index signature without a key")
+                    .filter(|_| typed),
+            );
+        reasons
+            .map(|reason| Unresolved {
+                symbol: Some(page.id()),
+                reason: reason.into(),
+            })
             .collect()
     }
 
-    /// A callable symbol, with the id it claims, when the entry has a parameter list.
-    fn callable(&self, kind: Kind, e: &Entry<TsSig>, scope: &Scope) -> Option<Symbol> {
-        let slot = Slot::of(e);
-        let sig = &e.sig.sig;
-        let params = sig.params.as_ref()?;
-        let key = params
-            .iter()
-            .map(|q| {
-                let ty = q.ty.as_deref().unwrap_or("any").replace(' ', "");
-                format!("{}{ty}", if q.rest { "..." } else { "" })
-            })
-            .collect::<Vec<_>>()
-            .join(",");
-        let type_params = tparams_of(sig);
-        let scope = scope.extended(&type_params);
-        let signature = Signature {
-            params: params.iter().map(|q| param(q, e, &scope)).collect(),
-            returns: sig.ty.as_deref().map(|t| scope.type_ref(t)),
-            throws: vec![],
-        };
-        let symbol = Symbol {
-            parent: slot.parent.clone(),
-            visibility: slot.visibility,
-            modifiers: optional_modifiers(&slot.modifiers, sig.optional),
-            type_params,
-            signature: Some(signature),
-            ..Symbol::new(format!("{}({key})", slot.base), kind, slot.name.clone())
-        };
-        Some(self.decorate(symbol, e))
-    }
-
-    /// A property, or an accessor pair merged into one, which carries `accessor`.
-    fn property(&self, e: &Entry<TsSig>, scope: &Scope) -> Symbol {
-        let slot = Slot::of(e);
-        let symbol = Symbol {
-            parent: slot.parent.clone(),
-            visibility: slot.visibility,
-            modifiers: optional_modifiers(&slot.modifiers, e.sig.sig.optional),
-            ty: e.sig.sig.ty.as_deref().map(|t| scope.type_ref(t)),
-            value: e.sig.sig.value.clone(),
-            ..Symbol::new(slot.base.clone(), Kind::Property, slot.name.clone())
-        };
-        let symbol = match e.sig.accessor {
-            Some(accessor) => Ext::Text("accessor", accessor.to_string()).apply(symbol),
-            None => symbol,
-        };
-        self.decorate(symbol, e)
-    }
-
-    /// An enum member, whose id is its path.
-    fn enum_member(&self, e: &Entry<TsSig>) -> Symbol {
-        let symbol = Symbol {
-            visibility: Visibility::Public,
-            parent: Slot::of(e).parent,
-            value: e.sig.sig.ty.clone(),
-            ..Symbol::new(e.path.clone(), Kind::EnumCase, e.name.clone())
-        };
-        self.decorate(symbol, e)
-    }
-
-    /// An index signature, tagged `index_signature` in `ext`.
-    fn index_signature(&self, e: &Entry<TsSig>, scope: &Scope) -> Symbol {
-        let symbol = Symbol {
-            parent: Slot::of(e).parent,
-            ty: e.sig.sig.ty.as_deref().map(|t| scope.type_ref(t)),
-            ..Symbol::new(e.path.clone(), Kind::Other, e.name.clone())
-        };
-        Ext::Text("ts_kind", "index_signature".into()).apply(symbol)
-    }
-
-    /// A namespace or module symbol, tagged with its TypeScript kind in `ext`.
-    fn namespace_symbol(&self, e: &Entry<TsSig>) -> Symbol {
-        Ext::Text("ts_kind", e.kind.to_string()).apply(self.page_symbol(e, Kind::Other))
-    }
-
-    /// A variable, constant or type alias symbol with its type and, except for an alias, its value.
-    fn value_symbol(&self, e: &Entry<TsSig>) -> Symbol {
-        let sig = &e.sig.sig;
-        let type_params = tparams_of(sig);
-        let scope = Scope::of(&type_params);
-        let kind = match e.kind {
-            "constant" => Kind::Constant,
-            "variable" => Kind::Variable,
-            _ => Kind::TypeAlias,
-        };
-        Symbol {
-            type_params,
-            ty: sig.ty.as_deref().map(|t| scope.type_ref(t)),
-            value: if kind == Kind::TypeAlias {
-                None
-            } else {
-                sig.value.clone()
-            },
-            ..self.page_symbol(e, kind)
+    /// The symbols of a page, in page order.
+    fn symbols(&self, page: &TsPage) -> Vec<Symbol> {
+        if page.is_type() {
+            return self.typed(page);
+        }
+        let own = self.page(page);
+        match page.kind() {
+            Kind::Function => page
+                .overloads()
+                .into_iter()
+                .filter_map(|slot| self.signed(own.clone(), slot, &Scope::default()))
+                .collect(),
+            Kind::Other => vec![Ext::new().text("ts_kind", page.word()).apply(own)],
+            kind => page
+                .signature()
+                .map(|text| {
+                    let sig = SigText::parse(text);
+                    let type_params = page.generics().type_params();
+                    Symbol {
+                        ty: Self::type_ref(sig.ty.as_deref(), &Scope::of(&type_params)),
+                        value: sig.value.filter(|_| kind != Kind::TypeAlias),
+                        type_params,
+                        ..own
+                    }
+                })
+                .into_iter()
+                .collect(),
         }
     }
 
-    /// The symbol of a page or class, named by its path, public, placed under its owner.
-    fn page_symbol(&self, e: &Entry<TsSig>, kind: Kind) -> Symbol {
-        let placed = Slot::of(e);
+    /// The symbol of a page itself: public, under its owner, with its doc comment.
+    fn page(&self, page: &TsPage) -> Symbol {
         let symbol = Symbol {
             visibility: Visibility::Public,
-            parent: placed.parent,
-            modifiers: placed.modifiers,
-            ..Symbol::new(e.path.clone(), kind, e.name.clone())
+            parent: page.parent(),
+            ..Symbol::new(page.id(), page.kind(), page.name())
         };
-        self.decorate(symbol, e)
+        self.decorate(symbol, page.doc())
     }
 
-    /// The supertypes the entry lists; a link counts as internal when it names a known page.
-    fn supertypes(&self, e: &Entry<TsSig>) -> Vec<Supertype> {
-        e.sig
-            .supertypes
-            .iter()
+    /// A class, interface or enum with its type parameters, supertypes and `abstract` label, then
+    /// its members, its index signatures and, for an interface, its call signatures.
+    fn typed(&self, page: &TsPage) -> Vec<Symbol> {
+        let type_params = page.generics().type_params();
+        let scope = Scope::of(&type_params);
+        let own = Symbol {
+            modifiers: Self::adding(vec![], "abstract", page.labels().has("Abstract")),
+            supertypes: self.supertypes(page),
+            type_params,
+            ..self.page(page)
+        };
+        let members = page.members().into_iter();
+        let members = members.flat_map(|m| self.member(m, &scope));
+        let index = page.index_signatures().into_iter().filter_map(|sig| {
+            let key = sig.index_key.as_deref()?;
+            let ty = key.split_once(':').map(|(_, t)| t.trim().replace(' ', ""));
+            let id = format!("{}#[{}]", page.id(), ty.as_deref().unwrap_or("any"));
+            let symbol = Symbol {
+                parent: Some(page.id()),
+                ty: Self::type_ref(sig.ty.as_deref(), &scope),
+                ..Symbol::new(id, Kind::Other, format!("[{key}]"))
+            };
+            Some(Ext::new().text("ts_kind", "index_signature").apply(symbol))
+        });
+        let interface = page.kind() == Kind::Interface;
+        let calls = page.call_signatures().into_iter().filter(|_| interface);
+        let calls = calls.filter_map(|sig| {
+            let placed = Symbol {
+                parent: Some(page.id()),
+                visibility: Visibility::Public,
+                ..Symbol::new(format!("{}#()", page.id()), Kind::Method, "()")
+            };
+            let symbol = self.callable(placed, &sig, None, &scope)?;
+            Some(Ext::new().flag("call_signature", true).apply(symbol))
+        });
+        once(own).chain(members).chain(index).chain(calls).collect()
+    }
+
+    /// The supertypes a page lists; a link counts as internal when it names a known page.
+    fn supertypes(&self, page: &TsPage) -> Vec<Supertype> {
+        let listed = page.supertypes().into_iter();
+        listed
             .map(|s| {
-                let target = s
-                    .targets
-                    .iter()
-                    .find(|id| self.known.contains(*id))
-                    .cloned();
+                let target = s.targets().find(|t| self.known.contains(*t));
+                let ty = TypeRef {
+                    origin: target.map_or(Origin::Unknown, |_| Origin::Internal),
+                    target: target.map(String::from),
+                    ..TypeRef::text(s.text())
+                };
                 Supertype {
-                    relation: s.relation.clone(),
-                    ty: TypeRef {
-                        text: s.text.clone(),
-                        origin: if target.is_some() {
-                            Origin::Internal
-                        } else {
-                            Origin::Unknown
-                        },
-                        target,
-                        args: vec![],
-                        nullable: None,
-                    },
+                    relation: s.0.into(),
+                    ty,
                 }
             })
             .collect()
     }
 
-    /// An inherited or overridden label such as `Base.count` becomes `Base#count` when `Base` is
-    /// one of the pages.
-    fn relation_label(&self, label: &str) -> String {
-        match label.rsplit_once('.') {
-            Some((owner, member)) if self.known.contains(owner) => format!("{owner}#{member}"),
-            _ => label.to_string(),
+    /// The symbols of a member section: one per signature, then one property for its getter and
+    /// setter. A member without a name has none.
+    fn member(&self, m: MemberSection<'_>, scope: &Scope) -> Vec<Symbol> {
+        if m.name().is_empty() {
+            return vec![];
         }
-    }
-
-    /// The symbol with the entry's doc comment, deprecation, internal flag, annotations, location
-    /// and relation labels copied onto it.
-    fn decorate(&self, symbol: Symbol, e: &Entry<TsSig>) -> Symbol {
-        let base = Symbol {
-            docs: e.docs.clone(),
-            deprecated: e.sig.deprecated.clone(),
-            internal: e.sig.internal,
-            annotations: dedup(&e.sig.annotations),
-            location: e.sig.location.clone(),
-            ..symbol
+        let placed = |kind: Kind| Symbol {
+            parent: Some(m.owner()),
+            visibility: m.visibility(),
+            modifiers: m.labels().modifiers(),
+            ..Symbol::new(m.base(), kind, m.name())
         };
-        RELATIONS.iter().fold(base, |s, relation| {
-            match e.sig.notes.iter().rev().find(|n| n.relation == *relation) {
-                Some(note) => Ext::Text(relation.key(), self.relation_label(&note.label)).apply(s),
-                None => s,
-            }
-        })
-    }
-}
-
-/// The built items a symbol that may be absent becomes: a claimed symbol, or nothing.
-trait Claimed {
-    /// The symbol as a claimed item, or no item.
-    fn claimed(self) -> Vec<Built>;
-}
-
-impl Claimed for Option<Symbol> {
-    fn claimed(self) -> Vec<Built> {
-        self.into_iter().map(Built::Claimed).collect()
-    }
-}
-
-/// One parameter of a callable, with its default read from the entry's defaults.
-fn param(q: &ParamText, e: &Entry<TsSig>, scope: &Scope) -> Param {
-    let default = e
-        .sig
-        .defaults
-        .iter()
-        .find(|(n, _)| n == &q.name)
-        .map(|(_, d)| d.clone());
-    Param {
-        name: q.name.clone(),
-        kind: if q.rest {
-            ParamKind::Variadic
-        } else {
-            ParamKind::Positional
-        },
-        ty: q.ty.as_deref().map(|t| scope.type_ref(t)),
-        optional: q.optional || default.is_some(),
-        default,
-    }
-}
-
-/// The modifiers with `optional` added when the signature is optional and does not name it yet.
-fn optional_modifiers(modifiers: &[String], optional: bool) -> Vec<String> {
-    let named = modifiers.iter().any(|m| m == "optional");
-    modifiers
-        .iter()
-        .cloned()
-        .chain((optional && !named).then(|| "optional".to_string()))
-        .collect()
-}
-
-/// The type parameters a signature prints.
-fn tparams_of(sig: &SigText) -> Vec<TypeParam> {
-    sig.tparams.as_deref().map(type_params).unwrap_or_default()
-}
-
-/// The strings without repeats, in their first-seen order.
-fn dedup(items: &[String]) -> Vec<String> {
-    items.iter().fold(Vec::new(), |acc, a| {
-        if acc.contains(a) {
-            acc
-        } else {
-            acc.into_iter().chain(once(a.clone())).collect()
-        }
-    })
-}
-
-/// The final id of every claimed item, by its index in `built`. The first item to claim an id keeps
-/// it, and each later claim of the same id gets `~2`, `~3`... in page order.
-fn suffixed(claims: &[Option<String>]) -> BTreeMap<usize, String> {
-    let claimed: Vec<(&str, usize)> = claims
-        .iter()
-        .enumerate()
-        .filter_map(|(i, c)| c.as_deref().map(|c| (c, i)))
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect();
-    claimed
-        .chunk_by(|a, b| a.0 == b.0)
-        .flat_map(|group| {
-            group.iter().enumerate().map(|(n, (id, i))| {
-                let id = if n == 0 {
-                    id.to_string()
-                } else {
-                    format!("{id}~{}", n + 1)
+        let (accessors, plain): (Vec<Slot>, Vec<Slot>) =
+            m.slots().into_iter().partition(Slot::is_accessor);
+        let plain = plain.into_iter().filter_map(|slot| match slot.role() {
+            "enum_case" => {
+                let id = format!("{}.{}", m.owner(), m.name());
+                let symbol = Symbol {
+                    visibility: Visibility::Public,
+                    parent: Some(m.owner()),
+                    value: slot.sig().ty,
+                    ..Symbol::new(id, Kind::EnumCase, m.name())
                 };
-                (*i, id)
-            })
-        })
-        .collect()
-}
+                Some(self.decorate(symbol, slot.doc()))
+            }
+            "property" => {
+                let sig = slot.sig();
+                let property = Self::property(placed(Kind::Property), sig.ty, sig.optional, scope);
+                let property = Symbol {
+                    value: sig.value,
+                    ..property
+                };
+                Some(self.decorate(property, slot.doc()))
+            }
+            "constructor" => self.signed(placed(Kind::Constructor), slot, scope),
+            _ => self.signed(placed(Kind::Method), slot, scope),
+        });
+        let get = accessors.iter().find(|s| s.class() == Some(Slot::GET));
+        let set = accessors.iter().find(|s| s.class() == Some(Slot::SET));
+        let merged = get.or(set).map(|src| {
+            let set_type = || Some(set?.sig().params?.first()?.ty.clone()?.text);
+            let ty = get.and_then(|g| g.sig().ty).or_else(set_type);
+            let accessor = match (get, set) {
+                (Some(_), Some(_)) => "get/set",
+                (Some(_), None) => "get",
+                _ => "set",
+            };
+            let placed = placed(Kind::Property);
+            let placed = Symbol {
+                modifiers: Self::adding(placed.modifiers.clone(), "readonly", set.is_none()),
+                ..placed
+            };
+            let property = Self::property(placed, ty, false, scope);
+            self.decorate(
+                Ext::new().text("accessor", accessor).apply(property),
+                src.doc(),
+            )
+        });
+        plain.chain(merged).collect()
+    }
 
-/// The symbols and the notes, with every claimed id made unique.
-fn settle(built: &[Built]) -> (Vec<Symbol>, Vec<Unresolved>) {
-    let claims: Vec<Option<String>> = built
-        .iter()
-        .map(|b| match b {
-            Built::Claimed(s) => Some(s.id.clone()),
-            _ => None,
-        })
-        .collect();
-    let ids = suffixed(&claims);
-    let symbols = built
-        .iter()
-        .enumerate()
-        .filter_map(|(i, b)| match b {
-            Built::Plain(s) => Some(s.clone()),
-            Built::Claimed(s) => Some(Symbol {
-                id: ids.get(&i).cloned().unwrap_or_else(|| s.id.clone()),
-                ..s.clone()
-            }),
-            Built::Note(_) => None,
-        })
-        .collect();
-    let notes = built
-        .iter()
-        .filter_map(|b| match b {
-            Built::Note(n) => Some(n.clone()),
-            _ => None,
-        })
-        .collect();
-    (symbols, notes)
-}
+    /// A property of the type, `optional` when it is marked so.
+    fn property(placed: Symbol, ty: Option<String>, optional: bool, scope: &Scope) -> Symbol {
+        Symbol {
+            modifiers: Self::adding(placed.modifiers.clone(), "optional", optional),
+            ty: Self::type_ref(ty.as_deref(), scope),
+            ..placed
+        }
+    }
 
-/// The items sorted by key, equal keys keeping their order.
-fn sorted_by<T, K: Ord>(items: Vec<T>, key: impl Fn(&T) -> K) -> Vec<T> {
-    items
-        .into_iter()
-        .enumerate()
-        .map(|(i, item)| ((key(&item), i), item))
-        .collect::<BTreeMap<_, _>>()
-        .into_values()
-        .collect()
-}
+    /// The callable a slot's signature gives, with its doc comment.
+    fn signed(&self, placed: Symbol, slot: Slot<'_>, scope: &Scope) -> Option<Symbol> {
+        let symbol = self.callable(placed, &slot.sig(), Some(slot), scope)?;
+        Some(self.decorate(symbol, slot.doc()))
+    }
 
-/// The package the pages name: the first title that is not the TypeDoc `Documentation` index.
-fn package_of(pages: &[Vec<Entry<TsSig>>]) -> String {
-    pages
-        .iter()
-        .find_map(|p| p[0].sig.package.as_deref())
-        .filter(|t| *t != "Documentation")
-        .unwrap_or_default()
-        .to_string()
-}
+    /// A callable from its placed symbol, when the signature has a parameter list: its id takes
+    /// the parameter types, its parameters their defaults from `slot`, and its own type
+    /// parameters join the outer scope.
+    fn callable(
+        &self,
+        placed: Symbol,
+        sig: &SigText,
+        slot: Option<Slot<'_>>,
+        outer: &Scope,
+    ) -> Option<Symbol> {
+        let params = sig.params.as_ref()?;
+        let type_params = sig.type_params();
+        let scope = outer.extended(&type_params);
+        let params = params.iter().map(|p| {
+            let default = slot.and_then(|s| s.default_of(&p.name));
+            Param {
+                ty: p.ty.clone().map(|t| scope.mark(t)),
+                optional: p.optional || default.is_some(),
+                default,
+                ..p.clone()
+            }
+        });
+        let signature = Signature {
+            params: params.collect(),
+            returns: Self::type_ref(sig.ty.as_deref(), &scope),
+            throws: vec![],
+        };
+        Some(Symbol {
+            id: format!("{}({})", placed.id, sig.key()),
+            modifiers: Self::adding(placed.modifiers.clone(), "optional", sig.optional),
+            signature: Some(signature),
+            type_params,
+            ..placed
+        })
+    }
 
-/// Builds the TypeScript snapshot from the entries of every non-empty page.
-pub(crate) fn snapshot(pages: &[Vec<Entry<TsSig>>]) -> Snapshot {
-    let known: HashSet<String> = pages.iter().map(|p| p[0].path.clone()).collect();
-    let cx = Cx { known: &known };
-    let built: Vec<Built> = pages
-        .iter()
-        .flatten()
-        .flat_map(|object| cx.build(object, &Scope::default()))
-        .collect();
-    let (symbols, unresolved) = settle(&built);
-    Snapshot {
-        schema_version: SCHEMA_VERSION,
-        language: "typescript".into(),
-        package: package_of(pages),
-        source: SourceInfo {
-            tool: "typedoc".into(),
-            tool_version: None,
-            format_version: None,
-        },
-        symbols: sorted_by(symbols, |s| s.id.clone()),
-        unresolved: sorted_by(unresolved, |u| (u.symbol.clone(), u.reason.clone())),
+    /// The modifiers with `word` added at the end when `on` holds and they do not name it yet.
+    fn adding(modifiers: Vec<String>, word: &str, on: bool) -> Vec<String> {
+        let add = on && !modifiers.iter().any(|m| m == word);
+        modifiers
+            .into_iter()
+            .chain(add.then(|| word.to_string()))
+            .collect()
+    }
+
+    /// A reference to type text, marked as a type parameter when the scope names it.
+    fn type_ref(text: Option<&str>, scope: &Scope) -> Option<TypeRef> {
+        text.map(|t| scope.mark(TypeRef::text(t)))
+    }
+
+    /// The symbol with the doc comment's text, deprecation, flags, annotations and location, and
+    /// the label of each relation its notes name. A label `Base.count` becomes `Base#count` when
+    /// `Base` is a page.
+    fn decorate(&self, symbol: Symbol, doc: Doc<'_>) -> Symbol {
+        let ext = doc
+            .notes()
+            .into_iter()
+            .fold(Ext::new(), |ext, (key, label)| {
+                let owned = label
+                    .rsplit_once('.')
+                    .filter(|(o, _)| self.known.contains(*o));
+                ext.text(
+                    key,
+                    owned.map_or(label.to_string(), |(o, m)| format!("{o}#{m}")),
+                )
+            });
+        ext.apply(Symbol {
+            docs: doc.text(),
+            deprecated: doc.deprecated(),
+            internal: doc.internal(),
+            annotations: doc.annotations(),
+            location: doc.location(),
+            ..symbol
+        })
     }
 }
 

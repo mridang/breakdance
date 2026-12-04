@@ -2,24 +2,28 @@
 
 use super::*;
 
+fn ty(p: &Param) -> Option<&str> {
+    p.ty.as_ref().map(|t| t.text.as_str())
+}
+
 #[test]
 fn html_signature_text_gives_names_optionality_rest_and_types() {
     let s = SigText::parse("greet(name: string, opts?: { loud?: boolean }): string");
     let ps = s.params.as_ref().unwrap();
     assert_eq!(ps.len(), 2);
-    assert!(!ps[0].optional && ps[0].ty.as_deref() == Some("string"));
-    assert!(ps[1].optional && ps[1].ty.as_deref() == Some("{ loud?: boolean }"));
+    assert!(!ps[0].optional && ty(&ps[0]) == Some("string"));
+    assert!(ps[1].optional && ty(&ps[1]) == Some("{ loud?: boolean }"));
     assert_eq!(s.ty.as_deref(), Some("string"));
 
     let s = SigText::parse("old(a?: number, ...rest: string[]): void");
     let ps = s.params.unwrap();
-    assert!(ps[0].optional && !ps[0].rest);
-    assert!(ps[1].rest && ps[1].ty.as_deref() == Some("string[]"));
+    assert!(ps[0].optional && ps[0].kind == ParamKind::Positional);
+    assert!(ps[1].kind == ParamKind::Variadic && ty(&ps[1]) == Some("string[]"));
 
     let s = SigText::parse("handler(req: Request, cb?: () => void): void");
     let ps = s.params.unwrap();
     assert_eq!(ps.len(), 2);
-    assert_eq!(ps[1].ty.as_deref(), Some("() => void"));
+    assert_eq!(ty(&ps[1]), Some("() => void"));
     assert_eq!(s.ty.as_deref(), Some("void"));
 
     let s = SigText::parse("count: number = 0");
@@ -50,11 +54,19 @@ fn html_signature_text_gives_names_optionality_rest_and_types() {
 
 #[test]
 fn html_type_parameters_keep_bounds_and_defaults() {
-    let tp = type_params("<T extends object = {}, U>");
+    let tp = SigText::parse("f<T extends object = {}, U>()").type_params();
     assert_eq!(tp.len(), 2);
     assert_eq!(tp[0].name, "T");
     assert_eq!(tp[0].bounds[0].text, "object");
     assert_eq!(tp[0].default.as_ref().unwrap().text, "{}");
     assert_eq!(tp[1].name, "U");
     assert!(tp[1].bounds.is_empty() && tp[1].default.is_none());
+}
+
+#[test]
+fn a_callable_key_spells_rest_markers_and_types_without_spaces() {
+    let s = SigText::parse("f(a: Map<string, number>, b, ...c: T[]): void");
+    assert_eq!(s.key(), "Map<string,number>,any,...T[]");
+    assert!(s.value.is_none());
+    assert_eq!(SigText::parse("x: number = 0").key(), "");
 }

@@ -1,196 +1,167 @@
-//! Signature text as TypeDoc prints it: the parsed name, optionality, type parameters, parameters,
-//! types and values. The bracket scanning is the core `Brackets` scanner: it never counts a bracket
-//! inside a string literal, and `=>` is not a closing bracket.
+//! Signature text as TypeDoc prints it: the name's optionality, the type parameters, the
+//! parameters, the type and the value. Brackets are scanned with the core `Brackets`, which never
+//! counts a bracket inside a string literal and does not close a bracket at `=>`.
 
 use crate::base::html::{Brackets, collapse_whitespace, parameter_parts};
-use crate::model::{TypeParam, TypeRef};
+use crate::model::{Param, ParamKind, TypeParam, TypeRef};
 
-/// The bracket scan every TypeDoc signature is read with: round, square, curly and angle brackets,
-/// with `=>` closing nothing. The `->` arrow the core scan also skips does not occur in TypeScript.
-fn scan() -> Brackets {
-    Brackets::with_angles(&["->", "=>"])
-}
-
-/// One signature's parsed text: optionality, type parameters, parameters, types and values.
+/// One signature's parsed text: optionality, type parameters, parameters, type and value.
 #[derive(Default, Clone)]
 pub(crate) struct SigText {
+    /// Whether the name is marked `?`.
     pub(crate) optional: bool,
+    /// The type parameter list as printed, `<T extends X>`.
     pub(crate) tparams: Option<String>,
-    /// `None` for a property, variable or alias; `Some` for anything callable.
-    pub(crate) params: Option<Vec<ParamText>>,
-    /// Property/variable/alias type, or the return type of a callable.
+    /// The parameters, with their types as written: none for a property, variable or alias.
+    pub(crate) params: Option<Vec<Param>>,
+    /// The type of a property, variable or alias, or the return type of a callable.
     pub(crate) ty: Option<String>,
+    /// The value printed after ` = `.
     pub(crate) value: Option<String>,
-    /// Inside `[...]` of an index signature.
+    /// The text inside `[...]` of an index signature.
     pub(crate) index_key: Option<String>,
 }
 
 impl SigText {
-    /// The keywords a signature may start with, which name no part of the signature.
-    const KEYWORDS: [&'static str; 3] = ["get ", "set ", "new "];
+    /// Round, square, curly and angle brackets, with `=>` closing nothing.
+    const BRACKETS: Brackets = Brackets::with_angles(&["->", "=>"]);
 
     /// Parses one signature as TypeDoc prints it: `name?<T>(a: X, b?: Y): Z`, `name: T = v`,
-    /// `[key: K]: V`, `get name(): T`, `new Name<T>(...): Name<T>`.
+    /// `[key: K]: V`, `get name(): T`, `new Name<T>(...): Name<T>`. A callable's type follows
+    /// its parameter list and it has no value.
     pub(crate) fn parse(text: &str) -> Self {
         let t = text.trim();
         if t.starts_with('[') {
-            return index_signature(t);
+            return Self::index(t);
         }
-        let t = Self::KEYWORDS
-            .iter()
-            .find_map(|kw| t.strip_prefix(kw))
-            .unwrap_or(t);
+        let unkeyed = ["get ", "set ", "new "].map(|kw| t.strip_prefix(kw));
+        let t = unkeyed.into_iter().flatten().next().unwrap_or(t);
         let end = t.find(['<', '(', ':', '?', '=', ' ']).unwrap_or(t.len());
-        let (optional, rest) = match t[end..].strip_prefix('?') {
-            Some(r) => (true, r),
-            None => (false, &t[end..]),
-        };
-        let (tparams, rest) = match rest
-            .starts_with('<')
-            .then(|| scan().matching_close(rest, 0))
-            .flatten()
-        {
+        let (optional, rest) = Self::marked(&t[end..], "?");
+        let (tparams, rest) = match Self::closing(rest, '<') {
             Some(c) => (Some(rest[..=c].to_string()), &rest[c + 1..]),
             None => (None, rest),
         };
-        let (params, ty, value) = if rest.starts_with('(') {
-            match scan().matching_close(rest, 0) {
-                Some(c) => (
-                    Some(ParamText::parse_list(&rest[1..c])),
-                    rest[c + 1..]
-                        .trim_start()
-                        .strip_prefix(':')
-                        .map(collapse_whitespace),
-                    None,
-                ),
-                None => (None, None, None),
-            }
-        } else if let Some(r) = rest.strip_prefix(':') {
-            let r = r.trim_start();
-            match scan().find_top(r, " = ") {
-                Some(i) => (
-                    None,
-                    Some(collapse_whitespace(&r[..i])),
-                    Some(collapse_whitespace(&r[i + 3..])),
-                ),
-                None => (None, Some(collapse_whitespace(r)), None),
-            }
-        } else {
-            (None, None, None)
+        let (params, rest) = match Self::closing(rest, '(') {
+            Some(c) => (Some(Self::params(&rest[1..c])), rest[c + 1..].trim_start()),
+            None => (None, rest),
         };
-        SigText {
+        let typed = rest.strip_prefix(':').map(str::trim_start);
+        let valued = typed.filter(|_| params.is_none());
+        let at = valued.and_then(|r| Self::BRACKETS.find_top(r, " = "));
+        let (ty, value) = match (typed, at) {
+            (Some(r), Some(i)) => (Some(&r[..i]), Some(collapse_whitespace(&r[i + 3..]))),
+            (typed, _) => (typed, None),
+        };
+        Self {
             optional,
             tparams,
             params,
-            ty,
+            ty: ty.map(collapse_whitespace),
             value,
             index_key: None,
         }
     }
-}
 
-/// The signature of an index signature `[key: K]: V`: its key and value type, or nothing when the
-/// key bracket never closes.
-fn index_signature(t: &str) -> SigText {
-    match scan().matching_close(t, 0) {
-        Some(c) => SigText {
+    /// Whether the text starts with `mark`, and the text after it.
+    fn marked<'t>(text: &'t str, mark: &str) -> (bool, &'t str) {
+        text.strip_prefix(mark)
+            .map_or((false, text), |rest| (true, rest))
+    }
+
+    /// The index of the bracket that closes the one `text` opens with `open`, if it does.
+    fn closing(text: &str, open: char) -> Option<usize> {
+        let opens = text.starts_with(open);
+        opens
+            .then(|| Self::BRACKETS.matching_close(text, 0))
+            .flatten()
+    }
+
+    /// An index signature `[key: K]: V`: its key and value type, or nothing when the key bracket
+    /// never closes.
+    fn index(t: &str) -> Self {
+        let close = Self::closing(t, '[');
+        let index = close.map(|c| Self {
             index_key: Some(t[1..c].trim().to_string()),
             ty: t[c + 1..]
                 .trim_start()
                 .strip_prefix(':')
                 .map(collapse_whitespace),
-            ..Default::default()
-        },
-        None => SigText::default(),
-    }
-}
-
-/// One parameter as a signature's text prints it: `name?: T`, `...rest: T[]`.
-#[derive(Clone)]
-pub(crate) struct ParamText {
-    pub(crate) name: String,
-    pub(crate) rest: bool,
-    pub(crate) optional: bool,
-    pub(crate) ty: Option<String>,
-}
-
-impl ParamText {
-    /// Parses the text between a signature's parentheses into its parameters. Empty parts are
-    /// dropped, as `parameter_parts` drops them.
-    pub(crate) fn parse_list(text: &str) -> Vec<Self> {
-        parameter_parts(text)
-            .iter()
-            .map(|p| Self::parse(p))
-            .collect()
+            ..Self::default()
+        });
+        index.unwrap_or_default()
     }
 
-    /// Parses one parameter: its rest marker, name, optional marker and type text.
-    fn parse(text: &str) -> Self {
-        let (rest, p) = match text.strip_prefix("...") {
-            Some(r) => (true, r),
-            None => (false, text),
+    /// The parameters between a signature's parentheses: `name?: T` and `...rest: T[]`, each
+    /// with its type as written. Empty parts are dropped.
+    fn params(text: &str) -> Vec<Param> {
+        let parts = parameter_parts(text);
+        let params = parts.iter().map(|part| {
+            let (rest, p) = Self::marked(part, "...");
+            let end = p.find([':', '?']).unwrap_or(p.len());
+            let (optional, after) = Self::marked(&p[end..], "?");
+            let ty = after.strip_prefix(':').map(collapse_whitespace);
+            let kinds = [ParamKind::Positional, ParamKind::Variadic];
+            Param {
+                name: p[..end].trim().to_string(),
+                kind: kinds[usize::from(rest)],
+                ty: ty.map(TypeRef::text),
+                optional,
+                default: None,
+            }
+        });
+        params.collect()
+    }
+
+    /// The parameters as a callable's id spells them: each type without spaces, `any` when it
+    /// has none, after `...` for a rest parameter, joined by commas.
+    pub(crate) fn key(&self) -> String {
+        let params = self.params.iter().flatten().map(|p| {
+            let ty =
+                p.ty.as_ref()
+                    .map_or("any".into(), |t| t.text.replace(' ', ""));
+            let rest = if p.kind == ParamKind::Variadic {
+                "..."
+            } else {
+                ""
+            };
+            format!("{rest}{ty}")
+        });
+        params.collect::<Vec<_>>().join(",")
+    }
+
+    /// The type parameters the signature prints, `<T extends X = Y, U>`, with their bounds and
+    /// defaults. Text that is not a list gives none.
+    pub(crate) fn type_params(&self) -> Vec<TypeParam> {
+        let list = self.tparams.as_deref().map(str::trim);
+        let inner = list.and_then(|t| t.strip_prefix('<')?.strip_suffix('>'));
+        let parts = parameter_parts(inner.unwrap_or(""));
+        parts.iter().filter_map(|p| Self::type_param(p)).collect()
+    }
+
+    /// One type parameter such as `in T extends X = Y`, with its bound and default.
+    fn type_param(item: &str) -> Option<TypeParam> {
+        let item = item.trim();
+        let unmarked = ["in ", "out ", "const "].map(|m| item.strip_prefix(m));
+        let item = unmarked.into_iter().flatten().next().unwrap_or(item).trim();
+        let named = |c: char| c.is_alphanumeric() || c == '_' || c == '$';
+        let end = item.find(|c: char| !named(c)).unwrap_or(item.len());
+        let rest = item[end..].trim();
+        let (bound, rest) = match rest.strip_prefix("extends ") {
+            Some(r) => {
+                let cut = Self::BRACKETS.find_top(r, " = ").unwrap_or(r.len());
+                (Some(collapse_whitespace(&r[..cut])), r[cut..].trim())
+            }
+            None => (None, rest),
         };
-        let end = p.find([':', '?']).unwrap_or(p.len());
-        let after = &p[end..];
-        let (optional, after) = match after.strip_prefix('?') {
-            Some(r) => (true, r),
-            None => (false, after),
-        };
-        Self {
-            name: p[..end].trim().to_string(),
-            rest,
-            optional,
-            ty: after.strip_prefix(':').map(collapse_whitespace),
-        }
+        let default = rest.strip_prefix('=').map(collapse_whitespace);
+        (end > 0).then(|| TypeParam {
+            name: item[..end].to_string(),
+            bounds: bound.map(TypeRef::text).into_iter().collect(),
+            variance: None,
+            default: default.map(TypeRef::text),
+        })
     }
-}
-
-/// The type parameter list a signature prints: `<T extends X = Y, U>`. Text that is not a list
-/// gives none.
-pub(crate) fn type_params(text: &str) -> Vec<TypeParam> {
-    let Some(inner) = text
-        .trim()
-        .strip_prefix('<')
-        .and_then(|x| x.strip_suffix('>'))
-    else {
-        return vec![];
-    };
-    parameter_parts(inner)
-        .iter()
-        .filter_map(|p| type_param(p))
-        .collect()
-}
-
-/// One type parameter such as `in T extends X = Y`, with its bound and default.
-fn type_param(item: &str) -> Option<TypeParam> {
-    let item = item.trim();
-    let item = item
-        .strip_prefix("in ")
-        .or_else(|| item.strip_prefix("out "))
-        .or_else(|| item.strip_prefix("const "))
-        .unwrap_or(item)
-        .trim();
-    let end = item
-        .find(|c: char| !(c.is_alphanumeric() || c == '_' || c == '$'))
-        .unwrap_or(item.len());
-    if end == 0 {
-        return None;
-    }
-    let (bound, rest) = match item[end..].trim().strip_prefix("extends ") {
-        Some(r) => {
-            let cut = scan().find_top(r, " = ").unwrap_or(r.len());
-            (Some(collapse_whitespace(&r[..cut])), r[cut..].trim())
-        }
-        None => (None, item[end..].trim()),
-    };
-    Some(TypeParam {
-        name: item[..end].to_string(),
-        bounds: bound.map(|b| vec![TypeRef::text(b)]).unwrap_or_default(),
-        variance: None,
-        default: rest
-            .strip_prefix('=')
-            .map(|d| TypeRef::text(collapse_whitespace(d))),
-    })
 }
 
 #[cfg(test)]

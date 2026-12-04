@@ -1,52 +1,17 @@
-//! The TypeScript language adapter: reads TypeDoc HTML pages into snapshots and exposes the
-//! TypeScript rules. The pages are read through the shared core `Node`, the signature text
-//! readers in `signature` and the page readers (`class_page`, `function_page`, `value_page`,
-//! `namespace_page`), which share `declaration` and build the typed `model`. `convert` builds the
-//! snapshot and `ext` is the one place a symbol's `ext` map is written.
+//! The TypeScript language adapter: turns TypeDoc HTML pages into snapshots, and exposes the
+//! TypeScript rules. `page` describes a TypeDoc page as a spec and reads it through views,
+//! `doc` reads comments, labels and sources, `signature` reads signature text, and `convert`
+//! builds the snapshot from the pages.
 
-/// The class, interface and enum page reader.
-mod class_page;
-/// Builds the snapshot from the entries the page readers produce.
+/// Builds the snapshot from the declaration pages.
 mod convert;
-/// The shared page reads: comments, asides, signatures, overloads, supertypes and slots.
-mod declaration;
-/// The single place that writes a symbol's `ext` value.
-mod ext;
-/// The function page reader.
-mod function_page;
-/// The TypeDoc page model: headers, labels, doc comments, relations and entry data.
-mod model;
-/// The namespace and module page reader.
-mod namespace_page;
-/// The TypeDoc HTML parser and the `LanguageParser` it implements.
+/// The documentation of a page or a signature: its comment, labels and sources.
+mod doc;
+/// The page spec of a TypeDoc declaration page, and the views over what it reads.
+mod page;
+/// The parser entry points: the TypeScript language parser and the HTML adapter.
 pub mod parser;
 /// The TypeScript breakage rules.
 pub mod rules;
-/// The signature text readers: parameters, types, type parameters and bracket scanning.
+/// Signature text read into its name, type parameters, parameters, type and value.
 mod signature;
-/// The value page reader: variables, constants and type aliases.
-mod value_page;
-
-use crate::adapters::InputFormat;
-use crate::base::parser::LanguageParser;
-use crate::model::*;
-use anyhow::{Result, ensure};
-
-/// The TypeScript implementation of the language parser contract, accepting TypeDoc HTML input.
-pub struct TypescriptParser;
-
-impl LanguageParser for TypescriptParser {
-    /// TypeScript accepts TypeDoc HTML pages.
-    fn formats(&self) -> &'static [InputFormat] {
-        &[InputFormat::Html]
-    }
-
-    /// Parses one or more TypeDoc HTML pages into a TypeScript snapshot.
-    fn parse(&self, format: InputFormat, inputs: &[&str]) -> Result<Snapshot> {
-        ensure!(
-            self.formats().contains(&format),
-            "typescript has no {format:?} input"
-        );
-        parser::adapt_html(inputs)
-    }
-}
