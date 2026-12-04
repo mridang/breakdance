@@ -5,7 +5,7 @@ use super_ast::ir::rule::Severity;
 use super_ast::model::Visibility as ModelVisibility;
 
 #[test]
-fn removing_a_public_method_gives_one_breaking_object_removed() {
+fn removing_a_public_method_gives_one_breaking_object_declaration_removed() {
     let old = fixture();
     let new = without(&old, FETCH);
     let finding = only_one(&of("OBJECT_DECLARATION_REMOVED", &old, &new)).clone();
@@ -18,7 +18,7 @@ fn removing_a_public_method_gives_one_breaking_object_removed() {
 }
 
 #[test]
-fn removing_hidden_or_internal_symbols_gives_no_object_removed() {
+fn removing_hidden_or_internal_symbols_gives_no_object_declaration_removed() {
     let old = fixture();
     for id in [PLUMBING, WARM, CACHE] {
         let new = without(&old, id);
@@ -30,7 +30,7 @@ fn removing_hidden_or_internal_symbols_gives_no_object_removed() {
 }
 
 #[test]
-fn removing_a_protected_method_gives_protected_object_removed_only() {
+fn removing_a_protected_method_gives_object_protected_removed_only() {
     let mut old = fixture();
     sym(&mut old, FETCH).visibility = ModelVisibility::Protected;
     let new = without(&old, FETCH);

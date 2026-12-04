@@ -1,12 +1,12 @@
-pub mod object_removed;
+pub mod object_declaration_removed;
 
 use super::rule::Rule;
-use object_removed::ObjectRemoved;
+use object_declaration_removed::ObjectDeclarationRemoved;
 
 type Factory = fn() -> Vec<Box<dyn Rule>>;
 
 fn shared() -> Vec<Box<dyn Rule>> {
-    vec![Box::new(ObjectRemoved)]
+    vec![Box::new(ObjectDeclarationRemoved)]
 }
 
 fn php_rules() -> Vec<Box<dyn Rule>> {

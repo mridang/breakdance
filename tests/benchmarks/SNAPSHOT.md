@@ -32,7 +32,7 @@ Counts are TP (breaking change caught), FN (breaking change missed), FP (false a
   ERR. Old Cozo: 71 of 117 on JSON, 60 on HTML. Most false alarms come from how the labels are scoped.
 - **Rust:** IR recall about 0.57 to 0.59 on HTML and JSON, precision about 0.99. Native diff: about
   0.44 to 0.49. Old Cozo: 0.15 to 0.17. Only 92 of 270 breaking cases come from ported lints; most of
-  the recall comes from OBJECT_REMOVED. HTML has 18 ERR (nightly-only `#![feature]`).
+  the recall comes from OBJECT_DECLARATION_REMOVED. HTML has 18 ERR (nightly-only `#![feature]`).
 - **Ruby:** ours only, no original baseline (see the 2026-11-29 run below).
 
 ## Run of 2026-11-29: original tools against ours, per language

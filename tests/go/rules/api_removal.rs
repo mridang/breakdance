@@ -4,7 +4,7 @@
 use super::*;
 
 #[test]
-fn removing_a_public_function_gives_one_object_removed_finding() {
+fn removing_a_public_function_gives_one_object_declaration_removed_finding() {
     let old = make_snapshot(vec![make_function("example.com/lib.New", &[], None)]);
     let new = make_snapshot(vec![]);
     let findings = run("OBJECT_DECLARATION_REMOVED", &old, &new);

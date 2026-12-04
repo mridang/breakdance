@@ -1,12 +1,14 @@
 use super::*;
 
 #[test]
-fn rules_lists_object_removed_for_a_language_with_exit_0() {
+fn rules_lists_object_declaration_removed_for_a_language_with_exit_0() {
     let o = run(&["ir", "rules", "--language", "python"]);
     assert_eq!(code(&o), 0, "{}", stderr(&o));
     let out = stdout(&o);
     assert!(
-        out.starts_with("OBJECT_REMOVED\tbreaking\tpublic {kind} {symbol} was removed\n"),
+        out.starts_with(
+            "OBJECT_DECLARATION_REMOVED\tbreaking\tpublic {kind} {symbol} was removed\n"
+        ),
         "{out}"
     );
     assert_eq!(out.lines().count(), 14, "{out}");

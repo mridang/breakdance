@@ -18,7 +18,7 @@ fn removing_a_public_go_function_gives_one_finding() {
     let new = without(&old, "example.com/lib.NewClient");
     let findings = run(&old, &new);
     assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0].rule, "OBJECT_REMOVED");
+    assert_eq!(findings[0].rule, "OBJECT_DECLARATION_REMOVED");
     assert_eq!(findings[0].severity, Severity::Breaking);
     assert_eq!(findings[0].symbol, "example.com/lib.NewClient");
     assert_eq!(
