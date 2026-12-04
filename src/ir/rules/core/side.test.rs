@@ -46,8 +46,33 @@ fn parent_of_finds_the_containing_symbol() {
     assert!(side.parent_of(side.get("B").unwrap()).is_none());
 }
 
+#[test]
+fn children_are_the_symbols_that_name_a_container_as_their_parent_in_load_order() {
+    let side = Side::new(
+        vec![
+            symbol("c::Shape", "Shape"),
+            child("c::Shape::area", "c::Shape"),
+            child("c::Gone::x", "c::Gone"),
+            child("c::Shape::name", "c::Shape"),
+        ],
+        HashSet::new(),
+        HashMap::new(),
+    );
+    let names = |container| -> Vec<String> {
+        let children = side.children(container);
+        children.iter().map(|s| s.qualified().to_string()).collect()
+    };
+    assert_eq!(names("c::Shape"), ["c::Shape::area", "c::Shape::name"]);
+    assert_eq!(names("c::Gone"), ["c::Gone::x"]);
+    assert!(names("c::Shape::area").is_empty());
+}
+
 fn symbol(qualified: &str, name: &str) -> Symbol {
-    let row = SymbolRow {
+    Symbol::new(row(qualified, name), None, false, Vec::new())
+}
+
+fn row(qualified: &str, name: &str) -> SymbolRow {
+    SymbolRow {
         id: 1,
         qualified: qualified.into(),
         name: name.into(),
@@ -62,8 +87,7 @@ fn symbol(qualified: &str, name: &str) -> Symbol {
         type_text: None,
         file: None,
         line: None,
-    };
-    Symbol::new(row, None, false, Vec::new())
+    }
 }
 
 #[test]
@@ -89,23 +113,20 @@ fn a_side_finds_its_symbols_by_qualified_name() {
     assert_eq!(side.get("c::Shape").map(Symbol::name), Some("Shape"));
 }
 
+fn child(qualified: &str, parent: &str) -> Symbol {
+    let row = SymbolRow {
+        parent_name: Some(parent.into()),
+        ..row(qualified, "member")
+    };
+    Symbol::new(row, None, false, Vec::new())
+}
+
 /// A symbol named `qualified` inside `parent`, with the given visibility.
 fn nested(qualified: &str, parent: Option<&str>, visibility: &str) -> Symbol {
     let row = SymbolRow {
-        id: 1,
-        qualified: qualified.into(),
-        name: qualified.into(),
-        kind: None,
-        source_kind: "class".into(),
         visibility: Some(visibility.into()),
-        internal: false,
-        deprecated: false,
-        parent_id: None,
         parent_name: parent.map(String::from),
-        value: None,
-        type_text: None,
-        file: None,
-        line: None,
+        ..row(qualified, qualified)
     };
     Symbol::new(row, None, false, Vec::new())
 }

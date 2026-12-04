@@ -330,3 +330,116 @@ fn relations_are_compared_by_the_key_they_give_in_position_order() {
     assert_eq!(pair.lost_relations("extends", last_segment), ["Clone"]);
     assert_eq!(pair.gained_relations("implements", last_segment), ["Copy"]);
 }
+
+#[test]
+fn supertypes_are_lost_under_any_relation_sorted_and_once() {
+    let old = shaped(
+        1,
+        &[],
+        &[
+            ("conforms", "Hashable"),
+            ("conforms", "Codable"),
+            ("inherits", "Zed"),
+            ("conforms", "Hashable"),
+            ("conforms", "Alpha"),
+        ],
+    );
+    let new = shaped(2, &[], &[("conforms", "Codable"), ("extends", "Alpha")]);
+    let pair = SymbolPair {
+        old: &old,
+        new: &new,
+    };
+    assert_eq!(
+        pair.lost_supertypes().into_iter().collect::<Vec<_>>(),
+        ["Hashable", "Zed"]
+    );
+}
+
+#[test]
+fn bounds_are_gained_by_type_parameter_name_in_sorted_order() {
+    let old = method(&[], &[], &[("V", &["Equatable"]), ("T", &[])]);
+    let new = method(
+        &[],
+        &[],
+        &[
+            ("T", &["Hashable", "Codable"]),
+            ("U", &["X"]),
+            ("V", &["Equatable", "Comparable"]),
+        ],
+    );
+    let pair = SymbolPair {
+        old: &old,
+        new: &new,
+    };
+    assert_eq!(
+        pair.gained_bounds_by_name(),
+        [("T", "Codable"), ("T", "Hashable"), ("V", "Comparable")]
+    );
+}
+
+#[test]
+fn a_return_transition_keeps_the_two_types_apart() {
+    let (int, long, none) = (
+        function(Some("int")),
+        function(Some("long")),
+        function(None),
+    );
+    let pair = |old, new| SymbolPair { old, new };
+    assert_eq!(pair(&int, &long).return_transition(), Some(("int", "long")));
+    assert_eq!(
+        pair(&int, &none).return_transition(),
+        Some(("int", "(none)"))
+    );
+    assert_eq!(pair(&none, &int).return_transition(), None);
+    assert_eq!(pair(&int, &int).return_transition(), None);
+}
+
+fn partly_public(symbols: Vec<Symbol>, public: &[&str]) -> Side {
+    let public = public.iter().map(|name| name.to_string()).collect();
+    Side::new(symbols, public, HashMap::new())
+}
+
+fn publication() -> Change {
+    let old = partly_public(
+        vec![
+            declared(5, "c::b", "function", None),
+            declared(1, "c::a", "function", None),
+            declared(3, "c::hidden", "function", None),
+            declared(7, "c::gone", "function", None),
+            declared(9, "c::closed", "function", None),
+        ],
+        &["c::a", "c::b", "c::gone", "c::closed"],
+    );
+    let new = partly_public(
+        vec![
+            declared(1, "c::a", "function", None),
+            declared(3, "c::hidden", "function", None),
+            declared(5, "c::b", "function", None),
+            declared(9, "c::closed", "function", None),
+        ],
+        &["c::a", "c::b", "c::hidden"],
+    );
+    Change { old, new }
+}
+
+#[test]
+fn public_pairs_by_name_keep_symbols_public_on_both_sides_in_name_order() {
+    let change = publication();
+    let names: Vec<&str> = change
+        .public_pairs_by_name()
+        .iter()
+        .map(|pair| pair.new.qualified())
+        .collect();
+    assert_eq!(names, ["c::a", "c::b"]);
+}
+
+#[test]
+fn unpublished_symbols_are_gone_or_no_longer_public_in_name_order() {
+    let change = publication();
+    let names: Vec<&str> = change
+        .unpublished_by_name()
+        .iter()
+        .map(|symbol| symbol.qualified())
+        .collect();
+    assert_eq!(names, ["c::closed", "c::gone"]);
+}

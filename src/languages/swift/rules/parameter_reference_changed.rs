@@ -1,7 +1,7 @@
-use super::facts::Sides;
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+//! The passing rules: a parameter changes between a labelled and an unlabelled form, or how it is
+//! passed.
+
+use super::prelude::*;
 
 /// PARAMETER_REFERENCE_CHANGED catches a parameter that starts or stops being passed `inout`.
 ///
@@ -13,42 +13,15 @@ use rusqlite::Connection;
 /// compared.
 pub struct ParameterReferenceChanged;
 
-impl Rule for ParameterReferenceChanged {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::rule::Category::Modifier
-    }
+impl Compare for ParameterReferenceChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_REFERENCE_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Modifier,
+        message: "public {symbol} parameter {name} changed how it is passed",
+    };
 
-    fn id(&self) -> &'static str {
-        "PARAMETER_REFERENCE_CHANGED"
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn message(&self) -> &'static str {
-        "public {symbol} parameter {name} changed how it is passed"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let sides = Sides::load(conn, pair)?;
-        Ok(sides
-            .paired()
-            .into_iter()
-            .flat_map(|c| {
-                c.matched_params()
-                    .into_iter()
-                    .filter(|pc| pc.reference_changed())
-                    .map(move |pc| {
-                        c.new().finding(
-                            self,
-                            &[
-                                ("symbol", &c.new().qualified_name),
-                                ("name", &pc.new().name),
-                            ],
-                        )
-                    })
-            })
-            .collect())
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.param_hits(|param| param.reference_changed().then(|| param.hit()))
     }
 }

@@ -1,0 +1,128 @@
+//! What the Java rules ask of a change: its public types and members, the members it removes,
+//! and the abstract methods it adds.
+
+use super::inheritance::Inheritance;
+use super::member::Member;
+use crate::ir::rules::core::change::SymbolPair;
+use crate::ir::rules::core::side::Side;
+use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::rules::core::{Change, Hit};
+use crate::ir::vocab::SymbolKind;
+
+/// The Java reading of a change. Symbols are matched by qualified name and visited in load order;
+/// each symbol is reported once, with the kind and location it has on the old side.
+pub(crate) trait Api {
+    /// A hit at each symbol, once per qualified name, where the old side declares it.
+    fn report<'a>(&'a self, symbols: Vec<&'a Symbol>) -> Vec<Hit>;
+
+    /// A hit at each public type of `kind` on both sides for which `changed` holds.
+    fn changed_types(&self, kind: SymbolKind, changed: impl Fn(SymbolPair<'_>) -> bool)
+    -> Vec<Hit>;
+
+    /// A hit at each public or protected member of a public container, of one of `kinds`, that
+    /// keeps its kind on the new side and for which `changed` holds.
+    fn changed_members(
+        &self,
+        kinds: &[SymbolKind],
+        changed: impl Fn(SymbolPair<'_>) -> bool,
+    ) -> Vec<Hit>;
+
+    /// A hit at each member that a public container declares itself, that `keep` accepts, and
+    /// that the container no longer has on the new side.
+    fn removed_declared(&self, keep: impl Fn(&Symbol) -> bool) -> Vec<Hit>;
+
+    /// A hit at each public container that inherited a member `keep` accepts and no longer has
+    /// it on the new side.
+    fn removed_inherited(&self, keep: impl Fn(&Symbol) -> bool) -> Vec<Hit>;
+
+    /// Each member of a public container that `keep` accepts, given whether the container
+    /// declares it itself, and that the container no longer has, with the container.
+    fn removed(&self, keep: impl Fn(&Symbol, bool) -> bool) -> Vec<(&Symbol, &Symbol)>;
+
+    /// A hit at each public container of `kind` on both sides that declares an abstract method
+    /// the old side did not have. A class counts only when it is abstract itself.
+    fn abstract_methods_added(&self, kind: SymbolKind) -> Vec<Hit>;
+}
+
+impl Api for Change {
+    fn report<'a>(&'a self, symbols: Vec<&'a Symbol>) -> Vec<Hit> {
+        Side::distinct(symbols)
+            .into_iter()
+            .map(|symbol| Hit::at(self.old().get(symbol.qualified()).unwrap_or(symbol)))
+            .collect()
+    }
+
+    fn changed_types(
+        &self,
+        kind: SymbolKind,
+        changed: impl Fn(SymbolPair<'_>) -> bool,
+    ) -> Vec<Hit> {
+        let pairs = self.public_pairs().into_iter();
+        let found = pairs.filter(|pair| pair.old.shares_kind(pair.new, &[kind]) && changed(*pair));
+        self.report(found.map(|pair| pair.old).collect())
+    }
+
+    fn changed_members(
+        &self,
+        kinds: &[SymbolKind],
+        changed: impl Fn(SymbolPair<'_>) -> bool,
+    ) -> Vec<Hit> {
+        let found = self.old().symbols().iter().filter(|old| {
+            let container = old
+                .parent()
+                .is_some_and(|parent| self.old().is_public(parent));
+            old.is_any(kinds) && old.is_exposed() && container
+        });
+        let pairs = found.filter_map(|old| self.new().get(old.qualified()).map(|new| (old, new)));
+        let hits = pairs
+            .filter(|&(old, new)| old.shares_kind(new, kinds) && changed(SymbolPair { old, new }));
+        self.report(hits.map(|(old, _)| old).collect())
+    }
+
+    fn removed_declared(&self, keep: impl Fn(&Symbol) -> bool) -> Vec<Hit> {
+        let gone = self.removed(|member, own| own && keep(member));
+        self.report(gone.into_iter().map(|(_, member)| member).collect())
+    }
+
+    fn removed_inherited(&self, keep: impl Fn(&Symbol) -> bool) -> Vec<Hit> {
+        let gone = self.removed(|member, own| !own && keep(member));
+        self.report(gone.into_iter().map(|(container, _)| container).collect())
+    }
+
+    fn removed(&self, keep: impl Fn(&Symbol, bool) -> bool) -> Vec<(&Symbol, &Symbol)> {
+        self.old()
+            .public_symbols()
+            .flat_map(|container| {
+                let name = container.qualified();
+                let after = self.new().signatures(name);
+                self.old()
+                    .members(name)
+                    .into_iter()
+                    .filter(|member| keep(member, member.parent() == Some(name)))
+                    .filter(|member| !after.contains(member.signature()))
+                    .map(|member| (container, member))
+                    .collect::<Vec<_>>()
+            })
+            .collect()
+    }
+
+    fn abstract_methods_added(&self, kind: SymbolKind) -> Vec<Hit> {
+        let containers = self.new().symbols().iter().filter(|new| {
+            let name = new.qualified();
+            new.is_kind(kind)
+                && self.new().is_public(name)
+                && self.old().is_public(name)
+                && self.old().get(name).is_some_and(|old| old.is_kind(kind))
+                && (kind != SymbolKind::Class || new.has_modifier("abstract"))
+        });
+        let found = containers.filter(|new| {
+            let before = self.old().signatures(new.qualified());
+            self.new().children(new.qualified()).iter().any(|member| {
+                member.is_kind(SymbolKind::Method)
+                    && member.has_modifier("abstract")
+                    && !before.contains(member.signature())
+            })
+        });
+        self.report(found.collect())
+    }
+}
