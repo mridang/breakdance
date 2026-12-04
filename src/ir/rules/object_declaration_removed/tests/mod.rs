@@ -1,10 +1,10 @@
 mod findings;
-mod query;
 
 use super::*;
 use crate::ir::load::load;
+use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use crate::model::Snapshot;
-use sea_query::{ExplainStatement, SqliteQueryBuilder};
+use rusqlite::Connection;
 
 const GO: &str = include_str!("../../../../../tests/fixtures/go/snapshots/leakdemo-go.json");
 const PYTHON: &str =
