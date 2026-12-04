@@ -38,5 +38,8 @@ fn first_member_page_wins() {
         e.extra.insert("factory".into(), json!(factory));
         place(&mut root, e, &mut src);
     }
-    assert_eq!(src[&("A".into(), "m".into())], (vec!["a".to_string()], true));
+    assert_eq!(
+        src[&("A".into(), "m".into())],
+        (vec!["a".to_string()], true)
+    );
 }

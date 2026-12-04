@@ -1,10 +1,10 @@
 //! Entry points that read DocFX HTML input into a snapshot.
 
 use crate::adapters::InputFormat;
+use crate::base::html::{Page, Reader};
 use crate::base::parser::LanguageParser;
 use crate::dotnet::build::build;
 use crate::dotnet::html::nodes::nodes;
-use crate::base::html::{Page, Reader};
 use crate::dotnet::html::page::Docfx;
 use crate::dotnet::html::types::Item;
 use crate::model::*;

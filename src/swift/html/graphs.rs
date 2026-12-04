@@ -1,8 +1,8 @@
 //! Turns the parsed DocC pages into one symbol graph per module, in the shape the JSON path reads.
 
+use super::dialect::SwiftDialect;
 use super::generics::generics;
 use super::links::{relationships, usr};
-use super::dialect::SwiftDialect;
 use super::sig::SwiftSig;
 use crate::base::html::{Entry, Page, Reader};
 use anyhow::{Result, bail};
@@ -24,7 +24,9 @@ pub(crate) fn graphs(pages: &[&str]) -> Result<Vec<Value>> {
     let mut keys: BTreeMap<String, &Entry<SwiftSig>> = BTreeMap::new();
     for p in &parsed {
         let key = p.path.clone();
-        by_url.entry(p.sig.url.clone()).or_insert_with(|| key.clone());
+        by_url
+            .entry(p.sig.url.clone())
+            .or_insert_with(|| key.clone());
         keys.entry(key).or_insert(p);
     }
     let symbol_keys: BTreeSet<&String> = keys

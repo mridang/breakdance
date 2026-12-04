@@ -34,7 +34,10 @@ pub(crate) fn class_page(
     } else {
         format!("{package}.{simple}")
     };
-    let scope = doc.select(&sel("section.class-description")).next().unwrap_or(doc);
+    let scope = doc
+        .select(&sel("section.class-description"))
+        .next()
+        .unwrap_or(doc);
     let nested = scope
         .select(&sel("dl.notes dt"))
         .any(|dt| Source::Text.read(dt).starts_with("Enclosing"));

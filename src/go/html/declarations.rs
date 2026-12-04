@@ -28,11 +28,15 @@ pub fn collect_declarations(objects: Vec<Entry<GoSig>>, path: &str, vis: &str) -
             path: id,
             docs,
             sig,
-            extra: tags,
             ..
         } = object;
         let docs = docs.unwrap_or_default();
-        let GoSig { decl, extra, links } = sig;
+        let GoSig {
+            data_kind,
+            decl,
+            extra,
+            links,
+        } = sig;
         let Some(decl) = decl else {
             declared
                 .warnings
@@ -54,10 +58,9 @@ pub fn collect_declarations(objects: Vec<Entry<GoSig>>, path: &str, vis: &str) -
             }),
             "type" => parse_type(&decl, &docs, vis, path, &links).map(|t| declared.types.push(t)),
             _ => {
-                let other = tags.get("dataKind").and_then(|v| v.as_str()).unwrap_or("");
                 declared
                     .warnings
-                    .push(format!("{id}: unknown data-kind `{other}`"));
+                    .push(format!("{id}: unknown data-kind `{data_kind}`"));
                 continue;
             }
         };

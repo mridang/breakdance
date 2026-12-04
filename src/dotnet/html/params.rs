@@ -72,7 +72,12 @@ pub(crate) fn member_node(p: &Item, m: &Item, uid: &str, kind: &'static str) -> 
             content: vec![lang(&m.sig.decl)],
             parameters: params,
             ret,
-            type_params: m.sig.tparams.iter().map(|t| TpId { id: t.clone() }).collect(),
+            type_params: m
+                .sig
+                .tparams
+                .iter()
+                .map(|t| TpId { id: t.clone() })
+                .collect(),
         }),
         attributes: leading_attrs(&m.sig.decl),
         summary: nonempty(m.docs.as_deref().unwrap_or("")),
