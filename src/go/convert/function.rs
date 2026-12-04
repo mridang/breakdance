@@ -1,8 +1,9 @@
 //! Converts a package-level function from a dump into a function symbol.
 
 use super::context::{ConvertContext, tparam_names};
+use super::ext::Facts;
 use super::signature::fill_signature;
-use super::symbol::{base, keep, type_params, vis};
+use super::symbol::{base, type_params, vis};
 use crate::go::dump::FuncSpec;
 use crate::model::*;
 
@@ -18,7 +19,7 @@ pub fn adapt_function(cx: &ConvertContext<'_>, pid: &str, f: &FuncSpec, out: &mu
         &f.deprecated,
     );
     s.visibility = vis(&f.visibility);
-    keep(&mut s, "visibility", &f.visibility);
+    s.keep("visibility", &f.visibility);
     let fcx = cx.with_tparams(tparam_names(&f.sig.type_params));
     s.type_params = type_params(&fcx, &f.sig.type_params);
     fill_signature(&fcx, &mut s, &f.sig);

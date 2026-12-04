@@ -1,7 +1,8 @@
 //! Converts a constant or variable from a dump into a value symbol.
 
 use super::context::ConvertContext;
-use super::symbol::{base, keep, vis};
+use super::ext::Facts;
+use super::symbol::{base, vis};
 use super::type_ref::type_ref;
 use crate::go::dump::ValueSpec;
 use crate::model::*;
@@ -28,8 +29,8 @@ pub fn adapt_value(
     };
     let mut s = base(&id, kind, &v.name, Some(pid), &v.doc, &v.deprecated);
     s.visibility = vis(&v.visibility);
-    keep(&mut s, "kind", &v.kind);
-    keep(&mut s, "visibility", &v.visibility);
+    s.keep("kind", &v.kind);
+    s.keep("visibility", &v.visibility);
     s.ty = Some(type_ref(cx, &v.ty));
     if !v.value.is_empty() {
         s.value = Some(v.value.clone());

@@ -5,15 +5,6 @@ use super::type_ref::type_ref;
 use crate::go::dump::NamedSpec;
 use crate::model::*;
 
-/// Stores a non-empty value under the key in the symbol's extension map.
-pub fn keep(s: &mut Symbol, key: &str, v: &str) {
-    if !v.is_empty() {
-        s.ext
-            .entry(key.to_string())
-            .or_insert_with(|| serde_json::json!(v));
-    }
-}
-
 /// Maps a dump visibility word to a model visibility, defaulting to public.
 pub fn vis(v: &str) -> Visibility {
     match v {

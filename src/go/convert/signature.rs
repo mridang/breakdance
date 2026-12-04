@@ -1,18 +1,18 @@
 //! Fills a symbol's signature from a dump: its parameters, its results and the variadic flag.
 
 use super::context::ConvertContext;
+use super::ext::Facts;
 use super::type_ref::type_ref;
 use crate::go::dump::SignatureSpec;
 use crate::model::*;
-use serde_json::{Value, json};
 
 /// Writes the parameters and results of a signature onto the symbol, including the variadic marker.
 pub fn fill_signature(cx: &ConvertContext<'_>, s: &mut Symbol, sig: &SignatureSpec) {
     let n = sig.params.len();
     if sig.variadic {
-        s.ext.insert("variadic".into(), json!(true));
+        s.flag("variadic");
         if let Some(last) = sig.params.last() {
-            s.ext.insert("variadicParamType".into(), json!(last.ty));
+            s.text("variadicParamType", &last.ty);
         }
     }
     let params = sig
@@ -66,18 +66,7 @@ pub fn fill_signature(cx: &ConvertContext<'_>, s: &mut Symbol, sig: &SignatureSp
         }
     };
     if !sig.results.is_empty() {
-        let rs: Vec<Value> = sig
-            .results
-            .iter()
-            .map(|r| {
-                if r.name.is_empty() {
-                    json!({"type": r.ty})
-                } else {
-                    json!({"name": r.name, "type": r.ty})
-                }
-            })
-            .collect();
-        s.ext.insert("results".into(), Value::Array(rs));
+        s.results(&sig.results);
     }
     s.signature = Some(Signature {
         params,
