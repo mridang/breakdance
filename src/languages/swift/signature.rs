@@ -35,7 +35,9 @@ pub(crate) fn norm(s: &str) -> String {
 }
 
 /// The change in bracket depth that a character causes. A `>` right after `-` is an arrow, not a
-/// closing bracket.
+/// closing bracket. This scanner stays local rather than using the core `Brackets`: Swift's `<=>`
+/// operator needs its `>` to close, which the core arrow rule (`->` and `=>`) would not allow, and
+/// declaration text does not treat quotes as literals.
 fn delta(prev: Option<char>, c: char) -> i32 {
     match c {
         '(' | '[' | '{' | '<' => 1,
@@ -67,7 +69,9 @@ pub(crate) fn find_top(s: &str, pat: &str) -> Option<usize> {
 }
 
 /// Splits on `sep` where it is outside every bracket, trimming each piece. The last piece is kept
-/// when it is non-empty or follows a separator, so empty text gives no pieces.
+/// when it is non-empty or follows a separator, so empty text gives no pieces. The core
+/// `parameter_parts` drops empty pieces; this keeps them, because a parameter's position counts
+/// them, and it trims each piece, which the core `Brackets::split_top` does not.
 pub(crate) fn split_top(s: &str, sep: char) -> Vec<String> {
     let (_, _, start, pieces) = s.char_indices().fold(
         (0i32, None::<char>, 0usize, Vec::<String>::new()),
