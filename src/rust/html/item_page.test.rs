@@ -1,4 +1,4 @@
-//! Unit tests for `item`, kept beside the code they check.
+//! Unit tests for `item_page`, kept beside the code they check.
 
 use crate::rust::adapt_html;
 
