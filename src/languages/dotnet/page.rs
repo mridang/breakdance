@@ -1,14 +1,24 @@
 //! One DocFX type page. The page spec names every element the reader takes from the article:
 //! the uid, the title, the namespace and assembly headings, the inheritance and implements lists,
 //! the syntax block, the type parameters and the summary, the cross-reference links, and each
-//! member section with its member headings and enum case table. `TypePage` and `Entry` are the
-//! views that give those values their .NET meaning.
+//! member section with its member headings, their "View Source" links and enum case table. The
+//! type's own "View Source" link sits in the page's side bar, outside the article. `TypePage` and
+//! `Entry` are the views that give those values their .NET meaning.
 
 use super::types::Types;
 use crate::base::convert::Scope;
-use crate::base::html::spec::{Field, Member, PageSpec, PageValues, Read, Record, Section};
+use crate::base::html::spec::{Field, Member, PageSpec, PageValues, Read, Record, Section, Values};
 use crate::base::html::{Node, Page};
+use crate::model::Location;
+use scraper::ElementRef;
 use std::collections::BTreeMap;
+
+/// The side bar of the page: the type's "View Source" link, the one whose target names a line.
+const AFFIX: Record = Record::new(&[Field::within(
+    "source",
+    "div.contribution a[href*='#L']",
+    Read::Attr("href"),
+)]);
 
 /// The names of a type parameter table.
 const NAMES: Field = Field::within("names", "span.parametername", Read::Text).many();
@@ -21,7 +31,10 @@ const TEXT: Field = Field::itself("text", Read::Text);
 const MEMBER: Section = Section::new(
     "h4[data-uid]",
     "member",
-    Record::new(&[Field::itself("uid", Read::Attr("data-uid"))]),
+    Record::new(&[
+        Field::itself("uid", Read::Attr("data-uid")),
+        Field::itself("source", Read::With(Entry::source)),
+    ]),
 )
 .nested_by_heading(&[
     Section::new(
@@ -93,6 +106,8 @@ pub(crate) struct TypePage {
     kind: &'static str,
     /// The values the spec read.
     values: PageValues,
+    /// The values of the side bar.
+    affix: Values,
     /// The uid each link text on the page points at; the first link of a text wins, and the
     /// type's own name comes last.
     links: BTreeMap<String, String>,
@@ -132,8 +147,26 @@ impl TypePage {
         Some(Self {
             kind,
             values,
+            affix: AFFIX.read(Node(page.root()), None),
             links,
         })
+    }
+
+    /// The place a "View Source" link names, as DocFX writes it for a GitHub repository:
+    /// `https://github.com/o/r/blob/main/src/Box.cs/#L12` is line 12 of `src/Box.cs`, relative to
+    /// the repository root. The branch is taken to be one path segment. None for another form.
+    fn place(href: &str) -> Option<Location> {
+        let (_, path) = href.split_once("/blob/")?.1.split_once('/')?;
+        let (file, line) = path.split_once("#L")?;
+        Some(Location {
+            file: file.trim_end_matches('/').to_string(),
+            line: line.split('-').next()?.parse().ok()?,
+        })
+    }
+
+    /// Where the type is declared, from the side bar's "View Source" link; none without one.
+    pub(crate) fn location(&self) -> Option<Location> {
+        Self::place(self.affix.text("source")?)
     }
 
     /// The trimmed code of a `pre` block.
@@ -297,9 +330,33 @@ pub(crate) struct Entry<'a> {
     pub(crate) tparams: &'a [String],
     /// The member's summary.
     pub(crate) docs: Option<&'a str>,
+    /// The target of the member's "View Source" link; none for an enum case.
+    source: Option<&'a str>,
 }
 
 impl<'a> Entry<'a> {
+    /// The target of the "View Source" link DocFX writes just before a member heading, past the
+    /// overload anchor: the link, in one of the small spans there, whose target names a line.
+    fn source(heading: Node<'_>) -> Option<String> {
+        let before = heading
+            .0
+            .prev_siblings()
+            .filter_map(ElementRef::wrap)
+            .map(Node);
+        let anchor = |n: &Node<'_>| n.tag() == "a" && n.attr("data-uid").is_some();
+        let spans = before.skip_while(anchor).take_while(|n| n.tag() == "span");
+        let links = spans.flat_map(|span| span.all("a[href*='#L']"));
+        links
+            .filter_map(|a| a.attr("href"))
+            .next()
+            .map(String::from)
+    }
+
+    /// Where the member is declared, from its "View Source" link; none without one.
+    pub(crate) fn location(&self) -> Option<Location> {
+        TypePage::place(self.source?)
+    }
+
     /// A member heading of a section of kind `kind`, with what follows it.
     fn member(kind: Option<&'static str>, m: &'a Member) -> Self {
         let last = |of: &str| m.children_of(of).into_iter().last();
@@ -310,6 +367,7 @@ impl<'a> Entry<'a> {
             decl: text("decl").unwrap_or(""),
             tparams: last("tparams").map_or(&[], |t| t.values.list("names")),
             docs: text("docs").filter(|d| !d.is_empty()),
+            source: m.values.text("source"),
         }
     }
 
@@ -321,6 +379,7 @@ impl<'a> Entry<'a> {
             decl: text,
             tparams: &[],
             docs: None,
+            source: None,
         }
     }
 }

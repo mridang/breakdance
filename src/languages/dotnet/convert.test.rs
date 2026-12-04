@@ -135,3 +135,37 @@ fn notes_for_skipped_sections_and_duplicates() {
     assert!(reasons.contains(&"duplicate symbol id, later occurrence dropped"));
     assert_eq!(s.symbols.len(), 1);
 }
+
+#[test]
+/// A type and its members take the places their "View Source" links give; a member without a
+/// link, such as an enum case, takes its type's; a page without links places nothing.
+fn locations_come_from_view_source_links() {
+    let source = |line: u32| {
+        format!(
+            r#"<span class="small"><a href="https://github.com/o/r/blob/main/E.cs/#L{line}">
+View Source</a></span>"#
+        )
+    };
+    let html = format!(
+        r#"<article class="content" data-uid="Lib.E"><h1>Enum E</h1>
+<h6>Assembly: Lib.dll</h6><h5 id="t_syntax">Syntax</h5>
+<div class="codewrapper"><pre>public enum E</pre></div>
+<h3 id="fields">Fields</h3><table><tr><td>Red</td></tr></table>
+<h3 id="methods">Methods</h3>{}<h4 data-uid="Lib.E.Go">m</h4>
+<h5 class="declaration">Declaration</h5><div class="codewrapper"><pre>public void Go()</pre></div>
+</article><div class="contribution">{}</div>"#,
+        source(9),
+        source(3)
+    );
+    let s = snapshot(&[html]);
+    let line = |id: &str| {
+        let location = get(&s, id).location.as_ref();
+        location.map(|l| (l.file.clone(), l.line))
+    };
+    assert_eq!(line("Lib.E"), Some(("E.cs".into(), 3)));
+    assert_eq!(line("Lib.E#Red"), Some(("E.cs".into(), 3)));
+    assert_eq!(line("Lib.E#Go()"), Some(("E.cs".into(), 9)));
+    let plain = page("Lib.Box", "Class Box", "public class Box", "fields", &[]);
+    let symbols = snapshot(&[plain]).symbols;
+    assert!(symbols.iter().all(|x| x.location.is_none()));
+}

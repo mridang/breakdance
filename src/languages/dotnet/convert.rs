@@ -188,6 +188,7 @@ impl<'a> Conversion<'a> {
             internal: attrs.hidden(),
             docs: page.docs().map(String::from),
             annotations: attrs.annotations(),
+            location: page.location(),
             ..Symbol::new(own, kind, name.split('`').next().unwrap_or(name))
         };
         let (enumeration, listed) = (kind == Kind::Enum, !implements.is_empty());
@@ -290,7 +291,8 @@ impl<'a> Conversion<'a> {
 
     /// The symbol of one member: its kind, effective visibility, signature or type, value and
     /// ext entries, under the id `Owner#Name`, with the generic arity, the parameter ids of a
-    /// callable and the return type of a conversion operator.
+    /// callable and the return type of a conversion operator. A member without a "View Source"
+    /// link, such as an enum case, takes its type's location.
     fn member(&self, page: &'a TypePage, m: Entry<'_>, uid: &str, name: &str) -> Symbol {
         let section = m.kind.unwrap_or("");
         let decl = Decl::new(m.decl);
@@ -383,6 +385,7 @@ impl<'a> Conversion<'a> {
             internal: attrs.hidden(),
             docs: m.docs.map(String::from),
             annotations: attrs.annotations(),
+            location: m.location().or_else(|| page.location()),
             ..Symbol::new(id, kind, name)
         })
     }

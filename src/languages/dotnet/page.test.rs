@@ -107,3 +107,53 @@ fn link_targets() {
     );
     assert_eq!(TypePage::target("https://example.com/x.html", "X"), None);
 }
+
+/// A page as the default template writes it for a GitHub repository: the type's "View Source"
+/// link in the side bar, and each member's before its heading, past the overload anchor.
+const SOURCED: &str = r#"<html><body><article class="content wrap" data-uid="Lib.Box">
+<h1 data-uid="Lib.Box">Class Box</h1>
+<h5 id="Lib_Box_syntax">Syntax</h5>
+<div class="codewrapper"><pre><code>public class Box</code></pre></div>
+<h3 id="methods">Methods</h3>
+<span class="small pull-right mobile-hide"><span class="divider">|</span>
+<a href="https://github.com/o/r/new/main/apiSpec/new?filename=Lib_Box_Open.md">Improve</a></span>
+<span class="small pull-right mobile-hide">
+<a href="https://github.com/o/r/blob/main/src/Lib/Box.cs/#L12">View Source</a></span>
+<a id="Lib_Box_Open_" data-uid="Lib.Box.Open*"></a>
+<h4 data-uid="Lib.Box.Open">Open()</h4>
+<h5 class="declaration">Declaration</h5>
+<div class="codewrapper"><pre><code>public void Open()</code></pre></div>
+<h4 data-uid="Lib.Box.Shut">Shut()</h4>
+</article>
+<div class="sideaffix"><div class="contribution"><ul class="nav">
+<li><a href="https://github.com/o/r/new/main/apiSpec/new?filename=Lib_Box.md">Improve</a></li>
+<li><a href="https://github.com/o/r/blob/main/src/Lib/Box.cs/#L5">View Source</a></li>
+</ul></div></div></body></html>"#;
+
+#[test]
+/// The side bar's link places the type and the link before a heading places its member; a
+/// member without one, and a page without a side bar link, have no location.
+fn view_source_links_give_locations() {
+    let page = TypePage::read(SOURCED).unwrap();
+    let at = |line| Location {
+        file: "src/Lib/Box.cs".into(),
+        line,
+    };
+    assert_eq!(page.location(), Some(at(5)));
+    let members = page.members();
+    assert_eq!(members[0].location(), Some(at(12)));
+    assert_eq!(members[1].location(), None);
+    assert_eq!(TypePage::read(PAGE).unwrap().location(), None);
+}
+
+#[test]
+/// A source link names a file and a line only in the GitHub form.
+fn source_links_name_a_file_and_line() {
+    let place = TypePage::place("https://github.com/o/r/blob/v1/Box.cs#L7");
+    let expected = Location {
+        file: "Box.cs".into(),
+        line: 7,
+    };
+    assert_eq!(place, Some(expected));
+    assert_eq!(TypePage::place("https://example.com/Box.cs"), None);
+}
