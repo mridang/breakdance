@@ -1,17 +1,16 @@
 //! Reads a library page of a `dart doc` page: its functions, properties, constants and typedefs.
 
-use super::super::json::Obj;
 use super::context::Cx;
 use super::declared::pair_setter;
 use super::dom::sel;
-use super::entries::{Sig, entry};
+use super::entries::entry;
 use super::member::member;
 use super::member_kind::Member;
+use super::sig::{Declared, Sig};
 use super::summary::{doc_lines, rows, summary};
 use super::types::type_text;
 use crate::base::html::{Entry, Source};
 use scraper::ElementRef;
-use serde_json::json;
 
 /// The entries of a library page, in row order: functions, getters, setters, variables and
 /// typedefs. Each member is declared in the entry file named by `prefix`.
@@ -33,21 +32,24 @@ pub(super) fn library_page(doc: ElementRef, prefix: &str, cx: &mut Cx) -> Vec<En
                         other => other,
                     };
                     let lib = cx.lib.clone();
-                    let Some((m, mut mo)) = member(class, dt, dd, &lib, cx) else {
+                    let Some((m, mut e)) = member(class, dt, dd, &lib, cx) else {
                         continue;
                     };
-                    mo.remove("static");
-                    mo.insert("declaredIn".into(), json!(prefix));
-                    match m {
-                        Member::Method => out.push(entry("function", mo)),
-                        Member::Getter => out.push(entry("getter", mo)),
-                        Member::Setter => out.push(entry("setter", mo)),
-                        Member::Pair => {
-                            out.push(entry("setter", pair_setter(&mo)));
-                            out.push(entry("getter", mo));
-                        }
-                        _ => out.push(entry("variable", mo)),
+                    e.sig.flags.is_static = false;
+                    e.sig.declared = Some(Declared {
+                        declared_in: prefix.to_string(),
+                        exported_as: None,
+                    });
+                    e.kind = match m {
+                        Member::Method => "function",
+                        Member::Getter | Member::Pair => "getter",
+                        Member::Setter => "setter",
+                        _ => "variable",
+                    };
+                    if m == Member::Pair {
+                        out.push(pair_setter(&e));
                     }
+                    out.push(e);
                 }
                 "typedefs" => out.extend(typedef(dt, dd, cx)),
                 _ => {}
@@ -68,14 +70,8 @@ fn typedef(dt: ElementRef, dd: Option<ElementRef>, cx: &mut Cx) -> Option<Entry<
         .next()
         .map(|e| type_text(e, cx))
         .unwrap_or_default();
-    let mut o = Obj::new();
-    o.insert("name".into(), json!(n));
-    o.insert(
-        "aliasedType".into(),
-        json!(sig.trim_start_matches('=').trim()),
-    );
-    if let Some(d) = summary(dd) {
-        o.insert("doc".into(), json!(doc_lines(&d)));
-    }
-    Some(entry("typedef", o))
+    let mut e = entry("typedef", &n);
+    e.sig.aliased = Some(sig.trim_start_matches('=').trim().to_string());
+    e.docs = summary(dd).map(|d| doc_lines(&d));
+    Some(e)
 }

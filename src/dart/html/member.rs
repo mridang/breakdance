@@ -1,17 +1,17 @@
-//! Reads one member row of a declaration page: its kind and its dump object.
+//! Reads one member row of a declaration page: its kind and its entry.
 
-use super::super::json::Obj;
 use super::context::Cx;
 use super::declared::declares;
 use super::dom::sel;
+use super::entries::entry;
 use super::member_fill::{fill_common, fill_field, fill_setter};
 use super::member_kind::{Member, member_kind};
 use super::member_routine::fill_routine;
+use super::sig::Sig;
 use super::summary::features;
 use super::types::type_text;
-use crate::base::html::{Source, has_class};
+use crate::base::html::{Entry, Source, has_class};
 use scraper::ElementRef;
-use serde_json::json;
 
 /// Reads one member row, the `dt` and its `dd`, of the section `sec` of the declaration `owner`.
 /// A row that is inherited, or that an extension provides, belongs to another declaration and gives
@@ -22,7 +22,7 @@ pub(super) fn member(
     dd: Option<ElementRef>,
     owner: &str,
     cx: &mut Cx,
-) -> Option<(Member, Obj)> {
+) -> Option<(Member, Entry<Sig>)> {
     let borrowed = dd.is_some_and(|d| {
         has_class(&d, "inherited") || d.select(&sel(".from-extension")).next().is_some()
     });
@@ -50,8 +50,7 @@ pub(super) fn member(
         Member::Constructor => id.rsplit('.').next().unwrap_or("new").to_string(),
         _ => shown.trim_start_matches("operator ").trim().to_string(),
     };
-    let mut o = Obj::new();
-    o.insert("name".into(), json!(name));
+    let mut e = entry("member", &name);
     let arrow = sig
         .filter(|_| {
             matches!(
@@ -61,15 +60,15 @@ pub(super) fn member(
         })
         .map(|s| type_text(s, cx))
         .filter(|t| !t.is_empty());
-    fill_common(&mut o, dt, dd, &feats, generic, is_static);
+    fill_common(&mut e, dt, dd, &feats, generic, is_static);
     match kind {
-        Member::Setter => fill_setter(&mut o, decl.as_deref(), &name, arrow.as_deref()),
+        Member::Setter => fill_setter(&mut e, decl.as_deref(), &name, arrow.as_deref()),
         Member::Constructor | Member::Method | Member::Getter | Member::Pair => {
-            fill_routine(&mut o, kind, owner, sig, ret, arrow, &feats, cx)
+            fill_routine(&mut e, kind, owner, sig, ret, arrow, &feats, cx)
         }
-        Member::Field | Member::Constant => fill_field(&mut o, kind, &feats, arrow),
+        Member::Field | Member::Constant => fill_field(&mut e, kind, &feats, arrow),
     }
-    Some((kind, o))
+    Some((kind, e))
 }
 
 /// The member's own signature, and its generic signature (`<R extends Object>`) when it has one.

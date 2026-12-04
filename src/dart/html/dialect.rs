@@ -1,17 +1,16 @@
 //! The Dart dialect: reads one `dart doc` page into its entries through the shared reader.
 
-use super::super::json::Obj;
 use super::annotations::leading_annotations;
 use super::classify::classify;
 use super::context::Cx;
 use super::decl::decl_page;
-use super::entries::{Declared, Sig, Source, entry};
+use super::entries::entry;
 use super::library::library_page;
 use super::page::Page as Kind;
+use super::sig::{Declared, Sig, Source};
 use crate::base::html::{Dialect, Entry, Page};
 use crate::model::Unresolved;
 use anyhow::Result;
-use serde_json::json;
 use std::cell::RefCell;
 
 /// Reads the pages of one package. A declaration belongs to the entry library through its
@@ -51,7 +50,7 @@ impl Dialect for Dart {
                 if let Some(e) = e.as_mut() {
                     e.sig.declared = Some(Declared {
                         declared_in: self.prefix.clone(),
-                        exported_as: name,
+                        exported_as: Some(name),
                     });
                 }
                 e.into_iter().collect()
@@ -62,9 +61,7 @@ impl Dialect for Dart {
                 source,
             }) => {
                 let (anns, factory) = leading_annotations(&source);
-                let mut o = Obj::new();
-                o.insert("name".into(), json!(name));
-                let mut e = entry("member", o);
+                let mut e = entry("member", &name);
                 e.sig.source = Some(Source {
                     owner,
                     annotations: anns,
