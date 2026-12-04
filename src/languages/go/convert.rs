@@ -9,8 +9,8 @@ use super::types::Types;
 use crate::base::convert::names::OwnMatch;
 use crate::base::convert::{Ext, Names, SnapshotBuilder};
 use crate::model::{
-    Deprecation, Kind, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype, Symbol,
-    TypeParam, TypeRef, Unresolved, Visibility,
+    Deprecation, Kind, Location, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype,
+    Symbol, TypeParam, TypeRef, Unresolved, Visibility,
 };
 use serde_json::{Value, json};
 use std::iter::once;
@@ -168,6 +168,7 @@ impl<'a> Conversion<'a> {
     /// A named type, then its fields and its interface methods.
     fn named(&self, object: &Object<'_>, t: &TypeDecl) -> Vec<Symbol> {
         let (types, scope, page) = (self.types(object), t.scope(), object.page);
+        let location = object.location(self.names.package());
         let id = format!("{}.{}", page.path(), t.name);
         let (kind, word, ty) = match &t.shape {
             Shape::Alias(text) => (Kind::TypeAlias, "alias", Some(text)),
@@ -184,9 +185,13 @@ impl<'a> Conversion<'a> {
             ty: ty.map(|text| types.read(text, &scope)),
             supertypes: embeds.collect(),
             type_params: Self::type_params(&types, &t.tparams, &scope),
+            location: location.clone(),
             ..Self::symbol(page, &id, kind, page.path(), &object.docs())
         };
-        let member = |name: &str, kind| Self::symbol(page, &format!("{id}.{name}"), kind, &id, "");
+        let member = |name: &str, kind| {
+            let symbol = Self::symbol(page, &format!("{id}.{name}"), kind, &id, "");
+            Self::derived(symbol, location.as_ref())
+        };
         let fields = t.fields().into_iter().map(|f| {
             let field = Symbol {
                 ty: Some(types.read(&f.ty, &scope)),
@@ -222,6 +227,7 @@ impl<'a> Conversion<'a> {
         let id = format!("{parent}.{}", f.name);
         let symbol = Symbol {
             signature: Some(signature),
+            location: object.location(self.names.package()),
             ..Self::symbol(object.page, &id, kind, &parent, &object.docs())
         };
         let Some(_) = owner else {
@@ -263,7 +269,26 @@ impl<'a> Conversion<'a> {
             value: Some(v.value.clone()).filter(|value| !value.is_empty()),
             ..Self::symbol(object.page, &id, kind, path, &object.value_docs())
         };
+        let location = object.location(self.names.package());
+        let value = Self::derived(value, location.as_ref());
         Ext::new().text("kind", v.kind).apply(value)
+    }
+
+    /// The symbol placed in the file of its container's location, at line 1 and marked as
+    /// derived: pkgsite links no source for fields, interface methods, or the constants and
+    /// variables listed under a type or function, which are written in that heading's file.
+    fn derived(symbol: Symbol, container: Option<&Location>) -> Symbol {
+        let Some(container) = container.filter(|_| symbol.location.is_none()) else {
+            return symbol;
+        };
+        let location = Location {
+            file: container.file.clone(),
+            line: 1,
+        };
+        Ext::new().flag("location.derived", true).apply(Symbol {
+            location: Some(location),
+            ..symbol
+        })
     }
 
     /// The type parameters of a list, each bound by the terms of its constraint's union.

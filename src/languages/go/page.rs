@@ -7,6 +7,7 @@
 use super::decl::{Func, TypeDecl, ValueDecl};
 use crate::base::html::spec::{Field, Member, PageSpec, PageValues, Read, Record, Section};
 use crate::base::html::{Child, Node, Page};
+use crate::model::Location;
 use anyhow::{Result, anyhow};
 use std::collections::BTreeMap;
 
@@ -35,6 +36,7 @@ const PAGE: PageSpec = PageSpec::new(
             Record::new(&[
                 Field::itself("id", Read::Attr("id")),
                 Field::itself("kind", Read::Attr("data-kind")),
+                Field::within("source", "a.Documentation-source", Read::Attr("href")),
                 Field::after("docs", BLOCKS, Read::With(Block::paragraph)).many(),
                 Field::after("decls", BLOCKS, Read::With(Block::code)).many(),
                 Field::after("links", BLOCKS, Read::Each(Block::links)).many(),
@@ -166,6 +168,27 @@ impl<'a> Object<'a> {
         self.member.values.list("docs").join("\n\n")
     }
 
+    /// Where the heading's source link says the object is defined, relative to the root of
+    /// `module`: the directory of the package under the module, and the file the link names.
+    /// None for an object without a source link, or a package outside the module.
+    pub(crate) fn location(&self, module: &str) -> Option<Location> {
+        let source = Source(self.member.values.text("source")?);
+        let path = self.page.path.as_str();
+        let dir = match path.strip_prefix(module)? {
+            "" => "",
+            rest => rest.strip_prefix('/')?,
+        };
+        let file = source.file()?;
+        let file = match dir {
+            "" => file.to_string(),
+            dir => format!("{dir}/{file}"),
+        };
+        Some(Location {
+            file,
+            line: source.line().unwrap_or(1),
+        })
+    }
+
     /// The qualified name each link text points at.
     pub(crate) fn links(&self) -> &BTreeMap<String, String> {
         &self.links
@@ -222,6 +245,32 @@ impl<'a> Object<'a> {
             kind => return Some(format!("{id}: unknown data-kind `{kind}`")),
         };
         (!understood).then(|| format!("{id}: declaration not understood"))
+    }
+}
+
+/// The href of a heading's source link: a local pkgsite's `/files/…/lib.go#L21`, a forge's
+/// `…/blob/v1.0.0/lib.go#L21`, or the Go source browser's `…/lib.go;l=21`.
+#[derive(Clone, Copy)]
+pub(crate) struct Source<'a>(pub(crate) &'a str);
+
+impl<'a> Source<'a> {
+    /// The marks a line number follows in the hosts pkgsite links to.
+    const LINES: [&'static str; 3] = ["#L", ";l=", "#lines-"];
+
+    /// The name of the `.go` file the link points at.
+    pub(crate) fn file(self) -> Option<&'a str> {
+        let path = self.0.split(['#', ';', '?']).next()?;
+        let name = path.rsplit('/').next()?;
+        name.ends_with(".go").then_some(name)
+    }
+
+    /// The line the link points at, the first of a range.
+    pub(crate) fn line(self) -> Option<u32> {
+        let after = Self::LINES
+            .iter()
+            .find_map(|mark| self.0.rsplit_once(mark))?;
+        let digits = after.1.split(|c: char| !c.is_ascii_digit()).next()?;
+        digits.parse().ok()
     }
 }
 
