@@ -1,6 +1,6 @@
 //! Package names: the package of a qualified name and the common package of the top-level types.
 
-use super::super::dump::JType;
+use super::super::dump::{JType, Nesting};
 
 pub(crate) fn package_of(qn: &str) -> String {
     qn.split('.')
@@ -11,7 +11,7 @@ pub(crate) fn package_of(qn: &str) -> String {
 
 pub(crate) fn common_package(types: &[JType]) -> String {
     let mut common: Option<Vec<String>> = None;
-    for t in types.iter().filter(|t| t.nesting != "MEMBER") {
+    for t in types.iter().filter(|t| t.nesting != Nesting::Member) {
         let p: Vec<String> = package_of(&t.qualified_name)
             .split('.')
             .filter(|s| !s.is_empty())

@@ -2,11 +2,11 @@
 
 use super::context::Ctx;
 use super::deprecation::deprecation;
+use super::ext::Ext;
 use super::modifiers::is_internal;
 use super::type_ref::parse_type;
 use crate::java::dump::JType;
 use crate::model::{Kind, Origin, Supertype, Symbol, Unresolved};
-use serde_json::json;
 
 /// Adds the supertypes of a type: its superclass, unless implicit, then its interfaces. A type with
 /// an external supertype is recorded as unresolved, since the dump does not list the inherited
@@ -58,15 +58,5 @@ pub(crate) fn type_metadata(t: &JType, s: &mut Symbol) {
     s.internal = is_internal(&t.annotations, &t.doc);
     s.docs = t.doc.clone();
     s.annotations = t.annotations.clone();
-    s.ext
-        .insert("java_kind".into(), json!(t.kind.to_lowercase()));
-    s.ext.insert("kind".into(), json!(t.kind));
-    s.ext.insert("nesting".into(), json!(t.nesting));
-    s.ext.insert("modifiers".into(), json!(t.modifiers));
-    if let Some(sc) = &t.superclass {
-        s.ext.insert("superclass".into(), json!(sc));
-    }
-    if !t.permits.is_empty() {
-        s.ext.insert("permits".into(), json!(t.permits));
-    }
+    Ext::of_type(t).apply(s);
 }

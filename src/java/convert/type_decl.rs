@@ -5,7 +5,7 @@ use super::member::adapt_member;
 use super::modifiers::split_vis;
 use super::type_heritage::{supertypes, type_metadata};
 use super::type_params::{scope_vars, type_params};
-use crate::java::dump::JType;
+use crate::java::dump::{JType, MemberKind, Nesting, TypeKind};
 use crate::model::{Kind, Symbol, Unresolved};
 
 /// Adds the type symbol and the symbols of its members, in declaration order.
@@ -17,25 +17,18 @@ pub(crate) fn adapt_type(
 ) {
     let id = t.qualified_name.clone();
     let name = id.rsplit('.').next().unwrap_or(&id).to_string();
-    let kind = match t.kind.as_str() {
-        "ENUM" => Kind::Enum,
-        "INTERFACE" => Kind::Interface,
-        "ANNOTATION_TYPE" => Kind::Annotation,
-        "CLASS" | "RECORD" => Kind::Class,
-        _ => {
-            unresolved.push(Unresolved {
-                symbol: Some(id.clone()),
-                reason: format!("unknown type kind {}", t.kind),
-            });
-            Kind::Other
-        }
+    let kind = match t.kind {
+        TypeKind::Enum => Kind::Enum,
+        TypeKind::Interface => Kind::Interface,
+        TypeKind::AnnotationType => Kind::Annotation,
+        TypeKind::Class | TypeKind::Record => Kind::Class,
     };
     let mut cx = Ctx {
         vars: scope_vars(&id, &root.decl),
         ..root.clone()
     };
     let mut s = Symbol::new(id.clone(), kind, name);
-    if t.nesting == "MEMBER" {
+    if t.nesting == Nesting::Member {
         s.parent = id
             .rsplit_once('.')
             .map(|(p, _)| p.to_string())
@@ -51,14 +44,12 @@ pub(crate) fn adapt_type(
 
     let mut ordinal = 0;
     for m in &t.members {
-        let ord = if m.kind == "ENUM_CONSTANT" {
+        let ord = if m.kind == MemberKind::EnumConstant {
             ordinal += 1;
             Some(ordinal - 1)
         } else {
             None
         };
-        if let Some(sym) = adapt_member(m, &id, &mut cx, ord, unresolved) {
-            out.push(sym);
-        }
+        out.push(adapt_member(m, &id, &mut cx, ord));
     }
 }
