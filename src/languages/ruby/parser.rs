@@ -1,11 +1,13 @@
 //! Entry points that read Ruby input, YARD's HTML pages, into a snapshot.
 
+use super::class_page::{class_entry, yard_version};
 use super::convert::snapshot_from;
-use super::html::Pages;
+use super::model::{Input, RbSig};
 use crate::adapters::InputFormat;
+use crate::base::html::{Entry, Page};
 use crate::base::parser::LanguageParser;
 use crate::model::{Snapshot, Unresolved};
-use anyhow::{Result, ensure};
+use anyhow::{Result, anyhow, bail, ensure};
 
 /// The Ruby implementation of the language parser contract, accepting YARD HTML pages.
 pub struct RubyParser;
@@ -29,8 +31,11 @@ impl LanguageParser for RubyParser {
 /// Parses YARD's HTML pages (`yard doc`, default template) into a snapshot, noting what HTML cannot
 /// carry.
 pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
-    let (inp, version) = Pages::new(pages).read()?;
-    let tool = format!("yard html (yard {})", version.as_deref().unwrap_or("?"));
+    let inp = read_pages(pages)?;
+    let tool = format!(
+        "yard html (yard {})",
+        inp.yard_version.as_deref().unwrap_or("?")
+    );
     let notes = vec![
         Unresolved {
             symbol: None,
@@ -48,5 +53,31 @@ pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
                 .into(),
         },
     ];
-    snapshot_from(inp, tool, notes)
+    Ok(snapshot_from(inp, tool, notes))
+}
+
+/// Reads the class and module pages among the pages into one input. The YARD version is the one the
+/// first page that names one was written by.
+fn read_pages(pages: &[&str]) -> Result<Input> {
+    if pages.is_empty() {
+        bail!("no YARD HTML pages given");
+    }
+    let read = pages
+        .iter()
+        .map(|text| read_page(text))
+        .collect::<Result<Vec<_>>>()?;
+    let yard_version = read.iter().find_map(|(version, _)| version.clone());
+    let yard: Vec<Entry<RbSig>> = read.into_iter().filter_map(|(_, object)| object).collect();
+    if yard.is_empty() {
+        return Err(anyhow!(
+            "no YARD class or module pages among the inputs (pass the directory yard doc wrote)"
+        ));
+    }
+    Ok(Input { yard_version, yard })
+}
+
+/// Reads one page: the YARD version its title names, and the class or module it documents, if any.
+fn read_page(text: &str) -> Result<(Option<String>, Option<Entry<RbSig>>)> {
+    let doc = Page::parse(text);
+    Ok((yard_version(&doc)?, class_entry(&doc)?))
 }
