@@ -1,10 +1,7 @@
 //! The Ruby required-parameter rule: a callable that gains a required positional or keyword
 //! parameter.
 
-use super::facts::symbols::Symbols;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// Catches a method that gains a required positional or keyword parameter.
 ///
@@ -15,37 +12,18 @@ use rusqlite::Connection;
 /// Exceptions: optional parameters are not reported.
 pub(crate) struct ParameterRequiredAdded;
 
-impl Rule for ParameterRequiredAdded {
-    fn category(&self) -> Category {
-        Category::Added
-    }
+impl Compare for ParameterRequiredAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_REQUIRED_ADDED",
+        severity: Severity::Breaking,
+        category: Category::Added,
+        message: "public {kind} {symbol} gained required parameter {param}",
+    };
 
-    fn id(&self) -> &'static str {
-        "PARAMETER_REQUIRED_ADDED"
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn message(&self) -> &'static str {
-        "public {kind} {symbol} gained required parameter {param}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let old = Symbols::load(conn, pair.old)?;
-        let new = Symbols::load(conn, pair.new)?;
-        old.each_pair(&new, |c| {
-            if !c.old.is_callable() {
-                return Ok(Vec::new());
-            }
-            let before = c.old.parameters(conn)?;
-            let after = c.new.parameters(conn)?;
-            let added = before.added_required_by(&after);
-            Ok(added
-                .iter()
-                .map(|name| c.finding(self, &[("param", name.as_str())]))
-                .collect())
+    fn hits(change: &Change) -> Vec<Hit> {
+        RubyChange::of(change).callable_hits(|pair| {
+            let added = pair.added_required().into_iter();
+            added.map(move |name| RubyChange::hit(pair).with("param", name))
         })
     }
 }

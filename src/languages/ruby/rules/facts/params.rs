@@ -1,0 +1,133 @@
+//! How a Ruby parameter is passed, and how the parameters of a callable change between the two
+//! sides of a pair.
+
+use crate::ir::load::map_param_kind;
+use crate::ir::rules::core::change::SymbolPair;
+use crate::ir::rules::core::param::Param;
+use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::vocab::ParamKind;
+use crate::model;
+
+/// The kinds of a positional parameter, required or optional.
+const POSITIONAL: [ParamKind; 2] = [ParamKind::PositionalOnly, ParamKind::PositionalOrKeyword];
+
+/// The kind of a keyword-only parameter.
+const KEYWORD: [ParamKind; 1] = [ParamKind::KeywordOnly];
+
+/// The Ruby facts of a parameter.
+pub(crate) trait Passing {
+    /// The normalised kind of the parameter, read from the word the source recorded. A block
+    /// parameter has none.
+    fn passing(&self) -> Option<ParamKind>;
+}
+
+impl Passing for Param {
+    fn passing(&self) -> Option<ParamKind> {
+        let word = serde_json::Value::String(self.kind().to_string());
+        serde_json::from_value::<model::ParamKind>(word)
+            .ok()
+            .and_then(map_param_kind)
+    }
+}
+
+/// The parameters of a callable, grouped by how they are passed.
+pub(crate) trait Takes {
+    /// The parameters of one of `kinds`, in declaration order.
+    fn passed_as(&self, kinds: &[ParamKind]) -> Vec<&Param>;
+
+    /// Whether the callable has a parameter of the kind.
+    fn takes(&self, kind: ParamKind) -> bool;
+}
+
+impl Takes for Symbol {
+    fn passed_as(&self, kinds: &[ParamKind]) -> Vec<&Param> {
+        let found = self.params().iter();
+        found
+            .filter(|p| p.passing().is_some_and(|kind| kinds.contains(&kind)))
+            .collect()
+    }
+
+    fn takes(&self, kind: ParamKind) -> bool {
+        !self.passed_as(&[kind]).is_empty()
+    }
+}
+
+/// How the parameters of a callable change from the old side of a pair to the new one.
+pub(crate) trait Reshaped<'a> {
+    /// Each old parameter with the new parameter of the same name, when there is one.
+    fn same_named(self) -> Vec<(&'a Param, &'a Param)>;
+
+    /// Names of parameters a caller can no longer pass, or whose catch-all went away. A removed
+    /// positional is fine when the new side takes a rest parameter, a removed keyword when it takes
+    /// `**opts`.
+    fn removed_params(self) -> Vec<&'a str>;
+
+    /// Names of required parameters the new side asks for that the old side did not require: the
+    /// first extra required positional, then each newly required keyword.
+    fn added_required(self) -> Vec<&'a str>;
+
+    /// Parameters whose declared type text differs, as (name, old type, new type). Positionals are
+    /// compared by position and only when the count is the same; keywords by name.
+    fn retyped(self) -> Vec<(&'a str, &'a str, &'a str)>;
+}
+
+impl<'a> Reshaped<'a> for SymbolPair<'a> {
+    fn same_named(self) -> Vec<(&'a Param, &'a Param)> {
+        let found = self.params_from_old().into_iter();
+        found.filter_map(|(o, n)| Some((o, n?))).collect()
+    }
+
+    fn removed_params(self) -> Vec<&'a str> {
+        let (old, new) = (self.old, self.new);
+        let (before, after) = (old.passed_as(&POSITIONAL), new.passed_as(&POSITIONAL));
+        let cut = after.len() < before.len() && !new.takes(ParamKind::VarPositional);
+        let positional = before.iter().skip(after.len()).filter(|_| cut).copied();
+        let kept = new.passed_as(&KEYWORD);
+        let keywords = old.passed_as(&KEYWORD).into_iter().filter(|kw| {
+            !new.takes(ParamKind::VarKeyword) && !kept.iter().any(|n| n.name() == kw.name())
+        });
+        let catch_alls = [ParamKind::VarPositional, ParamKind::VarKeyword]
+            .into_iter()
+            .filter(|&kind| !new.takes(kind))
+            .flat_map(|kind| old.passed_as(&[kind]));
+        let removed = positional.chain(keywords).chain(catch_alls);
+        removed.map(Param::name).collect()
+    }
+
+    fn added_required(self) -> Vec<&'a str> {
+        let required = |s: &'a Symbol| -> Vec<&'a Param> {
+            let found = s.passed_as(&POSITIONAL).into_iter();
+            found.filter(|p| !p.is_optional()).collect()
+        };
+        let (before, after) = (required(self.old), required(self.new));
+        let positional = after.get(before.len()).copied();
+        let old_keywords = self.old.passed_as(&KEYWORD);
+        let keywords = self.new.passed_as(&KEYWORD).into_iter().filter(|kw| {
+            let was_required = old_keywords
+                .iter()
+                .any(|o| o.name() == kw.name() && !o.is_optional());
+            !kw.is_optional() && !was_required
+        });
+        positional
+            .into_iter()
+            .chain(keywords)
+            .map(Param::name)
+            .collect()
+    }
+
+    fn retyped(self) -> Vec<(&'a str, &'a str, &'a str)> {
+        let (old, new) = (self.old, self.new);
+        let (before, after) = (old.passed_as(&POSITIONAL), new.passed_as(&POSITIONAL));
+        let same_count = before.len() == after.len();
+        let by_position = before.into_iter().zip(after).filter(|_| same_count);
+        let keywords = old.passed_as(&KEYWORD).into_iter();
+        let by_name = keywords.filter_map(|kw| Some((kw, new.param_named(kw.name())?)));
+        let pairs = by_position.chain(by_name);
+        pairs
+            .filter_map(|(o, n)| {
+                let (from, to) = (o.type_text()?, n.type_text()?);
+                (from != to).then_some((n.name(), from, to))
+            })
+            .collect()
+    }
+}
