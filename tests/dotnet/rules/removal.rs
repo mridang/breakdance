@@ -22,7 +22,10 @@ fn removing_hidden_or_internal_symbols_gives_no_object_removed() {
     let old = fixture();
     for id in [PLUMBING, WARM, CACHE] {
         let new = without(&old, id);
-        assert!(of("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty(), "{id}");
+        assert!(
+            of("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty(),
+            "{id}"
+        );
     }
 }
 
