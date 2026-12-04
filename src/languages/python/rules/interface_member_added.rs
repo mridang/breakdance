@@ -3,11 +3,7 @@
 //! define the new member. A member is new when its qualified name is absent from the old snapshot
 //! and its container is present in both.
 
-use super::facts::{Comparison, Container, Report};
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::ir::vocab::Visibility;
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// Catches a public member added to a Protocol, or an abstract member added to an abstract base
 /// class.
@@ -18,50 +14,29 @@ use rusqlite::Connection;
 /// base classes.
 pub struct InterfaceMemberAdded;
 
-impl Rule for InterfaceMemberAdded {
-    fn id(&self) -> &'static str {
-        "INTERFACE_MEMBER_ADDED"
-    }
+impl Compare for InterfaceMemberAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "INTERFACE_MEMBER_ADDED",
+        severity: Severity::Breaking,
+        category: Category::Added,
+        message: "{symbol} was added to {detail}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Added
-    }
-
-    fn message(&self) -> &'static str {
-        "{symbol} was added to {detail}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let cmp = Comparison::load(conn, pair)?;
-        let (old, new) = (cmp.old(), cmp.new());
-        let report = Report::of(self);
+    fn hits(change: &Change) -> Vec<Hit> {
+        let (old, new) = (change.old(), change.new());
         let added = new
             .symbols()
             .iter()
-            .filter(|s| s.parent_id.is_some() && s.visibility == Some(Visibility::Public))
-            .filter(|s| old.symbol(&s.qualified_name).is_none());
+            .filter(|s| s.visibility() == Some(Visibility::Public) && !old.declares(s.qualified()));
         added
-            .map(|member| -> Result<Option<Finding>> {
-                let Some(owner_new) = member.parent_id.and_then(|p| new.by_id(p)) else {
-                    return Ok(None);
-                };
-                let Some(owner_old) = old.symbol(&owner_new.qualified_name) else {
-                    return Ok(None);
-                };
-                let Some(container) = Container::of(conn, owner_old)? else {
-                    return Ok(None);
-                };
-                if !container.requires(conn, member.id)? {
-                    return Ok(None);
-                }
-                let detail = container.detail(&owner_new.qualified_name);
-                Ok(Some(report.about(member, &detail)))
+            .filter_map(|member| {
+                let owner = new.parent_of(member)?;
+                let container = Container::of(old.get(owner.qualified())?)?;
+                let detail = container.detail(owner.qualified());
+                container
+                    .requires(member)
+                    .then(|| Hit::about(member, detail))
             })
-            .collect::<Result<Vec<Option<Finding>>>>()
-            .map(|found| found.into_iter().flatten().collect())
+            .collect()
     }
 }

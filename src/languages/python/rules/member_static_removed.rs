@@ -1,10 +1,7 @@
 //! MEMBER_STATIC_REMOVED: a static method or a classmethod becomes an instance method, so it now
 //! expects a receiver.
 
-use super::facts::{Comparison, Scope};
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// Catches a static method or a classmethod that becomes an instance method, so it now expects a
 /// receiver.
@@ -14,24 +11,17 @@ use rusqlite::Connection;
 /// (see `MemberStaticAdded`).
 pub struct MemberStaticRemoved;
 
-impl Rule for MemberStaticRemoved {
-    fn id(&self) -> &'static str {
-        "MEMBER_STATIC_REMOVED"
-    }
+impl Compare for MemberStaticRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "MEMBER_STATIC_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Modifier,
+        message: "member {symbol} changed scope: {detail}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Modifier
-    }
-
-    fn message(&self) -> &'static str {
-        "member {symbol} changed scope: {detail}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        Comparison::load(conn, pair)?.scope_findings(conn, self, |s| s == Scope::Instance)
+    fn hits(change: &Change) -> Vec<Hit> {
+        PyChange::of(change).hits(MemberPair::is_function, |pair| {
+            Scope::change(pair, |scope| scope == Scope::Instance)
+        })
     }
 }

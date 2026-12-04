@@ -1,10 +1,7 @@
 //! OBJECT_DECLARATION_REMOVED (Griffe's ObjectRemovedBreakage): a public member of a shared
 //! container in the old snapshot has no member with the same qualified name in the new one.
 
-use super::facts::{Comparison, Report};
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// Catches a public member of a container that both snapshots share and the new snapshot no longer
 /// has.
@@ -15,29 +12,19 @@ use rusqlite::Connection;
 /// side.
 pub struct ObjectDeclarationRemoved;
 
-impl Rule for ObjectDeclarationRemoved {
-    fn id(&self) -> &'static str {
-        "OBJECT_DECLARATION_REMOVED"
-    }
+impl Compare for ObjectDeclarationRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "OBJECT_DECLARATION_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Removed,
+        message: "public {kind} {symbol} was removed",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Removed
-    }
-
-    fn message(&self) -> &'static str {
-        "public {kind} {symbol} was removed"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let report = Report::of(self);
-        Ok(Comparison::load(conn, pair)?
-            .removed_members()
+    fn hits(change: &Change) -> Vec<Hit> {
+        PyChange::of(change)
+            .removed()
             .into_iter()
-            .map(|member| report.about(member, ""))
-            .collect())
+            .map(Hit::at)
+            .collect()
     }
 }

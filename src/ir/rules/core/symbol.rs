@@ -89,6 +89,11 @@ impl Symbol {
         &self.source_kind
     }
 
+    /// The kind the extractor mapped the symbol to, when it mapped it to a known one.
+    pub(crate) fn kind(&self) -> Option<SymbolKind> {
+        self.kind.as_deref()?.parse().ok()
+    }
+
     /// Whether the extractor mapped the symbol to this kind.
     pub(crate) fn is_kind(&self, kind: SymbolKind) -> bool {
         self.kind.as_deref() == Some(kind.as_str())
