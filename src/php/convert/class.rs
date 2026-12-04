@@ -2,41 +2,56 @@
 //! with the input fields kept in `ext`.
 
 use crate::model::*;
-use crate::php::convert::base::*;
-use crate::php::convert::ctx::*;
-use crate::php::convert::ext::*;
-use crate::php::convert::templates::*;
+use crate::php::convert::ctx::Ctx;
+use crate::php::convert::declaration::Declaration;
+use crate::php::convert::ext::{Ext, Field};
 use crate::php::input::{Class, ClassKind};
-use serde_json::Value;
 
-/// Builds the symbol of one class-like entry.
-pub(crate) fn class_symbol(ctx: &Ctx, c: &Class, ns: &str) -> Symbol {
-    let short = c.name.rsplit('\\').next().unwrap_or(&c.name);
-    let kind = match c.kind {
-        ClassKind::Class => Kind::Class,
-        ClassKind::Interface => Kind::Interface,
-        ClassKind::Trait => Kind::Trait,
-        ClassKind::Enum => Kind::Enum,
-    };
-    let (mut cs, cdoc) = base_symbol(c.name.clone(), kind, short, None, &c.doc_comment, false);
-    cs.visibility = Visibility::Public;
-    if c.is_abstract && kind == Kind::Class {
-        cs.modifiers.push("abstract".into());
-    }
-    if c.is_final {
-        cs.modifiers.push("final".into());
-    }
-    if let Some(f) = &c.file {
-        cs.ext.insert("file".into(), Value::String(f.clone()));
-    }
-    raw_ext(&mut cs, "", &c.doc_comment, None, None);
-    cs.ext
-        .insert("kind".into(), Value::String(c.kind.as_str().into()));
-    for (k, v) in [("abstract", c.is_abstract), ("final", c.is_final)] {
-        if v {
-            cs.ext.insert(k.into(), Value::Bool(true));
+impl ClassKind {
+    /// The model kind of the entry.
+    fn model_kind(self) -> Kind {
+        match self {
+            ClassKind::Class => Kind::Class,
+            ClassKind::Interface => Kind::Interface,
+            ClassKind::Trait => Kind::Trait,
+            ClassKind::Enum => Kind::Enum,
         }
     }
-    cs.type_params = template_params(ctx, cdoc.doc.as_ref(), ns);
-    cs
+}
+
+impl Class {
+    /// Builds the symbol of this class-like entry. `ns` is the namespace the class is declared in.
+    pub(crate) fn symbol(&self, ctx: &Ctx, ns: &str) -> Symbol {
+        let short = self.name.rsplit('\\').next().unwrap_or(&self.name);
+        let kind = self.kind.model_kind();
+        let Declaration {
+            symbol: mut cs,
+            doc,
+        } = Declaration::new(
+            self.name.clone(),
+            kind,
+            short,
+            None,
+            self.doc_comment.as_deref(),
+            false,
+        );
+        cs.visibility = Visibility::Public;
+        if self.is_abstract && kind == Kind::Class {
+            cs.modifiers.push("abstract".into());
+        }
+        if self.is_final {
+            cs.modifiers.push("final".into());
+        }
+        let mut ext = Ext::default();
+        if let Some(f) = &self.file {
+            ext.set("file", Field::Text(f.clone()));
+        }
+        ext.raw("", self.doc_comment.as_deref(), None, None);
+        ext.set("kind", Field::Text(self.kind.as_str().into()));
+        ext.flag("abstract", self.is_abstract);
+        ext.flag("final", self.is_final);
+        cs.ext = ext.into_values();
+        cs.type_params = TypeParam::from_doc(ctx, doc.as_ref(), ns);
+        cs
+    }
 }

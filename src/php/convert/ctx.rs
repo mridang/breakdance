@@ -3,6 +3,9 @@
 
 use crate::model::*;
 use crate::php::convert::names::*;
+use crate::php::convert::namespace::Namespace;
+use crate::php::convert::type_expr::TypeExpr;
+use crate::php::input::Class;
 use std::collections::BTreeMap;
 
 /// The naming context of one parse: the known classes and the package root used to resolve type
@@ -14,6 +17,32 @@ pub(crate) struct Ctx {
 }
 
 impl Ctx {
+    /// The context of a set of classes: each class is known by its name, and the package is the
+    /// longest namespace prefix the names share.
+    pub(crate) fn new(classes: &[&Class]) -> Self {
+        let names: Vec<&str> = classes.iter().map(|c| c.name.as_str()).collect();
+        Self {
+            classes: classes
+                .iter()
+                .map(|c| (c.name.to_ascii_lowercase(), c.name.clone()))
+                .collect(),
+            package: Namespace::common(&names),
+        }
+    }
+
+    /// Parses a native or docblock type into a [`TypeRef`]. `fq` marks a name already fully
+    /// qualified, `ns` is the namespace the type is written in, and `nullable` overrides the
+    /// nullable flag read from the text.
+    pub(crate) fn type_ref(
+        &self,
+        text: &str,
+        fq: bool,
+        ns: &str,
+        nullable: Option<bool>,
+    ) -> TypeRef {
+        TypeExpr::new(self, fq, ns).resolve(text, nullable)
+    }
+
     /// Where a type name comes from: a builtin, a class in the input, a name under the package,
     /// external, or unknown when a short name cannot be placed.
     pub(crate) fn origin(&self, name: &str, fq: bool, ns: &str) -> (Origin, Option<String>) {

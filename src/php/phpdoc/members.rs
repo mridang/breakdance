@@ -3,8 +3,7 @@
 
 use crate::model::*;
 use crate::php::convert::ctx::*;
-use crate::php::convert::text::*;
-use crate::php::convert::visibility::*;
+use crate::php::convert::doc_tag::*;
 use crate::php::phpdoc::callable::*;
 use crate::php::phpdoc::docs::*;
 use crate::php::phpdoc::names::*;
@@ -49,14 +48,14 @@ fn property(ctx: &Ctx, path: &str, fq: &str, m: &Node, ns: &str) -> Symbol {
     let doc = docblock(m);
     let mut s = Symbol::new(format!("{fq}::${name}"), Kind::Property, &name);
     s.parent = Some(fq.to_string());
-    s.visibility = vis(m.attr("visibility"));
+    s.visibility = Visibility::from_php(m.attr("visibility"));
     set_docs(&mut s, doc.as_ref());
     s.location = location(path, m);
     s.ty = doc.as_ref().and_then(|d| {
         d.tags
             .iter()
             .find(|t| t.name == "var")
-            .map(|t| take_type(&t.body).0)
+            .map(|t| DocTag::split_type(&t.body).0)
             .filter(|t| !t.is_empty())
             .map(|t| ctx.type_ref(&t, false, ns, None))
     });
@@ -73,7 +72,7 @@ fn constant(path: &str, fq: &str, m: &Node) -> Symbol {
     let doc = docblock(m);
     let mut s = Symbol::new(format!("{fq}::{name}"), Kind::Constant, &name);
     s.parent = Some(fq.to_string());
-    s.visibility = vis(m.attr("visibility"));
+    s.visibility = Visibility::from_php(m.attr("visibility"));
     set_docs(&mut s, doc.as_ref());
     s.location = location(path, m);
     s.value = Some(m.child_text("value")).filter(|v| !v.is_empty());
