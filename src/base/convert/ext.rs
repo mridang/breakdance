@@ -70,6 +70,56 @@ impl Ext {
         }
     }
 
+    /// These entries with any JSON value under a key when there is one; otherwise the key is left
+    /// out. Used by the languages whose optional facts are read as `Option`s, such as Go and Rust.
+    pub fn opt_value(self, key: &str, value: Option<Value>) -> Self {
+        match value {
+            Some(value) => self.value(key, value),
+            None => self,
+        }
+    }
+
+    /// These entries with any JSON value under a key when `cond` holds; otherwise the key is left
+    /// out. Used by the languages that set a fact only under a condition, such as Dart.
+    pub fn when(self, cond: bool, key: &str, value: Value) -> Self {
+        if cond { self.value(key, value) } else { self }
+    }
+
+    /// These entries with a value merged under a key. The first value is stored as it is. A later
+    /// value that differs turns the entry into a list of distinct members in first-seen order, and
+    /// a value that is itself a list contributes its items. Ruby needs this for methods declared
+    /// in several places.
+    pub fn merge(self, key: &str, value: Value) -> Self {
+        match self.entries.get(key).cloned() {
+            None => self.value(key, value),
+            Some(old) if old == value => self,
+            Some(old) => {
+                let members = Self::members(old)
+                    .into_iter()
+                    .chain(Self::members(value))
+                    .collect();
+                self.value(key, Value::Array(Self::distinct(members)))
+            }
+        }
+    }
+
+    /// The items of a list, or the value itself as the only item.
+    fn members(value: Value) -> Vec<Value> {
+        match value {
+            Value::Array(items) => items,
+            other => vec![other],
+        }
+    }
+
+    /// The values without repeats, in their first-seen order.
+    fn distinct(values: Vec<Value>) -> Vec<Value> {
+        values
+            .iter()
+            .enumerate()
+            .filter_map(|(at, v)| (!values[..at].contains(v)).then(|| v.clone()))
+            .collect()
+    }
+
     /// The symbol with these entries stored in its `ext` map. An entry replaces any entry the
     /// symbol already holds under the same key.
     pub fn apply(self, symbol: Symbol) -> Symbol {
