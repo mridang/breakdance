@@ -1,5 +1,6 @@
-//! The Dart breaking-change rules: one struct per rule, one file per struct, and the fact classes
-//! they read from the two snapshots under `facts`.
+//! The Dart breaking-change rules: one struct per rule, one file per struct. Each rule is a
+//! `Compare` of the shared rules core, which loads both snapshots and pairs their symbols by
+//! qualified name. The facts only the Dart rules read live in `facts`.
 
 mod class_abstract_added;
 mod class_final_added;
@@ -21,6 +22,7 @@ mod parameter_order_changed;
 mod parameter_required_added;
 mod parameter_required_changed;
 mod parameter_type_changed;
+mod prelude;
 mod return_type_changed;
 mod type_supertype_removed;
 
@@ -28,51 +30,29 @@ use crate::ir::rule::Rule;
 
 pub use facts::TypeText;
 
-use class_abstract_added::ClassAbstractAdded;
-use class_final_added::ClassFinalAdded;
-use constant_value_changed::ConstantValueChanged;
-use field_final_added::FieldFinalAdded;
-use field_kind_changed::FieldKindChanged;
-use field_type_changed::FieldTypeChanged;
-use interface_member_added::InterfaceMemberAdded;
-use member_static_added::MemberStaticAdded;
-use member_static_removed::MemberStaticRemoved;
-use object_declaration_removed::ObjectDeclarationRemoved;
-use object_kind_changed::ObjectKindChanged;
-use object_visibility_narrowed::ObjectVisibilityNarrowed;
-use parameter_declaration_removed::ParameterDeclarationRemoved;
-use parameter_default_changed::ParameterDefaultChanged;
-use parameter_kind_changed::ParameterKindChanged;
-use parameter_order_changed::ParameterOrderChanged;
-use parameter_required_added::ParameterRequiredAdded;
-use parameter_required_changed::ParameterRequiredChanged;
-use parameter_type_changed::ParameterTypeChanged;
-use return_type_changed::ReturnTypeChanged;
-use type_supertype_removed::TypeSupertypeRemoved;
-
 /// The Dart rules, in the order `ir check` runs them.
 pub fn rules() -> Vec<Box<dyn Rule>> {
     vec![
-        Box::new(ObjectDeclarationRemoved),
-        Box::new(TypeSupertypeRemoved),
-        Box::new(ParameterDeclarationRemoved),
-        Box::new(ParameterRequiredAdded),
-        Box::new(ParameterRequiredChanged),
-        Box::new(ParameterKindChanged),
-        Box::new(ParameterOrderChanged),
-        Box::new(ParameterTypeChanged),
-        Box::new(ReturnTypeChanged),
-        Box::new(FieldTypeChanged),
-        Box::new(FieldFinalAdded),
-        Box::new(MemberStaticAdded),
-        Box::new(MemberStaticRemoved),
-        Box::new(ClassAbstractAdded),
-        Box::new(FieldKindChanged),
-        Box::new(InterfaceMemberAdded),
-        Box::new(ClassFinalAdded),
-        Box::new(ObjectKindChanged),
-        Box::new(ObjectVisibilityNarrowed),
-        Box::new(ConstantValueChanged),
-        Box::new(ParameterDefaultChanged),
+        Box::new(object_declaration_removed::ObjectDeclarationRemoved),
+        Box::new(type_supertype_removed::TypeSupertypeRemoved),
+        Box::new(parameter_declaration_removed::ParameterDeclarationRemoved),
+        Box::new(parameter_required_added::ParameterRequiredAdded),
+        Box::new(parameter_required_changed::ParameterRequiredChanged),
+        Box::new(parameter_kind_changed::ParameterKindChanged),
+        Box::new(parameter_order_changed::ParameterOrderChanged),
+        Box::new(parameter_type_changed::ParameterTypeChanged),
+        Box::new(return_type_changed::ReturnTypeChanged),
+        Box::new(field_type_changed::FieldTypeChanged),
+        Box::new(field_final_added::FieldFinalAdded),
+        Box::new(member_static_added::MemberStaticAdded),
+        Box::new(member_static_removed::MemberStaticRemoved),
+        Box::new(class_abstract_added::ClassAbstractAdded),
+        Box::new(field_kind_changed::FieldKindChanged),
+        Box::new(interface_member_added::InterfaceMemberAdded),
+        Box::new(class_final_added::ClassFinalAdded),
+        Box::new(object_kind_changed::ObjectKindChanged),
+        Box::new(object_visibility_narrowed::ObjectVisibilityNarrowed),
+        Box::new(constant_value_changed::ConstantValueChanged),
+        Box::new(parameter_default_changed::ParameterDefaultChanged),
     ]
 }

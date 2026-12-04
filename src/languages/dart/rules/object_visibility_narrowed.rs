@@ -1,10 +1,6 @@
 //! The Dart rule that a public symbol became private in the new snapshot.
 
-use super::facts::{Facts, Hits};
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::ir::vocab::Visibility;
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// A public symbol that keeps its name but is no longer public. In Dart, privacy is the leading
 /// underscore, so renaming a symbol to `_name` narrows it. The check starts from the old public
@@ -13,40 +9,21 @@ use rusqlite::Connection;
 /// Example: `void connect()` becomes `void _connect()`. Callers that use `connect` stop compiling.
 pub struct ObjectVisibilityNarrowed;
 
-impl Rule for ObjectVisibilityNarrowed {
-    /// The stable id of the rule.
-    fn id(&self) -> &'static str {
-        "OBJECT_VISIBILITY_NARROWED"
-    }
+impl Compare for ObjectVisibilityNarrowed {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "OBJECT_VISIBILITY_NARROWED",
+        severity: Severity::Breaking,
+        category: Category::Narrowed,
+        message: "public {symbol} was narrowed to {detail}",
+    };
 
-    /// Every hit is breaking.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The category of a narrowing.
-    fn category(&self) -> Category {
-        Category::Narrowed
-    }
-
-    /// The message template.
-    fn message(&self) -> &'static str {
-        "public {symbol} was narrowed to {detail}"
-    }
-
-    /// Reports every old public symbol whose new visibility is not public.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let facts = Facts::load(conn, pair)?;
-        let hits = facts
-            .old
-            .pubsym
-            .iter()
-            .filter_map(|q| {
-                let after: Visibility = facts.new.syms.get(q)?.visibility?;
-                (after != Visibility::Public)
-                    .then(|| facts.hit_at_new(q, after.as_str().to_owned()))
-            })
-            .collect();
-        Ok(Hits::new(hits).into_findings(self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        let dart = DartChange::of(change);
+        let narrowed = dart.old_public().into_iter().filter_map(|old| {
+            let new = dart.new().get(old.qualified())?;
+            let after = new.visibility().filter(|&v| v != Visibility::Public)?;
+            Some(Hit::about(new, after.as_str().to_string()))
+        });
+        Hit::distinct(narrowed.collect())
     }
 }

@@ -1,10 +1,6 @@
 //! The Dart rule that a public declaration the old snapshot had is gone from the new one.
 
-use super::facts::{Facts, Hits};
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::ir::vocab::SymbolKind;
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// A public declaration that the old snapshot had and the new snapshot no longer has, matched by
 /// qualified name.
@@ -21,48 +17,26 @@ impl ObjectDeclarationRemoved {
         ["toString", "hashCode", "==", "runtimeType", "noSuchMethod"];
 }
 
-impl Rule for ObjectDeclarationRemoved {
-    /// The stable id of the rule.
-    fn id(&self) -> &'static str {
-        "OBJECT_DECLARATION_REMOVED"
-    }
+impl Compare for ObjectDeclarationRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "OBJECT_DECLARATION_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Removed,
+        message: "public {kind} {symbol} was removed",
+    };
 
-    /// Every hit is breaking.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The category of a removal.
-    fn category(&self) -> Category {
-        Category::Removed
-    }
-
-    /// The message template.
-    fn message(&self) -> &'static str {
-        "public {kind} {symbol} was removed"
-    }
-
-    /// Reports every public declaration of the old snapshot that the new one lacks.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let facts = Facts::load(conn, pair)?;
-        let old = &facts.old;
-        let hits = old
-            .pubsym
-            .iter()
-            .filter_map(|q| {
-                let s = old.sym(q);
-                if facts.new.syms.contains_key(q) || Self::OBJECT_MEMBERS.contains(&s.name.as_str())
-                {
-                    return None;
-                }
-                let enum_ctor = s.is_kind(SymbolKind::Constructor)
-                    && s.parent
-                        .as_ref()
-                        .and_then(|p| old.syms.get(p))
-                        .is_some_and(|p| p.is_kind(SymbolKind::Enum));
-                (!enum_ctor).then(|| s.hit(q, ""))
-            })
-            .collect();
-        Ok(Hits::new(hits).into_findings(self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        let dart = DartChange::of(change);
+        let removed = dart.old_public().into_iter().filter(|s| {
+            let enum_ctor = s.is_kind(SymbolKind::Constructor)
+                && dart
+                    .old()
+                    .parent_of(s)
+                    .is_some_and(|p| p.is_kind(SymbolKind::Enum));
+            !dart.new().declares(s.qualified())
+                && !Self::OBJECT_MEMBERS.contains(&s.name())
+                && !enum_ctor
+        });
+        Hit::distinct(removed.map(Hit::at).collect())
     }
 }
