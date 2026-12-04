@@ -1,9 +1,6 @@
 //! The Ruby parameter type rule: a parameter whose declared type text changes.
 
-use super::facts::symbols::Symbols;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// Catches a parameter whose declared type text changes between the two sides.
 ///
@@ -15,46 +12,20 @@ use rusqlite::Connection;
 /// keywords by name, and an unchanged text is not reported.
 pub(crate) struct ParameterTypeChanged;
 
-impl Rule for ParameterTypeChanged {
-    fn category(&self) -> Category {
-        Category::Type
-    }
+impl Compare for ParameterTypeChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_TYPE_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Type,
+        message: "public {kind} {symbol} parameter {param} changed type from {from} to {to}",
+    };
 
-    fn id(&self) -> &'static str {
-        "PARAMETER_TYPE_CHANGED"
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn message(&self) -> &'static str {
-        "public {kind} {symbol} parameter {param} changed type from {from} to {to}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let old = Symbols::load(conn, pair.old)?;
-        let new = Symbols::load(conn, pair.new)?;
-        old.each_pair(&new, |c| {
-            if !c.old.is_callable() {
-                return Ok(Vec::new());
-            }
-            let before = c.old.parameters(conn)?;
-            let after = c.new.parameters(conn)?;
-            let changed = before.type_changes(conn, &after)?;
-            Ok(changed
-                .iter()
-                .map(|(name, from, to)| {
-                    c.finding(
-                        self,
-                        &[
-                            ("param", name.as_str()),
-                            ("from", from.as_str()),
-                            ("to", to.as_str()),
-                        ],
-                    )
-                })
-                .collect())
+    fn hits(change: &Change) -> Vec<Hit> {
+        RubyChange::of(change).callable_hits(|pair| {
+            let changed = pair.retyped().into_iter();
+            changed.map(move |(name, from, to)| {
+                RubyChange::transition(pair, from, to).with("param", name)
+            })
         })
     }
 }

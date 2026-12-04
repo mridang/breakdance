@@ -1,9 +1,6 @@
 //! The Ruby parameter removal rule: a callable that stops accepting a parameter it used to take.
 
-use super::facts::symbols::Symbols;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// Catches a method that no longer accepts a positional, keyword or catch-all parameter it used to
 /// take.
@@ -13,41 +10,21 @@ use rusqlite::Connection;
 ///
 /// It breaks users because a call that passes the removed parameter raises `ArgumentError`.
 /// Exceptions: a removed positional parameter is fine when the new side takes a rest parameter, and
-/// a removed keyword is fine
-/// when the new side takes `**opts`.
+/// a removed keyword is fine when the new side takes `**opts`.
 pub(crate) struct ParameterDeclarationRemoved;
 
-impl Rule for ParameterDeclarationRemoved {
-    fn category(&self) -> Category {
-        Category::Removed
-    }
+impl Compare for ParameterDeclarationRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_DECLARATION_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Removed,
+        message: "public {kind} {symbol} lost parameter {param}",
+    };
 
-    fn id(&self) -> &'static str {
-        "PARAMETER_DECLARATION_REMOVED"
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn message(&self) -> &'static str {
-        "public {kind} {symbol} lost parameter {param}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let old = Symbols::load(conn, pair.old)?;
-        let new = Symbols::load(conn, pair.new)?;
-        old.each_pair(&new, |c| {
-            if !c.old.is_callable() {
-                return Ok(Vec::new());
-            }
-            let before = c.old.parameters(conn)?;
-            let after = c.new.parameters(conn)?;
-            let removed = before.removed_by(&after);
-            Ok(removed
-                .iter()
-                .map(|name| c.finding(self, &[("param", name.as_str())]))
-                .collect())
+    fn hits(change: &Change) -> Vec<Hit> {
+        RubyChange::of(change).callable_hits(|pair| {
+            let removed = pair.removed_params().into_iter();
+            removed.map(move |name| RubyChange::hit(pair).with("param", name))
         })
     }
 }

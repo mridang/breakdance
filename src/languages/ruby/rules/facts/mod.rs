@@ -1,7 +1,6 @@
-//! The facts the Ruby rules read: a snapshot's symbols, one symbol, a pair of symbols across two
-//! snapshots, and a callable's parameters.
+//! The Ruby facts the shared core does not answer: how a symbol is scoped and inherited, how a
+//! parameter is passed, and how a change pairs and reports its symbols.
 
-pub(crate) mod change;
 pub(crate) mod member;
-pub(crate) mod parameters;
-pub(crate) mod symbols;
+pub(crate) mod params;
+pub(crate) mod ruby_change;

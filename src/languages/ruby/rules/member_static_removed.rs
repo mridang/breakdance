@@ -1,9 +1,7 @@
-//! The Ruby member scope rule: a public singleton method or property that becomes an instance member.
+//! The Ruby member scope rule: a public singleton method or property that becomes an instance
+//! member.
 
-use super::facts::symbols::Symbols;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// Catches a public singleton method or property that becomes an instance member.
 ///
@@ -11,35 +9,19 @@ use rusqlite::Connection;
 /// instance member`.
 ///
 /// It breaks users because `Client.build` raises `NoMethodError` once the member is an instance
-/// one.
-/// Exceptions: a member with no twin in the other scope is not a scope change and is left to
+/// one. Exceptions: a member with no twin in the other scope is not a scope change and is left to
 /// `OBJECT_DECLARATION_REMOVED`.
 pub(crate) struct MemberStaticRemoved;
 
-impl Rule for MemberStaticRemoved {
-    fn category(&self) -> Category {
-        Category::Modifier
-    }
+impl Compare for MemberStaticRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "MEMBER_STATIC_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Modifier,
+        message: "public {kind} {symbol} became an instance member",
+    };
 
-    fn id(&self) -> &'static str {
-        "MEMBER_STATIC_REMOVED"
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn message(&self) -> &'static str {
-        "public {kind} {symbol} became an instance member"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let old = Symbols::load(conn, pair.old)?;
-        let new = Symbols::load(conn, pair.new)?;
-        Ok(old
-            .scope_changes(&new, false)
-            .iter()
-            .map(|c| c.finding(self, &[]))
-            .collect())
+    fn hits(change: &Change) -> Vec<Hit> {
+        RubyChange::of(change).scope_changes(".")
     }
 }
