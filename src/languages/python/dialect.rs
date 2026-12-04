@@ -3,7 +3,7 @@
 //! and a method gets an implicit `self`).
 
 use super::model::{ArgKind, Parameter, PySig};
-use super::signature;
+use super::signature::{Attribute, Callable};
 use crate::base::html::{Entry, Layout, LayoutDialect, Page, Reader};
 use anyhow::Result;
 
@@ -37,7 +37,7 @@ impl LayoutDialect for PyDialect {
     fn parse_sig(&self, kind: &str, sig: &str, labels: &[String]) -> PySig {
         match kind {
             "function" => {
-                let (params, returns) = signature::callable(sig);
+                let (params, returns) = Callable(sig).split();
                 PySig {
                     params,
                     returns,
@@ -45,11 +45,11 @@ impl LayoutDialect for PyDialect {
                 }
             }
             "attribute" if labels.iter().any(|l| l == "property") => PySig {
-                returns: signature::attribute(sig).0,
+                returns: Attribute(sig).split().0,
                 ..Default::default()
             },
             "attribute" => {
-                let (annotation, value) = signature::attribute(sig);
+                let (annotation, value) = Attribute(sig).split();
                 PySig {
                     annotation,
                     value,
@@ -69,7 +69,9 @@ impl LayoutDialect for PyDialect {
         match e.kind {
             "function" if parent_kind == Some("class") && !staticmethod => Entry {
                 sig: PySig {
-                    params: std::iter::once(receiver()).chain(e.sig.params).collect(),
+                    params: std::iter::once(Parameter::receiver())
+                        .chain(e.sig.params)
+                        .collect(),
                     ..e.sig
                 },
                 ..e
@@ -83,18 +85,22 @@ impl LayoutDialect for PyDialect {
     }
 }
 
-/// Reads the objects of one rendered page, refined by the dialect as each is read.
-pub(super) fn read_page(text: &str) -> Result<Vec<Entry<PySig>>> {
-    let reader = Reader { dialect: PyDialect };
-    reader.objects(&Page::parse(text))
+impl PyDialect {
+    /// Reads the objects of one rendered page, refined by the dialect as each is read.
+    pub(super) fn read_page(text: &str) -> Result<Vec<Entry<PySig>>> {
+        let reader = Reader { dialect: PyDialect };
+        reader.objects(&Page::parse(text))
+    }
 }
 
-/// The implicit `self` a method takes in front of its declared parameters.
-fn receiver() -> Parameter {
-    Parameter {
-        name: "self".into(),
-        kind: ArgKind::PositionalOrKeyword,
-        annotation: None,
-        default: None,
+impl Parameter {
+    /// The implicit `self` a method takes in front of its declared parameters.
+    fn receiver() -> Self {
+        Parameter {
+            name: "self".into(),
+            kind: ArgKind::PositionalOrKeyword,
+            annotation: None,
+            default: None,
+        }
     }
 }
