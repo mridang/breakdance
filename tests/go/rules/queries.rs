@@ -2,7 +2,7 @@
 
 use rusqlite::Connection;
 use super_ast::languages::go::rules::query::{
-    params::param_query, signatures::signature_query, symbols::symbol_query,
+    params::ParamQuery, signatures::SignatureQuery, symbols::SymbolQuery,
 };
 
 #[test]
@@ -11,9 +11,9 @@ fn the_queries_read_one_snapshot_through_indexes() {
     let conn = Connection::open_in_memory().unwrap();
     super_ast::ir::schema::create(&conn).unwrap();
     for (name, query) in [
-        ("symbol", symbol_query(1)),
-        ("signature", signature_query(1)),
-        ("param", param_query(1)),
+        ("symbol", SymbolQuery::new(1).statement()),
+        ("signature", SignatureQuery::new(1).statement()),
+        ("param", ParamQuery::new(1).statement()),
     ] {
         let plan = ExplainStatement::new()
             .statement(query)

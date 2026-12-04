@@ -39,7 +39,7 @@ fn a_type_that_drops_an_interface_method_is_flagged() {
     let mut new_symbols = interface(&["M"]);
     new_symbols.extend(concrete(&[]));
     let findings = run(
-        "INTERFACE_NO_LONGER_IMPLEMENTS",
+        "TYPE_INTERFACE_REMOVED",
         &make_snapshot(old_symbols),
         &make_snapshot(new_symbols),
     );

@@ -9,15 +9,15 @@ fn the_rules_are_the_apidiff_breakages_in_order() {
     assert_eq!(
         ids,
         [
-            "OBJECT_REMOVED",
-            "OBJECT_CHANGED_KIND",
-            "TYPE_CHANGED",
+            "OBJECT_DECLARATION_REMOVED",
+            "OBJECT_KIND_CHANGED",
+            "MEMBER_TYPE_CHANGED",
             "CONSTANT_VALUE_CHANGED",
-            "PARAMETER_CHANGED_TYPE",
-            "PARAMETER_REMOVED",
-            "PARAMETER_ADDED_REQUIRED",
-            "RETURN_CHANGED_TYPE",
-            "INTERFACE_NO_LONGER_IMPLEMENTS",
+            "PARAMETER_TYPE_CHANGED",
+            "PARAMETER_DECLARATION_REMOVED",
+            "PARAMETER_REQUIRED_ADDED",
+            "RETURN_TYPE_CHANGED",
+            "TYPE_INTERFACE_REMOVED",
             "INTERFACE_METHOD_ADDED",
         ]
     );
@@ -35,7 +35,7 @@ fn a_parameter_dropped_from_a_public_function_is_flagged() {
         &[("a", "int")],
         None,
     )]);
-    let findings = run("PARAMETER_REMOVED", &old, &new);
+    let findings = run("PARAMETER_DECLARATION_REMOVED", &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
@@ -55,13 +55,13 @@ fn a_parameter_added_to_a_public_function_is_flagged_as_required() {
         &[("a", "int"), ("b", "string")],
         None,
     )]);
-    let findings = run("PARAMETER_ADDED_REQUIRED", &old, &new);
+    let findings = run("PARAMETER_REQUIRED_ADDED", &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
         "public example.com/lib.F added required parameter b: string"
     );
-    assert!(run("PARAMETER_REMOVED", &old, &new).is_empty());
+    assert!(run("PARAMETER_DECLARATION_REMOVED", &old, &new).is_empty());
 }
 
 #[test]

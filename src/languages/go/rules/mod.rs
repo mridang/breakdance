@@ -1,75 +1,42 @@
 //! The Go breaking-change rule set, listed in the order the apidiff rules are reported.
 
-mod breakage;
-mod hit;
-mod interfaces;
-mod kinds;
-mod params;
-mod public;
+mod constant_value_changed;
+mod facts;
+mod interface_method_added;
+mod member_type_changed;
+mod object_declaration_removed;
+mod object_kind_changed;
+mod parameter_declaration_removed;
+mod parameter_required_added;
+mod parameter_type_changed;
 pub mod query;
-mod side;
-mod symbol;
-mod types;
+mod return_type_changed;
+mod type_interface_removed;
 
 use crate::ir::rule::Rule;
-use breakage::Breakage;
-use interfaces::{interface_method_added, interface_no_longer_implements};
-use kinds::{constant_value_changed, object_changed_kind, object_removed};
-use params::{parameter_added_required, parameter_changed_type, parameter_removed};
-use types::{return_changed_type, type_changed};
+use constant_value_changed::ConstantValueChanged;
+use interface_method_added::InterfaceMethodAdded;
+use member_type_changed::MemberTypeChanged;
+use object_declaration_removed::ObjectDeclarationRemoved;
+use object_kind_changed::ObjectKindChanged;
+use parameter_declaration_removed::ParameterDeclarationRemoved;
+use parameter_required_added::ParameterRequiredAdded;
+use parameter_type_changed::ParameterTypeChanged;
+use return_type_changed::ReturnTypeChanged;
+use type_interface_removed::TypeInterfaceRemoved;
 
 /// Returns the Go breaking-change rules, in the order they are checked.
 pub fn rules() -> Vec<Box<dyn Rule>> {
     vec![
-        Box::new(Breakage {
-            id: "OBJECT_REMOVED",
-            message: "public {kind} {symbol} was removed",
-            compare: object_removed,
-        }),
-        Box::new(Breakage {
-            id: "OBJECT_CHANGED_KIND",
-            message: "public {symbol} changed kind: {detail}",
-            compare: object_changed_kind,
-        }),
-        Box::new(Breakage {
-            id: "TYPE_CHANGED",
-            message: "public {symbol} changed type: {detail}",
-            compare: type_changed,
-        }),
-        Box::new(Breakage {
-            id: "CONSTANT_VALUE_CHANGED",
-            message: "public {symbol} changed value: {detail}",
-            compare: constant_value_changed,
-        }),
-        Box::new(Breakage {
-            id: "PARAMETER_CHANGED_TYPE",
-            message: "public {symbol} changed parameter {detail}",
-            compare: parameter_changed_type,
-        }),
-        Box::new(Breakage {
-            id: "PARAMETER_REMOVED",
-            message: "public {symbol} removed parameter {detail}",
-            compare: parameter_removed,
-        }),
-        Box::new(Breakage {
-            id: "PARAMETER_ADDED_REQUIRED",
-            message: "public {symbol} added required parameter {detail}",
-            compare: parameter_added_required,
-        }),
-        Box::new(Breakage {
-            id: "RETURN_CHANGED_TYPE",
-            message: "public {symbol} changed result type: {detail}",
-            compare: return_changed_type,
-        }),
-        Box::new(Breakage {
-            id: "INTERFACE_NO_LONGER_IMPLEMENTS",
-            message: "public {symbol} no longer implements {detail}",
-            compare: interface_no_longer_implements,
-        }),
-        Box::new(Breakage {
-            id: "INTERFACE_METHOD_ADDED",
-            message: "public {symbol} gained method {detail}",
-            compare: interface_method_added,
-        }),
+        Box::new(ObjectDeclarationRemoved),
+        Box::new(ObjectKindChanged),
+        Box::new(MemberTypeChanged),
+        Box::new(ConstantValueChanged),
+        Box::new(ParameterTypeChanged),
+        Box::new(ParameterDeclarationRemoved),
+        Box::new(ParameterRequiredAdded),
+        Box::new(ReturnTypeChanged),
+        Box::new(TypeInterfaceRemoved),
+        Box::new(InterfaceMethodAdded),
     ]
 }
