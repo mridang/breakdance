@@ -3,7 +3,7 @@
 //! so no step changes a value it was given.
 
 use super::dialect::PyDialect;
-use super::model::{Object, PySig};
+use super::model::{Object, Place, PySig};
 use crate::base::html::Entry;
 use anyhow::{Result, ensure};
 use std::collections::BTreeMap;
@@ -12,10 +12,16 @@ use std::collections::BTreeMap;
 pub(super) struct ModulePages<'a>(pub(super) &'a [&'a str]);
 
 impl ModulePages<'_> {
-    /// The module objects of the pages, keyed by their top-level name. Pages that hold no module
-    /// object are skipped by the placement, so the pages may hold anything else as well.
+    /// The module objects of the pages, keyed by their top-level name, each object placed where
+    /// the pages' source blocks say. Pages that hold no module object are skipped by the
+    /// placement, so the pages may hold anything else as well.
     pub(super) fn read(self) -> Result<BTreeMap<String, Object>> {
         ensure!(!self.0.is_empty(), "no python HTML pages given");
+        let places: BTreeMap<String, Place> = self
+            .0
+            .iter()
+            .flat_map(|text| PyDialect::read_places(text))
+            .collect();
         let entries = self
             .0
             .iter()
@@ -30,7 +36,7 @@ impl ModulePages<'_> {
             !roots.0.is_empty(),
             "no mkdocstrings-python module pages among the inputs (div.doc-object.doc-module)"
         );
-        roots.objects()
+        roots.objects(&places)
     }
 }
 
@@ -102,14 +108,14 @@ impl Tree {
         Entry::new("module", name.to_string(), vec![], PySig::default())
     }
 
-    /// The typed objects of the top-level entries, keyed by their names. A name held twice keeps
-    /// the later entry.
-    fn objects(&self) -> Result<BTreeMap<String, Object>> {
+    /// The typed objects of the top-level entries, keyed by their names, each placed by `places`.
+    /// A name held twice keeps the later entry.
+    fn objects(&self, places: &BTreeMap<String, Place>) -> Result<BTreeMap<String, Object>> {
         let named: BTreeMap<&str, &Entry<PySig>> =
             self.0.iter().map(|e| (e.name.as_str(), e)).collect();
         named
             .into_iter()
-            .map(|(n, e)| Ok((n.to_string(), Object::from_entry(e)?)))
+            .map(|(n, e)| Ok((n.to_string(), Object::from_entry(e, n, None, places)?)))
             .collect()
     }
 }

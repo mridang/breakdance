@@ -274,7 +274,7 @@ impl<'a> Conversion<'a> {
         Ext::new().text("kind", v.kind).apply(value)
     }
 
-    /// The symbol placed in the file of its container's location, at line 1 and marked as
+    /// The symbol placed in the file of its container's location, without a line and marked as
     /// derived: pkgsite links no source for fields, interface methods, or the constants and
     /// variables listed under a type or function, which are written in that heading's file.
     fn derived(symbol: Symbol, container: Option<&Location>) -> Symbol {
@@ -283,7 +283,7 @@ impl<'a> Conversion<'a> {
         };
         let location = Location {
             file: container.file.clone(),
-            line: 1,
+            line: None,
         };
         Ext::new().flag("location.derived", true).apply(Symbol {
             location: Some(location),

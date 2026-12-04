@@ -14,6 +14,10 @@ pub fn text(snapshot: &str, findings: &[Finding]) -> String {
     for f in findings {
         let _ = writeln!(out, "\n{}", f.rule);
         let _ = writeln!(out, "  public symbol: {}", f.symbol);
+        if let Some(file) = &f.file {
+            let line = f.line.map(|line| format!(":{line}")).unwrap_or_default();
+            let _ = writeln!(out, "  declared at:   {file}{line}");
+        }
         let _ = writeln!(out, "  exposed type:  {}", f.exposed);
         let _ = writeln!(out, "  origin:        {}", f.origin);
         let _ = writeln!(out, "  path:          {}", f.path.join(" -> "));

@@ -374,7 +374,7 @@ impl Source<'_> {
         let path = path.trim_start_matches("../").strip_prefix("src/")?;
         let path = path.strip_prefix(krate)?.strip_prefix('/')?;
         let path = path.strip_suffix(".html")?;
-        let line = anchor.split('-').next()?.parse().ok()?;
+        let line: u32 = anchor.split('-').next()?.parse().ok()?;
         let segments = path
             .split('/')
             .fold(vec!["src"], |kept, segment| match segment {
@@ -383,7 +383,7 @@ impl Source<'_> {
             });
         Some(Location {
             file: segments.join("/"),
-            line,
+            line: Some(line),
         })
     }
 }

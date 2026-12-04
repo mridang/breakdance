@@ -9,6 +9,28 @@ fn a_snapshot_that_uses_every_field_round_trips_exactly() {
 }
 
 #[test]
+fn a_file_only_location_round_trips_without_a_line() {
+    let snap = rich();
+    let fetch = index_of(&snap, "example.com/lib.Client.Fetch");
+    let file_only = Snapshot {
+        symbols: snap
+            .symbols
+            .iter()
+            .enumerate()
+            .map(|(i, symbol)| crate::model::Symbol {
+                location: (i == fetch).then(|| Location {
+                    file: "client.go".into(),
+                    line: None,
+                }),
+                ..symbol.clone()
+            })
+            .collect(),
+        ..snap
+    };
+    assert_eq!(round_trip(&file_only), file_only);
+}
+
+#[test]
 fn a_rich_snapshot_fills_each_table_it_touches() {
     let snap = rich();
     let mut conn = Connection::open_in_memory().unwrap();

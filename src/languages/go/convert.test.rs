@@ -86,11 +86,11 @@ fn fields_inherit_the_file_of_their_type() {
     let find = |id: &str| snapshot.symbols.iter().find(|s| s.id == id).unwrap();
     let t = find("ex.com/m.T");
     let at = t.location.clone().unwrap();
-    assert_eq!((at.file.as_str(), at.line), ("t.go", 5));
+    assert_eq!((at.file.as_str(), at.line), ("t.go", Some(5)));
     assert!(!t.ext.contains_key("location.derived"));
     let x = find("ex.com/m.T.X");
     let at = x.location.clone().unwrap();
-    assert_eq!((at.file.as_str(), at.line), ("t.go", 1));
+    assert_eq!((at.file.as_str(), at.line), ("t.go", None));
     assert_eq!(x.ext["location.derived"], true);
     assert!(find("ex.com/m").location.is_none());
 }

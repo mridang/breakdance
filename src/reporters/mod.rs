@@ -8,7 +8,10 @@
 pub mod console;
 pub mod github;
 pub mod json;
+pub mod root;
 pub mod sarif;
+
+pub use root::SourceRoot;
 
 #[cfg(test)]
 #[path = "mod.test.rs"]
@@ -103,6 +106,48 @@ impl Report {
     }
 }
 
+impl Report {
+    /// The same report with `root` in front of every file it names, in the shared issues and in
+    /// the command's own findings alike.
+    pub fn rooted(self, root: &SourceRoot) -> Self {
+        let issues = self
+            .issues
+            .into_iter()
+            .map(|issue| Issue {
+                file: root.join_opt(issue.file),
+                ..issue
+            })
+            .collect();
+        let native = match self.native {
+            Native::Check(results) => Native::Check(
+                results
+                    .into_iter()
+                    .map(|(snapshot, findings)| {
+                        let findings = findings
+                            .into_iter()
+                            .map(|finding| LeakFinding {
+                                file: root.join_opt(finding.file),
+                                ..finding
+                            })
+                            .collect();
+                        (snapshot, findings)
+                    })
+                    .collect(),
+            ),
+            Native::Ir(findings) => Native::Ir(
+                findings
+                    .into_iter()
+                    .map(|finding| IrFinding {
+                        file: root.join_opt(finding.file),
+                        ..finding
+                    })
+                    .collect(),
+            ),
+        };
+        Self { issues, native }
+    }
+}
+
 impl From<&LeakFinding> for Issue {
     /// A leak is an error: the policy the check ran does not allow the exposed type.
     fn from(finding: &LeakFinding) -> Self {
@@ -120,8 +165,8 @@ impl From<&LeakFinding> for Issue {
                 finding.symbol, finding.exposed, finding.origin
             ),
             symbol: finding.symbol.clone(),
-            file: None,
-            line: None,
+            file: finding.file.clone(),
+            line: finding.line.map(i64::from),
         }
     }
 }

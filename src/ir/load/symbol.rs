@@ -31,7 +31,7 @@ pub(super) fn insert_symbol(
     let visibility = map_visibility(symbol.visibility);
     let basis = visibility.map(|_| visibility_basis(&snapshot.language));
     let (file, line) = match &symbol.location {
-        Some(location) => (Some(location.file.clone()), Some(i64::from(location.line))),
+        Some(location) => (Some(location.file.clone()), location.line.map(i64::from)),
         None => (None, None),
     };
     let deprecation = symbol.deprecated.as_ref();

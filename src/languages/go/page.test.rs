@@ -119,7 +119,7 @@ fn an_object_is_located_under_the_module() {
     );
     let f = &p.objects()[0];
     let at = f.location("ex.com/m").unwrap();
-    assert_eq!((at.file.as_str(), at.line), ("p/f.go", 7));
+    assert_eq!((at.file.as_str(), at.line), ("p/f.go", Some(7)));
     assert_eq!(
         f.location("ex.com/m/p").map(|l| l.file),
         Some("f.go".into())

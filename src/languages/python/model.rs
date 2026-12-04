@@ -1,10 +1,88 @@
 //! The typed page model: what a mkdocstrings-python object is once read. Each object keeps its
 //! name, labels, docstring, the fields its kind carries and its members keyed by name. Annotations
-//! and defaults stay text.
+//! and defaults stay text. Each object also keeps the place it is defined in: the one its source
+//! block names, its container's file, or the file its module's dotted path gives.
 
 use crate::base::html::Entry;
+use crate::model::Location;
 use anyhow::{Result, bail};
 use std::collections::BTreeMap;
+
+/// Where an object is defined, and how that is known.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Place {
+    /// The file and line the object's own source block names.
+    Exact(Location),
+    /// A file the page names without a line: the object's source block gives no line numbers, the
+    /// object has no source block and sits in a container whose file the page names, or a
+    /// module's derived file is confirmed by the file a member's source block names.
+    File(String),
+    /// The file a module's dotted path gives by Python's layout convention, for a module or a
+    /// member of one whose page names no file.
+    Derived(String),
+}
+
+impl Place {
+    /// The place of a module the pages name no file for: `a/b/__init__.py` for a top-level module
+    /// or one that holds modules, `a/b.py` for any other module.
+    pub(super) fn module(path: &str, package: bool) -> Self {
+        let dir = path.replace('.', "/");
+        let package = package || !path.contains('.');
+        Place::Derived(if package {
+            format!("{dir}/__init__.py")
+        } else {
+            format!("{dir}.py")
+        })
+    }
+
+    /// This place, named rather than derived when a member's source block names a file the
+    /// derived one ends with, such as `src/pkg/mod.py` for `pkg/mod.py`: the member is defined in
+    /// the module, so its file confirms the convention and gives the module's full path.
+    pub(super) fn confirmed(self, named: Vec<&Place>) -> Self {
+        let Place::Derived(derived) = &self else {
+            return self;
+        };
+        let suffix = format!("/{derived}");
+        named
+            .into_iter()
+            .map(Place::file)
+            .find(|file| *file == derived || file.ends_with(&suffix))
+            .map_or(self.clone(), |file| Place::File(file.to_string()))
+    }
+
+    /// The file this place names.
+    fn file(&self) -> &str {
+        match self {
+            Place::Exact(location) => &location.file,
+            Place::File(file) | Place::Derived(file) => file,
+        }
+    }
+
+    /// The place a member without a source block of its own takes from its container: the
+    /// container's file, derived when the container's is.
+    pub(super) fn inner(&self) -> Self {
+        match self {
+            Place::Exact(location) => Place::File(location.file.clone()),
+            other => other.clone(),
+        }
+    }
+
+    /// The location a symbol records: no line when the page names none.
+    pub(super) fn location(&self) -> Location {
+        match self {
+            Place::Exact(location) => location.clone(),
+            Place::File(file) | Place::Derived(file) => Location {
+                file: file.clone(),
+                line: None,
+            },
+        }
+    }
+
+    /// Whether the file is derived from the module's dotted path rather than named by the page.
+    pub(super) fn derived(&self) -> bool {
+        matches!(self, Place::Derived(_))
+    }
+}
 
 /// The signature a page entry carries, as the dialect reads it: a callable's parameters and return
 /// type, or an attribute's annotation and value.
@@ -137,17 +215,38 @@ pub(super) struct Object {
     pub(super) item: Item,
     /// Members keyed by name. A name read twice keeps the later entry.
     pub(super) members: BTreeMap<String, Object>,
+    /// Where the object is defined, when the page or the module's dotted path says.
+    pub(super) place: Option<Place>,
 }
 
 impl Object {
-    /// The typed object for one placed entry, with its members converted the same way.
-    pub(super) fn from_entry(e: &Entry<PySig>) -> Result<Self> {
+    /// The typed object for the entry placed at the dotted `path`, with its members converted the
+    /// same way. Its place is the one `places` holds for the path; failing that, a module's is
+    /// derived from its path and any other object takes the place its container's members get.
+    pub(super) fn from_entry(
+        e: &Entry<PySig>,
+        path: &str,
+        container: Option<&Place>,
+        places: &BTreeMap<String, Place>,
+    ) -> Result<Self> {
         let item = Item::from_entry(e)?;
+        let package = e.members.iter().any(|c| c.kind == "module");
+        let place = places.get(path).cloned().or_else(|| match &item {
+            Item::Module => {
+                let own = e.members.iter().filter(|c| c.kind != "module");
+                let named = own.filter_map(|c| places.get(&format!("{path}.{}", c.name)));
+                Some(Place::module(path, package).confirmed(named.collect()))
+            }
+            _ => container.map(Place::inner),
+        });
         let named: BTreeMap<&str, &Entry<PySig>> =
             e.members.iter().map(|c| (c.name.as_str(), c)).collect();
         let members = named
             .into_iter()
-            .map(|(n, c)| Ok((n.to_string(), Object::from_entry(c)?)))
+            .map(|(n, c)| {
+                let member = Object::from_entry(c, &format!("{path}.{n}"), place.as_ref(), places)?;
+                Ok((n.to_string(), member))
+            })
             .collect::<Result<_>>()?;
         Ok(Object {
             name: e.name.clone(),
@@ -155,6 +254,7 @@ impl Object {
             docs: e.docs.clone(),
             item,
             members,
+            place,
         })
     }
 
@@ -163,3 +263,7 @@ impl Object {
         self.labels.iter().any(|l| l == label)
     }
 }
+
+#[cfg(test)]
+#[path = "model.test.rs"]
+mod tests;

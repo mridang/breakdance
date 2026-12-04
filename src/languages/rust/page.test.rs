@@ -47,7 +47,7 @@ fn a_source_link_gives_the_file_and_the_first_line() {
     let location = location.unwrap();
     assert_eq!(
         (location.file.as_str(), location.line),
-        ("src/shapes.rs", 31)
+        ("src/shapes.rs", Some(31))
     );
 }
 

@@ -4,7 +4,7 @@ use super::text::to_text;
 use crate::model::Symbol;
 use anyhow::Result;
 use rusqlite::Transaction;
-use sea_query::Query;
+use sea_query::{Expr, ExprTrait, Query, SimpleExpr};
 
 pub(super) fn write_symbol_row(tx: &Transaction, rev: i64, pos: i64, s: &Symbol) -> Result<()> {
     let dep = s.deprecated.as_ref();
@@ -32,6 +32,8 @@ pub(super) fn write_symbol_row(tx: &Transaction, rev: i64, pos: i64, s: &Symbol)
                 schema::Symbol::DeprecatedSince,
                 schema::Symbol::DeprecatedForRemoval,
                 schema::Symbol::ExtraJson,
+                schema::Symbol::FilePos,
+                schema::Symbol::Line,
             ])
             .values_panic([
                 rev.into(),
@@ -50,8 +52,32 @@ pub(super) fn write_symbol_row(tx: &Transaction, rev: i64, pos: i64, s: &Symbol)
                 dep.and_then(|d| d.since.clone()).into(),
                 dep.is_some_and(|d| d.for_removal).into(),
                 extra.into(),
+                FilePos::of(rev, s),
+                s.location.as_ref().and_then(|l| l.line).into(),
             ]),
     )?;
 
     Ok(())
+}
+
+/// The file a symbol row points at.
+struct FilePos;
+
+impl FilePos {
+    /// The position of the symbol's file among the revision's `source_file` rows, found by path
+    /// through the `(revision_id, path)` unique key, or null for a symbol with no location.
+    fn of(rev: i64, s: &Symbol) -> SimpleExpr {
+        match &s.location {
+            None => Expr::value(Option::<i64>::None),
+            Some(location) => Expr::expr(
+                Query::select()
+                    .column(schema::SourceFile::Position)
+                    .from(schema::SourceFile::Table)
+                    .and_where(Expr::col(schema::SourceFile::RevisionId).eq(rev))
+                    .and_where(Expr::col(schema::SourceFile::Path).eq(location.file.clone()))
+                    .to_owned(),
+            )
+            .into(),
+        }
+    }
 }

@@ -1,5 +1,6 @@
 //! One hit a comparison rule finds: the symbol it is about, what changed, and where it is declared.
 
+use super::change::Change;
 use super::spec::RuleSpec;
 use super::symbol::Symbol;
 use crate::ir::rule::{Finding, render};
@@ -7,7 +8,7 @@ use std::collections::BTreeSet;
 
 /// A symbol a comparison rule reports, with the detail that the finding's message shows and any
 /// further placeholder values the rule's message names. Hits order by symbol, kind, detail,
-/// location and then the extra values.
+/// location, the extra values and then the subject.
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct Hit {
     symbol: String,
@@ -16,6 +17,9 @@ pub(crate) struct Hit {
     file: Option<String>,
     line: Option<i64>,
     extra: Vec<(&'static str, String)>,
+    /// The qualified name of the symbol the hit is about, which `with_symbol` leaves alone, so
+    /// `placed` can find the symbol in either snapshot.
+    subject: String,
 }
 
 impl Hit {
@@ -29,6 +33,7 @@ impl Hit {
             file,
             line,
             extra: Vec::new(),
+            subject: symbol.qualified().to_string(),
         }
     }
 
@@ -104,6 +109,24 @@ impl Hit {
     /// The same hit with the kind word that fills `{kind}` replaced.
     pub(crate) fn with_kind(self, kind: String) -> Hit {
         Hit { kind, ..self }
+    }
+
+    /// The same hit, placed at the nearest location that still exists. A hit whose symbol the new
+    /// snapshot declares keeps the location its rule gave it; otherwise the change picks the
+    /// symbol in the new snapshot, its nearest located ancestor there, or the symbol in the old
+    /// snapshot. When none of them has a location, the hit keeps its own.
+    pub(crate) fn placed(self, change: &Change) -> Hit {
+        if self.file.is_some() && change.new().declares(&self.subject) {
+            return self;
+        }
+        match change.nearest_location(&self.subject) {
+            Some((file, line)) => Hit {
+                file: Some(file),
+                line,
+                ..self
+            },
+            None => self,
+        }
     }
 
     /// Turns the hit into a finding of the rule that declares `spec`, filling the message template

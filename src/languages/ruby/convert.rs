@@ -2,14 +2,15 @@
 //! and its constants, each method block a method under its name and under each alias, and each
 //! attribute block a property; symbols that share an id are folded in page order. Aliases then
 //! point at the methods they name, nested symbols take their namespace as parent, an internal
-//! namespace makes everything inside it internal, and each symbol lists what HTML lacks for it.
+//! namespace makes everything inside it internal, each symbol without a location of its own takes
+//! its namespace's file, and each symbol lists what HTML lacks for it.
 
 use super::doc::Doc;
 use super::page::{Block, Constant, Namespace};
 use super::types::Types;
 use crate::base::convert::{Ext, SnapshotBuilder};
 use crate::model::{
-    Kind, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype, Symbol, TypeRef,
+    Kind, Location, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype, Symbol, TypeRef,
     Unresolved, Visibility,
 };
 use serde_json::Value;
@@ -34,6 +35,9 @@ pub(crate) struct Conversion<'a> {
 }
 
 impl<'a> Conversion<'a> {
+    /// The `ext` key that marks a location whose file is derived from the namespace's name.
+    const DERIVED: &'static str = "location.derived";
+
     /// The conversion of the namespaces the pages document.
     pub(crate) fn new(namespaces: &'a [Namespace]) -> Self {
         let kept: Vec<&Namespace> = namespaces.iter().filter(|ns| Self::kept(ns)).collect();
@@ -70,7 +74,11 @@ impl<'a> Conversion<'a> {
             });
         SnapshotBuilder::new("ruby", self.types.package())
             .source(source)
-            .symbols(Self::settled(symbols).into_values().map(Self::lacking))
+            .symbols(
+                Self::located(Self::settled(symbols))
+                    .into_values()
+                    .map(Self::lacking),
+            )
             .notes(notes.into_iter().chain(unresolved))
             .keep_duplicate_notes()
             .build()
@@ -152,8 +160,11 @@ impl<'a> Conversion<'a> {
             .text_opt("superclass", ns.superclass())
             .opt_value("tags", doc.tags_json())
             .text_opt("file", ns.file().filter(|_| !prev.ext.contains_key("file")));
+        let (location, derived) = ns.location();
+        let ext = ext.flag(Self::DERIVED, prev.location.is_none() && derived);
         let prev = ext.apply(prev);
         Symbol {
+            location: prev.location.clone().or(Some(location)),
             kind,
             visibility: Visibility::Public,
             docs: prev.docs.or_else(|| doc.clean()),
@@ -242,6 +253,7 @@ impl<'a> Conversion<'a> {
             internal: doc.internal(),
             deprecated: doc.deprecation(block.listed_deprecated()),
             annotations: doc.annotations(),
+            location: block.location(),
             ..Symbol::new(
                 block.id(name),
                 if ctor {
@@ -355,6 +367,7 @@ impl<'a> Conversion<'a> {
             docs: both().find_map(|b| b.doc().clean()),
             internal: both().any(|b| b.doc().internal()),
             deprecated: both().find_map(|b| b.doc().deprecation(b.listed_deprecated())),
+            location: both().find_map(|b| b.location()),
             ..Symbol::new(id, Kind::Property, last.base())
         };
         let ext = Ext::new()
@@ -460,6 +473,43 @@ impl<'a> Conversion<'a> {
                     ..s
                 };
                 (id, symbol)
+            })
+            .collect()
+    }
+
+    /// The symbols with each one that has no location given the file of its nearest ancestor that
+    /// has one, with no line, and marked derived when that ancestor's file is. A constant, an
+    /// unresolved alias or a block without a source table has no location of its own.
+    fn located(symbols: BTreeMap<String, Symbol>) -> BTreeMap<String, Symbol> {
+        let inherited: BTreeMap<String, (Location, bool)> = symbols
+            .values()
+            .filter(|s| s.location.is_none())
+            .filter_map(|s| {
+                let ancestors = successors(s.parent.as_ref(), |p| {
+                    symbols.get(*p).and_then(|parent| parent.parent.as_ref())
+                });
+                let owner = ancestors
+                    .filter_map(|p| symbols.get(p))
+                    .find(|parent| parent.location.is_some())?;
+                let location = Location {
+                    line: None,
+                    ..owner.location.clone()?
+                };
+                let derived = owner.ext.get(Self::DERIVED) == Some(&Value::Bool(true));
+                Some((s.id.clone(), (location, derived)))
+            })
+            .collect();
+        symbols
+            .into_iter()
+            .map(|(id, s)| match inherited.get(&id) {
+                Some((location, derived)) => {
+                    let symbol = Symbol {
+                        location: Some(location.clone()),
+                        ..s
+                    };
+                    (id, Ext::new().flag(Self::DERIVED, *derived).apply(symbol))
+                }
+                None => (id, s),
             })
             .collect()
     }

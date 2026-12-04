@@ -10,8 +10,13 @@
 //!   labels (`classmethod`, `staticmethod`, `property`, `class-attribute`, ...), and the docstring
 //!   as rendered text. A `self` or `cls` placeholder is put back in front of methods, because the
 //!   renderer drops it; the adapter then drops it.
+//! - Locations: a class's or function's source block (`show_source`, on by default) names its
+//!   file and, when its lines are numbered, its first line. Modules and attributes have no source
+//!   block: a member takes its container's file, and a module the file its dotted path gives
+//!   (`a/b.py`, or `a/b/__init__.py` for a top-level module or one holding modules), marked
+//!   `ext["location.derived"]` unless a member's source block names a file ending with it.
 //! - Not in the page (recorded per symbol in `ext.htmlMissing`): decorators (only the labels the
-//!   renderer derives from them), `__all__`/exports, metaclass keywords, source locations, the raw
+//!   renderer derives from them), `__all__`/exports, metaclass keywords, the source text, the raw
 //!   docstring (rendered text instead), type arguments (annotations stay text), import origins
 //!   (names resolve only against builtins and the pages), and re-exported aliases the renderer
 //!   does not print. Inherited members are not printed on subclass pages; the adapter materialises

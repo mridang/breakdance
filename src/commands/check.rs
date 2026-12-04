@@ -1,7 +1,7 @@
 use super::USAGE;
 use crate::check;
 use crate::model;
-use crate::reporters::{Report, Reporters};
+use crate::reporters::{Report, Reporters, SourceRoot};
 use crate::store;
 use anyhow::{Context, Result, bail};
 use std::{fs, path::Path};
@@ -25,6 +25,9 @@ pub fn run_check(args: &[String]) -> Result<bool> {
             }
             "--reporter" => {
                 reporter_specs.push(it.next().context("--reporter needs a name")?.clone());
+            }
+            "--source-root" => {
+                it.next().context("--source-root needs a directory")?;
             }
             "--all-reaching" => all_reaching = true,
             flag if flag.starts_with("--") => bail!("unknown option {flag}\n{USAGE}"),
@@ -58,6 +61,7 @@ pub fn run_check(args: &[String]) -> Result<bool> {
         results.push((path.clone(), findings));
     }
     let failed = results.iter().any(|(_, f)| !f.is_empty());
-    reporters.run(&Report::check(results))?;
+    let root = SourceRoot::from_args(args);
+    reporters.run(&Report::check(results).rooted(&root))?;
     Ok(failed)
 }

@@ -77,3 +77,32 @@ fn an_empty_report_is_a_valid_log_with_no_results() {
     assert_eq!(value["runs"][0]["results"], json!([]));
     assert_eq!(value["runs"][0]["tool"]["driver"]["rules"], json!([]));
 }
+
+#[test]
+fn a_located_leak_has_a_physical_location_with_a_region() {
+    let report = Report::check(vec![(
+        "a.json".to_string(),
+        vec![Fixture::located_leak("lib/client.go", Some(4))],
+    )]);
+    let value: Value = serde_json::from_str(&Capture::render(&Sarif, &report)).unwrap();
+    assert_eq!(
+        value["runs"][0]["results"][0]["locations"],
+        json!([{"physicalLocation": {
+            "artifactLocation": {"uri": "lib/client.go"},
+            "region": {"startLine": 4},
+        }}])
+    );
+}
+
+#[test]
+fn a_file_only_leak_has_a_physical_location_without_a_region() {
+    let report = Report::check(vec![(
+        "a.json".to_string(),
+        vec![Fixture::located_leak("README.md", None)],
+    )]);
+    let value: Value = serde_json::from_str(&Capture::render(&Sarif, &report)).unwrap();
+    assert_eq!(
+        value["runs"][0]["results"][0]["locations"],
+        json!([{"physicalLocation": {"artifactLocation": {"uri": "README.md"}}}])
+    );
+}

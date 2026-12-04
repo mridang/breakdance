@@ -57,10 +57,10 @@ fn a_field_inherits_the_file_of_its_item() {
     let find = |id: &str| snapshot.symbols.iter().find(|s| s.id == id).unwrap();
     let point = find("demo::Point");
     let at = point.location.clone().unwrap();
-    assert_eq!((at.file.as_str(), at.line), ("src/lib.rs", 7));
+    assert_eq!((at.file.as_str(), at.line), ("src/lib.rs", Some(7)));
     assert!(!point.ext.contains_key("location.derived"));
     let x = find("demo::Point.x");
     let at = x.location.clone().unwrap();
-    assert_eq!((at.file.as_str(), at.line), ("src/lib.rs", 1));
+    assert_eq!((at.file.as_str(), at.line), ("src/lib.rs", None));
     assert_eq!(x.ext.get("location.derived"), Some(&true.into()));
 }

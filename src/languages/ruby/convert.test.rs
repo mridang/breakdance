@@ -60,3 +60,44 @@ fn spec_and_vendor_code_is_not_kept() {
     assert!(!Conversion::kept(&page("spec/z_spec.rb")));
     assert!(!Conversion::kept(&page("./gems/vendor/z.rb")));
 }
+
+/// A symbol without a location takes its nearest located ancestor's file with no line, derived
+/// when that file is.
+#[test]
+fn a_symbol_without_a_location_takes_its_ancestors_file() {
+    let located = |id: &str, parent: Option<&str>, line, derived| {
+        let symbol = Symbol {
+            parent: parent.map(String::from),
+            location: Some(Location {
+                file: format!("lib/{id}.rb"),
+                line: Some(line),
+            }),
+            ..Symbol::new(id, Kind::Class, id)
+        };
+        Ext::new().flag("location.derived", derived).apply(symbol)
+    };
+    let bare = |id: &str, parent: &str| Symbol {
+        parent: Some(parent.to_string()),
+        ..Symbol::new(id, Kind::Constant, id)
+    };
+    let symbols = [
+        located("a", None, 1, false),
+        located("d", None, 1, true),
+        located("a#m", Some("a"), 7, false),
+        bare("a::C", "a"),
+        bare("a#m2", "a#m"),
+        bare("d::C", "d"),
+        bare("x::C", "x"),
+    ];
+    let out = Conversion::located(symbols.into_iter().map(|s| (s.id.clone(), s)).collect());
+    let at = |id: &str| {
+        let s = &out[id];
+        let derived = s.ext.get("location.derived") == Some(&Value::Bool(true));
+        s.location.clone().map(|l| (l.file, l.line, derived))
+    };
+    assert_eq!(at("a#m"), Some(("lib/a#m.rb".into(), Some(7), false)));
+    assert_eq!(at("a::C"), Some(("lib/a.rb".into(), None, false)));
+    assert_eq!(at("a#m2"), Some(("lib/a#m.rb".into(), None, false)));
+    assert_eq!(at("d::C"), Some(("lib/d.rb".into(), None, true)));
+    assert_eq!(at("x::C"), None);
+}

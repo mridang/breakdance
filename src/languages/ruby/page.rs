@@ -8,7 +8,7 @@ use super::doc::{Doc, Docstring};
 use super::types::Types;
 use crate::base::html::spec::{Field, Member, PageSpec, PageValues, Read, Record, Section};
 use crate::base::html::{Node, Page};
-use crate::model::ParamKind;
+use crate::model::{Location, ParamKind};
 use serde_json::{Value, json};
 
 /// A docstring: its text, with the notes it carries nested as tags.
@@ -221,6 +221,49 @@ impl Namespace {
         self.definition("Defined in:", "line")
     }
 
+    /// Where the namespace is defined, and whether that is derived rather than named: the first
+    /// file `Defined in:` names, else the file its name gives by the gem layout convention.
+    /// YARD names no line for a namespace, so it has none.
+    pub(crate) fn location(&self) -> (Location, bool) {
+        let named = self
+            .file()
+            .map(|file| file.trim_end_matches(',').trim_start_matches("./"))
+            .filter(|file| !file.is_empty());
+        let (file, derived) = match named {
+            Some(file) => (file.to_string(), false),
+            None => (self.derived_file(), true),
+        };
+        (Location { file, line: None }, derived)
+    }
+
+    /// The file the gem layout convention gives the namespace: each segment of its name in snake
+    /// case, as a path under `lib/`. `Outer::HTTPClient` gives `lib/outer/http_client.rb`.
+    pub(crate) fn derived_file(&self) -> String {
+        let segments: Vec<String> = self.id().split("::").map(Self::snake).collect();
+        format!("lib/{}.rb", segments.join("/"))
+    }
+
+    /// A constant name in snake case: a word break before a capital that follows a lowercase
+    /// letter or a digit, or that starts a word after a run of capitals.
+    fn snake(name: &str) -> String {
+        let chars: Vec<char> = name.chars().collect();
+        chars
+            .iter()
+            .enumerate()
+            .flat_map(|(at, c)| {
+                let before = at.checked_sub(1).map(|i| chars[i]);
+                let after = chars.get(at + 1);
+                let breaks = c.is_uppercase()
+                    && before.is_some_and(|b| {
+                        b.is_lowercase()
+                            || b.is_ascii_digit()
+                            || (b.is_uppercase() && after.is_some_and(|a| a.is_lowercase()))
+                    });
+                breaks.then_some('_').into_iter().chain(c.to_lowercase())
+            })
+            .collect()
+    }
+
     /// The modules listed under `label`, such as `Includes:` or `Extends:`.
     pub(crate) fn mixins(&self, label: &str) -> Vec<&str> {
         self.definition(label, "names")
@@ -406,6 +449,13 @@ impl<'a> Block<'a> {
     pub(crate) fn line(&self) -> Option<u64> {
         let (_, number) = self.field("source").rsplit_once("line ")?;
         number.trim().parse().ok()
+    }
+
+    /// Where the source table says the block is defined: its file, and its line when it names one.
+    pub(crate) fn location(&self) -> Option<Location> {
+        let file = self.file()?.trim_start_matches("./").to_string();
+        let line = self.line().and_then(|line| u32::try_from(line).ok());
+        Some(Location { file, line })
     }
 
     /// The parameters the heading lists after the name.

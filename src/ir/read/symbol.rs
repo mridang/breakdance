@@ -56,15 +56,15 @@ pub(super) fn symbol(conn: &Connection, row: &SymbolRow) -> Result<Symbol> {
         ext.insert(attr.key["ext.".len()..].to_string(), value);
     }
     let location = match (&row.file, row.line) {
-        (Some(file), Some(line)) => Some(Location {
+        (Some(file), line) => Some(Location {
             file: file.clone(),
-            line: u32::try_from(line).context("line out of range")?,
+            line: line
+                .map(u32::try_from)
+                .transpose()
+                .context("line out of range")?,
         }),
         (None, None) => None,
-        _ => bail!(
-            "symbol {} has a file without a line or the reverse",
-            row.qualified_name
-        ),
+        (None, Some(_)) => bail!("symbol {} has a line without a file", row.qualified_name),
     };
     let modifiers = schema::modifiers_of(conn, row.id)?
         .into_iter()

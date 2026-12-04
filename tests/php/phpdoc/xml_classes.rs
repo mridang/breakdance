@@ -29,7 +29,7 @@ fn class_flags_docs_and_supertypes() {
         rels,
         [("extends", "\\N1\\Base"), ("implements", "\\N1\\Iface")]
     );
-    assert_eq!(c.location.as_ref().map(|l| l.line), Some(3));
+    assert_eq!(c.location.as_ref().and_then(|l| l.line), Some(3));
     assert_eq!(
         c.location.as_ref().map(|l| l.file.as_str()),
         Some("One.php")

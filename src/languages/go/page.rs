@@ -185,7 +185,7 @@ impl<'a> Object<'a> {
         };
         Some(Location {
             file,
-            line: source.line().unwrap_or(1),
+            line: source.line(),
         })
     }
 

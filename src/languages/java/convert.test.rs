@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::base::html::{Node, Page};
+use crate::model::Location;
 
 /// The class pages of the given `(title, package, signature, details)` pages.
 fn pages(specs: &[(&str, &str, &str, &str)]) -> Vec<ClassPage> {
@@ -114,4 +115,38 @@ fn the_deprecated_annotation_gives_since_and_removal() {
     assert_eq!(deprecation.since.as_deref(), Some("9"));
     assert!(deprecation.for_removal);
     assert_eq!(deprecation.message, None);
+}
+
+/// A type and its members without source links are placed in the file their package and type
+/// name give, and flagged as derived.
+#[test]
+fn symbols_without_source_links_carry_a_derived_location() {
+    let details = r#"<section class="method-details"><section class="detail">
+        <div class="member-signature"><span class="element-name">run</span></div>
+        </section></section>"#;
+    let name = r#"<span class="element-name">Box</span>"#;
+    let snapshot = snapshot(&[("Class Box", "demo.util", name, details)]);
+    let derived = Some(Location {
+        file: "demo/util/Box.java".into(),
+        line: None,
+    });
+    for symbol in &snapshot.symbols {
+        assert_eq!(symbol.location, derived);
+        assert_eq!(symbol.ext["location.derived"], true);
+    }
+}
+
+/// A source link gives the symbol its line, with no derived flag.
+#[test]
+fn a_source_link_gives_an_exact_location() {
+    let name = r#"<span class="element-name"><a
+        href="../../src-html/demo/util/Box.html#line-12">Box</a></span>"#;
+    let snapshot = snapshot(&[("Class Box", "demo.util", name, "")]);
+    let symbol = &snapshot.symbols[0];
+    let exact = Location {
+        file: "demo/util/Box.java".into(),
+        line: Some(12),
+    };
+    assert_eq!(symbol.location, Some(exact));
+    assert!(symbol.ext.get("location.derived").is_none());
 }

@@ -17,11 +17,11 @@ mod revision;
 mod words;
 
 pub use extras::{SymbolWord, Unresolved};
-pub use idents::{Param, Revision, Symbol, TypeParam, TypeRef};
+pub use idents::{Param, Revision, SourceFile, Symbol, TypeParam, TypeRef};
 
 use indexes::index_statements;
 use refs::{param_table, type_param_table, type_ref_table};
-use revision::{revision_table, symbol_table};
+use revision::{Locations, revision_table, symbol_table};
 use words::{symbol_word_table, unresolved_table};
 
 use super::db;
@@ -30,6 +30,7 @@ use rusqlite::Connection;
 /// Creates every table and index of the store (idempotent).
 pub fn create(conn: &Connection) -> rusqlite::Result<()> {
     let revision = revision_table();
+    let source_file = Locations::table();
     let symbol = symbol_table();
     let type_ref = type_ref_table();
     let param = param_table();
@@ -39,7 +40,9 @@ pub fn create(conn: &Connection) -> rusqlite::Result<()> {
     let indexes = index_statements();
 
     db::create(conn, &revision)?;
+    db::create(conn, &source_file)?;
     db::create(conn, &symbol)?;
+    Locations::add_columns(conn)?;
     db::create(conn, &type_ref)?;
     db::create(conn, &param)?;
     db::create(conn, &type_param)?;

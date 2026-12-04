@@ -75,7 +75,10 @@ impl<'a> Doc<'a> {
             let (file, line) = text.strip_prefix("Defined in ")?.rsplit_once(':')?;
             let line = line.trim().parse().ok()?;
             let file = file.trim().replace('\\', "/");
-            Some(Location { file, line })
+            Some(Location {
+                file,
+                line: Some(line),
+            })
         })
     }
 

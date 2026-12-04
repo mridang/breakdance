@@ -58,7 +58,10 @@ fn sources_give_the_first_location_and_the_last_note_of_each_relation() {
     )]);
     let doc = Doc::new(&read, Labels(&[]));
     let location = doc.location().unwrap();
-    assert_eq!((location.file.as_str(), location.line), ("src/a.ts", 3));
+    assert_eq!(
+        (location.file.as_str(), location.line),
+        ("src/a.ts", Some(3))
+    );
     assert_eq!(doc.notes(), vec![("inherited_from", "B.x")]);
 }
 

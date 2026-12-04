@@ -2,7 +2,7 @@ use super::Store;
 use super::db;
 use super::select::*;
 use super::text::from_text;
-use crate::model::{Deprecation, Kind, Signature, Symbol, Visibility};
+use crate::model::{Deprecation, Kind, Location, Signature, Symbol, Visibility};
 use anyhow::Result;
 
 impl Store {
@@ -23,6 +23,8 @@ impl Store {
                 r.get::<_, Option<String>>(11)?,
                 r.get::<_, bool>(12)?,
                 r.get::<_, Option<String>>(13)?,
+                r.get::<_, Option<String>>(14)?,
+                r.get::<_, Option<u32>>(15)?,
             ))
         })?;
         let mut out = Vec::new();
@@ -42,6 +44,8 @@ impl Store {
                 since,
                 rm,
                 extra,
+                file,
+                line,
             ) = row;
             let mut s = Symbol::new(sid, from_text::<Kind>(&kind)?, name);
             s.visibility = from_text::<Visibility>(&vis)?;
@@ -63,6 +67,7 @@ impl Store {
                     for_removal: rm,
                 });
             }
+            s.location = file.map(|file| Location { file, line });
             if let Some(e) = extra {
                 s.ext = serde_json::from_str(&e)?;
             }
@@ -71,3 +76,7 @@ impl Store {
         Ok(out)
     }
 }
+
+#[cfg(test)]
+#[path = "symbols.test.rs"]
+mod tests;

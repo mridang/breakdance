@@ -551,15 +551,15 @@ impl<'a> Conversion<'a> {
     }
 
     /// The symbol placed, unless it has a location of its own, in the file of its container's
-    /// location, at line 1 and marked as derived: rustdoc links no source for fields, variants
-    /// and re-exports, which are written in the file of the item or module that holds them.
+    /// location, without a line and marked as derived: rustdoc links no source for fields,
+    /// variants and re-exports, which are written in the file of the item or module holding them.
     fn derived(symbol: Symbol, container: Option<&Location>) -> Symbol {
         let Some(container) = container.filter(|_| symbol.location.is_none()) else {
             return symbol;
         };
         let location = Location {
             file: container.file.clone(),
-            line: 1,
+            line: None,
         };
         Ext::new().flag("location.derived", true).apply(Symbol {
             location: Some(location),
