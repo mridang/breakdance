@@ -28,7 +28,8 @@ fn html_constructor_without_a_declared_return_has_none() {
 href="classes/Demo-Lib-Client.html#method___construct" class="headerlink"></a></h4>
 <code class="phpdocumentor-code phpdocumentor-signature"><span
 class="phpdocumentor-signature__visibility">public</span> <span
-class="phpdocumentor-signature__name">__construct</span><span>(</span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">mixed</span></code>
+class="phpdocumentor-signature__name">__construct</span><span>(</span><span>)</span><span
+> : </span><span class="phpdocumentor-signature__response_type">mixed</span></code>
 </article>"#;
     let page = class_page("Demo-Lib-Client", "class", ctor);
     let s = adapt_html(&[&page]).unwrap();
@@ -43,10 +44,15 @@ class="phpdocumentor-signature__name">__construct</span><span>(</span><span>)</s
 #[test]
 fn html_optional_parameter_keeps_its_default() {
     let member = r#"<article class="phpdocumentor-element -method -public">
-<h4 class="phpdocumentor-element__name" id="method___construct">__construct()<a href="classes/Demo-Lib-Response.html#method___construct" class="headerlink"></a></h4>
-<code class="phpdocumentor-code \
-phpdocumentor-signature"><span class="phpdocumentor-signature__visibility">public</span> <span \
-class="phpdocumentor-signature__name">__construct</span><span>(</span><span class="phpdocumentor-signature__argument"><span>[</span><span class="phpdocumentor-signature__argument__type">int&nbsp;</span><span class="phpdocumentor-signature__argument__name">$status</span><span> = </span><span>200</span><span>]</span></span><span>)</span></code>
+<h4 class="phpdocumentor-element__name" id="method___construct">__construct()<a
+href="classes/Demo-Lib-Response.html#method___construct" class="headerlink"></a></h4>
+<code class="phpdocumentor-code \ phpdocumentor-signature"><span
+class="phpdocumentor-signature__visibility">public</span> <span \
+class="phpdocumentor-signature__name">__construct</span><span>(</span><span
+class="phpdocumentor-signature__argument"><span>[</span><span
+class="phpdocumentor-signature__argument__type">int&nbsp;</span><span
+class="phpdocumentor-signature__argument__name">$status</span><span> = </span><span>200</span><span
+>]</span></span><span>)</span></code>
 </article>"#;
     let page = class_page("Demo-Lib-Response", "class", member);
     let s = adapt_html(&[&page]).unwrap();

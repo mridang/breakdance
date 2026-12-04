@@ -15,8 +15,8 @@ class="signature">() <span class="returntype parameter">&#8594; String</span></s
 <dd class="inherited">Inherited.</dd>
 <dt id="name" class="property"><span class="name">name</span><span
 class="signature">&#8594; String</span></dt>
-<dd><p
-class="from-extension"><span>Available on Enum, provided by the EnumName extension</span></p>The name.</dd>
+<dd><p class="from-extension"><span
+>Available on Enum, provided by the EnumName extension</span></p>The name.</dd>
 <dt id="shout" class="callable"><span class="name">shout</span><span class="signature">() <span
 class="returntype parameter">&#8594; String</span></span></dt>
 <dd>Shouts.<div class="features"><span class="feature">inherited</span></div></dd></dl></section>"#,

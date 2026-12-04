@@ -67,9 +67,12 @@ fn html_free_function_signature_and_bounds() {
     let f = rd_page(
         "fn",
         "make in demo - Rust",
-        r##"<pre
-        class="rust item-decl"><code>pub const unsafe fn make&lt;T, U&gt;(x: T, f: impl Fn(&amp;T) -&gt; U, ...) -&gt; Option&lt;U&gt;<div class="where">where T: Clone,
-    U: Default,</div></code></pre>"##,
+        concat!(
+            r##"<pre
+        class="rust item-decl"><code>pub const unsafe fn make&lt;T, U&gt;"##,
+            r##"(x: T, f: impl Fn(&amp;T) -&gt; U, ...) -&gt; Option&lt;U&gt;<div class="where">where T: Clone,
+    U: Default,</div></code></pre>"##
+        ),
     );
     let root = rd_page("mod crate", "demo - Rust", "");
     let s = adapt_html(&[&root, &f]).unwrap();

@@ -8,14 +8,16 @@ const FILE: &str = r#"<html><body>
 <article class="phpdocumentor-element -function - ">
 <h4 class="phpdocumentor-element__name" id="function_changed">changed()<a
 href="namespaces/default.html#function_changed" class="headerlink"></a></h4>
-<code class="phpdocumentor-code phpdocumentor-signature"><span
-class="phpdocumentor-signature__name">changed</span><span>(</span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">string</span></code>
+<code class="phpdocumentor-code phpdocumentor-signature"><span class="phpdocumentor-signature__name"
+>changed</span><span>(</span><span>)</span><span> : </span><span
+class="phpdocumentor-signature__response_type">string</span></code>
 </article>
 <article class="phpdocumentor-element -function - ">
 <h4 class="phpdocumentor-element__name" id="function_changed">changed()<a
 href="namespaces/n1.html#function_changed" class="headerlink"></a></h4>
-<code class="phpdocumentor-code phpdocumentor-signature"><span
-class="phpdocumentor-signature__name">changed</span><span>(</span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">int</span></code>
+<code class="phpdocumentor-code phpdocumentor-signature"><span class="phpdocumentor-signature__name"
+>changed</span><span>(</span><span>)</span><span> : </span><span
+class="phpdocumentor-signature__response_type">int</span></code>
 </article>
 </body></html>"#;
 

@@ -52,7 +52,9 @@ href="classes/Demo-Lib-Transport.html#method_send" class="headerlink"></a></h4>
 <code class="phpdocumentor-code phpdocumentor-signature"><span
 class="phpdocumentor-signature__visibility">public</span> <span
 class="phpdocumentor-signature__name">send</span><span>(</span><span
-class="phpdocumentor-signature__argument"><span
-class="phpdocumentor-signature__argument__type">string&nbsp;</span><span
-class="phpdocumentor-signature__argument__name">$path</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type"><a href="classes/Demo-Lib-Response.html"><abbr title="\Demo\Lib\Response">Response</abbr></a></span></code>
+class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type"
+>string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$path</span></span><span
+>)</span><span> : </span><span class="phpdocumentor-signature__response_type"><a
+href="classes/Demo-Lib-Response.html"><abbr title="\Demo\Lib\Response"
+>Response</abbr></a></span></code>
 </article>"#;

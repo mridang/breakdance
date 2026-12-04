@@ -26,7 +26,8 @@ class="horizontal-scroll"><div class="member-signature"><span
 class="modifiers">public</span>&nbsp;<span class="element-name">Point</span><wbr><span
 class="parameters">(int&nbsp;x, <a href="{JAVA_LANG}/String.html"
 title="class or interface in java.lang"
-class="external-link">String</a>&nbsp;label)</span></div></div></section></li></ul></section></li></ul></section>"#
+class="external-link">String</a>&nbsp;label)</span></div></div></section></li></ul></section
+></li></ul></section>"#
         ),
     );
     let s = adapt_html(&[&page]).unwrap();
