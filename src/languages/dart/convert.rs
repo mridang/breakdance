@@ -2,6 +2,8 @@
 //! members, the typedefs, the stubs of library-private names, and the entry library's functions,
 //! accessors and variables. A getter or setter that a field or enum case of the same name stands
 //! for is kept aside on its owner. Type parameters are marked in their owner and its members.
+//! Each symbol is located where its page's source link points; a member without one takes its
+//! owner's file, and the package, without one, the file its library's import names.
 
 use super::item::{Item, Role};
 use super::page::{DartPage, PageKind, Row};
@@ -9,12 +11,12 @@ use super::site::Site;
 use super::types::Types;
 use crate::base::convert::{Ext, Scope, SnapshotBuilder};
 use crate::model::{
-    Deprecation, Kind, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype, Symbol,
-    TypeParam, Visibility,
+    Deprecation, Kind, Location, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype,
+    Symbol, TypeParam, Visibility,
 };
 use serde_json::{Map, Value, json};
-use std::collections::BTreeSet;
-use std::iter::once;
+use std::collections::{BTreeMap, BTreeSet};
+use std::iter::{once, successors};
 
 /// One conversion: the pages, and the type reader their declarations and links make.
 pub(crate) struct Conversion<'a> {
@@ -30,6 +32,9 @@ impl<'a> Conversion<'a> {
 
     /// The modifiers a declaration's badges name, in the order the snapshot lists them.
     const MODIFIERS: &'static str = "abstract sealed base final interface mixin";
+
+    /// The `ext` key that marks a location whose file is derived rather than linked.
+    const DERIVED: &'static str = "location.derived";
 
     /// The conversion of a package's pages.
     pub(crate) fn new(site: &'a Site) -> Self {
@@ -64,7 +69,7 @@ impl<'a> Conversion<'a> {
             .symbols(self.top_level())
             .notes(self.site.notes())
             .keep_duplicate_notes()
-            .map_symbols(Scope::mark_all)
+            .map_symbols(|symbols| Self::located(Scope::mark_all(symbols)))
             .build()
     }
 
@@ -75,8 +80,10 @@ impl<'a> Conversion<'a> {
 
     /// The package symbol: the entry file and the libraries each type it names comes from.
     fn package(&self) -> Symbol {
+        let (location, derived) = self.site.library_location();
         let symbol = Symbol {
             visibility: Visibility::Public,
+            location: Some(location),
             ..Symbol::new(self.site.prefix(), Kind::Package, self.site.package())
         };
         let referenced: Map<String, Value> = (self.site.referenced().into_iter())
@@ -84,6 +91,7 @@ impl<'a> Conversion<'a> {
             .collect();
         Ext::new()
             .text("entry", format!("lib/{}", self.site.file()))
+            .flag(Self::DERIVED, derived)
             .value("exports", json!([]))
             .value("referencedTypes", Value::Object(referenced))
             .apply(symbol)
@@ -111,6 +119,7 @@ impl<'a> Conversion<'a> {
             type_params: self.type_params(page.type_params()),
             supertypes: self.supertypes(page),
             modifiers: modifiers.map(String::from).collect(),
+            location: page.location(),
             ..Self::described(
                 Symbol::new(&id, kind, page.name()),
                 vec![],
@@ -208,6 +217,7 @@ impl<'a> Conversion<'a> {
         let symbol = Symbol::new(self.id(row.shown()), Kind::TypeAlias, row.shown());
         Symbol {
             ty: Some(self.types.parse(aliased)),
+            location: self.site.top_location(row.shown()),
             ..Self::described(symbol, vec![], row.docs(), false)
         }
     }
@@ -228,6 +238,7 @@ impl<'a> Conversion<'a> {
     fn member(&self, item: Item<'_>, id: String, kind: Kind, parent: Option<&str>) -> Symbol {
         let symbol = Symbol {
             parent: parent.map(String::from),
+            location: item.location(),
             ..Symbol::new(id, kind, item.name())
         };
         let symbol = Self::described(symbol, item.annotations(), item.docs(), item.deprecated());
@@ -366,6 +377,45 @@ impl<'a> Conversion<'a> {
             "parameters": params.collect::<Vec<_>>(),
             "returnType": item.returns(),
         }))
+    }
+
+    /// The symbols with each one that has no location given the file of its nearest ancestor that
+    /// has one, with no line, and marked derived when that ancestor's file is. A member whose page
+    /// has no source link, or that has no page, has no location of its own.
+    fn located(symbols: Vec<Symbol>) -> Vec<Symbol> {
+        let by_id: BTreeMap<&str, &Symbol> = symbols.iter().map(|s| (s.id.as_str(), s)).collect();
+        let inherited: Vec<Option<(Location, bool)>> = symbols
+            .iter()
+            .map(|s| {
+                s.location.is_none().then_some(())?;
+                let ancestors = successors(s.parent.as_deref(), |p| {
+                    by_id.get(p).and_then(|parent| parent.parent.as_deref())
+                });
+                let owner = ancestors
+                    .filter_map(|p| by_id.get(p))
+                    .find(|parent| parent.location.is_some())?;
+                let location = Location {
+                    line: None,
+                    ..owner.location.clone()?
+                };
+                let derived = owner.ext.get(Self::DERIVED) == Some(&Value::Bool(true));
+                Some((location, derived))
+            })
+            .collect();
+        symbols
+            .into_iter()
+            .zip(inherited)
+            .map(|(s, inherited)| match inherited {
+                Some((location, derived)) => {
+                    let symbol = Symbol {
+                        location: Some(location),
+                        ..s
+                    };
+                    Ext::new().flag(Self::DERIVED, derived).apply(symbol)
+                }
+                None => s,
+            })
+            .collect()
     }
 
     /// An object without its null fields.

@@ -6,7 +6,7 @@ use super::page::{Row, TypeText};
 use super::site::Site;
 use super::types::Types;
 use crate::base::html::Brackets;
-use crate::model::{Param, ParamKind};
+use crate::model::{Location, Param, ParamKind};
 use std::iter::once;
 
 /// What a member is.
@@ -121,6 +121,11 @@ impl<'a> Item<'a> {
     /// The source the member's own page shows.
     fn source(&self) -> Option<Source<'a>> {
         self.site.source(self.owner, self.name()).map(Source)
+    }
+
+    /// Where the source link of the member's own page points.
+    pub(crate) fn location(&self) -> Option<Location> {
+        self.site.location(self.owner, self.name())
     }
 
     /// The annotations of the member: the badges that name one, then those its page shows. An

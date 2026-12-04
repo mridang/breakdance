@@ -127,3 +127,50 @@ fn parameters_take_their_group_from_the_braces_before_them() {
     );
     assert_eq!(params[1].ty().map(|t| t.text()), Some("String?"));
 }
+
+/// A page with a source link whose target is `href`.
+fn linked(href: &str) -> DartPage {
+    page(
+        "API docs for the size property from Class Api from the demo library.",
+        "demo/Api-class-sidebar.html",
+        &format!(
+            "<div id=\"external-links\"><a title=\"View source code\" class=\"source-link\" \
+             href=\"{href}\">description</a><h1><span class=\"kind-property\">size</span> \
+             property</h1></div>"
+        ),
+    )
+}
+
+/// A source link gives the file from the first `lib` directory on, and its fragment's line.
+#[test]
+fn a_source_link_gives_the_file_and_line() {
+    let at = |href: &str| linked(href).location().map(|l| (l.file, l.line));
+    let file = |line| Some(("lib/src/api.dart".to_string(), line));
+    assert_eq!(
+        at("https://h/o/r/blob/v1/lib/src/api.dart#L12"),
+        file(Some(12))
+    );
+    assert_eq!(
+        at("https://h/o/r/-/blob/v1/pkgs/x/lib/src/api.dart#L7-L9"),
+        file(Some(7))
+    );
+    assert_eq!(
+        at("https://h/o/r/src/v1/lib/src/api.dart?at=v1#lines-3"),
+        file(Some(3))
+    );
+    assert_eq!(at("https://h/o/r/blob/v1/lib/src/api.dart"), file(None));
+}
+
+/// A link outside `lib`, or to no Dart file, and a page without a link, give no location.
+#[test]
+fn a_page_without_a_usable_link_has_no_location() {
+    assert_eq!(
+        linked("https://h/o/r/blob/v1/bin/run.dart#L2").location(),
+        None
+    );
+    assert_eq!(
+        linked("https://h/o/r/blob/v1/lib/README.md").location(),
+        None
+    );
+    assert_eq!(class().location(), None);
+}

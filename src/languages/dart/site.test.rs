@@ -105,3 +105,44 @@ fn a_declaration_link_names_its_directory() {
     );
     assert_eq!(Site::declaration_link("Color.html", "demo"), None);
 }
+
+/// A page of `owner`'s member `name` whose source link points at `line` of `lib/demo.dart`.
+fn member(owner: &str, name: &str, line: u32) -> String {
+    page(
+        &format!("API docs for the {name} method from Class {owner} from the demo library."),
+        &format!("demo/{owner}-class-sidebar.html"),
+        &format!(
+            "<a class=\"source-link\" href=\"https://h/r/lib/demo.dart#L{line}\">source</a>\
+             <h1><span class=\"kind-method\">{name}</span> method</h1>"
+        ),
+    )
+}
+
+/// A member is located by its page's source link, and an unnamed constructor by the page named
+/// like its class.
+#[test]
+fn a_member_is_located_by_its_page() {
+    let pages = [
+        library("demo"),
+        member("Api", "load", 7),
+        member("Api", "Api", 3),
+    ];
+    let texts: Vec<&str> = pages.iter().map(String::as_str).collect();
+    let site = Site::read(&texts).ok();
+    let at = |name: &str| {
+        let location = site.as_ref().and_then(|s| s.location("Api", name));
+        location.map(|l| (l.file, l.line))
+    };
+    assert_eq!(at("load"), Some(("lib/demo.dart".into(), Some(7))));
+    assert_eq!(at("new"), Some(("lib/demo.dart".into(), Some(3))));
+    assert_eq!(at("save"), None);
+}
+
+/// A library page without a source link is located, derived, in the file its breadcrumb names.
+#[test]
+fn a_library_without_a_link_is_located_by_its_file() {
+    let site = Site::read(&[&library("demo")]).ok();
+    let located = site.map(|s| s.library_location());
+    let located = located.map(|(l, derived)| (l.file, l.line, derived));
+    assert_eq!(located, Some(("lib/demo.dart".into(), None, true)));
+}
