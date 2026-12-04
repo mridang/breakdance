@@ -1,14 +1,13 @@
 //! Conversion of the page objects into a snapshot: the walk over modules, classes and functions,
-//! and the names, types, visibility and inherited members each symbol carries. The objects come
-//! from the page reader only, so every field is text or a kind the page names. The walk returns
-//! the symbols it emits; nothing is pushed into shared state, so the order of the output is the
-//! order of the walk.
+//! and the names, types, visibility and inherited members each symbol carries. The walk returns
+//! the symbols it emits, so the order of the output is the order of the walk.
 
-use super::ext;
+use super::ext::Inherited;
 use super::model::{ArgKind, Item, Object, Parameter};
+use crate::base::convert::{Ext, Names, Scope, SnapshotBuilder, TypeSyntax};
 use crate::model::{
-    Deprecation, Kind, Origin, Param, ParamKind, SCHEMA_VERSION, Signature, Snapshot, SourceInfo,
-    Supertype, Symbol, TypeRef, Visibility,
+    Deprecation, Kind, Origin, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype,
+    Symbol, TypeRef, Visibility,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -94,26 +93,45 @@ const STDLIB: &[&str] = &[
     "__future__",
 ];
 
-/// Where a member sits: a module's member, or a class's member (and whether the class is an enum).
+/// The type-text rules of Python: dotted names, square-bracket generics, and no nullable marker.
+/// Origins are resolved by [`Converter::origin_of`], which follows the page's own module tree.
+const SYNTAX: TypeSyntax = TypeSyntax::new(".")
+    .with_generics('[', ']')
+    .with_builtins(BUILTINS)
+    .with_stdlib(STDLIB);
+
+/// Where a member sits: a module's member, or a class's member and whether that class is an enum.
 #[derive(Clone, Copy)]
 enum MemberCx {
     /// A member of a module.
     Module,
-    /// A member of a class, with whether that class is an enum.
+    /// A member of a class.
     Class {
         /// Whether the class is an enum, so its plain attributes are enum cases.
         enum_class: bool,
     },
 }
 
+impl MemberCx {
+    /// Whether the member sits in a class.
+    fn in_class(self) -> bool {
+        matches!(self, MemberCx::Class { .. })
+    }
+
+    /// Whether the member sits in an enum class.
+    fn in_enum(self) -> bool {
+        matches!(self, MemberCx::Class { enum_class: true })
+    }
+}
+
 /// A name or dotted path, as the page writes it.
 #[derive(Clone, Copy)]
 struct Name<'a>(&'a str);
 
-impl<'a> Name<'a> {
+impl Name<'_> {
     /// The last segment of a dotted path, or the whole name when it has no dot.
-    fn last(self) -> &'a str {
-        self.0.rsplit('.').next().unwrap_or(self.0)
+    fn last(self) -> String {
+        self.0.rsplit('.').next().unwrap_or(self.0).to_string()
     }
 
     /// A dunder name, `__name__`.
@@ -127,8 +145,76 @@ impl<'a> Name<'a> {
     }
 }
 
-/// The read-only state of one conversion: the analysed modules and every object by its dotted path.
-struct Ctx<'a> {
+/// An annotation as written: a quoted annotation is read without its quotes.
+#[derive(Clone, Copy)]
+struct Annotation<'a>(&'a str);
+
+impl Annotation<'_> {
+    /// Whether the text is one string literal, opened and closed by the same quote.
+    fn is_quoted(self) -> bool {
+        let t = self.0.trim();
+        t.len() >= 2
+            && (t.starts_with('\'') || t.starts_with('"'))
+            && t.ends_with(t.chars().next().unwrap_or_default())
+    }
+
+    /// The annotation's text: a quoted one with its prefix, quotes and escapes read, otherwise the
+    /// text trimmed.
+    fn text(self) -> String {
+        if !self.is_quoted() {
+            return self.0.trim().to_string();
+        }
+        let t = self
+            .0
+            .trim()
+            .trim_start_matches(['r', 'b', 'f', 'R', 'B', 'F', 'u', 'U']);
+        ["\"\"\"", "'''", "\"", "'"]
+            .into_iter()
+            .find(|q| t.len() >= 2 * q.len() && t.starts_with(q) && t.ends_with(q))
+            .map_or_else(
+                || self.0.trim().to_string(),
+                |q| {
+                    t[q.len()..t.len() - q.len()]
+                        .replace("\\n", "\n")
+                        .replace("\\'", "'")
+                        .replace("\\\"", "\"")
+                },
+            )
+    }
+}
+
+/// A declared annotation, whose qualifier wrapper (`ClassVar[T]`, `Final[T]`, `TypeAlias`) is read
+/// off to give the attribute's type, modifiers and alias flag.
+struct Declared(Option<TypeRef>);
+
+impl Declared {
+    /// The type, the modifiers and whether the attribute is a type alias.
+    fn split(self) -> (Option<TypeRef>, Vec<String>, bool) {
+        let head = self.0.as_ref().map_or(String::new(), |t| {
+            Name(t.text.split('[').next().unwrap_or("")).last()
+        });
+        match (head.as_str(), self.0) {
+            ("ClassVar" | "Final" | "ReadOnly", Some(t)) => {
+                let modifier = match head.as_str() {
+                    "ClassVar" => "classvar",
+                    "Final" => "final",
+                    _ => "readonly",
+                };
+                let ty = match t.args.as_slice() {
+                    [only] => Some(only.clone()),
+                    _ => None,
+                };
+                (ty, vec![modifier.to_string()], false)
+            }
+            ("TypeAlias", declared) => (declared, vec![], true),
+            (_, declared) => (declared, vec![], false),
+        }
+    }
+}
+
+/// The read-only state of one conversion: the analysed modules and every object by its dotted
+/// path, with the names the snapshot declares.
+pub(super) struct Converter<'a> {
     /// The top-level names of the analysed modules.
     roots: Vec<String>,
     /// Every object of the pages, keyed by its dotted path.
@@ -146,178 +232,51 @@ struct Walk {
     visited: BTreeSet<String>,
 }
 
-/// The snapshot of the module objects. Every symbol records the fields the pages do not carry
-/// (`missing`) under `ext.htmlMissing`.
-pub(super) fn snapshot(roots: &BTreeMap<String, Object>, tool: &str, missing: &[&str]) -> Snapshot {
-    let cx = Ctx {
-        roots: roots.keys().cloned().collect(),
-        index: roots
+impl<'a> Converter<'a> {
+    /// The converter over the module objects of the pages.
+    pub(super) fn new(roots: &'a BTreeMap<String, Object>) -> Self {
+        let index: BTreeMap<String, &Object> = roots
             .iter()
-            .flat_map(|(name, node)| index_object(name, node))
-            .collect(),
-    };
-    let emitted: Vec<Symbol> = roots
-        .iter()
-        .flat_map(|(name, node)| cx.emit_module(name, node, None, true))
-        .collect();
-    // Symbols are sorted by id and the first symbol of each id wins: iterating in reverse makes the
-    // earliest emission the last one the map keeps.
-    let unique: BTreeMap<String, Symbol> = emitted
-        .into_iter()
-        .rev()
-        .map(|s| (s.id.clone(), s))
-        .collect();
-    Snapshot {
-        schema_version: SCHEMA_VERSION,
-        language: "python".into(),
-        package: roots.keys().cloned().collect::<Vec<_>>().join(","),
-        source: SourceInfo {
-            tool: tool.into(),
-            tool_version: None,
-            format_version: None,
-        },
-        symbols: unique
-            .into_values()
-            .map(|s| ext::mark_missing(s, missing))
-            .collect(),
-        unresolved: Vec::new(),
-    }
-}
-
-/// The object at `path` and every object nested in it, each by its dotted path, in document order.
-fn index_object<'a>(path: &str, node: &'a Object) -> Vec<(String, &'a Object)> {
-    std::iter::once((path.to_string(), node))
-        .chain(
-            node.members
-                .iter()
-                .flat_map(|(n, c)| index_object(&format!("{path}.{n}"), c)),
-        )
-        .collect()
-}
-
-/// The visibility of a symbol from whether its containers and its name are public.
-fn visibility(public: bool) -> Visibility {
-    if public {
-        Visibility::Public
-    } else {
-        Visibility::Private
-    }
-}
-
-/// The symbol every object starts from: its id, parent, visibility, internal flag and docstring.
-fn base_symbol(path: &str, kind: Kind, o: &Object, parent: &str, public: bool) -> Symbol {
-    let name = Name(path).last();
-    Symbol {
-        parent: Some(parent.to_string()),
-        visibility: visibility(public),
-        internal: Name(name).is_private(),
-        docs: o.docs.clone(),
-        ..Symbol::new(path, kind, name)
-    }
-}
-
-/// The modifier words the labels name, sorted and without repeats.
-fn modifiers(o: &Object) -> Vec<String> {
-    [
-        ("async", "async"),
-        ("classmethod", "classmethod"),
-        ("staticmethod", "static"),
-        ("abstractmethod", "abstract"),
-    ]
-    .into_iter()
-    .filter(|(label, _)| o.has_label(label))
-    .map(|(_, modifier)| modifier.to_string())
-    .collect::<BTreeSet<_>>()
-    .into_iter()
-    .collect()
-}
-
-/// Reads the deprecation the Sphinx `.. deprecated::` directive in the docstring declares.
-/// Decorators are not on the page, so `@deprecated(...)` cannot be read.
-fn deprecation(o: &Object) -> Option<Deprecation> {
-    /// The directive that opens a deprecation note in a docstring.
-    const DIRECTIVE: &str = ".. deprecated::";
-    let lines: Vec<&str> = o.docs.as_deref()?.lines().collect();
-    let (at, since) = lines.iter().enumerate().find_map(|(i, l)| {
-        l.trim()
-            .strip_prefix(DIRECTIVE)
-            .map(|since| (i, since.trim()))
-    })?;
-    let msg: Vec<&str> = lines[at + 1..]
-        .iter()
-        .take_while(|l| !l.trim().is_empty())
-        .map(|l| l.trim())
-        .collect();
-    Some(Deprecation {
-        message: (!msg.is_empty()).then(|| msg.join(" ")),
-        since: (!since.is_empty()).then(|| since.to_string()),
-        for_removal: false,
-    })
-}
-
-/// The declared type of an attribute, with the qualifier it wraps read off: `ClassVar[T]`,
-/// `Final[T]` and `ReadOnly[T]` give their argument and a modifier, and `TypeAlias` marks an alias.
-/// Returns the type, the modifiers and whether the attribute is a type alias.
-fn qualifiers(declared: Option<TypeRef>) -> (Option<TypeRef>, Vec<String>, bool) {
-    let head = declared.as_ref().map_or(String::new(), |t| {
-        Name(t.text.split('[').next().unwrap_or(""))
-            .last()
-            .to_string()
-    });
-    match (head.as_str(), declared) {
-        ("ClassVar" | "Final" | "ReadOnly", Some(t)) => {
-            let modifier = match head.as_str() {
-                "ClassVar" => "classvar",
-                "Final" => "final",
-                _ => "readonly",
-            };
-            let ty = match t.args.as_slice() {
-                [only] => Some(only.clone()),
-                _ => None,
-            };
-            (ty, vec![modifier.to_string()], false)
-        }
-        ("TypeAlias", declared) => (declared, vec![], true),
-        (_, declared) => (declared, vec![], false),
-    }
-}
-
-/// The parameter kind a rendered signature gives, as the model names it.
-fn param_kind(kind: ArgKind) -> ParamKind {
-    match kind {
-        ArgKind::PositionalOrKeyword => ParamKind::Positional,
-        ArgKind::PositionalOnly => ParamKind::PositionalOnly,
-        ArgKind::KeywordOnly => ParamKind::KeywordOnly,
-        ArgKind::VariadicPositional => ParamKind::Variadic,
-        ArgKind::VariadicKeyword => ParamKind::KeywordVariadic,
-    }
-}
-
-/// A quoted annotation's text, with its prefix and quotes removed and its escapes read.
-fn unquote(s: &str) -> String {
-    let t = s
-        .trim()
-        .trim_start_matches(['r', 'b', 'f', 'R', 'B', 'F', 'u', 'U']);
-    for q in ["\"\"\"", "'''", "\"", "'"] {
-        if t.len() >= 2 * q.len() && t.starts_with(q) && t.ends_with(q) {
-            return t[q.len()..t.len() - q.len()]
-                .replace("\\n", "\n")
-                .replace("\\'", "'")
-                .replace("\\\"", "\"");
+            .flat_map(|(name, node)| node.indexed(name))
+            .collect();
+        Self {
+            roots: roots.keys().cloned().collect(),
+            index,
         }
     }
-    s.trim().to_string()
-}
 
-/// Whether the text is one string literal, opened and closed by the same quote.
-fn is_quoted(s: &str) -> bool {
-    let t = s.trim();
-    t.len() >= 2
-        && (t.starts_with('\'') || t.starts_with('"'))
-        && t.ends_with(t.chars().next().unwrap_or_default())
-}
+    /// The snapshot of the module objects. Every symbol records the fields the pages do not carry
+    /// (`missing`) under `ext.htmlMissing`. The first symbol of each id is kept.
+    pub(super) fn snapshot(&self, tool: &str, missing: &[&str]) -> Snapshot {
+        let emitted = self
+            .index
+            .iter()
+            .filter(|(path, _)| !path.contains('.'))
+            .flat_map(|(path, node)| self.emit_module(path, node, None, true));
+        let unique: BTreeMap<String, Symbol> = emitted
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .map(|s| (s.id.clone(), s))
+            .collect();
+        let symbols = unique.into_values().map(|s| {
+            Ext::new()
+                .texts(
+                    "htmlMissing",
+                    missing.iter().map(|m| m.to_string()).collect(),
+                )
+                .apply(s)
+        });
+        SnapshotBuilder::new("python", &self.roots.join(","))
+            .source(SourceInfo {
+                tool: tool.into(),
+                tool_version: None,
+                format_version: None,
+            })
+            .symbols(symbols)
+            .build()
+    }
 
-impl<'a> Ctx<'a> {
     /// The module a dotted path lies in: the path itself, or its nearest enclosing module.
     fn module_of(&self, path: &str) -> String {
         if self
@@ -336,10 +295,9 @@ impl<'a> Ctx<'a> {
     /// Resolves a dotted name used inside module `scope` to the path of that module's member.
     /// Imports are not on a page, so a name resolves only through the module's own members.
     fn resolve_name(&self, scope: &str, dotted: &str) -> Option<String> {
-        let (first, rest) = match dotted.split_once('.') {
-            Some((first, rest)) => (first, Some(rest)),
-            None => (dotted, None),
-        };
+        let (first, rest) = dotted
+            .split_once('.')
+            .map_or((dotted, None), |(f, r)| (f, Some(r)));
         let module = self.index.get(scope)?;
         if !module.members.contains_key(first) {
             return None;
@@ -356,7 +314,8 @@ impl<'a> Ctx<'a> {
     }
 
     /// The origin of a dotted name used inside module `scope`, and its target when the pages hold
-    /// the object.
+    /// the object. A name that does not resolve is read by the builtin and standard-library rules
+    /// of [`SYNTAX`]; a dotted name from a dependency is unknown, not external.
     fn origin_of(&self, scope: &str, dotted: &str) -> (Origin, Option<String>) {
         let head = dotted.split('.').next().unwrap_or("");
         if let Some(path) = self.resolve_name(scope, dotted) {
@@ -364,19 +323,23 @@ impl<'a> Ctx<'a> {
                 return (Origin::Internal, Some(path));
             }
             let root = path.split('.').next().unwrap_or("");
-            if self.is_own(root) {
-                return (Origin::Internal, None);
-            }
-            if STDLIB.contains(&root) {
-                return (Origin::Builtin, None);
-            }
-            return (Origin::External, None);
+            return if self.is_own(root) {
+                (Origin::Internal, None)
+            } else if STDLIB.contains(&root) {
+                (Origin::Builtin, None)
+            } else {
+                (Origin::External, None)
+            };
         }
         if BUILTINS.contains(&dotted) {
             (Origin::Builtin, None)
         } else if self.is_own(head) {
             (Origin::Internal, None)
-        } else if STDLIB.contains(&head) {
+        } else if SYNTAX
+            .parse(dotted, &Scope::default(), &Names::default())
+            .origin
+            == Origin::Builtin
+        {
             (Origin::Builtin, None)
         } else {
             (Origin::Unknown, None)
@@ -391,11 +354,7 @@ impl<'a> Ctx<'a> {
     /// The type reference of an annotation as written: its text, its origin and whether it is
     /// nullable. A page gives no generic arguments for a type written as text.
     fn type_ref(&self, scope: &str, text: &str) -> TypeRef {
-        let t = if is_quoted(text) {
-            unquote(text)
-        } else {
-            text.trim().to_string()
-        };
+        let t = Annotation(text).text();
         let head: String = t
             .chars()
             .take_while(|c| c.is_alphanumeric() || ['_', '.'].contains(c))
@@ -434,7 +393,7 @@ impl<'a> Ctx<'a> {
             .iter()
             .skip(usize::from(drop_first))
             .map(|p| {
-                let kind = param_kind(p.kind);
+                let kind = p.kind.param_kind();
                 let optional = p.default.is_some()
                     || matches!(kind, ParamKind::Variadic | ParamKind::KeywordVariadic);
                 Param {
@@ -461,17 +420,13 @@ impl<'a> Ctx<'a> {
         parent: Option<&str>,
         public: bool,
     ) -> Vec<Symbol> {
-        let name = Name(path).last().to_string();
         let module = Symbol {
             parent: parent.map(String::from),
-            visibility: visibility(public),
-            internal: Name(&name).is_private(),
-            docs: node.docs.clone(),
-            ..Symbol::new(path, Kind::Package, &name)
+            ..node.symbol(path, Kind::Package, public)
         };
-        let module = ext::stash(module, node);
+        let module = node.stash(module);
         let module = match node.members.get("__all__") {
-            Some(all) => ext::put_all(module, all),
+            Some(all) => all.put_all(module),
             None => module,
         };
         let members = node
@@ -504,14 +459,12 @@ impl<'a> Ctx<'a> {
         match &node.item {
             Item::Module => self.emit_module(path, node, Some(parent), public),
             Item::Class { .. } => self.emit_class(path, node, parent, scope, public),
-            Item::Function { .. } => vec![ext::stash(
-                self.function_symbol(path, node, parent, scope, public, cx),
-                node,
-            )],
-            Item::Attribute { .. } => vec![ext::stash(
-                self.attribute_symbol(path, node, parent, scope, public, cx),
-                node,
-            )],
+            Item::Function { .. } => {
+                vec![node.stash(self.function_symbol(path, node, parent, scope, public, cx))]
+            }
+            Item::Attribute { .. } => {
+                vec![node.stash(self.attribute_symbol(path, node, parent, scope, public, cx))]
+            }
         }
     }
 
@@ -530,7 +483,7 @@ impl<'a> Ctx<'a> {
         let resolved = self
             .resolve_name(scope, bt)
             .unwrap_or_else(|| bt.to_string());
-        match Name(&resolved).last() {
+        match Name(&resolved).last().as_str() {
             "Protocol" => Some(Kind::Protocol),
             "Enum" | "IntEnum" | "StrEnum" | "Flag" | "IntFlag" | "ReprEnum" => Some(Kind::Enum),
             "NamedTuple" | "TypedDict" => Some(Kind::Struct),
@@ -564,7 +517,7 @@ impl<'a> Ctx<'a> {
             } else {
                 vec![]
             },
-            deprecated: deprecation(node),
+            deprecated: node.deprecation(),
             supertypes: node
                 .item
                 .bases()
@@ -574,12 +527,12 @@ impl<'a> Ctx<'a> {
                     ty: self.type_ref(scope, b),
                 })
                 .collect(),
-            ..base_symbol(path, kind, node, parent, public)
+            parent: Some(parent.to_string()),
+            ..node.symbol(path, kind, public)
         };
-        let class = ext::stash(ext::put_labels(class, node), node);
-        let is_enum = kind == Kind::Enum;
+        let class = node.stash(node.put_labels(class));
         let cx = MemberCx::Class {
-            enum_class: is_enum,
+            enum_class: kind == Kind::Enum,
         };
         let members = node.members.iter().flat_map(|(n, c)| {
             self.emit_member(
@@ -596,8 +549,7 @@ impl<'a> Ctx<'a> {
             seen: node.members.keys().cloned().collect(),
             visited: BTreeSet::from([path.to_string()]),
         };
-        self.inherit(path, node, scope, public, is_enum, walk, 0)
-            .out
+        self.inherit(path, node, scope, public, cx, walk, 0).out
     }
 
     /// Walks the bases of `node` depth first, in declaration order, emitting their inheritable
@@ -609,7 +561,7 @@ impl<'a> Ctx<'a> {
         node: &Object,
         scope: &str,
         public: bool,
-        is_enum: bool,
+        cx: MemberCx,
         walk: Walk,
         depth: u32,
     ) -> Walk {
@@ -617,7 +569,7 @@ impl<'a> Ctx<'a> {
             return walk;
         }
         node.item.bases().iter().fold(walk, |walk, bt| {
-            self.inherit_from(class_path, scope, public, is_enum, bt, walk, depth)
+            self.inherit_from(class_path, scope, public, cx, bt, walk, depth)
         })
     }
 
@@ -629,7 +581,7 @@ impl<'a> Ctx<'a> {
         class_path: &str,
         scope: &str,
         public: bool,
-        is_enum: bool,
+        cx: MemberCx,
         bt: &str,
         walk: Walk,
         depth: u32,
@@ -654,9 +606,9 @@ impl<'a> Ctx<'a> {
             ..walk
         };
         let walk = bn.members.iter().fold(walk, |walk, (n, c)| {
-            self.inherit_member(class_path, &bscope, public, is_enum, &resolved, n, c, walk)
+            self.inherit_member(class_path, &bscope, public, cx, &resolved, n, c, walk)
         });
-        self.inherit(class_path, bn, &bscope, public, is_enum, walk, depth + 1)
+        self.inherit(class_path, bn, &bscope, public, cx, walk, depth + 1)
     }
 
     /// Emits one member of a base as the class's own, when the class does not have the name, the
@@ -668,7 +620,7 @@ impl<'a> Ctx<'a> {
         class_path: &str,
         bscope: &str,
         public: bool,
-        is_enum: bool,
+        cx: MemberCx,
         resolved: &str,
         n: &str,
         c: &Object,
@@ -683,27 +635,17 @@ impl<'a> Ctx<'a> {
         {
             return walk;
         }
-        let cx = MemberCx::Class {
-            enum_class: is_enum,
-        };
-        let emitted = ext::set_inherited_from(
-            self.emit_member(
-                &format!("{class_path}.{n}"),
-                c,
-                class_path,
-                bscope,
-                public,
-                cx,
-            ),
-            &format!("{resolved}.{n}"),
-        );
+        let emitted = Inherited(&format!("{resolved}.{n}")).mark(self.emit_member(
+            &format!("{class_path}.{n}"),
+            c,
+            class_path,
+            bscope,
+            public,
+            cx,
+        ));
         Walk {
             out: walk.out.into_iter().chain(emitted).collect(),
-            seen: walk
-                .seen
-                .into_iter()
-                .chain(std::iter::once(n.to_string()))
-                .collect(),
+            seen: walk.seen.into_iter().chain([n.to_string()]).collect(),
             visited: walk.visited,
         }
     }
@@ -719,14 +661,13 @@ impl<'a> Ctx<'a> {
         public: bool,
         cx: MemberCx,
     ) -> Symbol {
-        let in_class = matches!(cx, MemberCx::Class { .. });
         let name = Name(path).last();
         let is_property = node.has_label("property");
         let kind = if is_property {
             Kind::Property
-        } else if in_class && name == "__init__" {
+        } else if cx.in_class() && name == "__init__" {
             Kind::Constructor
-        } else if in_class {
+        } else if cx.in_class() {
             Kind::Method
         } else {
             Kind::Function
@@ -740,9 +681,10 @@ impl<'a> Ctx<'a> {
         };
         let returns = self.opt_type_ref(scope, returns);
         let base = Symbol {
-            modifiers: modifiers(node),
-            deprecated: deprecation(node),
-            ..base_symbol(path, kind, node, parent, public)
+            modifiers: node.modifiers(),
+            deprecated: node.deprecation(),
+            parent: Some(parent.to_string()),
+            ..node.symbol(path, kind, public)
         };
         let symbol = if is_property {
             Symbol {
@@ -750,13 +692,13 @@ impl<'a> Ctx<'a> {
                 ..base
             }
         } else {
-            let drop_first = in_class && !base.modifiers.iter().any(|m| m == "static");
+            let drop_first = cx.in_class() && !base.modifiers.iter().any(|m| m == "static");
             Symbol {
                 signature: Some(self.signature(scope, parameters, drop_first, returns)),
                 ..base
             }
         };
-        ext::put_labels(symbol, node)
+        node.put_labels(symbol)
     }
 
     /// Builds the symbol of an attribute, with its annotation, value and kind.
@@ -774,20 +716,19 @@ impl<'a> Ctx<'a> {
             _ => (None, None),
         };
         let name = Name(path).last();
-        let in_class = matches!(cx, MemberCx::Class { .. });
-        let enum_class = matches!(cx, MemberCx::Class { enum_class: true });
-        let (declared, modifiers, type_alias) = qualifiers(self.opt_type_ref(scope, annotation));
+        let (declared, modifiers, type_alias) =
+            Declared(self.opt_type_ref(scope, annotation)).split();
         let upper = name.chars().any(|c| c.is_ascii_uppercase())
             && name
                 .chars()
                 .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_');
         let kind = if type_alias {
             Kind::TypeAlias
-        } else if enum_class && !Name(name).is_private() && node.has_label("class-attribute") {
+        } else if cx.in_enum() && !Name(&name).is_private() && node.has_label("class-attribute") {
             Kind::EnumCase
         } else if modifiers.iter().any(|m| m == "final") || upper {
             Kind::Constant
-        } else if in_class {
+        } else if cx.in_class() {
             Kind::Field
         } else {
             Kind::Variable
@@ -801,9 +742,90 @@ impl<'a> Ctx<'a> {
             ty,
             modifiers,
             value: value_text,
-            deprecated: deprecation(node),
-            ..base_symbol(path, kind, node, parent, public)
+            deprecated: node.deprecation(),
+            parent: Some(parent.to_string()),
+            ..node.symbol(path, kind, public)
         };
-        ext::put_labels(symbol, node)
+        node.put_labels(symbol)
+    }
+}
+
+impl Object {
+    /// This object and every object nested in it, each by its dotted path, in document order.
+    fn indexed(&self, path: &str) -> Vec<(String, &Object)> {
+        std::iter::once((path.to_string(), self))
+            .chain(
+                self.members
+                    .iter()
+                    .flat_map(|(n, c)| c.indexed(&format!("{path}.{n}"))),
+            )
+            .collect()
+    }
+
+    /// The symbol every object starts from: its id, name, visibility, internal flag and docstring.
+    fn symbol(&self, path: &str, kind: Kind, public: bool) -> Symbol {
+        let name = Name(path).last();
+        Symbol {
+            visibility: if public {
+                Visibility::Public
+            } else {
+                Visibility::Private
+            },
+            internal: Name(&name).is_private(),
+            docs: self.docs.clone(),
+            ..Symbol::new(path, kind, name)
+        }
+    }
+
+    /// The modifier words the labels name, sorted and without repeats.
+    fn modifiers(&self) -> Vec<String> {
+        [
+            ("async", "async"),
+            ("classmethod", "classmethod"),
+            ("staticmethod", "static"),
+            ("abstractmethod", "abstract"),
+        ]
+        .into_iter()
+        .filter(|(label, _)| self.has_label(label))
+        .map(|(_, modifier)| modifier.to_string())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect()
+    }
+
+    /// Reads the deprecation the Sphinx `.. deprecated::` directive in the docstring declares.
+    /// Decorators are not on the page, so `@deprecated(...)` cannot be read.
+    fn deprecation(&self) -> Option<Deprecation> {
+        /// The directive that opens a deprecation note in a docstring.
+        const DIRECTIVE: &str = ".. deprecated::";
+        let lines: Vec<&str> = self.docs.as_deref()?.lines().collect();
+        let (at, since) = lines.iter().enumerate().find_map(|(i, l)| {
+            l.trim()
+                .strip_prefix(DIRECTIVE)
+                .map(|since| (i, since.trim()))
+        })?;
+        let msg: Vec<&str> = lines[at + 1..]
+            .iter()
+            .take_while(|l| !l.trim().is_empty())
+            .map(|l| l.trim())
+            .collect();
+        Some(Deprecation {
+            message: (!msg.is_empty()).then(|| msg.join(" ")),
+            since: (!since.is_empty()).then(|| since.to_string()),
+            for_removal: false,
+        })
+    }
+}
+
+impl ArgKind {
+    /// The parameter kind the model names for this rendered kind.
+    fn param_kind(self) -> ParamKind {
+        match self {
+            Self::PositionalOrKeyword => ParamKind::Positional,
+            Self::PositionalOnly => ParamKind::PositionalOnly,
+            Self::KeywordOnly => ParamKind::KeywordOnly,
+            Self::VariadicPositional => ParamKind::Variadic,
+            Self::VariadicKeyword => ParamKind::KeywordVariadic,
+        }
     }
 }
