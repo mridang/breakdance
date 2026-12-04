@@ -8,7 +8,7 @@ use super::text::{find_top, norm};
 use super::types::make_type;
 use crate::model::{Param, Signature, Symbol, TypeRef};
 use crate::swift::dump::Sym;
-use serde_json::json;
+use crate::swift::ext;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Records the signature of a callable on the symbol, along with its call-site labels, its
@@ -26,7 +26,10 @@ pub(crate) fn apply_callable(
     let (params, tail, labels) = parsed;
     let kid = s.kind.identifier.as_str();
     if kid != "swift.enum.case" && kid != "swift.macro" || !params.is_empty() {
-        sym.ext.insert("param_labels".into(), json!(labels));
+        sym.ext.insert(
+            "param_labels".into(),
+            ext::array(labels.iter().map(|l| ext::text(l))),
+        );
     }
     if tail.is_async {
         mods.push("async".into());
@@ -37,7 +40,7 @@ pub(crate) fn apply_callable(
     if kid == "swift.init"
         && let Some(c) = failable(s, text, intro)
     {
-        sym.ext.insert("failable".into(), json!(c.to_string()));
+        sym.ext.insert("failable".into(), ext::text(&c.to_string()));
     }
     let has_sig = kid != "swift.enum.case" || !params.is_empty();
     if has_sig {

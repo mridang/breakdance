@@ -4,8 +4,8 @@
 use super::text::norm;
 use super::types::make_type;
 use crate::model::{Symbol, TypeParam};
-use crate::swift::dump::Sym;
-use serde_json::{Value, json};
+use crate::swift::dump::{GConstraint, Sym};
+use crate::swift::ext;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Records the generic parameters a symbol declares, each with the conformance and superclass
@@ -26,12 +26,12 @@ pub(crate) fn type_params(
         .map(|f| f.spelling.clone())
         .collect();
     if let Some(g) = &s.generics {
-        let mut other = Vec::new();
+        let mut other: Vec<&GConstraint> = Vec::new();
         for c in &g.constraints {
             let is_decl_param = declared.contains(&c.lhs)
                 && matches!(c.kind.as_str(), "conformance" | "superclass");
             if !is_decl_param {
-                other.push(json!({"kind": c.kind, "lhs": c.lhs, "rhs": c.rhs}));
+                other.push(c);
             }
         }
         for p in &g.parameters {
@@ -54,10 +54,12 @@ pub(crate) fn type_params(
             });
         }
         if !other.is_empty() {
-            sym.ext.insert("constraints".into(), Value::Array(other));
+            sym.ext
+                .insert("constraints".into(), ext::constraints(other));
         }
     }
     if let Some(w) = text.find(" where ") {
-        sym.ext.insert("where".into(), json!(norm(&text[w + 7..])));
+        sym.ext
+            .insert("where".into(), ext::text(&norm(&text[w + 7..])));
     }
 }

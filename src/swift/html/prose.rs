@@ -1,56 +1,42 @@
-//! The prose and the supertype lists of a rendered page.
+//! The prose of a page: its abstract and its body paragraphs.
 
-use super::dom::{sel, url_key};
-use super::sig::Supertype;
-use crate::base::html::Source;
-use scraper::ElementRef;
+use super::element::Element;
 
-/// The abstract and the body paragraphs of a page, joined one per line. Paragraphs inside a list or
-/// an aside are left out, and empty ones are dropped.
-pub(super) fn docs(doc: ElementRef) -> String {
-    let mut docs: Vec<String> = doc
-        .select(&sel(".abstract"))
-        .next()
-        .map(|e| Source::Text.read(e))
-        .into_iter()
-        .collect();
-    for p in doc.select(&sel(".primary-content .content p")) {
-        let inside_list = p
-            .ancestors()
-            .filter_map(ElementRef::wrap)
-            .any(|a| matches!(a.value().name(), "dl" | "aside"));
-        if !inside_list {
-            docs.push(Source::Text.read(p));
-        }
-    }
-    docs.iter()
-        .filter(|d| !d.is_empty())
-        .cloned()
-        .collect::<Vec<_>>()
-        .join("\n")
+/// The prose of one page.
+pub(super) struct Prose<'a> {
+    root: Element<'a>,
 }
 
-/// The `Conforms To` and `Inherits From` entries: the relationship kind, the link to the page they
-/// name when one is in the input, and the text as shown.
-pub(super) fn supers(doc: ElementRef) -> Vec<(Supertype, String)> {
-    let mut supers = Vec::new();
-    for section in doc.select(&sel(".contenttable-section")) {
-        let Some(title) = section.select(&sel("h3.contenttable-title")).next() else {
-            continue;
-        };
-        let rel = match Source::Text.read(title).as_str() {
-            "Conforms To" => "conformsTo",
-            "Inherits From" => "inheritsFrom",
-            _ => continue,
-        };
-        for item in section.select(&sel("li.relationships-item")) {
-            let link = item
-                .select(&sel("a"))
-                .next()
-                .and_then(|a| a.value().attr("href"))
-                .and_then(url_key);
-            supers.push((Supertype { kind: rel, link }, Source::Text.read(item)));
-        }
+impl<'a> Prose<'a> {
+    /// The abstract of the page.
+    const ABSTRACT: &'static str = ".abstract";
+    /// The body paragraphs.
+    const PARAGRAPH: &'static str = ".primary-content .content p";
+    /// The containers whose paragraphs are not part of the prose.
+    const SKIPPED: &'static [&'static str] = &["dl", "aside"];
+
+    pub(super) fn new(root: Element<'a>) -> Self {
+        Self { root }
     }
-    supers
+
+    /// The abstract and the body paragraphs, one per line. Paragraphs inside a list or an aside
+    /// are left out, and empty ones are dropped.
+    pub(super) fn docs(&self) -> String {
+        let mut docs: Vec<String> = self
+            .root
+            .first(Self::ABSTRACT)
+            .map(|e| e.text())
+            .into_iter()
+            .collect();
+        for p in self.root.all(Self::PARAGRAPH) {
+            if !p.is_inside(Self::SKIPPED) {
+                docs.push(p.text());
+            }
+        }
+        docs.iter()
+            .filter(|d| !d.is_empty())
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
 }

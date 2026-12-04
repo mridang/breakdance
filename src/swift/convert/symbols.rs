@@ -4,7 +4,7 @@ use super::live::Live;
 use super::parents::Links;
 use super::symbol::build_symbol;
 use crate::model::{Symbol, Unresolved};
-use serde_json::json;
+use crate::swift::ext;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Builds every live symbol, keyed by its id.
@@ -29,10 +29,10 @@ pub(crate) fn build_all(
                 .rsplit_once('.')
                 .map(|x| x.0.to_string())
                 .unwrap_or_default();
-            sym.ext.insert("container".into(), json!(container));
+            sym.ext.insert("container".into(), ext::text(&container));
         }
         if let Some(k) = links.req_kind.get(usr) {
-            sym.ext.insert("protocol_requirement".into(), json!(k));
+            sym.ext.insert("protocol_requirement".into(), ext::text(k));
             if *k == "optional" {
                 sym.modifiers.push("optional".into());
             }

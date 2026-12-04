@@ -2,7 +2,7 @@
 
 use crate::model::Symbol;
 use crate::swift::dump::Graph;
-use serde_json::{Value, json};
+use crate::swift::ext;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Keeps the raw records that have no symbol of their own.
@@ -16,17 +16,21 @@ pub(crate) fn keep(
     synth_usrs: &BTreeSet<String>,
     symbols: &mut BTreeMap<String, Symbol>,
 ) {
-    let mut loose: Vec<Value> = vec![];
-    let mut synthesized: Vec<Value> = vec![];
+    let mut loose = Vec::new();
+    let mut synthesized = Vec::new();
     let mut seen = BTreeSet::new();
     for g in graphs {
         for s in &g.symbols {
-            if synth_usrs.contains(&s.identifier.precise) && seen.insert(s.raw.to_string()) {
-                synthesized.push(s.raw.clone());
+            if synth_usrs.contains(&s.identifier.precise) {
+                let record = ext::symbol(s);
+                if seen.insert(record.to_string()) {
+                    synthesized.push(record);
+                }
             }
         }
         for r in &g.relationships {
-            if !seen.insert(r.raw.to_string()) {
+            let record = ext::relation(r);
+            if !seen.insert(record.to_string()) {
                 continue;
             }
             match ids.get(&r.source).and_then(|id| symbols.get_mut(id)) {
@@ -34,29 +38,30 @@ pub(crate) fn keep(
                     let list = sym
                         .ext
                         .entry("swift_relationships".into())
-                        .or_insert_with(|| json!([]));
+                        .or_insert_with(|| ext::array([]));
                     if let Some(a) = list.as_array_mut() {
-                        a.push(r.raw.clone());
+                        a.push(record);
                     }
                 }
-                None => loose.push(r.raw.clone()),
+                None => loose.push(record),
             }
         }
     }
     let Some(first) = symbols.values_mut().next() else {
         return;
     };
-    let heads: Vec<Value> = graphs.iter().map(|g| g.raw_head.clone()).collect();
-    first.ext.insert("swift_graphs".into(), Value::Array(heads));
+    first.ext.insert(
+        "swift_graphs".into(),
+        ext::array(graphs.iter().map(ext::graph_head)),
+    );
     if !loose.is_empty() {
         first
             .ext
-            .insert("swift_relationships_unattached".into(), Value::Array(loose));
+            .insert("swift_relationships_unattached".into(), ext::array(loose));
     }
     if !synthesized.is_empty() {
-        first.ext.insert(
-            "swift_synthesized_symbols".into(),
-            Value::Array(synthesized),
-        );
+        first
+            .ext
+            .insert("swift_synthesized_symbols".into(), ext::array(synthesized));
     }
 }
