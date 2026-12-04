@@ -1,7 +1,7 @@
 //! Entry points that read Dart input, `dart doc` HTML pages, into a snapshot.
 
-use super::html::Site;
-use super::symbols::Builder;
+use super::convert::snapshot;
+use super::site;
 use crate::adapters::InputFormat;
 use crate::base::parser::LanguageParser;
 use crate::model::{Snapshot, Unresolved};
@@ -29,8 +29,8 @@ impl LanguageParser for DartParser {
 /// Converts `dart doc` HTML pages (the library page and one page per class, enum, mixin or
 /// extension) into a [`Snapshot`].
 pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
-    let (package, notes) = Site::read(pages)?;
-    Ok(Builder::snapshot(&package, notes))
+    let (package, notes) = site::read(pages)?;
+    Ok(snapshot(&package, notes))
 }
 
 /// Keeps the unresolved list type in the public signature of the HTML path.
