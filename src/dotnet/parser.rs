@@ -4,8 +4,9 @@ use crate::adapters::InputFormat;
 use crate::base::parser::LanguageParser;
 use crate::dotnet::build::build;
 use crate::dotnet::html::nodes::nodes;
-use crate::dotnet::html::page::page;
-use crate::dotnet::html::types::Page;
+use crate::base::html::{Page, Reader};
+use crate::dotnet::html::page::Docfx;
+use crate::dotnet::html::types::Item;
 use crate::model::*;
 use anyhow::{Result, bail, ensure};
 
@@ -35,7 +36,11 @@ pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
     if pages.is_empty() {
         bail!("no DocFX HTML input given");
     }
-    let parsed: Vec<Page> = pages.iter().filter_map(|p| page(p)).collect();
+    let reader = Reader { dialect: Docfx };
+    let mut parsed: Vec<Item> = vec![];
+    for p in pages {
+        parsed.extend(reader.objects(&Page::parse(p))?);
+    }
     if parsed.is_empty() {
         bail!("no DocFX type page in the HTML input; pass the api/*.html pages of docfx build");
     }

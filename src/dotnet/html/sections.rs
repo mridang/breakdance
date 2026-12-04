@@ -4,16 +4,16 @@
 use super::invoke::names_in;
 use super::names::section_kind;
 use super::text::{all, raw_text};
-use super::types::{Member, Pending};
-use crate::base::html::{Source, has_class};
+use super::types::{Item, Pending, Sig};
+use crate::base::html::{Entry, Source, has_class};
 use scraper::ElementRef;
 
 /// Reads the page's C# declaration, its docs, its type parameters and every member, in page order.
-pub(crate) fn page_sections(article: ElementRef<'_>) -> (String, String, Vec<String>, Vec<Member>) {
+pub(crate) fn page_sections(article: ElementRef<'_>) -> (String, String, Vec<String>, Vec<Item>) {
     let mut decl = String::new();
     let mut docs = String::new();
     let mut tparams = vec![];
-    let mut members: Vec<Member> = vec![];
+    let mut members: Vec<Item> = vec![];
     let mut section: Option<&'static str> = None;
     let mut current: Option<usize> = None;
     let mut pending = Pending::Nothing;
@@ -28,13 +28,7 @@ pub(crate) fn page_sections(article: ElementRef<'_>) -> (String, String, Vec<Str
                 let Some(u) = el.value().attr("data-uid") else {
                     continue;
                 };
-                members.push(Member {
-                    uid: Some(u.to_string()),
-                    kind: section,
-                    decl: String::new(),
-                    docs: String::new(),
-                    tparams: vec![],
-                });
+                members.push(member(Some(u), section.unwrap_or(""), String::new()));
                 current = Some(members.len() - 1);
                 pending = Pending::Nothing;
             }
@@ -56,7 +50,7 @@ pub(crate) fn page_sections(article: ElementRef<'_>) -> (String, String, Vec<Str
             "pre" => match std::mem::take(&mut pending) {
                 Pending::Decl => {
                     if let Some(i) = current {
-                        members[i].decl = raw_text(el);
+                        members[i].sig.decl = raw_text(el);
                     }
                 }
                 Pending::Syntax => decl = raw_text(el),
@@ -67,29 +61,36 @@ pub(crate) fn page_sections(article: ElementRef<'_>) -> (String, String, Vec<Str
                 if p == Pending::TypeParams {
                     let names = names_in(el);
                     match current {
-                        Some(i) => members[i].tparams = names,
+                        Some(i) => members[i].sig.tparams = names,
                         None => tparams = names,
                     }
                 } else if p == Pending::Nothing && current.is_none() && section == Some("field") {
                     for td in all(el, "td:first-child") {
-                        members.push(Member {
-                            uid: None,
-                            kind: Some("field"),
-                            decl: Source::Text.read(td),
-                            docs: String::new(),
-                            tparams: vec![],
-                        });
+                        members.push(member(None, "field", Source::Text.read(td)));
                     }
                 }
             }
             _ => {
                 let t = Source::Text.read(el);
                 match current {
-                    Some(i) => members[i].docs = t,
+                    Some(i) => members[i].docs = Some(t),
                     None => docs = t,
                 }
             }
         }
     }
     (decl, docs, tparams, members)
+}
+
+/// A member entry: a uid heading, or an enum case row named by its declaration text.
+fn member(uid: Option<&str>, kind: &'static str, decl: String) -> Item {
+    let path = uid.map_or_else(|| decl.clone(), str::to_string);
+    let sig = Sig {
+        uid: uid.map(str::to_string),
+        decl,
+        ..Default::default()
+    };
+    let mut e = Entry::new(kind, path, vec![], sig);
+    e.docs = Some(String::new());
+    e
 }

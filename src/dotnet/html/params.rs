@@ -4,7 +4,7 @@ use crate::dotnet::html::attrs::leading_attrs;
 use crate::dotnet::html::items::{item_parts, return_text, uid_params};
 use crate::dotnet::html::names::to_uid;
 use crate::dotnet::html::text::{lang, nonempty};
-use crate::dotnet::html::types::{Member, Page};
+use crate::dotnet::html::types::Item;
 use crate::dotnet::raw::attrs::TpId;
 use crate::dotnet::raw::node::{Node, Syntax};
 use crate::dotnet::raw::types::{RawParam, RawReturn, TypeObj};
@@ -19,7 +19,7 @@ pub(crate) fn params_of(
     uid: &str,
     kind: &str,
     rest: &str,
-    p: &Page,
+    p: &Item,
     scope: &[String],
 ) -> (bool, Vec<RawParam>) {
     let takes = matches!(kind, "constructor" | "method" | "operator")
@@ -38,7 +38,7 @@ pub(crate) fn params_of(
         }
         let uid_text = match &from_uid {
             Some(u) => u[i].clone(),
-            None => to_uid(&ty, &p.links, scope),
+            None => to_uid(&ty, &p.sig.links, scope),
         };
         params.push(RawParam {
             id: name,
@@ -51,31 +51,31 @@ pub(crate) fn params_of(
     (is_ext, params)
 }
 
-pub(crate) fn member_node(p: &Page, m: &Member, uid: &str, kind: &'static str) -> Node {
-    let mut scope = p.tparams.clone();
-    scope.extend(m.tparams.iter().cloned());
-    let (_, _, rest) = leading(skip_attrs(&m.decl));
+pub(crate) fn member_node(p: &Item, m: &Item, uid: &str, kind: &'static str) -> Node {
+    let mut scope = p.sig.tparams.clone();
+    scope.extend(m.sig.tparams.iter().cloned());
+    let (_, _, rest) = leading(skip_attrs(&m.sig.decl));
     let (is_ext, params) = params_of(uid, kind, rest, p, &scope);
     let ret = return_text(rest, kind)
         .filter(|t| t != "void")
         .map(|t| RawReturn {
             ty: Some(TypeObj {
-                uid: to_uid(&t, &p.links, &scope),
+                uid: to_uid(&t, &p.sig.links, &scope),
                 full_name: vec![lang(&t)],
             }),
         });
     Node {
         uid: uid.into(),
         kind: kind.into(),
-        parent: json!(p.uid),
+        parent: json!(p.path),
         syntax: Some(Syntax {
-            content: vec![lang(&m.decl)],
+            content: vec![lang(&m.sig.decl)],
             parameters: params,
             ret,
-            type_params: m.tparams.iter().map(|t| TpId { id: t.clone() }).collect(),
+            type_params: m.sig.tparams.iter().map(|t| TpId { id: t.clone() }).collect(),
         }),
-        attributes: leading_attrs(&m.decl),
-        summary: nonempty(&m.docs),
+        attributes: leading_attrs(&m.sig.decl),
+        summary: nonempty(m.docs.as_deref().unwrap_or("")),
         is_extension_method: is_ext,
         ..Default::default()
     }
