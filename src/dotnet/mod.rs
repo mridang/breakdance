@@ -37,6 +37,7 @@ mod attrs;
 mod build;
 mod clr;
 mod ctx;
+mod ext;
 mod html;
 mod member;
 mod raw;

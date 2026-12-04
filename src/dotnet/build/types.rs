@@ -8,12 +8,11 @@ use super::members::type_members;
 use crate::dotnet::clr::generics::type_variance;
 use crate::dotnet::clr::names::clr_text;
 use crate::dotnet::ctx::ctx::Ctx;
+use crate::dotnet::ext;
 use crate::dotnet::raw::node::Node;
 use crate::dotnet::symbol::generics::type_params;
 use crate::dotnet::symbol::names::strip_arity;
-use crate::dotnet::text::csharp::uid_of;
 use crate::model::*;
-use serde_json::json;
 use std::collections::BTreeMap;
 
 /// Returns the symbols of one type declaration: the type first, then its members.
@@ -52,7 +51,7 @@ fn type_symbol(t: &Node, ctx: &Ctx<'_>, facts: &TypeFacts<'_>) -> Symbol {
     if let Some(base) = t
         .inheritance
         .iter()
-        .filter_map(uid_of)
+        .map(String::as_str)
         .rfind(|b| !matches!(*b, "System.Object" | "System.ValueType" | "System.Enum"))
     {
         let clr = clr_text(base, &facts.scope.tps, &facts.scope.mps);
@@ -67,7 +66,7 @@ fn type_symbol(t: &Node, ctx: &Ctx<'_>, facts: &TypeFacts<'_>) -> Symbol {
         } else {
             "implements"
         };
-        for i in t.implements.iter().filter_map(uid_of) {
+        for i in t.implements.iter().map(String::as_str) {
             s.supertypes.push(Supertype {
                 relation: rel.into(),
                 ty: ctx.parse(
@@ -77,7 +76,7 @@ fn type_symbol(t: &Node, ctx: &Ctx<'_>, facts: &TypeFacts<'_>) -> Symbol {
             });
         }
         if !t.implements.is_empty() {
-            s.ext.insert("interfaces_flattened".into(), json!(true));
+            ext::set(&mut s.ext, "interfaces_flattened", true);
         }
     }
     s

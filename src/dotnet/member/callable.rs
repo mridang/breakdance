@@ -12,15 +12,22 @@ use crate::dotnet::text::csharp::content_csharp;
 use crate::dotnet::text::leading::{leading, param_list};
 use crate::dotnet::text::split::split_args;
 use crate::model::*;
-use serde_json::{Value, json};
 
 /// Parameters of a callable, with by-ref keywords and defaults taken from the C# text.
 pub(crate) struct Callable {
     pub(crate) params: Vec<Param>,
     pub(crate) ids: Vec<String>,
     pub(crate) in_params: Vec<String>,
-    pub(crate) param_ext: Vec<Value>,
+    pub(crate) param_ext: Vec<ParamExt>,
     pub(crate) matched: bool,
+}
+
+/// The extension facts of one parameter: its name, modifier, receiver flag and nullability.
+pub(crate) struct ParamExt {
+    pub(crate) name: String,
+    pub(crate) modifier: Option<String>,
+    pub(crate) this: bool,
+    pub(crate) nullable: Option<bool>,
 }
 
 pub(crate) fn callable(c: &Ctx, node: &Node, scope: &Scope, context: Option<u8>) -> Callable {
@@ -62,12 +69,12 @@ pub(crate) fn callable(c: &Ctx, node: &Node, scope: &Scope, context: Option<u8>)
             Some("params") => ParamKind::Variadic,
             _ => ParamKind::Positional,
         };
-        out.param_ext.push(json!({
-            "name": p.id,
-            "modifier": cp.modifier,
-            "this": cp.this,
-            "nullable": ty.as_ref().and_then(|t| t.nullable),
-        }));
+        out.param_ext.push(ParamExt {
+            name: p.id.clone(),
+            modifier: cp.modifier.clone(),
+            this: cp.this,
+            nullable: ty.as_ref().and_then(|t| t.nullable),
+        });
         out.params.push(Param {
             name: p.id.clone(),
             kind,

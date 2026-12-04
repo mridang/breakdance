@@ -1,7 +1,6 @@
 //! Maps Obsolete and EditorBrowsable attributes to deprecation and internal flags.
 
 use crate::dotnet::raw::attrs::RawAttr;
-use crate::dotnet::text::csharp::arg_text;
 use crate::model::*;
 
 pub(crate) fn deprecation(attrs: &[RawAttr]) -> Option<Deprecation> {
@@ -9,12 +8,12 @@ pub(crate) fn deprecation(attrs: &[RawAttr]) -> Option<Deprecation> {
     let message = a
         .arguments
         .first()
-        .map(|x| arg_text(&x.value))
+        .map(|x| x.value.clone())
         .filter(|m| !m.is_empty());
     let for_removal = a
         .arguments
         .get(1)
-        .is_some_and(|x| arg_text(&x.value).eq_ignore_ascii_case("true"));
+        .is_some_and(|x| x.value.eq_ignore_ascii_case("true"));
     Some(Deprecation {
         message,
         since: None,
@@ -27,6 +26,6 @@ pub(crate) fn hidden_from_editor(attrs: &[RawAttr]) -> bool {
         a.ty.ends_with("EditorBrowsableAttribute")
             && a.arguments
                 .first()
-                .is_some_and(|x| matches!(arg_text(&x.value).as_str(), "1" | "Never"))
+                .is_some_and(|x| matches!(x.value.as_str(), "1" | "Never"))
     })
 }

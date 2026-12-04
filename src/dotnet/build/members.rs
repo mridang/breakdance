@@ -2,12 +2,12 @@
 
 use super::facts::TypeFacts;
 use crate::dotnet::ctx::ctx::Ctx;
+use crate::dotnet::ext;
 use crate::dotnet::member::naming::member_name;
 use crate::dotnet::raw::node::Node;
 use crate::dotnet::symbol::generics::number_enum_cases;
 use crate::dotnet::symbol::members::{MemberSite, member_symbol};
 use crate::model::*;
-use serde_json::json;
 
 /// Builds the member symbols of a type, skipping compiler-generated and template members.
 pub(crate) fn type_members(
@@ -43,7 +43,7 @@ pub(crate) fn type_members(
     if facts.kind == Kind::Enum {
         if t.values_unrendered {
             for m in members.iter_mut().filter(|m| m.kind == Kind::EnumCase) {
-                m.ext.insert("value_unrendered".into(), json!(true));
+                ext::set(&mut m.ext, "value_unrendered", true);
             }
         } else {
             number_enum_cases(&mut members);

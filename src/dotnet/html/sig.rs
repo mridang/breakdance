@@ -1,20 +1,7 @@
-//! Records that the HTML reader keeps for pages, members and links.
+//! The .NET data a DocFX entry carries beyond the shared fields.
 
+use super::links::Links;
 use crate::base::html::Entry;
-use std::collections::BTreeMap;
-
-/// Link text to uid, for every linked type on the page and the page's own type.
-pub(crate) type Links = BTreeMap<String, String>;
-
-#[derive(Clone, Copy, Default, PartialEq)]
-pub(crate) enum Pending {
-    #[default]
-    Nothing,
-    Decl,
-    Syntax,
-    TypeParams,
-    Other,
-}
 
 /// What a .NET entry carries beyond the shared fields. A member leaves the page-level fields
 /// empty; an enum case row has no `uid`.

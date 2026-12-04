@@ -1,31 +1,19 @@
-//! Collects the links of a type page: each linked type by its link text, and the page's own type.
+//! The link table of one type page: link text to the uid it points at.
 
-use super::names::href_uid;
-use super::text::all;
-use super::types::Links;
-use crate::base::html::Source;
-use scraper::ElementRef;
+use std::collections::BTreeMap;
 
-/// Maps link text to uid for every linked type on the page, plus the page's own type name.
-pub(crate) fn page_links(article: ElementRef<'_>, uid: &str) -> Links {
-    let mut links = Links::new();
-    for a in all(article, "a.xref") {
-        let text = Source::Text.read(a);
-        if text.is_empty() || !text.chars().all(|c| c.is_alphanumeric() || c == '_') {
-            continue;
-        }
-        if let Some(u) = a.value().attr("href").and_then(|h| href_uid(h, &text)) {
-            links.entry(text).or_insert(u);
-        }
+/// Link text (`Dictionary`) to uid, for every linked type on a page and the page's own type.
+#[derive(Default)]
+pub(crate) struct Links(BTreeMap<String, String>);
+
+impl Links {
+    /// Records the uid of a link text; the first link for a text wins.
+    pub(crate) fn add(&mut self, text: String, uid: String) {
+        self.0.entry(text).or_insert(uid);
     }
-    let own = uid
-        .rsplit('.')
-        .next()
-        .unwrap_or(uid)
-        .split('`')
-        .next()
-        .unwrap_or("")
-        .to_string();
-    links.entry(own).or_insert(uid.to_string());
-    links
+
+    /// The uid a link text resolves to, when a link on the page names it.
+    pub(crate) fn get(&self, text: &str) -> Option<&str> {
+        self.0.get(text).map(String::as_str)
+    }
 }

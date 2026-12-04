@@ -7,7 +7,7 @@ use crate::dotnet::ctx::scope::Scope;
 use crate::dotnet::raw::node::Node;
 use crate::dotnet::symbol::names::effective_vis;
 use crate::dotnet::text::brackets::skip_attrs;
-use crate::dotnet::text::csharp::{content_csharp, uid_of};
+use crate::dotnet::text::csharp::content_csharp;
 use crate::dotnet::text::leading::leading;
 use crate::dotnet::text::visibility::{rank, vis_of};
 use crate::model::{Kind, Visibility};
@@ -31,7 +31,7 @@ pub(crate) struct TypeFacts<'a> {
 pub(crate) fn type_facts<'a>(t: &'a Node, by_uid: &BTreeMap<&str, &Node>) -> TypeFacts<'a> {
     let decl = skip_attrs(content_csharp(&t.syntax));
     let (vis_kw, mods, rest) = leading(decl);
-    let parent_type = uid_of(&t.parent).filter(|p| by_uid.contains_key(p));
+    let parent_type = t.parent.as_deref().filter(|p| by_uid.contains_key(p));
     let kind = match t.kind.as_str() {
         "class" => Kind::Class,
         "struct" => Kind::Struct,
