@@ -10,7 +10,7 @@ fn a_public_symbol_that_becomes_private_is_narrowed() {
     let mut hidden = class("C");
     hidden.visibility = Visibility::Private;
     let new = snapshot(vec![hidden]);
-    assert_eq!(run("VISIBILITY_NARROWED", &old, &new).len(), 1);
+    assert_eq!(run("OBJECT_VISIBILITY_NARROWED", &old, &new).len(), 1);
 }
 
 #[test]

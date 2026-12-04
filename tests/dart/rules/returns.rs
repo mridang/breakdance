@@ -7,22 +7,22 @@ use super::*;
 fn widening_a_return_is_changed_return_type_and_narrowing_is_not() {
     let ret = |t: &str| snapshot(vec![class("C"), method("C", "n", &[], Some(t))]);
     assert_eq!(
-        run("RETURN_CHANGED_TYPE", &ret("int"), &ret("num")).len(),
+        run("RETURN_TYPE_CHANGED", &ret("int"), &ret("num")).len(),
         1
     );
-    assert!(run("RETURN_CHANGED_TYPE", &ret("num"), &ret("int")).is_empty());
+    assert!(run("RETURN_TYPE_CHANGED", &ret("num"), &ret("int")).is_empty());
     assert_eq!(
-        run("RETURN_CHANGED_TYPE", &ret("String"), &ret("String?")).len(),
+        run("RETURN_TYPE_CHANGED", &ret("String"), &ret("String?")).len(),
         1
     );
-    assert!(run("RETURN_CHANGED_TYPE", &ret("String?"), &ret("String")).is_empty());
+    assert!(run("RETURN_TYPE_CHANGED", &ret("String?"), &ret("String")).is_empty());
 }
 
 #[test]
 fn a_record_return_that_changes_shape_is_changed_return_type() {
     let ret = |t: &str| snapshot(vec![class("C"), method("C", "r", &[], Some(t))]);
     let findings = run(
-        "RETURN_CHANGED_TYPE",
+        "RETURN_TYPE_CHANGED",
         &ret("(int a)"),
         &ret("(int a, int b)"),
     );
@@ -32,5 +32,5 @@ fn a_record_return_that_changes_shape_is_changed_return_type() {
 #[test]
 fn a_type_the_snapshot_cannot_decide_is_not_reported() {
     let ret = |t: &str| snapshot(vec![class("C"), method("C", "n", &[], Some(t))]);
-    assert!(run("RETURN_CHANGED_TYPE", &ret("T"), &ret("U")).is_empty());
+    assert!(run("RETURN_TYPE_CHANGED", &ret("T"), &ret("U")).is_empty());
 }
