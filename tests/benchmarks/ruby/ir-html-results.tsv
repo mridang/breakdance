@@ -7,7 +7,7 @@ id	label	pred	outcome	note
 06-public-to-private	BREAKING	BREAKING	TP	
 07-removed-class	BREAKING	BREAKING	TP	
 08-added-public-method	COMPATIBLE	NOT_BREAKING	TN	
-09-default-value-changed	COMPATIBLE	NOT_BREAKING	TN	
+09-default-value-changed	COMPATIBLE	NOT_BREAKING	TN	re-measured 2026-12-05: review-severity PARAMETER_DEFAULT_CHANGED only, not breaking
 10-removed-constant	BREAKING	BREAKING	TP	
 11-superclass-changed	BREAKING	BREAKING	TP	
 12-added-private-method	COMPATIBLE	NOT_BREAKING	TN	
