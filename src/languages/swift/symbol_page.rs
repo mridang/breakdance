@@ -5,8 +5,9 @@
 //! nothing.
 
 use super::model::{Availability, DocPage, DocPath, Frag, Requirement, Supertype, UrlKey, Version};
-use super::node::{Child, Node};
 use super::signature::{generics_of, has_word};
+use crate::base::html::Node;
+use scraper::ElementRef;
 
 /// The eyebrow above the title, which names the kind of page.
 const EYEBROW: &str = ".topictitle .eyebrow";
@@ -111,16 +112,29 @@ fn declaration(root: Node) -> Vec<Frag> {
 /// The tokens under an element. Text outside any token class is plain text, and wrapping elements
 /// are walked through.
 fn gather(node: Node) -> Vec<Frag> {
-    node.children()
-        .into_iter()
-        .flat_map(|child| match child {
-            Child::Text(text) => token("text", text),
-            Child::Element(el) => match token_kind(el.class()) {
-                Some(kind) => token(kind, el.raw_text()),
-                None => gather(el),
-            },
+    node.0
+        .children()
+        .flat_map(|child| match ElementRef::wrap(child) {
+            Some(el) => {
+                let el = Node(el);
+                match token_kind(el.attr("class").unwrap_or("")) {
+                    Some(kind) => token(kind, raw_text(el)),
+                    None => gather(el),
+                }
+            }
+            None => child
+                .value()
+                .as_text()
+                .map(|text| token("text", text.to_string()))
+                .unwrap_or_default(),
         })
         .collect()
+}
+
+/// The text of an element exactly as the page wrote it, with no whitespace collapsed. The shared
+/// `Node::text` collapses whitespace, which a declaration must keep.
+fn raw_text(node: Node) -> String {
+    node.0.text().collect()
 }
 
 /// The declaration token of the kind with the spelling, or nothing for an empty spelling.
@@ -188,7 +202,7 @@ fn prose(root: Node) -> Option<String> {
     let paragraphs = root
         .all(PARAGRAPH)
         .into_iter()
-        .filter(|p| !p.is_inside(SKIPPED))
+        .filter(|p| !p.ancestors().iter().any(|a| SKIPPED.contains(&a.tag())))
         .map(|p| p.text());
     let text = abstract_text
         .into_iter()
