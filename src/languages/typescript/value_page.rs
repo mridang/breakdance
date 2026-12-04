@@ -3,12 +3,11 @@
 
 use super::declaration::Declaration;
 use super::model::{PageHeader, PageKind, TsSig, unresolved};
-use super::node::Element;
 use super::signature::SigText;
-use crate::base::html::Entry;
+use crate::base::html::{Entry, Node};
 
 /// The entry of a value page, or a note when its declaration signature is missing.
-pub(crate) fn entries(root: Element, p: &PageHeader) -> Vec<Entry<TsSig>> {
+pub(crate) fn entries(root: Node, p: &PageHeader) -> Vec<Entry<TsSig>> {
     let decl = Declaration(root);
     let Some(sig_el) = decl.signature() else {
         return vec![unresolved(&p.id, "page has no declaration signature")];
