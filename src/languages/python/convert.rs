@@ -398,7 +398,7 @@ impl<'a> Ctx<'a> {
         };
         let head: String = t
             .chars()
-            .take_while(|c| c.is_alphanumeric() || *c == '_' || *c == '.')
+            .take_while(|c| c.is_alphanumeric() || ['_', '.'].contains(c))
             .collect();
         let names_type =
             !head.is_empty() && (head.len() == t.len() || t[head.len()..].starts_with('['));
