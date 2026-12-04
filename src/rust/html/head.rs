@@ -1,16 +1,14 @@
-//! The head of a rustdoc page: its kind, module path, item name and rustdoc version, and the
-//! reads every page shares (docstring, item-level badges).
+//! The head of a rustdoc page: its kind, module path, item name and rustdoc version.
 
 use super::node::{Node, Skip};
-use super::rust_sig::RustSig;
-use crate::base::html::{Entry, Page as Doc, collapse_whitespace};
+use crate::base::html::Page as Doc;
 
 /// A rustdoc page that passed the generator check: the body class names its kind.
 pub(crate) struct Head<'a> {
-    node: Node<'a>,
+    pub(super) node: Node<'a>,
     kind: String,
-    module: String,
-    name: String,
+    pub(super) module: String,
+    pub(super) name: String,
     version: Option<String>,
 }
 
@@ -19,7 +17,6 @@ impl<'a> Head<'a> {
     const BODY: &'static str = "body";
     const TITLE: &'static str = "title";
     const VARS: &'static str = "meta[name=rustdoc-vars]";
-    const DOCS: &'static str = "details.top-doc .docblock";
 
     /// Reads the head of a rustdoc page; none when the document is not a rustdoc item or module.
     pub(crate) fn parse(src: &'a Doc) -> Option<Self> {
@@ -89,31 +86,5 @@ impl<'a> Head<'a> {
 
     pub(crate) fn version(&self) -> Option<String> {
         self.version.clone()
-    }
-
-    /// The entry of a page the reader has no object for: it names the page and carries its
-    /// version, and yields no symbol.
-    pub(crate) fn bare_entry(&self) -> Entry<RustSig> {
-        let path = format!("{}::{}", self.module, self.name);
-        let mut e = Entry::new("other", path, vec![], RustSig::default());
-        e.name = self.name.clone();
-        e.sig.notes.version = self.version();
-        e
-    }
-
-    /// The page's own docstring.
-    pub(crate) fn docs(&self) -> Option<String> {
-        self.node.first(Self::DOCS).map(|d| d.text(Skip::Nothing))
-    }
-
-    /// The first match of the selector that belongs to the item itself, not to a member.
-    pub(crate) fn item_level(&self, css: &str) -> Option<Node<'a>> {
-        self.node.select(css).into_iter().find(|e| !e.in_member())
-    }
-
-    /// The text of the item-level element that the selector names, whitespace collapsed.
-    pub(crate) fn item_text(&self, css: &str) -> Option<String> {
-        self.item_level(css)
-            .map(|e| collapse_whitespace(&e.raw_text(Skip::Nothing)))
     }
 }
