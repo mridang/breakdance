@@ -1,39 +1,79 @@
-//! The PHP breaking-change rule set: the facts of both snapshots, the type relations they are
-//! graded with, and one file per concept of comparison.
+//! The PHP breaking-change rules: one file and one struct per rule, named after its id, and the
+//! facts those rules read in `facts/`.
 
-pub(crate) mod attr;
-pub(crate) mod check;
-pub(crate) mod detect;
-pub(crate) mod helpers;
-pub(crate) mod hit;
-pub(crate) mod judge;
-pub(crate) mod judge_access;
-pub(crate) mod judge_arity;
-pub(crate) mod judge_class;
-pub(crate) mod judge_params;
-pub(crate) mod judge_types;
-pub(crate) mod judge_value;
-pub(crate) mod load;
-pub(crate) mod predicates;
-pub(crate) mod rule;
-pub(crate) mod side;
-pub(crate) mod sym;
-pub(crate) mod table;
-pub(crate) mod table_second;
-pub(crate) mod table_third;
+mod facts;
+
+mod class_abstract_added;
+mod class_final_added;
+mod class_internal_added;
+mod class_to_interface;
+mod class_to_trait;
+mod constant_final_added;
+mod constant_value_changed;
+mod constant_visibility_narrowed;
+mod function_internal_added;
+mod interface_method_added;
+mod interface_to_class;
+mod interface_to_trait;
+mod method_abstract_added;
+mod method_final_added;
+mod method_scope_changed;
+mod method_visibility_narrowed;
+mod parameter_declaration_removed;
+mod parameter_kind_changed;
+mod parameter_reference_changed;
+mod parameter_required_added;
+mod parameter_required_changed;
+mod parameter_type_changed;
+mod property_default_changed;
+mod property_internal_added;
+mod property_readonly_added;
+mod property_scope_changed;
+mod property_type_changed;
+mod property_visibility_narrowed;
+mod return_reference_changed;
+mod return_type_changed;
+mod trait_to_class;
+mod trait_to_interface;
+mod type_supertype_removed;
 
 use crate::ir::rule::Rule;
-use rule::PhpRule;
-use table::RULES_FIRST;
-use table_second::RULES_SECOND;
-use table_third::RULES_THIRD;
 
-/// The PHP rules, one per kind in `breaking.txt`.
+/// The PHP rules, in the order `breaking.txt` lists them.
 pub fn rules() -> Vec<Box<dyn Rule>> {
-    RULES_FIRST
-        .iter()
-        .chain(RULES_SECOND.iter())
-        .chain(RULES_THIRD.iter())
-        .map(|&(id, message, check)| Box::new(PhpRule { id, message, check }) as Box<dyn Rule>)
-        .collect()
+    vec![
+        Box::new(type_supertype_removed::TypeSupertypeRemoved),
+        Box::new(class_abstract_added::ClassAbstractAdded),
+        Box::new(class_final_added::ClassFinalAdded),
+        Box::new(class_to_interface::ClassToInterface),
+        Box::new(class_to_trait::ClassToTrait),
+        Box::new(class_internal_added::ClassInternalAdded),
+        Box::new(interface_to_class::InterfaceToClass),
+        Box::new(interface_to_trait::InterfaceToTrait),
+        Box::new(trait_to_class::TraitToClass),
+        Box::new(trait_to_interface::TraitToInterface),
+        Box::new(constant_value_changed::ConstantValueChanged),
+        Box::new(constant_final_added::ConstantFinalAdded),
+        Box::new(constant_visibility_narrowed::ConstantVisibilityNarrowed),
+        Box::new(property_internal_added::PropertyInternalAdded),
+        Box::new(property_readonly_added::PropertyReadonlyAdded),
+        Box::new(property_default_changed::PropertyDefaultChanged),
+        Box::new(property_scope_changed::PropertyScopeChanged),
+        Box::new(property_type_changed::PropertyTypeChanged),
+        Box::new(property_visibility_narrowed::PropertyVisibilityNarrowed),
+        Box::new(method_final_added::MethodFinalAdded),
+        Box::new(method_abstract_added::MethodAbstractAdded),
+        Box::new(method_scope_changed::MethodScopeChanged),
+        Box::new(method_visibility_narrowed::MethodVisibilityNarrowed),
+        Box::new(parameter_declaration_removed::ParameterDeclarationRemoved),
+        Box::new(parameter_required_added::ParameterRequiredAdded),
+        Box::new(parameter_required_changed::ParameterRequiredChanged),
+        Box::new(parameter_kind_changed::ParameterKindChanged),
+        Box::new(interface_method_added::InterfaceMethodAdded),
+        Box::new(function_internal_added::FunctionInternalAdded),
+        Box::new(parameter_reference_changed::ParameterReferenceChanged),
+        Box::new(parameter_type_changed::ParameterTypeChanged),
+        Box::new(return_reference_changed::ReturnReferenceChanged),
+        Box::new(return_type_changed::ReturnTypeChanged),
+    ]
 }

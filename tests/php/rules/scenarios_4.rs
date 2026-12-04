@@ -33,14 +33,14 @@ pub(crate) fn scenarios_4() -> Vec<Scenario> {
             "property A::p type changed: int -> string",
         ),
         (
-            "PROPERTY_VISIBILITY_REDUCED",
+            "PROPERTY_VISIBILITY_NARROWED",
             vec![member("A", "p", Kind::Property, Vis::Protected)],
             vec![member("A", "p", Kind::Property, Vis::Private)],
             "A::p",
             "property A::p visibility reduced: protected -> private",
         ),
         (
-            "METHOD_BECAME_FINAL",
+            "METHOD_FINAL_ADDED",
             vec![callable("A", "m", Vis::Public, vec![], None)],
             vec![{
                 let mut s = callable("A", "m", Vis::Public, vec![], None);

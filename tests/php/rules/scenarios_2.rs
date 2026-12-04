@@ -6,7 +6,7 @@ use super::*;
 pub(crate) fn scenarios_2() -> Vec<Scenario> {
     vec![
         (
-            "CLASS_BECAME_INTERNAL",
+            "CLASS_INTERNAL_ADDED",
             vec![class("A")],
             vec![{
                 let mut s = class("A");
@@ -17,28 +17,28 @@ pub(crate) fn scenarios_2() -> Vec<Scenario> {
             "A became @internal",
         ),
         (
-            "INTERFACE_BECAME_CLASS",
+            "INTERFACE_TO_CLASS",
             vec![sym("A", Kind::Interface, Vis::Public)],
             vec![class("A")],
             "A",
             "interface A became a class",
         ),
         (
-            "INTERFACE_BECAME_TRAIT",
+            "INTERFACE_TO_TRAIT",
             vec![sym("A", Kind::Interface, Vis::Public)],
             vec![sym("A", Kind::Trait, Vis::Public)],
             "A",
             "interface A became a trait",
         ),
         (
-            "TRAIT_BECAME_CLASS",
+            "TRAIT_TO_CLASS",
             vec![sym("A", Kind::Trait, Vis::Public)],
             vec![class("A")],
             "A",
             "trait A became a class",
         ),
         (
-            "TRAIT_BECAME_INTERFACE",
+            "TRAIT_TO_INTERFACE",
             vec![sym("A", Kind::Trait, Vis::Public)],
             vec![sym("A", Kind::Interface, Vis::Public)],
             "A",

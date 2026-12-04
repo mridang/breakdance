@@ -11,7 +11,7 @@ fn ancestor_removed_follows_inheritance_through_any_depth() {
         extending(class("C"), "B"),
     ];
     let new = vec![class("A"), class("B"), extending(class("C"), "B")];
-    let found = messages("ANCESTOR_REMOVED", old, new);
+    let found = messages("TYPE_SUPERTYPE_REMOVED", old, new);
     assert_eq!(
         found,
         vec![

@@ -6,7 +6,7 @@ use super::*;
 pub(crate) fn scenarios_7() -> Vec<Scenario> {
     vec![
         (
-            "PARAMETER_BECAME_REQUIRED",
+            "PARAMETER_REQUIRED_CHANGED",
             vec![callable(
                 "A",
                 "m",
@@ -39,7 +39,7 @@ pub(crate) fn scenarios_7() -> Vec<Scenario> {
             "method A::m was added to an interface",
         ),
         (
-            "FUNCTION_BECAME_INTERNAL",
+            "FUNCTION_INTERNAL_ADDED",
             vec![sym("f", Kind::Function, Vis::Public)],
             vec![{
                 let mut s = sym("f", Kind::Function, Vis::Public);
