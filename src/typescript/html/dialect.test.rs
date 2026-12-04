@@ -1,13 +1,13 @@
-//! Unit tests for the TypeScript dialect, kept beside the code they check.
+//! Unit tests for `dialect`, kept beside the code they check.
 
 use super::*;
 
 fn objects(title: &str, body: &str) -> Vec<Entry<TsSig>> {
     let text = format!(
-        r#"<html><body><div class="col-content"><div class="tsd-page-title"><ul        
+        r#"<html><body><div class="col-content"><div class="tsd-page-title"><ul
 class="tsd-breadcrumb"><li><a>Store</a></li></ul><h1>{title}</h1></div>{body}</div></body></html>"#
     );
-    TypeScript.objects(&Page::parse(&text)).unwrap()
+    TypeScriptDialect.objects(&Page::parse(&text)).unwrap()
 }
 
 #[test]

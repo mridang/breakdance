@@ -8,10 +8,7 @@ pub mod rules;
 use crate::adapters::InputFormat;
 use crate::base::parser::LanguageParser;
 use crate::model::*;
-use anyhow::{Result, bail, ensure};
-use scraper::{ElementRef, Selector};
-use serde_json::json;
-use std::collections::HashSet;
+use anyhow::{Result, ensure};
 
 /// The TypeScript implementation of the language parser contract, accepting TypeDoc HTML input.
 pub struct TypescriptParser;

@@ -1,19 +1,14 @@
 //! Id assignment, notes, relation labels and decoration for entries read from HTML pages.
 
-use super::*;
-
-/// Where an entry goes: its name, id base, owner, visibility and modifiers.
-pub(crate) fn slot(e: &Entry<TsSig>) -> Slot {
-    Slot {
-        name: e.name.clone(),
-        base: e.path.clone(),
-        parent: e.sig.parent.clone(),
-        visibility: e.sig.visibility.unwrap_or(Visibility::Public),
-        modifiers: e.sig.modifiers.clone(),
-    }
-}
+use super::HtmlCtx;
+use crate::base::html::Entry;
+use crate::model::{Symbol, Unresolved};
+use crate::typescript::html::ext::Ext;
+use crate::typescript::html::relation::Relation;
+use crate::typescript::html::ts_sig::TsSig;
 
 impl HtmlCtx {
+    /// `id`, or `id~2`, `id~3`... when the id is already in use.
     pub(crate) fn unique(&mut self, id: String) -> String {
         if self.used.insert(id.clone()) {
             return id;
@@ -51,9 +46,13 @@ impl HtmlCtx {
             }
         }
         s.location = e.sig.location.clone();
-        for key in ["inherited_from", "overwrites", "implementation_of"] {
-            if let Some((_, label)) = e.sig.notes.iter().rev().find(|(k, _)| *k == key) {
-                s.ext.insert(key.into(), json!(self.relation_label(label)));
+        for relation in [
+            Relation::InheritedFrom,
+            Relation::Overwrites,
+            Relation::ImplementationOf,
+        ] {
+            if let Some(note) = e.sig.notes.iter().rev().find(|n| n.relation == relation) {
+                Ext::Text(relation.key(), self.relation_label(&note.label)).apply(s);
             }
         }
     }

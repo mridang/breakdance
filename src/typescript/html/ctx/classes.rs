@@ -1,6 +1,11 @@
 //! Builds class, interface and enum symbols, including their supertypes.
 
-use super::*;
+use super::HtmlCtx;
+use crate::base::html::Entry;
+use crate::model::*;
+use crate::typescript::html::scope::Scope;
+use crate::typescript::html::ts_sig::TsSig;
+use crate::typescript::html::type_params::TypeParams;
 
 impl HtmlCtx {
     pub(crate) fn class_page(&mut self, e: &Entry<TsSig>) {
@@ -14,9 +19,9 @@ impl HtmlCtx {
             .sig
             .tparams
             .as_deref()
-            .map(parse_tparams)
+            .map(TypeParams::parse)
             .unwrap_or_default();
-        let scope: Vec<String> = type_params.iter().map(|t| t.name.clone()).collect();
+        let scope = Scope::of(&type_params);
         let mut s = self.page_symbol(e, kind);
         s.type_params = type_params;
         s.supertypes = self.supertypes(e);
