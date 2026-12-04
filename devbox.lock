@@ -85,6 +85,44 @@
         }
       }
     },
+    "dotnet-sdk@latest": {
+      "last_modified": "2026-10-02T22:55:44Z",
+      "resolved": "github:NixOS/nixpkgs/55ba7f49ef2962b42cbd126522b7df5f95037679#dotnet-sdk",
+      "source": "devbox-search",
+      "version": "8.0.425",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/ilz7p10397ddygmwjij6k758irvkcv0f-dotnet-sdk-wrapped-8.0.425",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/ilz7p10397ddygmwjij6k758irvkcv0f-dotnet-sdk-wrapped-8.0.425"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/jy1gywzxyc58yk1z7ax999xa0w8g3fcg-dotnet-sdk-wrapped-8.0.425",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/jy1gywzxyc58yk1z7ax999xa0w8g3fcg-dotnet-sdk-wrapped-8.0.425"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/qybc3wpz3hz5daipbmnj7rgc73hn35j2-dotnet-sdk-wrapped-8.0.425",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/qybc3wpz3hz5daipbmnj7rgc73hn35j2-dotnet-sdk-wrapped-8.0.425"
+        }
+      }
+    },
     "gcc@latest": {
       "last_modified": "2026-10-02T22:55:44Z",
       "resolved": "github:NixOS/nixpkgs/55ba7f49ef2962b42cbd126522b7df5f95037679#gcc",
@@ -153,6 +191,57 @@
     "github:NixOS/nixpkgs/nixpkgs-unstable": {
       "last_modified": "2026-11-06T15:06:19Z",
       "resolved": "github:NixOS/nixpkgs/4fe25e12eb9f4c744966dd3de5a05246cf098601?lastModified=1793977579&narHash=sha256-WrSODdZFVIs%2FHh2NzC0bY%2BROByi0bATg8WfePX8dPj8%3D"
+    },
+    "ruby@latest": {
+      "last_modified": "2026-10-02T22:55:44Z",
+      "plugin_version": "0.0.2",
+      "resolved": "github:NixOS/nixpkgs/55ba7f49ef2962b42cbd126522b7df5f95037679#ruby_4_0",
+      "source": "devbox-search",
+      "version": "4.0.7",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/x97lzcs9p6xm3ahr0byvl0cy984fn3s8-ruby-4.0.7",
+              "default": true
+            },
+            {
+              "name": "devdoc",
+              "path": "/nix/store/a8fv48c4g267d6hg9af7vfsbmfl8j3w5-ruby-4.0.7-devdoc"
+            }
+          ],
+          "store_path": "/nix/store/x97lzcs9p6xm3ahr0byvl0cy984fn3s8-ruby-4.0.7"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/xzil3idw6rcac514kl6l7s2m0r3ih90v-ruby-4.0.7",
+              "default": true
+            },
+            {
+              "name": "devdoc",
+              "path": "/nix/store/q8sh9xlr8892xx8y1a0qxb3kfbq16ryi-ruby-4.0.7-devdoc"
+            }
+          ],
+          "store_path": "/nix/store/xzil3idw6rcac514kl6l7s2m0r3ih90v-ruby-4.0.7"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/ywm6wgj3q4cvrvqiknwmp22nqsxsx2gb-ruby-4.0.7",
+              "default": true
+            },
+            {
+              "name": "devdoc",
+              "path": "/nix/store/d1lx0c2svxsv3hxxr30iwp4ib0hds83y-ruby-4.0.7-devdoc"
+            }
+          ],
+          "store_path": "/nix/store/ywm6wgj3q4cvrvqiknwmp22nqsxsx2gb-ruby-4.0.7"
+        }
+      }
     },
     "rustc@latest": {
       "last_modified": "2026-10-02T22:55:44Z",

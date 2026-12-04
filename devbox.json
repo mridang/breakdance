@@ -1,5 +1,13 @@
 {
   "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/main/.schema/devbox.schema.json",
-  "packages": ["rustc@latest", "cargo@latest", "rustfmt@latest", "clippy@latest", "gcc@latest"],
-  "shell": { "init_hook": [] }
+  "packages": [
+    "rustc@latest",
+    "cargo@latest",
+    "rustfmt@latest",
+    "clippy@latest",
+    "gcc@latest",
+    "ruby@latest",
+    "dotnet-sdk@latest"
+  ],
+  "shell": {"init_hook": []}
 }
