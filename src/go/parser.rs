@@ -1,8 +1,8 @@
 //! Entry points that read pkg.go.dev HTML pages into a snapshot.
 
 use super::convert::snapshot_from_dump;
-use super::dump::ExtractorDump;
-use super::html::parse_page;
+use super::dump::Dump;
+use super::html::PackagePage;
 use crate::adapters::InputFormat;
 use crate::base::parser::LanguageParser;
 use crate::model::{Snapshot, Unresolved};
@@ -34,14 +34,14 @@ pub fn adapt_html(pages: &[&str]) -> anyhow::Result<Snapshot> {
     let mut packages = Vec::new();
     let mut unresolved = Vec::new();
     for page in pages {
-        let (pkg, warnings) = parse_page(page)?;
+        let (pkg, warnings) = PackagePage::parse(page)?;
         unresolved.extend(warnings.into_iter().map(|reason| Unresolved {
             symbol: Some(pkg.import_path.clone()),
             reason,
         }));
         packages.push(pkg);
     }
-    let dump = ExtractorDump {
+    let dump = Dump {
         module: String::new(),
         goos: String::new(),
         goarch: String::new(),

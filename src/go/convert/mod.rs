@@ -1,6 +1,7 @@
 //! Conversion from Go dumps into model snapshots, split by the kind of symbol being produced.
 
 mod context;
+mod ext;
 mod function;
 mod members;
 mod module;

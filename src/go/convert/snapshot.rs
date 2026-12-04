@@ -3,13 +3,13 @@
 use super::context::ConvertContext;
 use super::module::infer_module;
 use super::package::adapt_package;
-use crate::go::dump::ExtractorDump;
+use crate::go::dump::Dump;
 use crate::model::*;
 use std::collections::BTreeSet;
 
 /// Converts an extractor dump into a snapshot, recording the tool name and any unresolved items.
 pub fn snapshot_from_dump(
-    dump: ExtractorDump,
+    dump: Dump,
     tool: &str,
     mut unresolved: Vec<Unresolved>,
 ) -> anyhow::Result<Snapshot> {

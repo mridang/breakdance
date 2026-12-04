@@ -1,8 +1,9 @@
 //! Converts a named type from a dump into a type symbol, with its supertypes and members.
 
 use super::context::{ConvertContext, tparam_names};
+use super::ext::Facts;
 use super::members::{adapt_fields, adapt_methods};
-use super::symbol::{base, keep, type_params, vis};
+use super::symbol::{base, type_params, vis};
 use super::type_ref::type_ref;
 use crate::go::dump::TypeSpec;
 use crate::model::*;
@@ -30,8 +31,8 @@ pub fn adapt_type(
     };
     let mut s = base(&tid, kind, &t.name, Some(pid), &t.doc, &t.deprecated);
     s.visibility = vis(&t.visibility);
-    keep(&mut s, "kind", &t.kind);
-    keep(&mut s, "visibility", &t.visibility);
+    s.keep("kind", &t.kind);
+    s.keep("visibility", &t.visibility);
     let tcx = cx.with_tparams(tparam_names(&t.type_params));
     s.type_params = type_params(&tcx, &t.type_params);
     match t.kind.as_str() {
