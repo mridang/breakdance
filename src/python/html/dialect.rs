@@ -2,7 +2,7 @@
 //! shared reader does not know (a property reads as a function, a method gets an implicit `self`).
 
 use super::params::{RawParam, parse_attribute, parse_callable};
-use crate::base::html::{Dialect, Entry, Layout};
+use crate::base::html::{Entry, Layout, LayoutDialect};
 
 /// A Python object's signature: a callable's parameters and return type, or an attribute's
 /// annotation and value. A property keeps its annotation as its return type.
@@ -17,7 +17,7 @@ pub(super) struct PySig {
 /// The mkdocstrings-python dialect.
 pub(super) struct PyDialect;
 
-impl Dialect for PyDialect {
+impl LayoutDialect for PyDialect {
     const LAYOUT: Layout = Layout {
         object: "div.doc-object",
         kinds: &[

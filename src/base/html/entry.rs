@@ -3,6 +3,8 @@
 
 /// An object read from a page. `name` is the last segment of `path`; `members` are its children.
 pub struct Entry<S> {
+    /// Language-specific values the shared fields do not name, such as visibility or file and line.
+    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
     pub kind: &'static str,
     pub name: String,
     pub path: String,
@@ -17,6 +19,7 @@ impl<S> Entry<S> {
     /// An object with no docstring, bases or members, named by the last segment of its path.
     pub fn new(kind: &'static str, path: String, labels: Vec<String>, sig: S) -> Self {
         Self {
+            extra: Default::default(),
             kind,
             name: last_segment(&path).to_string(),
             path,
