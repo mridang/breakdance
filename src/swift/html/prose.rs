@@ -1,6 +1,7 @@
 //! The prose and the supertype lists of a rendered page.
 
 use super::dom::{sel, url_key};
+use super::sig::Supertype;
 use crate::base::html::Source;
 use scraper::ElementRef;
 
@@ -31,7 +32,7 @@ pub(super) fn docs(doc: ElementRef) -> String {
 
 /// The `Conforms To` and `Inherits From` entries: the relationship kind, the link to the page they
 /// name when one is in the input, and the text as shown.
-pub(super) fn supers(doc: ElementRef) -> Vec<(&'static str, Option<String>, String)> {
+pub(super) fn supers(doc: ElementRef) -> Vec<(Supertype, String)> {
     let mut supers = Vec::new();
     for section in doc.select(&sel(".contenttable-section")) {
         let Some(title) = section.select(&sel("h3.contenttable-title")).next() else {
@@ -48,7 +49,7 @@ pub(super) fn supers(doc: ElementRef) -> Vec<(&'static str, Option<String>, Stri
                 .next()
                 .and_then(|a| a.value().attr("href"))
                 .and_then(url_key);
-            supers.push((rel, link, Source::Text.read(item)));
+            supers.push((Supertype { kind: rel, link }, Source::Text.read(item)));
         }
     }
     supers

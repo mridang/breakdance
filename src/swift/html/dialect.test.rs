@@ -12,7 +12,7 @@ fn a_symbol_page_reads_as_one_entry() {
     let objects = SwiftDialect.objects(&Page::parse(PAGE)).unwrap();
     assert_eq!(objects.len(), 1);
     assert_eq!(objects[0].kind, "swift.struct");
-    assert_eq!(objects[0].path, "M/S");
+    assert_eq!(objects[0].path, "M.S");
 }
 
 #[test]

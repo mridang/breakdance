@@ -1,7 +1,7 @@
 //! Reading the rendered DOM: selectors, text, links, declaration fragments and platform badges.
 
+use super::sig::Platform;
 use scraper::Selector;
-use serde_json::{Value, json};
 
 /// Compiles a selector that is known to be valid.
 pub(super) fn sel(s: &str) -> Selector {
@@ -41,7 +41,7 @@ fn pct_decode(s: &str) -> String {
 
 /// `macOS 12.0+` becomes an availability entry with the introduced version; anything else is
 /// skipped.
-pub(super) fn platform(text: &str) -> Option<Value> {
+pub(super) fn platform(text: &str) -> Option<Platform> {
     let (domain, rest) = text.split_once(' ')?;
     let version: String = rest
         .chars()
@@ -50,5 +50,9 @@ pub(super) fn platform(text: &str) -> Option<Value> {
     let mut parts = version.split('.').map(|p| p.parse::<u64>().ok());
     let major = parts.next()??;
     let minor = parts.next().flatten().unwrap_or(0);
-    Some(json!({"domain": domain, "introduced": {"major": major, "minor": minor}}))
+    Some(Platform {
+        domain: domain.to_string(),
+        major,
+        minor,
+    })
 }
