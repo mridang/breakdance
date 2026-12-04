@@ -1,0 +1,226 @@
+//! A change as Griffe's diff reads it: the containers it recurses into, the public members it
+//! compares, and the canonical names of the bases of a class.
+
+use super::param::ParamChange;
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::side::Side;
+use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::vocab::SymbolKind;
+use std::collections::HashSet;
+
+/// A change as Griffe's diff reads it. Its containers are the packages on both sides, and the
+/// modules and classes of the same Griffe kind on both sides inside them.
+pub(crate) struct PyChange<'a> {
+    change: &'a Change,
+    containers: HashSet<String>,
+}
+
+impl<'a> PyChange<'a> {
+    /// The Griffe reading of the change, with the containers its diff recurses into.
+    pub(crate) fn of(change: &'a Change) -> Self {
+        Self {
+            change,
+            containers: Self::containers(change.old(), change.new()),
+        }
+    }
+
+    /// Old public members of shared containers that the new side no longer has.
+    pub(crate) fn removed(&self) -> Vec<&'a Symbol> {
+        let new = self.change.new();
+        self.public_members()
+            .filter(|member| Self::member(new, member.qualified()).is_none())
+            .collect()
+    }
+
+    /// Old public members of shared containers that have a new counterpart, both with a Griffe
+    /// kind.
+    pub(crate) fn pairs(&self) -> Vec<MemberPair<'a>> {
+        let new = self.change.new();
+        self.public_members()
+            .filter_map(|old| MemberPair::of(old, Self::member(new, old.qualified())?))
+            .collect()
+    }
+
+    /// One hit at the new member for each detail that `grade` finds on a pair `keep` accepts.
+    pub(crate) fn hits<D: IntoIterator<Item = String>>(
+        &self,
+        keep: fn(&MemberPair<'a>) -> bool,
+        grade: impl Fn(&MemberPair<'a>) -> D,
+    ) -> Vec<Hit> {
+        self.pairs()
+            .into_iter()
+            .filter(keep)
+            .flat_map(|pair| {
+                grade(&pair)
+                    .into_iter()
+                    .map(move |detail| Hit::about(pair.new, detail))
+            })
+            .collect()
+    }
+
+    /// One hit at the new function for each parameter detail `detail` reports on a function pair.
+    pub(crate) fn param_hits(&self, detail: fn(&ParamChange<'a>) -> Vec<String>) -> Vec<Hit> {
+        self.hits(MemberPair::is_function, |pair| {
+            detail(&ParamChange::new(pair.old.params(), pair.new.params()))
+        })
+    }
+
+    /// The canonical bases of the old class of a pair that the new class no longer lists.
+    pub(crate) fn removed_bases(&self, pair: &MemberPair<'a>) -> Vec<String> {
+        let after = Self::bases(self.change.new(), pair.new);
+        Self::bases(self.change.old(), pair.old)
+            .into_iter()
+            .filter(|base| !after.contains(base))
+            .collect()
+    }
+
+    /// The canonical names of the `extends` bases of a class, in declaration order.
+    fn bases(side: &Side, class: &Symbol) -> Vec<String> {
+        class
+            .shape()
+            .related("extends")
+            .into_iter()
+            .map(|text| Self::canonical_base(side, class, text))
+            .collect()
+    }
+
+    /// The canonical name of a base written as `text` in `class`. An import alias in the class's
+    /// scope wins and names its resolved target. Otherwise a sibling symbol of that name in the
+    /// same scope names itself. Otherwise the text stands.
+    fn canonical_base(side: &Side, class: &Symbol, text: &str) -> String {
+        let qualified = side
+            .parent_of(class)
+            .map(|scope| format!("{}.{text}", scope.qualified()));
+        let symbol = qualified.as_deref().and_then(|name| side.get(name));
+        let alias = symbol.and_then(|s| s.shape().attribute("ext.alias_of"));
+        match (alias, symbol, qualified) {
+            (Some(raw), _, _) => serde_json::from_str(raw).unwrap_or_else(|_| raw.to_string()),
+            (None, Some(s), Some(name)) if s.kind().is_some() => name,
+            _ => text.to_string(),
+        }
+    }
+
+    /// Public members of the shared containers, on the old side, in snapshot order.
+    fn public_members(&self) -> impl Iterator<Item = &'a Symbol> {
+        let old = self.change.old();
+        old.symbols().iter().filter(move |member| {
+            old.is_public_chain(member) && Self::inside(old, member, &self.containers)
+        })
+    }
+
+    /// Whether the side declares the enclosing symbol of `symbol` and it is one of `containers`.
+    fn inside(side: &Side, symbol: &Symbol, containers: &HashSet<String>) -> bool {
+        side.parent_of(symbol)
+            .is_some_and(|parent| containers.contains(parent.qualified()))
+    }
+
+    /// A member: the symbol with this qualified name, when the side declares its container.
+    fn member<'s>(side: &'s Side, qualified: &str) -> Option<&'s Symbol> {
+        side.get(qualified)
+            .filter(|symbol| side.parent_of(symbol).is_some())
+    }
+
+    /// The containers the diff recurses into, grown from every package both sides share.
+    fn containers(old: &Side, new: &Side) -> HashSet<String> {
+        let packages = old
+            .symbols()
+            .iter()
+            .filter(|s| s.is_kind(SymbolKind::Package))
+            .filter(|s| {
+                new.get(s.qualified())
+                    .is_some_and(|n| n.is_kind(SymbolKind::Package))
+            })
+            .map(|s| s.qualified().to_string())
+            .collect();
+        Self::grow(old, new, packages)
+    }
+
+    /// One round of growing the containers: every module or class of the same Griffe kind on
+    /// both sides whose container is already known. Rounds repeat until nothing is added.
+    fn grow(old: &Side, new: &Side, known: HashSet<String>) -> HashSet<String> {
+        let grown: HashSet<String> = old
+            .symbols()
+            .iter()
+            .filter(|s| {
+                Self::inside(old, s, &known)
+                    && !known.contains(s.qualified())
+                    && Self::recurses_into(new, s)
+            })
+            .map(|s| s.qualified().to_string())
+            .chain(known.iter().cloned())
+            .collect();
+        if grown.len() == known.len() {
+            known
+        } else {
+            Self::grow(old, new, grown)
+        }
+    }
+
+    /// Whether the diff recurses into an old symbol: its new counterpart is a module or class of
+    /// the same Griffe kind.
+    fn recurses_into(new: &Side, symbol: &Symbol) -> bool {
+        let pair = Self::member(new, symbol.qualified()).and_then(|n| MemberPair::of(symbol, n));
+        pair.is_some_and(|pair| !pair.kind_changed() && matches!(pair.kinds.0, "module" | "class"))
+    }
+}
+
+/// An old member and the new member at the same path, with the Griffe kind of each. Both have
+/// one, so the diff can compare them.
+pub(crate) struct MemberPair<'a> {
+    /// The old-side symbol.
+    pub(crate) old: &'a Symbol,
+    /// The new-side symbol.
+    pub(crate) new: &'a Symbol,
+    kinds: (&'static str, &'static str),
+}
+
+impl<'a> MemberPair<'a> {
+    /// Pairs two symbols, or `None` when either has no Griffe kind.
+    fn of(old: &'a Symbol, new: &'a Symbol) -> Option<Self> {
+        let kinds = (Self::griffe(old.kind())?, Self::griffe(new.kind())?);
+        Some(MemberPair { old, new, kinds })
+    }
+
+    /// The word for the Griffe kind a symbol kind is compared as: `module`, `class`, `function`,
+    /// `attribute` or `type_alias`. `None` for a kind Griffe's diff does not compare, so such a
+    /// symbol never forms a pair.
+    fn griffe(kind: Option<SymbolKind>) -> Option<&'static str> {
+        use SymbolKind as K;
+        Some(match kind? {
+            K::Package => "module",
+            K::Class
+            | K::Protocol
+            | K::Enum
+            | K::Mixin
+            | K::Struct
+            | K::Interface
+            | K::Trait
+            | K::Union => "class",
+            K::Function | K::Method | K::Constructor | K::Property => "function",
+            K::Variable | K::Field | K::Constant => "attribute",
+            K::TypeAlias => "type_alias",
+            _ => return None,
+        })
+    }
+
+    /// Whether the member changed its Griffe kind, such as a function that became an attribute.
+    pub(crate) fn kind_changed(&self) -> bool {
+        self.kinds.0 != self.kinds.1
+    }
+
+    /// The change of kind as `old -> new`, in Griffe's words.
+    pub(crate) fn kind_transition(&self) -> String {
+        format!("{} -> {}", self.kinds.0, self.kinds.1)
+    }
+
+    /// Whether both sides are functions.
+    pub(crate) fn is_function(&self) -> bool {
+        self.kinds == ("function", "function")
+    }
+
+    /// Whether both sides are classes.
+    pub(crate) fn is_class(&self) -> bool {
+        self.kinds == ("class", "class")
+    }
+}

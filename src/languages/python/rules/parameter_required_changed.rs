@@ -1,9 +1,6 @@
 //! PARAMETER_REQUIRED_CHANGED: an optional parameter becomes required.
 
-use super::facts::{Comparison, ParameterChange};
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// Catches an optional parameter that becomes required.
 /// Old: `def f(a=None)`; new: `def f(a)`.
@@ -12,28 +9,15 @@ use rusqlite::Connection;
 /// required.
 pub struct ParameterRequiredChanged;
 
-impl Rule for ParameterRequiredChanged {
-    fn id(&self) -> &'static str {
-        "PARAMETER_REQUIRED_CHANGED"
-    }
+impl Compare for ParameterRequiredChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_REQUIRED_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Modifier,
+        message: "parameter {detail} of {symbol} became required",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Modifier
-    }
-
-    fn message(&self) -> &'static str {
-        "parameter {detail} of {symbol} became required"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        Comparison::load(conn, pair)?.parameter_findings(
-            conn,
-            self,
-            ParameterChange::became_required,
-        )
+    fn hits(change: &Change) -> Vec<Hit> {
+        PyChange::of(change).param_hits(ParamChange::became_required)
     }
 }

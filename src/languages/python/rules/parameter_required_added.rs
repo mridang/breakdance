@@ -1,9 +1,6 @@
 //! PARAMETER_REQUIRED_ADDED: a new required parameter is added to a function.
 
-use super::facts::{Comparison, ParameterChange};
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// Catches a new required parameter whose name did not exist in the old function.
 /// Old: `def f(a)`; new: `def f(a, b)`.
@@ -12,28 +9,15 @@ use rusqlite::Connection;
 /// before.
 pub struct ParameterRequiredAdded;
 
-impl Rule for ParameterRequiredAdded {
-    fn id(&self) -> &'static str {
-        "PARAMETER_REQUIRED_ADDED"
-    }
+impl Compare for ParameterRequiredAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_REQUIRED_ADDED",
+        severity: Severity::Breaking,
+        category: Category::Added,
+        message: "required parameter {detail} was added to {symbol}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Added
-    }
-
-    fn message(&self) -> &'static str {
-        "required parameter {detail} was added to {symbol}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        Comparison::load(conn, pair)?.parameter_findings(
-            conn,
-            self,
-            ParameterChange::added_required,
-        )
+    fn hits(change: &Change) -> Vec<Hit> {
+        PyChange::of(change).param_hits(ParamChange::added_required)
     }
 }

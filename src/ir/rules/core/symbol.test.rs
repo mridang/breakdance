@@ -112,3 +112,15 @@ fn a_symbol_is_in_public_api_only_once_marked() {
     assert!(!symbol.in_public_api());
     assert!(symbol.with_public_api(true).in_public_api());
 }
+
+#[test]
+fn kind_reads_the_mapped_kind_and_nothing_for_an_unmapped_one() {
+    let mapped = SymbolRow {
+        kind: Some("Class".into()),
+        ..row("class", None)
+    };
+    let symbol = Symbol::new(mapped, None, false, Vec::new());
+    let other = Symbol::new(row("other", None), None, false, Vec::new());
+    assert_eq!(symbol.kind(), Some(SymbolKind::Class));
+    assert_eq!(other.kind(), None);
+}
