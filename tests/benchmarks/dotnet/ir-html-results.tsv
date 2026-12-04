@@ -4,7 +4,7 @@ id	label	pred	outcome	note
 03-removed-constructor	BREAKING	BREAKING	TP	
 04-removed-property	BREAKING	BREAKING	TP	
 05-added-required-parameter	BREAKING	BREAKING	TP	
-06-added-optional-parameter	COMPATIBLE	NOT_BREAKING	TN	
+06-added-optional-parameter	COMPATIBLE	NOT_BREAKING	TN	re-measured on master 2026-12-05 (.NET 10, DocFX 2.81.0): no finding
 07-added-method	COMPATIBLE	NOT_BREAKING	TN	
 08-narrowed-to-internal	BREAKING	BREAKING	TP	
 09-became-static	BREAKING	BREAKING	TP	
@@ -16,5 +16,5 @@ id	label	pred	outcome	note
 15-class-made-sealed	BREAKING	BREAKING	TP	
 16-parameter-type-changed	BREAKING	BREAKING	TP	
 17-internal-type-changed	COMPATIBLE	NOT_BREAKING	TN	
-18-return-type-changed	COMPATIBLE	NOT_BREAKING	TN	
+18-return-type-changed	COMPATIBLE	NOT_BREAKING	TN	re-measured 2026-12-05: review-severity finding only, not breaking
 19-generic-constraint-added	BREAKING	BREAKING	TP	
