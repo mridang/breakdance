@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the leakdemo-typescript fixture with TypeDoc's HTML output and imports the pages: run-html.sh [out.json]
-# TypeDoc is the version pinned in lib/package.json (the same pin as run.sh).
+# TypeDoc is the version pinned in lib/package.json.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../../.." && pwd)"

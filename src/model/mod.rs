@@ -1,4 +1,4 @@
-//! Language-agnostic API snapshot. Every adapter converts its tool's JSON into this.
+//! Language-agnostic API snapshot. Every adapter converts its tool's HTML or XML output into this.
 //!
 //! Rules for adapters:
 //! - `Symbol::id` must be stable across runs and versions: a qualified path built from names

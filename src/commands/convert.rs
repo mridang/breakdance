@@ -39,7 +39,7 @@ pub fn convert(
                 .map(|(r, t)| adapters::InputFormat::detect(Some(&r.name), t));
             let first = detected.next().context("no input files")?;
             if detected.any(|f| f != first) {
-                bail!("inputs mix formats (json, html, xml); pass --format to force one");
+                bail!("inputs mix formats (html, xml); pass --format to force one");
             }
             first
         }

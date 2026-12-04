@@ -17,8 +17,8 @@ tool output is a normal step in the project's own toolchain (the commands below)
 ```bash
 super-ast import <language> <input>... [-o snapshot.json]
 super-ast check <snapshot.json>... [--policy policy.toml] [--format text|json] [--all-reaching]
-super-ast verify <input>... <language> [--format json|html|xml] [--examples N]
-super-ast ir import <language> <input>... [--format json|html|xml] --db <file.db>
+super-ast verify <input>... <language> [--format html|xml] [--examples N]
+super-ast ir import <language> <input>... [--format html|xml] --db <file.db>
 super-ast ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> [--format text|json]
 super-ast ir rules --language <language>
 ```
@@ -33,8 +33,7 @@ goes to stdout. Snapshots follow `src/model/` (`schema_version` 1).
 `--format json` prints one array of objects (`snapshot`, `rule`, `symbol`, `exposed`, `origin`, `path`,
 `hint`). `--all-reaching` is the raw view, see below.
 
-`verify` re-reads the raw input and lists every JSON leaf, XML node or HTML text node that no stored row
-represents.
+`verify` re-reads the raw HTML input and lists every HTML text node that no stored row represents.
 
 `ir import` writes a snapshot into the normalised IR tables of a SQLite file and prints its id. `ir check`
 runs the breakage rules registered for the language over two stored snapshots, and exits `1` when a finding
@@ -229,7 +228,7 @@ src/check/           policy, SQLite engine and report for `super-ast check`
 src/ir/              normalised IR tables, the typed breakage rules and the `ir` command
 src/store/           SQLite store of raw inputs and snapshot facts (`import --db`, `verify`)
 src/adapters/        dispatch by language and input format (shared)
-src/<lang>/          HTML, XML or JSON -> Snapshot, plus the language rules in src/<lang>/rules/
+src/<lang>/          HTML or XML -> Snapshot, plus the language rules in src/<lang>/rules/
 tests/<lang>/       tests for the language
 tests/fixtures/      leak-demo packages, snapshots and real tool output (samples/)
 tests/benchmarks/   labels, cases and results for the comparison runs

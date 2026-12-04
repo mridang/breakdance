@@ -15,7 +15,7 @@ pub(super) fn import(args: &[String]) -> Result<()> {
         match a.as_str() {
             "--db" => db = Some(it.next().context("--db needs a path")?),
             "--format" => {
-                let f = it.next().context("--format needs json, html or xml")?;
+                let f = it.next().context("--format needs html or xml")?;
                 format = Some(crate::adapters::InputFormat::parse(f)?);
             }
             flag if flag.starts_with("--") => bail!("unknown option {flag}\n{USAGE}"),

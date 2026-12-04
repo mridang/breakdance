@@ -15,7 +15,7 @@ pub fn run_import(args: &[String]) -> Result<()> {
             "-o" | "--output" => out = Some(it.next().context("-o needs a path")?),
             "--db" => db = Some(it.next().context("--db needs a path")?),
             "--format" => {
-                let f = it.next().context("--format needs json, html or xml")?;
+                let f = it.next().context("--format needs html or xml")?;
                 format = Some(adapters::InputFormat::parse(f)?);
             }
             flag if flag.starts_with("--") => bail!("unknown option {flag}\n{USAGE}"),
