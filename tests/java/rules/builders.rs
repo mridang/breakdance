@@ -32,7 +32,9 @@ pub fn with_value(mut symbol: serde_json::Value, value: &str) -> serde_json::Val
 }
 
 pub fn ty_json(text: &str) -> serde_json::Value {
-    serde_json::json!({"text": text, "origin": "unknown", "target": null, "args": [], "nullable": null})
+    serde_json::json!({
+        "text": text, "origin": "unknown", "target": null, "args": [], "nullable": null
+    })
 }
 
 /// Gives the container a superclass `p.B`, so its members are inherited.
