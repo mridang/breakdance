@@ -4,105 +4,52 @@
 
 use super::model::{Draft, Extras, Receiver, SelfParam};
 use super::page::{Names, Resolved};
-use crate::base::html::collapse_whitespace;
+use crate::base::html::{Brackets, collapse_whitespace};
 use crate::model::{
     Deprecation, Kind, Origin, Param, ParamKind, Signature, Supertype, Symbol, TypeParam, TypeRef,
 };
-use std::ops::ControlFlow;
 
-/// A rendered Rust signature as text, scanned at its top level: round, square and angle brackets
-/// count, and a `>` that is the head of `->` closes nothing.
+/// The brackets of a rendered Rust signature: round, square and angle brackets count, and a `>`
+/// that is the head of `->` closes nothing. No quotes: a `'` opens a lifetime, not a literal, so
+/// the shared scanner's quote handling must stay off here.
+const RUST: Brackets = Brackets {
+    pairs: &[('(', ')'), ('[', ']'), ('<', '>')],
+    quotes: &[],
+    arrows: true,
+};
+
+/// A rendered Rust signature as text, scanned at its top level with `RUST`.
 pub(crate) struct Text<'s>(pub(crate) &'s str);
-
-/// The depth after the byte at `i`, given the depth before it: brackets open and close, and a `>`
-/// that follows `-` is the head of an arrow.
-fn byte_step(b: &[u8], depth: i32, i: usize) -> i32 {
-    match b[i] {
-        b'(' | b'[' | b'<' => depth + 1,
-        b')' | b']' => depth - 1,
-        b'>' if i == 0 || b[i - 1] != b'-' => depth - 1,
-        _ => depth,
-    }
-}
-
-/// The depth after a character, given the depth and the character before it.
-fn char_step(depth: i32, prev: char, c: char) -> i32 {
-    match c {
-        '(' | '[' | '<' => depth + 1,
-        ')' | ']' => depth - 1,
-        '>' if prev != '-' => depth - 1,
-        _ => depth,
-    }
-}
 
 impl Text<'_> {
     /// Index of the bracket that closes the one at `open`.
     pub(crate) fn matching(&self, open: usize) -> Option<usize> {
-        let b = self.0.as_bytes();
-        (open..b.len())
-            .try_fold(0, |depth, i| {
-                let next = byte_step(b, depth, i);
-                if next == 0 {
-                    ControlFlow::Break(i)
-                } else {
-                    ControlFlow::Continue(next)
-                }
-            })
-            .break_value()
+        RUST.matching_close(self.0, open)
     }
 
     /// Byte index of `pat` where no bracket is open.
     pub(crate) fn find_top(&self, pat: &str) -> Option<usize> {
-        let b = self.0.as_bytes();
-        (0..b.len())
-            .try_fold(0, |depth, i| {
-                let next = byte_step(b, depth, i);
-                if next == 0 && self.0[i..].starts_with(pat) {
-                    ControlFlow::Break(i)
-                } else {
-                    ControlFlow::Continue(next)
-                }
-            })
-            .break_value()
+        RUST.find_top(self.0, pat)
     }
 
-    /// Splits at `sep` where no bracket is open; the trimmed, non-empty pieces.
+    /// Splits at `sep` where no bracket is open; the trimmed, non-empty pieces. The shared
+    /// scanner keeps empty pieces, so they are dropped here.
     pub(crate) fn split_top(&self, sep: char) -> Vec<String> {
-        let (pieces, last, _, _) = self.0.chars().fold(
-            (Vec::<String>::new(), String::new(), 0, ' '),
-            |(pieces, cur, depth, prev), c| {
-                let depth = char_step(depth, prev, c);
-                if c == sep && depth == 0 {
-                    let pieces = pieces.into_iter().chain([cur.trim().to_string()]).collect();
-                    (pieces, String::new(), depth, c)
-                } else {
-                    (pieces, format!("{cur}{c}"), depth, c)
-                }
-            },
-        );
-        pieces
+        RUST.split_top(self.0, sep)
             .into_iter()
-            .chain([last.trim().to_string()])
+            .map(str::trim)
             .filter(|x| !x.is_empty())
+            .map(String::from)
             .collect()
     }
 
-    /// `pat: Type` split at the first single colon that no bracket encloses.
+    /// `pat: Type` split at the first single colon that no bracket encloses. A `::` is not a
+    /// colon of this kind.
     pub(crate) fn split_colon(&self) -> Option<(String, String)> {
         let b = self.0.as_bytes();
-        let at = (0..b.len())
-            .try_fold(0, |depth, i| {
-                let single = b[i] == b':'
-                    && depth == 0
-                    && b.get(i + 1) != Some(&b':')
-                    && (i == 0 || b[i - 1] != b':');
-                if single {
-                    ControlFlow::Break(i)
-                } else {
-                    ControlFlow::Continue(byte_step(b, depth, i))
-                }
-            })
-            .break_value()?;
+        let at = RUST.top_starts(self.0).into_iter().find(|&i| {
+            b[i] == b':' && b.get(i + 1) != Some(&b':') && (i == 0 || b[i - 1] != b':')
+        })?;
         Some((
             self.0[..at].trim().to_string(),
             self.0[at + 1..].trim().to_string(),

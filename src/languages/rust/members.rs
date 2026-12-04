@@ -2,8 +2,9 @@
 //! the associated items of a trait or impl, and the impl blocks a type's page lists.
 
 use super::model::{Draft, Extras, Found, ImplScope, Stripped, TraitImpl};
-use super::node::{Node, Skip};
+use super::read::{Skip, deprecated_of, docblock_of, text_of, where_of};
 use super::signature::{Callable, Declared, Generic, ImplHeader, Scope, Text, WhereClause};
+use crate::base::html::Node;
 use crate::model::{Kind, Supertype, Symbol, Visibility};
 
 /// The page's root, read for its struct and union fields.
@@ -18,23 +19,24 @@ impl FieldList<'_> {
     /// One field per `span.structfield` that has a code element, in document order.
     pub(crate) fn fields(&self, sc: &Scope<'_>, path: &str) -> Vec<Draft> {
         self.0
-            .select(Self::FIELD)
+            .all(Self::FIELD)
             .into_iter()
             .filter_map(|s| {
                 let fname = s
                     .attr("id")
+                    .unwrap_or("")
                     .strip_prefix("structfield.")
                     .unwrap_or("")
                     .to_string();
                 let code = s.first(Self::CODE)?;
-                let text = code.text(Skip::Chrome);
+                let text = text_of(code, Skip::Chrome);
                 let ty = Text(&text).split_colon().map_or(text.clone(), |(_, t)| t);
                 let symbol = Symbol {
                     parent: Some(path.to_string()),
                     visibility: Visibility::Public,
                     ty: Some(sc.type_ref(&ty)),
-                    docs: s.docblock(),
-                    deprecated: s.deprecated(),
+                    docs: docblock_of(s),
+                    deprecated: deprecated_of(s),
                     ..Symbol::new(format!("{path}.{fname}"), Kind::Field, fname)
                 };
                 Some(Draft::new(symbol))
@@ -61,7 +63,7 @@ impl VariantList<'_> {
     pub(crate) fn variants(&self, sc: &Scope<'_>, path: &str) -> Vec<Draft> {
         let per_variant: Vec<Vec<Draft>> = self
             .0
-            .select(Self::VARIANT)
+            .all(Self::VARIANT)
             .into_iter()
             .map(|v| variant(v, sc, path))
             .collect();
@@ -75,10 +77,10 @@ impl VariantList<'_> {
     /// The struct fields of each `div.sub-variant` block named `variant.<name>.fields`.
     fn sub_fields(&self, sc: &Scope<'_>, path: &str) -> Vec<Draft> {
         self.0
-            .select(Self::SUB_BLOCK)
+            .all(Self::SUB_BLOCK)
             .into_iter()
             .flat_map(|block| {
-                let bid = block.attr("id");
+                let bid = block.attr("id").unwrap_or("");
                 let vname = bid
                     .strip_prefix("variant.")
                     .and_then(|x| x.strip_suffix(".fields"))
@@ -88,10 +90,10 @@ impl VariantList<'_> {
                 };
                 let id = format!("{path}::{vname}");
                 block
-                    .select(Self::SUB_FIELD)
+                    .all(Self::SUB_FIELD)
                     .into_iter()
                     .filter_map(|code| {
-                        let text = code.text(Skip::Chrome);
+                        let text = text_of(code, Skip::Chrome);
                         let (name, ty) = Text(&text).split_colon()?;
                         let symbol = Symbol {
                             parent: Some(id.clone()),
@@ -111,18 +113,19 @@ impl VariantList<'_> {
 fn variant(v: Node<'_>, sc: &Scope<'_>, path: &str) -> Vec<Draft> {
     let vname = v
         .attr("id")
+        .unwrap_or("")
         .strip_prefix("variant.")
         .unwrap_or("")
         .to_string();
     let head = v
         .first(VariantList::HEAD)
-        .map(|h| h.text(Skip::Chrome))
+        .map(|h| text_of(h, Skip::Chrome))
         .unwrap_or_default();
     let id = format!("{path}::{vname}");
     let symbol = Symbol {
         parent: Some(path.to_string()),
         visibility: Visibility::Public,
-        docs: v.docblock(),
+        docs: docblock_of(v),
         value: Text(&head)
             .find_top(" = ")
             .map(|i| head[i + 3..].trim().to_string()),
@@ -184,15 +187,12 @@ impl AssocItem<'_> {
         ext: Option<&ImplScope>,
         provided: bool,
     ) -> Found {
-        let mid = self.0.attr("id");
-        let name_part = mid
-            .split_once('.')
-            .map_or(mid.as_str(), |x| x.1)
-            .to_string();
+        let mid = self.0.attr("id").unwrap_or("");
+        let name_part = mid.split_once('.').map_or(mid, |x| x.1).to_string();
         let Some(h4) = self.0.first(Self::HEADING) else {
             return Found::default();
         };
-        let text = h4.text(Skip::Where);
+        let text = text_of(h4, Skip::Where);
         let owner = format!("{path}::{name_part}");
         let draft = if mid.starts_with("associatedtype.") {
             AssocType(&text).draft(path, sc)
@@ -200,7 +200,7 @@ impl AssocItem<'_> {
             AssocConst(&text).draft(path, sc)
         } else {
             match Callable::parse(&text) {
-                Some(c) => fn_draft(c, h4.where_clause(), path, sc),
+                Some(c) => fn_draft(c, where_of(h4), path, sc),
                 None => return Found::gap(&owner, "member signature not parsed"),
             }
         };
@@ -214,8 +214,8 @@ impl AssocItem<'_> {
                 .cloned()
                 .chain(provided.then(|| "default".to_string()))
                 .collect(),
-            docs: self.0.docblock(),
-            deprecated: self.0.deprecated(),
+            docs: docblock_of(self.0),
+            deprecated: deprecated_of(self.0),
             ..draft.symbol
         };
         Found::member(Draft {
@@ -332,19 +332,25 @@ impl<'a> ImplBlock<'a> {
 
     /// The header as written, without its where-clause; none when the block has no heading.
     pub(crate) fn header(&self) -> Option<String> {
-        self.heading().map(|h| h.text(Skip::Where))
+        self.heading().map(|h| text_of(h, Skip::Where))
     }
 
     /// The member sections of the block. rustdoc wraps each impl in a `details` whose
     /// `.impl-items` block holds the members, so they are not descendants of the block itself.
     fn members(&self) -> Vec<Node<'a>> {
-        match self.0.ancestors().find(|a| a.tag() == "details") {
-            Some(d) => d.select(Self::DETAILS_MEMBERS),
+        match self
+            .0
+            .ancestors()
+            .into_iter()
+            .find(|a| a.tag() == "details")
+        {
+            Some(d) => d.all(Self::DETAILS_MEMBERS),
             None => self
                 .0
-                .following()
-                .find(|a| a.has("impl-items"))
-                .map(|items| items.select(Self::MEMBERS))
+                .next_siblings()
+                .into_iter()
+                .find(|a| a.has_class("impl-items"))
+                .map(|items| items.all(Self::MEMBERS))
                 .unwrap_or_default(),
         }
     }
@@ -354,12 +360,12 @@ impl<'a> ImplBlock<'a> {
         let Some(h3) = self.heading() else {
             return Found::default();
         };
-        let hdr = ImplHeader::parse(&h3.text(Skip::Where));
+        let hdr = ImplHeader::parse(&text_of(h3, Skip::Where));
         let isc = sc.with(&Generic::names(&Generic::list(&hdr.generics)));
         let scope = ImplScope {
             ty: hdr.rest,
             generics: hdr.generics,
-            wheres: h3.where_clause(),
+            wheres: where_of(h3),
         };
         Found::concat(
             self.members()
@@ -373,7 +379,7 @@ impl<'a> ImplBlock<'a> {
     /// none when the header names no trait.
     fn trait_impl(&self, sc: &Scope<'_>) -> Option<(Supertype, TraitImpl)> {
         let h3 = self.heading()?;
-        let hdr = ImplHeader::parse(&h3.text(Skip::Where));
+        let hdr = ImplHeader::parse(&text_of(h3, Skip::Where));
         let negative = hdr.rest.starts_with('!');
         let rest = hdr.rest.trim_start_matches('!').trim_start();
         let i = Text(rest).find_top(" for ")?;
@@ -393,6 +399,7 @@ impl<'a> ImplBlock<'a> {
             .into_iter()
             .map(|m| {
                 m.attr("id")
+                    .unwrap_or("")
                     .split_once('.')
                     .map_or(String::new(), |x| x.1.to_string())
             })
@@ -400,7 +407,7 @@ impl<'a> ImplBlock<'a> {
         let entry = TraitImpl {
             trait_text,
             generics: hdr.generics,
-            wheres: h3.where_clause(),
+            wheres: where_of(h3),
             items,
         };
         Some((supertype, entry))
@@ -425,14 +432,14 @@ impl ImplList<'_> {
     pub(crate) fn apply(&self, sc: &Scope<'_>, path: &str, draft: Draft) -> (Draft, Found) {
         let inherent = Found::concat(
             self.0
-                .select(Self::INHERENT)
+                .all(Self::INHERENT)
                 .into_iter()
                 .map(|sec| ImplBlock(sec).inherent(sc, path))
                 .collect(),
         );
         let (supers, trait_impls): (Vec<Supertype>, Vec<TraitImpl>) = self
             .0
-            .select(Self::TRAIT)
+            .all(Self::TRAIT)
             .into_iter()
             .filter_map(|sec| ImplBlock(sec).trait_impl(sc))
             .unzip();
@@ -447,7 +454,7 @@ impl ImplList<'_> {
                 auto_traits: self.auto_traits(),
                 blanket_impls: self
                     .0
-                    .select(Self::BLANKET)
+                    .all(Self::BLANKET)
                     .into_iter()
                     .filter_map(|s| ImplBlock(s).header())
                     .collect(),
@@ -460,7 +467,7 @@ impl ImplList<'_> {
     /// The traits of the auto-trait impls, as written.
     fn auto_traits(&self) -> Vec<String> {
         self.0
-            .select(Self::AUTO)
+            .all(Self::AUTO)
             .into_iter()
             .filter_map(|sec| {
                 let header = ImplBlock(sec).header()?;

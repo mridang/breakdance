@@ -6,7 +6,7 @@ use super::page::objects;
 use crate::base::html::{Entry, Page as Doc};
 use crate::model::{SCHEMA_VERSION, Snapshot, SourceInfo, Symbol, Unresolved};
 use anyhow::{Context, Result, bail};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 /// Converts the rustdoc HTML pages of one crate into a snapshot; see `parser::adapt_html`.
 pub(crate) fn adapt(pages: &[&str]) -> Result<Snapshot> {
@@ -78,17 +78,11 @@ pub(crate) fn adapt(pages: &[&str]) -> Result<Snapshot> {
         .collect::<BTreeMap<_, _>>()
         .into_values()
         .collect();
-    let symbols: Vec<Symbol> = symbols
+    let ids = suffixed_ids(&symbols);
+    let symbols: Vec<Symbol> = ids
         .into_iter()
-        .scan(BTreeSet::new(), |seen, s| {
-            let id = if seen.insert(s.id.clone()) {
-                s.id.clone()
-            } else {
-                format!("{}#{}", s.id, format!("{:?}", s.kind).to_lowercase())
-            };
-            seen.insert(id.clone());
-            Some(Symbol { id, ..s })
-        })
+        .zip(symbols)
+        .map(|(id, s)| Symbol { id, ..s })
         .collect();
     let unresolved: Vec<Unresolved> = gaps
         .into_iter()
@@ -131,6 +125,26 @@ fn page_found(entry: Entry<RustSig>) -> Found {
         gaps: notes.gaps,
         reexports: notes.reexports,
     }
+}
+
+/// The id each symbol keeps, given the symbols in id order. The first symbol of an id keeps it;
+/// each later one with the same id gets `#` and its kind after it. Equal ids are adjacent in id
+/// order, so the position within the run of equal ids decides, and no set of ids seen so far is
+/// needed. The two can differ only when a suffixed id equals another symbol's own id, which takes
+/// a raw identifier such as `r#struct` beside a duplicate of the name before it.
+fn suffixed_ids(symbols: &[Symbol]) -> Vec<String> {
+    symbols
+        .chunk_by(|a, b| a.id == b.id)
+        .flat_map(|run| {
+            run.iter().enumerate().map(|(n, s)| {
+                if n == 0 {
+                    s.id.clone()
+                } else {
+                    format!("{}#{}", s.id, format!("{:?}", s.kind).to_lowercase())
+                }
+            })
+        })
+        .collect()
 }
 
 /// The finished symbol, with the extras built into its `ext` map.

@@ -70,12 +70,13 @@ mod members;
 mod model;
 /// A module page, or the crate root: the module, its re-exports and the crate's version.
 mod module_page;
-/// A rendered element as the Rust readers see it: selection, attributes and the text under it.
-mod node;
 /// The page head (kind, module, name and version), the page's links and the page dispatch.
 mod page;
 /// The public entry point: the HTML pages that stable `cargo doc` writes.
 pub mod parser;
+/// Text reads of rustdoc elements: which descendants a text skips, where-clauses, docstrings and
+/// deprecation badges.
+mod read;
 /// The Rust breakage rules, one struct per rule.
 pub mod rules;
 /// Signature text: the bracket scanner, generics, callables, scope and type resolution.
