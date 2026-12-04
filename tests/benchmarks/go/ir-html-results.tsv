@@ -8,13 +8,13 @@ apidiff_generics	BREAKING	BREAKING	TP
 apidiff_messageset	BREAKING	BREAKING	TP	
 apidiff_method_sets	BREAKING	BREAKING	TP	
 apidiff_multi_levels	BREAKING	BREAKING	TP	
-apidiff_order	BREAKING	NOT_BREAKING	FN	
+apidiff_order	BREAKING	BREAKING	TP	
 apidiff_other_packages	BREAKING	BREAKING	TP	
 apidiff_splitting	BREAKING	BREAKING	TP	
 apidiff_structs	BREAKING	BREAKING	TP	
 apidiff_types	BREAKING	BREAKING	TP	
 apidiff_variables	BREAKING	BREAKING	TP	
-apidiff_whole	BREAKING	NOT_BREAKING	FN	
+apidiff_whole	BREAKING	NOT_BREAKING	FN	IMPOSSIBLE_HTML: the deciding fact is the unexported method m1 on WI1 and WS1, which appears nowhere in the pkgsite page
 apidiff_aliases__identity	COMPATIBLE	NOT_BREAKING	TN	
 apidiff_basics__identity	COMPATIBLE	NOT_BREAKING	TN	
 apidiff_constants__identity	COMPATIBLE	NOT_BREAKING	TN	
