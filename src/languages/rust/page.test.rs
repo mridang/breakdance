@@ -1,6 +1,5 @@
-//! Unit tests for `dialect`, kept beside the code they check.
+//! Unit tests for `page`, kept beside the code they check.
 
-use super::super::draft::Draft;
 use super::*;
 use crate::base::html::Page as Doc;
 
@@ -16,7 +15,7 @@ const FN: &str = concat!(
 );
 
 fn read(text: &str) -> Vec<Entry<RustSig>> {
-    RustDialect.objects(&Doc::parse(text)).unwrap()
+    objects(&Doc::parse(text))
 }
 
 #[test]
@@ -37,12 +36,4 @@ fn an_item_page_is_one_entry_named_by_its_path() {
 fn the_crate_root_is_marked_in_its_signature() {
     let e = read(CRATE).remove(0);
     assert!(e.sig.notes.crate_root);
-}
-
-#[test]
-fn a_draft_finishes_into_the_symbol_it_stands_for() {
-    let drafts = Draft::of_entry(read(FN).remove(0));
-    assert_eq!(drafts.len(), 1);
-    let symbol = drafts.into_iter().next().unwrap().finish();
-    assert_eq!(symbol.id, "demo::run");
 }

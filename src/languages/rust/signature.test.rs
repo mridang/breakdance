@@ -1,4 +1,4 @@
-//! Unit tests for `text`, kept beside the code they check.
+//! Unit tests for `signature`, kept beside the code they check.
 
 use super::*;
 

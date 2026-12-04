@@ -58,8 +58,27 @@
 //! crates; `target` is the public id for internal types and the full path
 //! (`core::option::Option`) otherwise. Output is sorted by id.
 
-mod html;
+/// Converts the page objects into the snapshot: follows re-exports and sorts the symbols by id.
+mod convert;
+/// The one place a symbol's Rust extras become JSON: `Symbol::ext`.
+mod ext;
+/// An item page: the declaration, its generics and type, and the members its page lists.
+mod item_page;
+/// The member readers: fields, variants, associated items and impl blocks.
+mod members;
+/// The typed page model: drafts, found members, notes and the item kinds the reader handles.
+mod model;
+/// A module page, or the crate root: the module, its re-exports and the crate's version.
+mod module_page;
+/// A rendered element as the Rust readers see it: selection, attributes and the text under it.
+mod node;
+/// The page head (kind, module, name and version), the page's links and the page dispatch.
+mod page;
+/// The public entry point: the HTML pages that stable `cargo doc` writes.
 pub mod parser;
+/// The Rust breakage rules, one struct per rule.
 pub mod rules;
+/// Signature text: the bracket scanner, generics, callables, scope and type resolution.
+mod signature;
 
 pub use parser::adapt_html;
