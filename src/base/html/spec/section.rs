@@ -6,7 +6,7 @@ use super::record::Record;
 use crate::base::html::{Links, Node};
 use scraper::Selector;
 
-/// How the child sections of a member are found under it. Both ways are opt-in per section.
+/// How the child sections of a member are found under it. Each way is opt-in per section.
 #[derive(Clone, Copy)]
 pub enum Nesting {
     /// Children are the matching elements inside the member's element. A matching element that
@@ -16,6 +16,10 @@ pub enum Nesting {
     /// the same or a higher level. Only a heading member has children this way; any other member
     /// has none. Used by Python-like and Markdown-like pages, where an `h3` under an `h2` nests.
     Heading,
+    /// Children are the matching elements inside the member's nearest ancestor that the selector
+    /// matches; a member with no such ancestor has none. Used where a page wraps a heading and the
+    /// items it introduces in one element, as rustdoc wraps an impl block in a `details`.
+    Enclosing(&'static str),
 }
 
 /// A section of members. Each element the selector matches is a member of the section's kind,
@@ -77,6 +81,16 @@ impl Section {
         }
     }
 
+    /// The same section, with `children` nested under each member by containment in the member's
+    /// nearest ancestor that `ancestor` matches, rather than in the member itself.
+    pub const fn nested_in(self, ancestor: &'static str, children: &'static [Section]) -> Self {
+        Self {
+            children,
+            nesting: Nesting::Enclosing(ancestor),
+            ..self
+        }
+    }
+
     /// The selector of the member elements, parsed.
     pub fn selector(&self) -> Selector {
         Selector::parse(self.select).expect("static selector")
@@ -109,6 +123,14 @@ impl Section {
                 }
                 None => vec![],
             },
+            Nesting::Enclosing(css) => {
+                let selector = Selector::parse(css).expect("static selector");
+                el.ancestors()
+                    .into_iter()
+                    .find(|ancestor| selector.matches(&ancestor.0))
+                    .map(|ancestor| self.claimed(ancestor.children(), links))
+                    .unwrap_or_default()
+            }
         }
     }
 
