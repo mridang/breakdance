@@ -3,7 +3,7 @@
 use super::ancestry::reachable_through_ancestor;
 use super::scope::scope_twin_of;
 use super::symbols::symbols;
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 use crate::ir::rules::object_removed::ObjectRemoved;
 use anyhow::Result;
 use rusqlite::Connection;
@@ -18,16 +18,16 @@ use rusqlite::Connection;
 /// It breaks users because every call to the removed member raises `NoMethodError`. Exceptions: a
 /// member that an ancestor still
 /// defines in the new snapshot, and a member that only moved to the other scope (`A#m` to `A.m`,
-/// see `MEMBER_BECAME_STATIC`).
-pub(crate) struct RubyObjectRemoved;
+/// see `MEMBER_STATIC_ADDED`).
+pub(crate) struct ObjectDeclarationRemoved;
 
-impl Rule for RubyObjectRemoved {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+impl Rule for ObjectDeclarationRemoved {
+    fn category(&self) -> Category {
+        Category::Removed
     }
 
     fn id(&self) -> &'static str {
-        "OBJECT_REMOVED"
+        "OBJECT_DECLARATION_REMOVED"
     }
 
     fn severity(&self) -> Severity {
@@ -47,6 +47,10 @@ impl Rule for RubyObjectRemoved {
         let new = symbols(conn, pair.new)?;
         let mut kept = Vec::new();
         for f in found {
+            let f = Finding {
+                rule: self.id(),
+                ..f
+            };
             let moved = match old.get(&f.symbol) {
                 Some(row) => {
                     reachable_through_ancestor(conn, row, &new)?

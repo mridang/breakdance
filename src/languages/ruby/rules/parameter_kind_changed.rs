@@ -3,7 +3,7 @@
 use super::finding::finding;
 use super::params::same_name;
 use super::symbols::{callable, matched, symbols};
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 use crate::ir::schema;
 use anyhow::Result;
 use rusqlite::Connection;
@@ -15,15 +15,15 @@ use rusqlite::Connection;
 ///
 /// It breaks users because positional calls no longer bind the parameter by position.
 /// Exceptions: parameters of the same kind are not reported, and a parameter is matched by name.
-pub(crate) struct ParameterChangedKind;
+pub(crate) struct ParameterKindChanged;
 
-impl Rule for ParameterChangedKind {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+impl Rule for ParameterKindChanged {
+    fn category(&self) -> Category {
+        Category::Signature
     }
 
     fn id(&self) -> &'static str {
-        "PARAMETER_CHANGED_KIND"
+        "PARAMETER_KIND_CHANGED"
     }
 
     fn severity(&self) -> Severity {

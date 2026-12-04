@@ -2,7 +2,7 @@
 
 use super::finding::finding;
 use super::symbols::{matched, symbols};
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 use crate::ir::schema;
 use crate::ir::vocab::SymbolKind;
 use anyhow::Result;
@@ -18,8 +18,8 @@ use rusqlite::Connection;
 pub(crate) struct PropertyTypeChanged;
 
 impl Rule for PropertyTypeChanged {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+    fn category(&self) -> Category {
+        Category::Type
     }
 
     fn id(&self) -> &'static str {

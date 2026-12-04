@@ -1,64 +1,66 @@
 //! The Ruby breaking-change rules: the members, parameters and types a Ruby caller depends on.
 
 mod ancestry;
-mod constant_value;
+mod class_superclass_changed;
+mod constant_value_changed;
 mod finding;
-mod member_scope;
-mod object_removed;
+mod member_static_added;
+mod member_static_removed;
+mod object_declaration_removed;
+mod object_kind_changed;
+mod object_visibility_narrowed;
 mod param_diff;
 mod param_types;
-mod parameter_default;
-mod parameter_kind;
-mod parameter_removed;
-mod parameter_required;
-mod parameter_type;
+mod parameter_declaration_removed;
+mod parameter_default_changed;
+mod parameter_kind_changed;
+mod parameter_required_added;
+mod parameter_required_changed;
+mod parameter_type_changed;
 mod params;
-mod property_readonly;
-mod property_type;
-mod required_parameter;
+mod property_readonly_added;
+mod property_type_changed;
 mod return_text;
-mod return_type;
+mod return_type_changed;
 mod scope;
-mod superclass;
 mod symbols;
-mod type_kind;
-mod visibility;
 
 use crate::ir::rule::Rule;
-use constant_value::ConstantValueChanged;
-use member_scope::{MemberBecameInstance, MemberBecameStatic};
-use object_removed::RubyObjectRemoved;
-use parameter_default::ParameterChangedDefault;
-use parameter_kind::ParameterChangedKind;
-use parameter_removed::ParameterRemoved;
-use parameter_required::ParameterBecameRequired;
-use parameter_type::ParameterTypeChanged;
-use property_readonly::PropertyBecameReadonly;
-use property_type::PropertyTypeChanged;
-use required_parameter::RequiredParameterAdded;
-use return_type::ReturnChangedType;
-use superclass::SuperclassChanged;
-use type_kind::TypeKindChanged;
-use visibility::VisibilityNarrowed;
+use class_superclass_changed::ClassSuperclassChanged;
+use constant_value_changed::ConstantValueChanged;
+use member_static_added::MemberStaticAdded;
+use member_static_removed::MemberStaticRemoved;
+use object_declaration_removed::ObjectDeclarationRemoved;
+use object_kind_changed::ObjectKindChanged;
+use object_visibility_narrowed::ObjectVisibilityNarrowed;
+use parameter_declaration_removed::ParameterDeclarationRemoved;
+use parameter_default_changed::ParameterDefaultChanged;
+use parameter_kind_changed::ParameterKindChanged;
+use parameter_required_added::ParameterRequiredAdded;
+use parameter_required_changed::ParameterRequiredChanged;
+use parameter_type_changed::ParameterTypeChanged;
+use property_readonly_added::PropertyReadonlyAdded;
+use property_type_changed::PropertyTypeChanged;
+use return_type_changed::ReturnTypeChanged;
 
 /// The rules Ruby runs, in order.
 pub fn rules() -> Vec<Box<dyn Rule>> {
     vec![
-        Box::new(RubyObjectRemoved),
-        Box::new(VisibilityNarrowed),
-        Box::new(TypeKindChanged),
-        Box::new(SuperclassChanged),
-        Box::new(ParameterRemoved),
-        Box::new(RequiredParameterAdded),
+        Box::new(ObjectDeclarationRemoved),
+        Box::new(ObjectVisibilityNarrowed),
+        Box::new(ObjectKindChanged),
+        Box::new(ClassSuperclassChanged),
+        Box::new(ParameterDeclarationRemoved),
+        Box::new(ParameterRequiredAdded),
         Box::new(ParameterTypeChanged),
-        Box::new(PropertyBecameReadonly),
-        Box::new(MemberBecameStatic),
-        Box::new(MemberBecameInstance),
+        Box::new(PropertyReadonlyAdded),
+        Box::new(MemberStaticAdded),
+        Box::new(MemberStaticRemoved),
         Box::new(ConstantValueChanged),
-        Box::new(ParameterChangedDefault),
-        Box::new(ParameterBecameRequired),
-        Box::new(ParameterChangedKind),
-        Box::new(ReturnChangedType),
+        Box::new(ParameterDefaultChanged),
+        Box::new(ParameterRequiredChanged),
+        Box::new(ParameterKindChanged),
+        Box::new(ReturnTypeChanged),
         Box::new(PropertyTypeChanged),
     ]
 }

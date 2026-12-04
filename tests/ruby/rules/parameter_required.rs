@@ -16,7 +16,7 @@ fn an_optional_parameter_becoming_required_is_a_finding() {
         ModelVisibility::Public,
         vec![param("retries", ModelParam::Positional, false)],
     )]);
-    let found = run("PARAMETER_BECAME_REQUIRED", &old, &new);
+    let found = run("PARAMETER_REQUIRED_CHANGED", &old, &new);
     assert_eq!(
         messages(&found),
         ["public Method Client#run parameter retries became required"]

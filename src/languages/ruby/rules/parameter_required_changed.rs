@@ -3,7 +3,7 @@
 use super::finding::finding;
 use super::params::same_name;
 use super::symbols::{callable, matched, symbols};
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 use crate::ir::schema;
 use anyhow::Result;
 use rusqlite::Connection;
@@ -16,15 +16,15 @@ use rusqlite::Connection;
 /// It breaks users because calls that omit the parameter raise `ArgumentError`.
 /// Exceptions: a parameter that is required on both sides, and a new optional parameter, are not
 /// reported.
-pub(crate) struct ParameterBecameRequired;
+pub(crate) struct ParameterRequiredChanged;
 
-impl Rule for ParameterBecameRequired {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+impl Rule for ParameterRequiredChanged {
+    fn category(&self) -> Category {
+        Category::Modifier
     }
 
     fn id(&self) -> &'static str {
-        "PARAMETER_BECAME_REQUIRED"
+        "PARAMETER_REQUIRED_CHANGED"
     }
 
     fn severity(&self) -> Severity {

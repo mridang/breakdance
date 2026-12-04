@@ -21,8 +21,8 @@ fn adding_an_optional_positional_parameter_is_not_a_finding() {
             param("b", ModelParam::Positional, true),
         ],
     )]);
-    assert!(run("REQUIRED_PARAMETER_ADDED", &old, &new).is_empty());
-    assert!(run("PARAMETER_REMOVED", &old, &new).is_empty());
+    assert!(run("PARAMETER_REQUIRED_ADDED", &old, &new).is_empty());
+    assert!(run("PARAMETER_DECLARATION_REMOVED", &old, &new).is_empty());
 }
 
 #[test]
@@ -43,7 +43,7 @@ fn adding_a_required_positional_parameter_is_a_finding() {
         ],
     )]);
     assert_eq!(
-        messages(&run("REQUIRED_PARAMETER_ADDED", &old, &new)),
+        messages(&run("PARAMETER_REQUIRED_ADDED", &old, &new)),
         ["public Method Client#run gained required parameter b"]
     );
 }
@@ -66,7 +66,7 @@ fn adding_a_required_keyword_is_a_finding() {
         ],
     )]);
     assert_eq!(
-        messages(&run("REQUIRED_PARAMETER_ADDED", &old, &new)),
+        messages(&run("PARAMETER_REQUIRED_ADDED", &old, &new)),
         ["public Method Client#run gained required parameter token"]
     );
 }
@@ -85,5 +85,5 @@ fn adding_an_optional_keyword_is_not_a_finding() {
         ModelVisibility::Public,
         vec![param("retries", ModelParam::KeywordOnly, true)],
     )]);
-    assert!(run("REQUIRED_PARAMETER_ADDED", &old, &new).is_empty());
+    assert!(run("PARAMETER_REQUIRED_ADDED", &old, &new).is_empty());
 }

@@ -3,7 +3,7 @@
 use super::finding::finding;
 use super::param_diff::removed_parameters;
 use super::symbols::{callable, matched, symbols};
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 use crate::ir::schema;
 use anyhow::Result;
 use rusqlite::Connection;
@@ -18,15 +18,15 @@ use rusqlite::Connection;
 /// Exceptions: a removed positional parameter is fine when the new side takes a rest parameter, and
 /// a removed keyword is fine
 /// when the new side takes `**opts`.
-pub(crate) struct ParameterRemoved;
+pub(crate) struct ParameterDeclarationRemoved;
 
-impl Rule for ParameterRemoved {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+impl Rule for ParameterDeclarationRemoved {
+    fn category(&self) -> Category {
+        Category::Removed
     }
 
     fn id(&self) -> &'static str {
-        "PARAMETER_REMOVED"
+        "PARAMETER_DECLARATION_REMOVED"
     }
 
     fn severity(&self) -> Severity {

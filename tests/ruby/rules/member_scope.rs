@@ -12,12 +12,12 @@ fn an_instance_method_becoming_a_singleton_is_a_finding() {
         vec![],
     )]);
     let new = snapshot(vec![singleton("Client", "build")]);
-    let found = run("MEMBER_BECAME_STATIC", &old, &new);
+    let found = run("MEMBER_STATIC_ADDED", &old, &new);
     assert_eq!(
         messages(&found),
         ["public Method Client#build became static"]
     );
-    assert_eq!(found[0].rule, "MEMBER_BECAME_STATIC");
+    assert_eq!(found[0].rule, "MEMBER_STATIC_ADDED");
 }
 
 #[test]
@@ -29,5 +29,5 @@ fn a_singleton_becoming_an_instance_method_is_a_finding() {
         ModelVisibility::Public,
         vec![],
     )]);
-    assert_eq!(run("MEMBER_BECAME_INSTANCE", &old, &new).len(), 1);
+    assert_eq!(run("MEMBER_STATIC_REMOVED", &old, &new).len(), 1);
 }

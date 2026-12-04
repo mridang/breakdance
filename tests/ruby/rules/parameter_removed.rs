@@ -20,7 +20,7 @@ fn a_removed_positional_parameter_is_a_finding() {
         ModelVisibility::Public,
         vec![param("a", ModelParam::Positional, false)],
     )]);
-    let found = run("PARAMETER_REMOVED", &old, &new);
+    let found = run("PARAMETER_DECLARATION_REMOVED", &old, &new);
     assert_eq!(
         messages(&found),
         ["public Method Client#run lost parameter b"]
@@ -45,7 +45,7 @@ fn a_removed_keyword_parameter_is_a_finding() {
         vec![param("x", ModelParam::Positional, false)],
     )]);
     assert_eq!(
-        messages(&run("PARAMETER_REMOVED", &old, &new)),
+        messages(&run("PARAMETER_DECLARATION_REMOVED", &old, &new)),
         ["public Method Client#run lost parameter retries"]
     );
 }
@@ -64,5 +64,5 @@ fn a_removed_keyword_is_fine_when_the_new_side_takes_any_keyword() {
         ModelVisibility::Public,
         vec![param("opts", ModelParam::KeywordVariadic, false)],
     )]);
-    assert!(run("PARAMETER_REMOVED", &old, &new).is_empty());
+    assert!(run("PARAMETER_DECLARATION_REMOVED", &old, &new).is_empty());
 }

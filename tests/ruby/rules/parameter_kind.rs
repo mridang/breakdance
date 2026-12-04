@@ -16,5 +16,5 @@ fn a_positional_parameter_becoming_a_keyword_is_a_finding() {
         ModelVisibility::Public,
         vec![param("retries", ModelParam::KeywordOnly, false)],
     )]);
-    assert_eq!(run("PARAMETER_CHANGED_KIND", &old, &new).len(), 1);
+    assert_eq!(run("PARAMETER_KIND_CHANGED", &old, &new).len(), 1);
 }

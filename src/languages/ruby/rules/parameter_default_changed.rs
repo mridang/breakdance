@@ -3,7 +3,7 @@
 use super::finding::finding;
 use super::params::same_name;
 use super::symbols::{callable, matched, symbols};
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 use crate::ir::schema;
 use anyhow::Result;
 use rusqlite::Connection;
@@ -17,15 +17,15 @@ use rusqlite::Connection;
 /// It is reported for review because omitted arguments now mean something else, but every existing
 /// call still compiles and runs.
 /// Exceptions: required parameters, and defaults that are the same on both sides, are not reported.
-pub(crate) struct ParameterChangedDefault;
+pub(crate) struct ParameterDefaultChanged;
 
-impl Rule for ParameterChangedDefault {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+impl Rule for ParameterDefaultChanged {
+    fn category(&self) -> Category {
+        Category::Value
     }
 
     fn id(&self) -> &'static str {
-        "PARAMETER_CHANGED_DEFAULT"
+        "PARAMETER_DEFAULT_CHANGED"
     }
 
     fn severity(&self) -> Severity {

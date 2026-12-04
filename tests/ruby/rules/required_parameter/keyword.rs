@@ -16,5 +16,5 @@ fn an_optional_keyword_made_required_is_a_finding() {
         ModelVisibility::Public,
         vec![param("retries", ModelParam::KeywordOnly, false)],
     )]);
-    assert_eq!(run("REQUIRED_PARAMETER_ADDED", &old, &new).len(), 1);
+    assert_eq!(run("PARAMETER_REQUIRED_ADDED", &old, &new).len(), 1);
 }

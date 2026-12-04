@@ -2,7 +2,7 @@
 
 use super::finding::finding;
 use super::symbols::{matched, rank, symbols};
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
 
@@ -15,15 +15,15 @@ use rusqlite::Connection;
 /// `NoMethodError`. Exceptions: widening
 /// (private to public) is not reported, and a member whose visibility is unknown on either side is
 /// not compared.
-pub(crate) struct VisibilityNarrowed;
+pub(crate) struct ObjectVisibilityNarrowed;
 
-impl Rule for VisibilityNarrowed {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+impl Rule for ObjectVisibilityNarrowed {
+    fn category(&self) -> Category {
+        Category::Narrowed
     }
 
     fn id(&self) -> &'static str {
-        "VISIBILITY_NARROWED"
+        "OBJECT_VISIBILITY_NARROWED"
     }
 
     fn severity(&self) -> Severity {

@@ -3,7 +3,7 @@
 use super::finding::finding;
 use super::return_text::return_text;
 use super::symbols::{callable, matched, symbols};
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
 
@@ -15,15 +15,15 @@ use rusqlite::Connection;
 /// It breaks users because callers that rely on the old return type no longer type-check or behave
 /// the same.
 /// Exceptions: a method with no declared return type on either side is not compared.
-pub(crate) struct ReturnChangedType;
+pub(crate) struct ReturnTypeChanged;
 
-impl Rule for ReturnChangedType {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+impl Rule for ReturnTypeChanged {
+    fn category(&self) -> Category {
+        Category::Type
     }
 
     fn id(&self) -> &'static str {
-        "RETURN_CHANGED_TYPE"
+        "RETURN_TYPE_CHANGED"
     }
 
     fn severity(&self) -> Severity {

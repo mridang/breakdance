@@ -2,7 +2,7 @@
 
 use super::finding::finding;
 use super::symbols::{is_namespace, matched, symbols};
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 use crate::ir::vocab::Visibility;
 use anyhow::Result;
 use rusqlite::Connection;
@@ -14,15 +14,15 @@ use rusqlite::Connection;
 /// It breaks users because `Client.new` and subclassing stop working, and `include` stops working
 /// when a class is used as a module.
 /// Exceptions: private namespaces are skipped, and only class and module kinds are compared.
-pub(crate) struct TypeKindChanged;
+pub(crate) struct ObjectKindChanged;
 
-impl Rule for TypeKindChanged {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+impl Rule for ObjectKindChanged {
+    fn category(&self) -> Category {
+        Category::Kind
     }
 
     fn id(&self) -> &'static str {
-        "TYPE_KIND_CHANGED"
+        "OBJECT_KIND_CHANGED"
     }
 
     fn severity(&self) -> Severity {

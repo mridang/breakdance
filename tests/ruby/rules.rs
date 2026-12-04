@@ -28,5 +28,10 @@ fn ruby_runs_each_rule_once_with_a_unique_id() {
     unique.sort();
     unique.dedup();
     assert_eq!(unique.len(), ids.len());
-    assert_eq!(ids.iter().filter(|id| **id == "OBJECT_REMOVED").count(), 1);
+    assert_eq!(
+        ids.iter()
+            .filter(|id| **id == "OBJECT_DECLARATION_REMOVED")
+            .count(),
+        1
+    );
 }

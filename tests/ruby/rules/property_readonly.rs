@@ -7,7 +7,7 @@ fn an_accessor_losing_its_writer_is_a_finding() {
     let old = snapshot(vec![property("Client", "name", false)]);
     let new = snapshot(vec![property("Client", "name", true)]);
     assert_eq!(
-        messages(&run("PROPERTY_BECAME_READONLY", &old, &new)),
+        messages(&run("PROPERTY_READONLY_ADDED", &old, &new)),
         ["public Property Client#name became read-only"]
     );
 }
@@ -16,5 +16,5 @@ fn an_accessor_losing_its_writer_is_a_finding() {
 fn a_reader_gaining_a_writer_is_not_a_finding() {
     let old = snapshot(vec![property("Client", "name", true)]);
     let new = snapshot(vec![property("Client", "name", false)]);
-    assert!(run("PROPERTY_BECAME_READONLY", &old, &new).is_empty());
+    assert!(run("PROPERTY_READONLY_ADDED", &old, &new).is_empty());
 }

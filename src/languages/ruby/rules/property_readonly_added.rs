@@ -2,7 +2,7 @@
 
 use super::finding::finding;
 use super::symbols::{matched, symbols};
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 use crate::ir::schema;
 use crate::ir::vocab::{Modifier, SymbolKind};
 use anyhow::Result;
@@ -15,7 +15,7 @@ use rusqlite::Connection;
 ///
 /// It breaks users because assignments such as `client.name = value` raise `NoMethodError`.
 /// Exceptions: a property that was already read-only, or that gains a writer, is not reported.
-pub(crate) struct PropertyBecameReadonly;
+pub(crate) struct PropertyReadonlyAdded;
 
 /// True when the symbol carries the readonly modifier.
 pub(crate) fn readonly(conn: &Connection, symbol_id: i64) -> Result<bool> {
@@ -24,13 +24,13 @@ pub(crate) fn readonly(conn: &Connection, symbol_id: i64) -> Result<bool> {
         .any(|m| m.modifier == Some(Modifier::Readonly)))
 }
 
-impl Rule for PropertyBecameReadonly {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+impl Rule for PropertyReadonlyAdded {
+    fn category(&self) -> Category {
+        Category::Modifier
     }
 
     fn id(&self) -> &'static str {
-        "PROPERTY_BECAME_READONLY"
+        "PROPERTY_READONLY_ADDED"
     }
 
     fn severity(&self) -> Severity {

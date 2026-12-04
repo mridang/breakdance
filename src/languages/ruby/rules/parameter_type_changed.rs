@@ -3,7 +3,7 @@
 use super::finding::finding;
 use super::param_types::changed_types;
 use super::symbols::{callable, matched, symbols};
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 use crate::ir::schema;
 use anyhow::Result;
 use rusqlite::Connection;
@@ -19,8 +19,8 @@ use rusqlite::Connection;
 pub(crate) struct ParameterTypeChanged;
 
 impl Rule for ParameterTypeChanged {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+    fn category(&self) -> Category {
+        Category::Type
     }
 
     fn id(&self) -> &'static str {

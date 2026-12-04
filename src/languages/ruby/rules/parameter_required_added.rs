@@ -4,7 +4,7 @@
 use super::finding::finding;
 use super::param_diff::added_required;
 use super::symbols::{callable, matched, symbols};
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 use crate::ir::schema;
 use anyhow::Result;
 use rusqlite::Connection;
@@ -16,15 +16,15 @@ use rusqlite::Connection;
 ///
 /// It breaks users because every existing call that omits the new parameter raises `ArgumentError`.
 /// Exceptions: optional parameters are not reported.
-pub(crate) struct RequiredParameterAdded;
+pub(crate) struct ParameterRequiredAdded;
 
-impl Rule for RequiredParameterAdded {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+impl Rule for ParameterRequiredAdded {
+    fn category(&self) -> Category {
+        Category::Added
     }
 
     fn id(&self) -> &'static str {
-        "REQUIRED_PARAMETER_ADDED"
+        "PARAMETER_REQUIRED_ADDED"
     }
 
     fn severity(&self) -> Severity {

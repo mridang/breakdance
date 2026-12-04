@@ -3,7 +3,7 @@
 use super::ancestry::superclass;
 use super::finding::finding;
 use super::symbols::{matched, symbols};
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 use crate::ir::vocab::SymbolKind;
 use anyhow::Result;
 use rusqlite::Connection;
@@ -17,15 +17,15 @@ use rusqlite::Connection;
 /// different class.
 /// Exceptions: gaining a superclass where there was none, and an `Object` superclass, are not
 /// reported.
-pub(crate) struct SuperclassChanged;
+pub(crate) struct ClassSuperclassChanged;
 
-impl Rule for SuperclassChanged {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+impl Rule for ClassSuperclassChanged {
+    fn category(&self) -> Category {
+        Category::Supertype
     }
 
     fn id(&self) -> &'static str {
-        "SUPERCLASS_CHANGED"
+        "CLASS_SUPERCLASS_CHANGED"
     }
 
     fn severity(&self) -> Severity {
