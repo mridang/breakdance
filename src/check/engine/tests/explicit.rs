@@ -7,15 +7,21 @@ const EXPLICIT: &str = r#"{
       "source": {"tool": "t", "tool_version": null, "format_version": null},
       "unresolved": [],
       "symbols": [
-        {"id": "A", "kind": "class", "name": "A", "parent": null, "visibility": "public", "modifiers": [],
-         "type_params": [], "supertypes": [], "signature": null, "ty": null, "value": null, "deprecated": null,
+        {"id": "A", "kind": "class", "name": "A", "parent": null, "visibility": "public",
+        "modifiers": [],
+         "type_params": [], "supertypes": [], "signature": null, "ty": null, "value": null,
+         "deprecated": null,
          "internal": false, "docs": "A client.\n@api", "annotations": [], "ext": {}},
-        {"id": "A::get()", "kind": "method", "name": "get", "parent": "A", "visibility": "public", "modifiers": [],
+        {"id": "A::get()", "kind": "method", "name": "get", "parent": "A", "visibility": "public",
+        "modifiers": [],
          "type_params": [], "supertypes": [], "ty": null, "value": null, "deprecated": null,
-         "signature": {"params": [], "returns": {"text": "B", "origin": "internal", "target": "B", "args": [], "nullable": null}, "throws": []},
+         "signature": {"params": [], "returns": {"text": "B", "origin": "internal", "target": "B",
+         "args": [], "nullable": null}, "throws": []},
          "internal": false, "docs": null, "annotations": [], "ext": {}},
-        {"id": "B", "kind": "class", "name": "B", "parent": null, "visibility": "public", "modifiers": [],
-         "type_params": [], "supertypes": [], "signature": null, "ty": null, "value": null, "deprecated": null,
+        {"id": "B", "kind": "class", "name": "B", "parent": null, "visibility": "public",
+        "modifiers": [],
+         "type_params": [], "supertypes": [], "signature": null, "ty": null, "value": null,
+         "deprecated": null,
          "internal": false, "docs": null, "annotations": [], "ext": {}}
       ]
     }"#;
