@@ -41,20 +41,24 @@ fn member(kind: &'static str, mut s: Symbol) -> Entry<RustSig> {
     let mut e = Entry::new(kind, s.id.clone(), labels, RustSig::default());
     e.name = s.name.clone();
     e.docs = s.docs.take();
-    e.sig.symbol = Some(s);
+    e.bases = s.supertypes.iter().map(|t| t.ty.text.clone()).collect();
+    e.sig = RustSig::of_symbol(s);
     e
 }
 
 /// The symbols of an entry in the order the page read them.
 pub(crate) fn symbols_of(mut e: Entry<RustSig>) -> Vec<Symbol> {
     let members = std::mem::take(&mut e.members);
-    let own = e.sig.symbol.take().map(|mut s| {
-        s.modifiers = e.labels;
-        s.docs = e.docs;
-        s
-    });
+    let kind = e.kind;
+    let shared = Shared {
+        path: e.path,
+        name: e.name,
+        labels: e.labels,
+        docs: e.docs,
+    };
+    let own = e.sig.into_symbol(shared);
     let rest = members.into_iter().flat_map(symbols_of);
-    if e.kind == "mod" {
+    if kind == "mod" {
         rest.chain(own).collect()
     } else {
         own.into_iter().chain(rest).collect()
