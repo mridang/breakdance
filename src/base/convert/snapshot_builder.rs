@@ -27,7 +27,7 @@ use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The symbols and notes of one snapshot, collected before the snapshot is built.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct SnapshotBuilder {
     /// The language the snapshot is for, such as `java`.
     language: String,
