@@ -6,10 +6,7 @@
 
 use super::constants_page::Constants;
 use super::model::{Member, MemberKind, Modifier, Nesting, Parameter, Type, TypeKind};
-use super::signature::{
-    Heritage, member_modifiers, normalize, parameters, parenthesised, split_outside,
-    take_annotations, type_modifiers, type_parameters_of_name,
-};
+use super::signature::{Heritage, Text};
 use crate::base::html::{Links, Node, collapse_whitespace};
 use scraper::Node as DomNode;
 
@@ -71,7 +68,7 @@ pub(crate) fn read(root: Node<'_>, consts: &Constants) -> Option<Type> {
         kind,
         qualified_name,
         nesting,
-        modifiers: type_modifiers(
+        modifiers: Text::type_modifiers(
             &text_of(signature, MODIFIERS),
             kind,
             nesting == Nesting::Member,
@@ -79,7 +76,7 @@ pub(crate) fn read(root: Node<'_>, consts: &Constants) -> Option<Type> {
         annotations: annotations_of(signature),
         deprecated: docs.deprecated,
         doc: docs.comment(),
-        type_parameters: type_parameters_of_name(&name_text),
+        type_parameters: Text::type_parameters_of_name(&name_text),
         superclass: heritage.superclass,
         interfaces: heritage.interfaces,
         permits: heritage.permits,
@@ -140,7 +137,7 @@ fn heritage_text(signature: Node<'_>) -> String {
 fn annotations_of(node: Node<'_>) -> Vec<String> {
     node.first(ANNOTATIONS)
         .map(|annotations| {
-            take_annotations(&collapse_whitespace(
+            Text::take_annotations(&collapse_whitespace(
                 &annotations.linked_text(&JavadocLinks),
             ))
             .0
@@ -183,8 +180,10 @@ fn record_components(signature: Node<'_>, name: Node<'_>) -> Vec<Member> {
     let name = collapse_whitespace(&name.linked_text(&JavadocLinks));
     let inner = whole
         .find(&name)
-        .and_then(|at| parenthesised(whole[at + name.len()..].trim_start()));
-    let components = inner.map(|list| parameters(list).0).unwrap_or_default();
+        .and_then(|at| Text::parenthesised(whole[at + name.len()..].trim_start()));
+    let components = inner
+        .map(|list| Text::parameters(list).0)
+        .unwrap_or_default();
     components
         .into_iter()
         .map(|component| Member {
@@ -213,7 +212,7 @@ fn member(detail: Node<'_>, owner: &Owner<'_>, consts: &Constants) -> Option<Mem
     };
     let return_type = signature
         .first(RETURN_TYPE)
-        .map(|result| normalize(&result.linked_text(&JavadocLinks)));
+        .map(|result| Text::normalize(&result.linked_text(&JavadocLinks)));
     let (name, return_type, ty) = match kind {
         MemberKind::Constructor => ("<init>".to_string(), Some("void".to_string()), None),
         MemberKind::Method => (name, return_type, None),
@@ -222,7 +221,7 @@ fn member(detail: Node<'_>, owner: &Owner<'_>, consts: &Constants) -> Option<Mem
     Some(Member {
         kind,
         name,
-        modifiers: member_modifiers(
+        modifiers: Text::member_modifiers(
             &text_of(signature, MODIFIERS),
             kind,
             owner.kind.is_interface(),
@@ -233,7 +232,9 @@ fn member(detail: Node<'_>, owner: &Owner<'_>, consts: &Constants) -> Option<Mem
         type_parameters: signature
             .first(TYPE_PARAMETERS)
             .map(|found| {
-                type_parameters_of_name(&collapse_whitespace(&found.linked_text(&JavadocLinks)))
+                Text::type_parameters_of_name(&collapse_whitespace(
+                    &found.linked_text(&JavadocLinks),
+                ))
             })
             .unwrap_or_default(),
         return_type,
@@ -275,7 +276,7 @@ fn parameters_of(signature: Node<'_>) -> (Vec<Parameter>, bool) {
                 .strip_prefix('(')
                 .and_then(|rest| rest.strip_suffix(')'))
                 .unwrap_or(text.as_str());
-            parameters(inner)
+            Text::parameters(inner)
         })
         .unwrap_or_default()
 }
@@ -285,12 +286,12 @@ fn throws_of(signature: Node<'_>) -> Vec<String> {
     signature
         .first(EXCEPTIONS)
         .map(|exceptions| {
-            split_outside(
+            Text::split_outside(
                 &collapse_whitespace(&exceptions.linked_text(&JavadocLinks)),
                 ',',
             )
             .iter()
-            .map(|exception| normalize(exception))
+            .map(|exception| Text::normalize(exception))
             .collect()
         })
         .unwrap_or_default()
@@ -452,7 +453,7 @@ fn notes_of(list: Node<'_>) -> Vec<Note> {
 /// The entry a `dd` makes under its label. Javadoc's labels become tag lines, `Default:` becomes
 /// the value, and any other label makes no entry.
 fn note(label: &str, dd: Node<'_>) -> Option<Note> {
-    let body = normalize(&dd.linked_text(&JavadocLinks));
+    let body = Text::normalize(&dd.linked_text(&JavadocLinks));
     let (name, description) = body.split_once(" - ").unwrap_or((body.as_str(), ""));
     let tag = |line: String| Note::Tag(line.trim_end().to_string());
     match label {

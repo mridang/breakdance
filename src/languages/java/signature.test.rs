@@ -3,22 +3,22 @@ use super::*;
 #[test]
 fn split_outside_ignores_separators_in_brackets_and_strings() {
     assert_eq!(
-        split_outside("Map<K, V>, @A(\"x, y\") int, , T", ','),
+        Text::split_outside("Map<K, V>, @A(\"x, y\") int, , T", ','),
         vec!["Map<K, V>", "@A(\"x, y\") int", "T"]
     );
-    assert!(split_outside("", ',').is_empty());
+    assert!(Text::split_outside("", ',').is_empty());
 }
 
 #[test]
 fn annotations_end_at_their_closing_parenthesis_even_with_one_quoted() {
-    let (annotations, rest) = take_annotations("@A @B(v = \"a ) b\") @C.D(1) int x");
+    let (annotations, rest) = Text::take_annotations("@A @B(v = \"a ) b\") @C.D(1) int x");
     assert_eq!(annotations, vec!["@A", "@B(v = \"a ) b\")", "@C.D(1)"]);
     assert_eq!(rest, "int x");
 }
 
 #[test]
 fn varargs_read_as_arrays_and_mark_the_list_variadic() {
-    let (params, variadic) = parameters("final java.lang.String a, @N int... rest");
+    let (params, variadic) = Text::parameters("final java.lang.String a, @N int... rest");
     assert!(variadic);
     assert_eq!(params[0].ty, "java.lang.String");
     assert_eq!(params[1].ty, "int[]");
@@ -27,7 +27,8 @@ fn varargs_read_as_arrays_and_mark_the_list_variadic() {
 
 #[test]
 fn type_parameters_keep_their_bounds() {
-    let tps = type_parameters_of_name("Box<T extends Comparable<T> & java.io.Serializable, U>");
+    let tps =
+        Text::type_parameters_of_name("Box<T extends Comparable<T> & java.io.Serializable, U>");
     assert_eq!(tps[0].name, "T");
     assert_eq!(tps[0].bounds, vec!["Comparable<T>", "java.io.Serializable"]);
     assert!(tps[1].bounds.is_empty());
@@ -41,11 +42,11 @@ fn implicit_modifiers_are_added_in_printed_order() {
             .collect::<Vec<_>>()
     };
     assert_eq!(
-        words(member_modifiers("default", MemberKind::Method, true)),
+        words(Text::member_modifiers("default", MemberKind::Method, true)),
         vec!["public", "default"]
     );
     assert_eq!(
-        words(type_modifiers(
+        words(Text::type_modifiers(
             "public interface",
             TypeKind::Interface,
             true
