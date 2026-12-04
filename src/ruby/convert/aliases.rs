@@ -1,9 +1,9 @@
 //! Resolves the aliases: each alias copies its target's symbol, or is noted as unresolved when the
 //! target is missing.
 
+use super::ext::Ext;
 use super::merge::Merge;
 use crate::model::{Kind, Symbol, Unresolved, Visibility};
-use serde_json::json;
 
 /// Adds every pending alias as a symbol that copies its target, keeping the method when one is
 /// already defined.
@@ -11,13 +11,10 @@ pub(crate) fn aliases(m: &mut Merge<'_>) {
     for (owner, new, old) in std::mem::take(&mut m.aliases) {
         let id = format!("{owner}#{new}");
         let old_id = format!("{owner}#{old}");
-        let defined = m
-            .macc
-            .get(&id)
-            .is_some_and(|x| x.yard.is_some() || !x.rbs.is_empty());
+        let defined = m.macc.get(&id).is_some_and(|x| x.yard.is_some());
         if m.syms.contains_key(&id) && defined {
             if let Some(s) = m.syms.get_mut(&id) {
-                s.ext.insert("alias_of".into(), json!(old));
+                Ext::new(&mut s.ext).set_text("alias_of", &old);
             }
             continue;
         }
@@ -39,7 +36,7 @@ pub(crate) fn aliases(m: &mut Merge<'_>) {
                 c
             }
         };
-        s.ext.insert("alias_of".into(), json!(old));
+        Ext::new(&mut s.ext).set_text("alias_of", &old);
         m.syms.insert(id, s);
     }
 }

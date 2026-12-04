@@ -1,13 +1,13 @@
 //! Turns a YARD class or module into its namespace symbol, with its docs, supertypes and raw
 //! fields.
 
-use super::docs::{clean_doc, deprecation, examples, is_internal, tag_annotations};
+use super::docs::{clean_doc, deprecation, is_internal, tag_annotations};
+use super::ext::Ext;
 use super::merge::Merge;
 use super::supertypes::push_unique;
 use crate::base::html::Entry;
 use crate::model::{Kind, Symbol, Visibility};
 use crate::ruby::dump::RbSig;
-use serde_json::json;
 use std::collections::BTreeMap;
 
 /// Adds or updates the public namespace symbol `id` of kind `kind`, and returns it.
@@ -46,22 +46,19 @@ pub(crate) fn namespace(m: &mut Merge<'_>, id: &str, o: &Entry<RbSig>) {
             s.annotations.push(a);
         }
     }
-    if let Some(e) = examples(&o.sig.tags) {
-        s.ext.insert("examples".into(), e);
-    }
     let (superclass, includes) = o.bases.split_at(usize::from(o.sig.inherits));
-    s.ext.insert("kind".into(), json!(o.kind));
+    let mut ext = Ext::new(&mut s.ext);
+    ext.set_examples(&o.sig.tags);
+    ext.set_text("kind", &o.kind);
     if let Some(sc) = superclass.first() {
-        s.ext.insert("superclass".into(), json!(sc));
+        ext.set_text("superclass", sc);
     }
-    if !o.sig.tags.is_empty() {
-        s.ext.insert("tags".into(), json!(o.sig.tags));
-    }
+    ext.set_tags(&o.sig.tags);
     if let Some(f) = &o.sig.file {
-        s.ext.entry("file".into()).or_insert(json!(f));
+        ext.keep_text("file", f);
     }
     if let Some(l) = o.sig.line {
-        s.ext.entry("line".into()).or_insert(json!(l));
+        ext.keep_number("line", l);
     }
     if let Some(sc) = superclass
         .first()

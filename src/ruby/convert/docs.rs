@@ -4,7 +4,6 @@
 use crate::model::Deprecation;
 use crate::ruby::dump::Tag;
 use crate::ruby::text::norm;
-use serde_json::{Value, json};
 
 /// True when the docstring carries `:nodoc:`, or a tag marks the symbol private.
 pub(crate) fn is_internal(doc: &str, tags: &[Tag]) -> bool {
@@ -65,14 +64,4 @@ pub(crate) fn tag_annotations(tags: &[Tag]) -> Vec<String> {
         .collect();
     v.dedup();
     v
-}
-
-/// The `@example` tags as a JSON array, or none when there are none.
-pub(crate) fn examples(tags: &[Tag]) -> Option<Value> {
-    let ex: Vec<Value> = tags
-        .iter()
-        .filter(|t| t.tag.as_deref() == Some("example"))
-        .map(|t| json!({"name": t.name, "text": t.text}))
-        .collect();
-    (!ex.is_empty()).then_some(Value::Array(ex))
 }

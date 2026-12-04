@@ -1,55 +1,37 @@
-//! Reads YARD's HTML pages (`yard doc`, default template) into the same input the JSON dump gives.
+//! Reads YARD's HTML pages (`yard doc`, default template) into the input the converter takes.
+//!
+//! `Pages` reads the set of pages and `YardPage` reads one page: its title names the YARD version,
+//! and its heading names the class or module. `ClassPage` turns that object into one `Entry`. Its
+//! `PageBody` is the content element that lists the members, through `Summary`, `ConstantList`,
+//! `MemberDetails` with its `Heading`, `Member` and `Attribute`, `Docstring`, `TagList` and the
+//! `Field`s of the definition lists. Each page object reads its selectors from constants on its
+//! own type, and reads the children of an element through `Element`.
 
-mod constants;
+mod attribute;
+mod child;
+mod class_page;
+mod constant;
+mod constant_list;
+mod definition_list;
 mod dialect;
-mod docs;
-mod entry;
+mod docstring;
+mod element;
+mod example;
+mod field;
 mod heading;
-mod helpers;
+mod listed;
 mod member;
-mod methods;
-mod page;
-mod read_page;
-mod tags;
+mod member_details;
+mod note;
+mod page_body;
+mod page_kind;
+mod pages;
+mod param_list;
+mod source_code;
+mod source_location;
+mod summary;
+mod tag_item;
+mod tag_list;
+mod yard_page;
 
-use crate::base::html::{Page, Reader};
-use crate::ruby::dump::Input;
-use anyhow::{Result, anyhow, bail};
-use dialect::RubyDialect;
-use serde_json::json;
-
-/// Reads the class and module pages among the inputs into one input, with the YARD version that
-/// wrote them.
-pub(crate) fn read(pages: &[&str]) -> Result<(Input, Option<String>)> {
-    if pages.is_empty() {
-        bail!("no YARD HTML pages given");
-    }
-    let mut objs = vec![];
-    let mut version = None;
-    let reader = Reader {
-        dialect: RubyDialect,
-    };
-    for p in pages {
-        let doc = Page::parse(p);
-        if version.is_none() {
-            version = doc
-                .first_text("title")?
-                .and_then(|t| t.split("YARD ").nth(1).map(str::to_string))
-                .and_then(|v| v.split_whitespace().next().map(str::to_string));
-        }
-        objs.extend(reader.objects(&doc)?);
-    }
-    if objs.is_empty() {
-        return Err(anyhow!(
-            "no YARD class or module pages among the inputs (pass the directory yard doc wrote)"
-        ));
-    }
-    let input = Input {
-        format_version: Some(json!(1)),
-        yard_version: version.clone(),
-        yard: objs,
-        rbs: vec![],
-        html: true,
-    };
-    Ok((input, version))
-}
+pub(crate) use pages::Pages;

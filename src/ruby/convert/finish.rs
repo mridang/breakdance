@@ -1,8 +1,8 @@
 //! Sorts the merged symbols and notes, marks what HTML lacks, and assembles the snapshot.
 
+use super::ext::Ext;
 use super::merge::Merge;
 use crate::model::{Kind, SCHEMA_VERSION, Snapshot, SourceInfo, Symbol};
-use serde_json::json;
 
 /// Assembles the snapshot from a finished merge: symbols sorted by id, HTML gaps noted, notes
 /// sorted.
@@ -29,7 +29,7 @@ pub(crate) fn finish(
                 _ => &[],
             };
             if !lacks.is_empty() {
-                s.ext.insert("html_lacks".into(), json!(lacks));
+                Ext::new(&mut s.ext).set_texts("html_lacks", lacks);
             }
         }
     }

@@ -1,13 +1,12 @@
 //! Reads the constant and attribute members of a YARD object into the merge.
 
 use super::docs::clean_doc;
-use super::ext::put;
+use super::ext::Ext;
 use super::filter::vis;
 use super::merge::{AAcc, Merge, sep};
 use crate::base::html::Entry;
 use crate::model::{Kind, Symbol};
 use crate::ruby::dump::{RbSig, Scope};
-use serde_json::json;
 
 /// The members of `o` whose kind is `kind`.
 pub(crate) fn members<'a>(
@@ -25,7 +24,7 @@ pub(crate) fn constants(m: &mut Merge<'_>, id: &str, o: &Entry<RbSig>) {
         let word = c.sig.visibility.map(|v| v.word());
         cs.visibility = vis(word);
         if let Some(v) = word {
-            cs.ext.insert("visibility".into(), json!(v));
+            Ext::new(&mut cs.ext).set_text("visibility", v);
         }
         cs.value = c.sig.value.clone();
         let cd = c.docs.clone().unwrap_or_default();
@@ -46,12 +45,8 @@ pub(crate) fn attributes<'a>(m: &mut Merge<'a>, id: &str, o: &'a Entry<RbSig>) {
         e.stat = stat;
         e.read |= a.sig.read;
         e.write |= a.sig.write;
-        put(&mut e.extra, "scope", json!(a.sig.scope.word()));
-        if a.sig.read {
-            put(&mut e.extra, "read", json!(true));
-        }
-        if a.sig.write {
-            put(&mut e.extra, "write", json!(true));
-        }
+        e.fields.scope = Some(a.sig.scope);
+        e.fields.read |= a.sig.read;
+        e.fields.write |= a.sig.write;
     }
 }

@@ -4,17 +4,24 @@
 use super::context::Ctx;
 use crate::base::html::Entry;
 use crate::model::{Symbol, Unresolved};
-use crate::ruby::dump::{RMember, RbSig};
-use serde_json::Value;
+use crate::ruby::dump::{RbSig, Scope};
 use std::collections::BTreeMap;
 
-/// A method under construction: its YARD entry, and every RBS member of the same id.
+/// A method under construction: its YARD entry, under the owner and name it was pushed with.
 pub(crate) struct MAcc<'a> {
     pub(crate) owner: String,
     pub(crate) name: String,
     pub(crate) stat: bool,
     pub(crate) yard: Option<&'a Entry<RbSig>>,
-    pub(crate) rbs: Vec<&'a RMember>,
+}
+
+/// The fields an attribute's own YARD entries record: its scope, and whether a reader or a writer
+/// entry declared it.
+#[derive(Default)]
+pub(crate) struct AttrFields {
+    pub(crate) scope: Option<Scope>,
+    pub(crate) read: bool,
+    pub(crate) write: bool,
 }
 
 /// An attribute under construction: its reader and writer, the YARD methods behind them and the raw
@@ -27,8 +34,7 @@ pub(crate) struct AAcc<'a> {
     pub(crate) read: bool,
     pub(crate) write: bool,
     pub(crate) methods: Vec<&'a Entry<RbSig>>,
-    pub(crate) rbs: Vec<&'a RMember>,
-    pub(crate) extra: BTreeMap<String, Value>,
+    pub(crate) fields: AttrFields,
 }
 
 /// The state of one merge: the context, whether the input is HTML, the notes, and the symbols and

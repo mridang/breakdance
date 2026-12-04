@@ -1,32 +1,17 @@
-//! The type context of one conversion: the known type ids, the package root and each type's type
-//! parameters.
+//! The type context of one conversion: the known type ids and the package root that type names are
+//! resolved against.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
-/// The ids, root and declared type parameters that type names are resolved against.
+/// The ids and root that type names are resolved against.
 pub(crate) struct Ctx {
     pub(crate) known: BTreeSet<String>,
     pub(crate) root: Option<String>,
-    /// Declared type parameter names per type id (`class Box[T]` gives `Box` -> `T`).
-    pub(crate) class_tparams: BTreeMap<String, Vec<String>>,
 }
 
 impl Ctx {
-    /// Type parameters in scope at `scope`: its own and those of every enclosing namespace.
-    pub(crate) fn class_tvars(&self, scope: &str) -> Vec<String> {
-        let mut out = vec![];
-        let mut sc = scope;
-        loop {
-            if let Some(v) = self.class_tparams.get(sc) {
-                out.extend(v.iter().cloned());
-            }
-            if sc.is_empty() {
-                return out;
-            }
-            sc = sc.rfind("::").map_or("", |i| &sc[..i]);
-        }
-    }
-
+    /// The known id a name refers to from the scope `scope`, searching the enclosing namespaces
+    /// from the innermost outwards. A name with a leading `::` is absolute.
     pub(crate) fn resolve(&self, name: &str, scope: &str) -> Option<String> {
         let n = name.trim();
         if let Some(abs) = n.strip_prefix("::") {

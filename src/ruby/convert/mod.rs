@@ -1,5 +1,5 @@
-//! Conversion from the Ruby dump into model snapshots: names, types, signatures and the merge of
-//! YARD with RBS.
+//! Conversion from the Ruby input, YARD's objects, into model snapshots: names, types, signatures
+//! and the extension fields each symbol keeps.
 
 mod aliases;
 mod attributes;
@@ -15,13 +15,7 @@ mod namespace;
 mod origin;
 mod prepare;
 mod propagate;
-mod rbs_decl;
-mod rbs_method;
-mod rbs_namespace;
-mod rbs_params;
-mod rbs_tparams;
 mod signature;
-mod signature_rbs;
 mod signature_yard;
 mod snapshot;
 mod supertypes;
