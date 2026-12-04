@@ -2,6 +2,7 @@
 //! attributes, names, displayed type text, parameters, return types, and the CLR names, generic
 //! constraints and property accessors a declaration gives.
 
+use crate::base::html::{Brackets, angle_contents, leading_annotations};
 use crate::languages::dotnet::model::{AttrArg, Lang, Links, RawAttr, Syntax};
 use crate::model::Visibility;
 
@@ -45,101 +46,17 @@ pub(crate) const VALUE_TYPES: &[&str] = &[
     "System.Void",
 ];
 
-/// Where a scan of C# text stands before a character: its bracket depth, whether it is inside a
-/// string literal, and whether the last string character was an escape.
-#[derive(Clone, Copy, Default)]
-struct Scan {
-    /// The bracket depth.
-    depth: i32,
-    /// Whether the scan is inside a string literal.
-    in_str: bool,
-    /// Whether the last character inside a string was a backslash.
-    escaped: bool,
-}
-
-impl Scan {
-    /// The state after `c`. Inside a string only quotes and escapes matter; outside one, `delta`
-    /// gives how much `c` changes the bracket depth.
-    fn after(self, c: char, delta: impl Fn(char) -> i32) -> Scan {
-        if self.in_str {
-            Scan {
-                in_str: c != '"' || self.escaped,
-                escaped: !self.escaped && c == '\\',
-                ..self
-            }
-        } else {
-            Scan {
-                in_str: c == '"',
-                depth: self.depth + delta(c),
-                escaped: false,
-                ..self
-            }
-        }
-    }
-}
-
-/// Each character of `s` with its byte index and the scan state before it.
-fn before_each(s: &str, delta: impl Fn(char) -> i32 + Copy) -> Vec<(usize, char, Scan)> {
-    s.char_indices()
-        .scan(Scan::default(), |state, (i, c)| {
-            let before = *state;
-            *state = before.after(c, delta);
-            Some((i, c, before))
-        })
-        .collect()
-}
-
-/// How much a C# character changes the bracket depth: `<`, `(`, `[` and `{` open, and their
-/// closers close.
-fn bracket_delta(c: char) -> i32 {
-    match c {
-        '<' | '(' | '[' | '{' => 1,
-        '>' | ')' | ']' | '}' => -1,
-        _ => 0,
-    }
-}
-
 /// The declaration text after its leading `[...]` attribute lists.
 pub(crate) fn skip_attrs(s: &str) -> &str {
-    let s = s.trim_start();
-    match s
-        .starts_with('[')
-        .then(|| close_index(s, '[', ']'))
-        .flatten()
-    {
-        Some(end) => skip_attrs(&s[end..]),
-        None => s,
-    }
+    leading_annotations(s, &["["]).1
 }
 
-/// The byte index just past the `close` that matches the `open` at the start of `s`, skipping
-/// string literals.
-pub(crate) fn close_index(s: &str, open: char, close: char) -> Option<usize> {
-    let delta = move |c: char| {
-        if c == open {
-            1
-        } else if c == close {
-            -1
-        } else {
-            0
-        }
-    };
-    before_each(s, delta)
-        .into_iter()
-        .find_map(|(i, c, before)| {
-            (c == close && !before.in_str && before.after(c, delta).depth == 0)
-                .then(|| i + c.len_utf8())
-        })
-}
-
-/// Splits on commas that sit outside brackets and string literals. Each piece is trimmed; the
-/// last piece is kept only when it has text.
+/// Splits on the commas that sit outside brackets and string literals, with angle brackets counted
+/// by the shared scanner. Each piece is trimmed; the last piece is kept only when it has text.
+/// Unlike the shared `parameter_parts`, empty pieces in the middle are kept, because a generic
+/// argument list such as `<,>` counts them.
 pub(crate) fn split_args(s: &str) -> Vec<String> {
-    let pieces: Vec<String> = before_each(s, bracket_delta)
-        .split(|(_, c, before)| !before.in_str && *c == ',' && before.depth == 0)
-        .map(|piece| piece.iter().map(|(_, c, _)| *c).collect())
-        .collect();
-    match pieces.split_last() {
+    match Brackets::with_angles(true).split_top(s, ',').split_last() {
         None => vec![],
         Some((last, init)) => init
             .iter()
@@ -156,18 +73,17 @@ pub(crate) fn split_args(s: &str) -> Vec<String> {
 /// The byte index of the first `=` that sits outside brackets and strings and is not part of a
 /// comparison or lambda operator.
 pub(crate) fn top_level_eq(s: &str) -> Option<usize> {
-    let marks = before_each(s, bracket_delta);
-    marks.iter().enumerate().find_map(|(k, &(i, c, before))| {
-        let prev = k.checked_sub(1).map_or(' ', |p| marks[p].1);
-        let next = marks.get(k + 1).map_or(' ', |n| n.1);
-        (c == '='
-            && before.depth == 0
-            && !before.in_str
-            && !matches!(prev, '=' | '<' | '>' | '!')
-            && next != '='
-            && next != '>')
-            .then_some(i)
-    })
+    Brackets::with_angles(true)
+        .top_starts(s)
+        .into_iter()
+        .find(|&i| {
+            let prev = s[..i].chars().next_back().unwrap_or(' ');
+            let next = s[i + 1..].chars().next().unwrap_or(' ');
+            s[i..].starts_with('=')
+                && !matches!(prev, '=' | '<' | '>' | '!')
+                && next != '='
+                && next != '>'
+        })
 }
 
 /// The access and modifier keywords at the front of a declaration, and the text after them.
@@ -213,28 +129,30 @@ fn leading_from<'a>(
 pub(crate) fn param_list(rest: &str) -> Option<&str> {
     if let Some(i) = rest.find("this[") {
         let open = i + 4;
-        let end = close_index(&rest[open..], '[', ']')?;
-        return Some(&rest[open + 1..open + end - 1]);
+        let close = Brackets::default().matching_close(rest, open)?;
+        return Some(&rest[open + 1..close]);
     }
-    let found = rest
-        .char_indices()
-        .scan((0i32, None::<char>), |state, (i, c)| {
-            let (angle, prev) = *state;
-            let angle = angle
-                + match c {
-                    '<' => 1,
-                    '>' => -1,
-                    _ => 0,
-                };
-            *state = (angle, if c.is_whitespace() { prev } else { Some(c) });
-            Some((i, c, angle, prev))
-        })
-        .find(|&(_, c, angle, prev)| {
-            c == '(' && angle == 0 && prev.is_some_and(|p| p != '(' && p != ',')
-        });
-    let (i, _, _, _) = found?;
-    let end = close_index(&rest[i..], '(', ')')?;
-    Some(&rest[i + 1..i + end - 1])
+    let chars: Vec<(usize, char)> = rest.char_indices().collect();
+    let open = list_open(&chars, 0, None)?;
+    let close = Brackets::default().matching_close(rest, open)?;
+    Some(&rest[open + 1..close])
+}
+
+/// The byte index of the first `(` outside angle brackets that follows a code character other than
+/// `(` or `,`. `angle` is the angle depth before the head of `chars`, and `prev` the last code
+/// character before it.
+fn list_open(chars: &[(usize, char)], angle: i32, prev: Option<char>) -> Option<usize> {
+    let (&(i, c), tail) = chars.split_first()?;
+    if c == '(' && angle == 0 && prev.is_some_and(|p| p != '(' && p != ',') {
+        return Some(i);
+    }
+    let angle = angle
+        + match c {
+            '<' => 1,
+            '>' => -1,
+            _ => 0,
+        };
+    list_open(tail, angle, if c.is_whitespace() { prev } else { Some(c) })
 }
 
 /// The C# text of a lang list, the one with the `csharp` language.
@@ -466,7 +384,7 @@ fn array_suffix(chars: &[char], pos: usize, out: String) -> (String, usize) {
     }
     let end = chars[pos..]
         .iter()
-        .position(|x| *x == ']')
+        .position(|&x| x == ']')
         .map_or(chars.len(), |p| pos + p + 1);
     let group: String = chars[pos..end].iter().collect();
     array_suffix(chars, end, format!("{out}{group}"))
@@ -680,18 +598,12 @@ pub(crate) fn delegate_invoke(decl: &str, path: &str) -> Option<DelegateDecl> {
 
 /// The attributes written in front of a declaration, in order.
 pub(crate) fn leading_attrs(decl: &str) -> Vec<RawAttr> {
-    let s = decl.trim_start();
-    if !s.starts_with('[') {
-        return vec![];
-    }
-    match close_index(s, '[', ']') {
-        None => vec![],
-        Some(end) => split_args(&s[1..end - 1])
-            .iter()
-            .map(|item| attr_of(item))
-            .chain(leading_attrs(&s[end..]))
-            .collect(),
-    }
+    leading_annotations(decl, &["["])
+        .0
+        .iter()
+        .flat_map(|attr| split_args(&attr[1..attr.len() - 1]))
+        .map(|item| attr_of(&item))
+        .collect()
 }
 
 /// One attribute: its type name as the JSON path spells it, and its arguments as text.
@@ -872,10 +784,10 @@ pub(crate) fn type_variance(rest: &str) -> Vec<Option<String>> {
     if !generics.starts_with('<') {
         return vec![];
     }
-    let Some(end) = close_index(generics, '<', '>') else {
+    let Some(inner) = angle_contents(generics) else {
         return vec![];
     };
-    split_args(&generics[1..end - 1])
+    split_args(inner)
         .iter()
         .map(|p| {
             if p.starts_with("in ") {

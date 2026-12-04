@@ -2,17 +2,57 @@
 //! lists, the cross-reference links, and the sections that hold the declaration, the docs and the
 //! members.
 
+use crate::base::html::{Links as CoreLinks, Node, rows};
 use crate::languages::dotnet::model::{Item, Links, Sig};
-use crate::languages::dotnet::node::{Element, selector};
 use crate::languages::dotnet::signature::{link_uid, type_uid};
 use scraper::Html;
+
+/// The article that holds a type page's content.
+const ARTICLE: &str = "article.content";
+/// The page title, which names the kind of type.
+const TITLE: &str = "h1";
+/// The headings that carry the namespace and assembly values.
+const VALUE_HEADINGS: &str = "h6";
+/// The base types of a type, in the inheritance list.
+const INHERITANCE: &str = "div.inheritance > div";
+/// The cross-reference span that ends the inheritance list at a linked type.
+const XREF: &str = "span.xref";
+/// The interfaces a type implements.
+const IMPLEMENTS: &str = "div.implements > div";
+/// The cross-reference links of the page.
+const XREF_LINKS: &str = "a.xref";
+/// The elements read in page order: section headings, member headings, announcements, the
+/// declaration and syntax blocks, the type parameter tables, enum case tables and the docs.
+const SECTIONS: &str = "h3, h4, h5, pre, table, div.summary";
+/// The names in a type parameter table.
+const TYPE_PARAM_NAME: &str = "span.parametername";
+/// The rows of an enum case table.
+const ROW: &str = "tr";
+/// The first cell of an enum case row, which names the case.
+const FIRST_CELL: &str = "td:first-child";
+
+/// The cross-reference links of a type page: a link resolves to the uid its href and text name.
+struct CrefLinks;
+
+impl CoreLinks for CrefLinks {
+    /// The uid of the link, or none when its href does not name a page of the docs.
+    fn name(&self, link: Node<'_>) -> Option<String> {
+        link_uid(link.attr("href")?, &link.text())
+    }
+}
+
+/// The text of an element trimmed at both ends, with its inner whitespace kept as written. The
+/// shared `Node::text` collapses whitespace, which would change a declaration's layout.
+fn raw_text(el: Node<'_>) -> String {
+    el.0.text().collect::<String>().trim().to_string()
+}
 
 /// Reads a DocFX type page into its type item. `None` when the page has no article, or its title
 /// is not a class, struct, interface, enum or delegate.
 pub(crate) fn read(doc: &Html) -> Option<Item> {
-    let article = Element(doc.select(&selector("article.content")).next()?);
+    let article = Node(doc.root_element()).first(ARTICLE)?;
     let uid = article.attr("data-uid")?.to_string();
-    let title = article.first("h1")?.text();
+    let title = article.first(TITLE)?.text();
     let kind = match title.split_once(' ').map_or(title.as_str(), |(k, _)| k) {
         "Class" => "class",
         "Struct" => "struct",
@@ -45,9 +85,9 @@ pub(crate) fn read(doc: &Html) -> Option<Item> {
 
 /// The value of the last `h6` heading that starts with `label`, trimmed. With `strip_dll`, a
 /// trailing `.dll` is dropped too. Empty when no heading has the label.
-fn heading_value(article: Element<'_>, label: &str, strip_dll: bool) -> String {
+fn heading_value(article: Node<'_>, label: &str, strip_dll: bool) -> String {
     article
-        .all("h6")
+        .all(VALUE_HEADINGS)
         .into_iter()
         .filter_map(|h| {
             h.text().strip_prefix(label).map(|v| {
@@ -65,19 +105,19 @@ fn heading_value(article: Element<'_>, label: &str, strip_dll: bool) -> String {
 
 /// The base types, root first. The list stops at the first linked type, which is the page's own
 /// type or one of its neighbours.
-fn bases(article: Element<'_>, links: &Links) -> Vec<String> {
+fn bases(article: Node<'_>, links: &Links) -> Vec<String> {
     article
-        .all("div.inheritance > div")
+        .all(INHERITANCE)
         .into_iter()
-        .take_while(|d| d.first("span.xref").is_none())
+        .take_while(|d| !d.has(XREF))
         .map(|d| type_uid(&d.text(), links, &[]))
         .collect()
 }
 
 /// The implemented interfaces, as uids.
-fn implements(article: Element<'_>, links: &Links) -> Vec<String> {
+fn implements(article: Node<'_>, links: &Links) -> Vec<String> {
     article
-        .all("div.implements > div")
+        .all(IMPLEMENTS)
         .into_iter()
         .map(|d| type_uid(&d.text(), links, &[]))
         .collect()
@@ -85,16 +125,16 @@ fn implements(article: Element<'_>, links: &Links) -> Vec<String> {
 
 /// The link pairs of a type page: each cross-reference link by its link text, then the page's own
 /// type by its name. Only alphanumeric link texts with a resolvable href count.
-fn page_links(article: Element<'_>, uid: &str) -> Vec<(String, String)> {
+fn page_links(article: Node<'_>, uid: &str) -> Vec<(String, String)> {
     article
-        .all("a.xref")
+        .all(XREF_LINKS)
         .into_iter()
         .filter_map(|a| {
             let text = a.text();
             if text.is_empty() || !text.chars().all(|c| c.is_alphanumeric() || c == '_') {
                 return None;
             }
-            let target = a.attr("href").and_then(|h| link_uid(h, &text))?;
+            let target = CrefLinks.name(a)?;
             Some((text, target))
         })
         .chain([(own_name(uid), uid.to_string())])
@@ -174,7 +214,7 @@ enum Pending {
 
 impl Pending {
     /// What the `h5` heading opens.
-    fn of(h5: Element<'_>) -> Self {
+    fn of(h5: Node<'_>) -> Self {
         if h5.has_class("declaration") {
             Self::Decl
         } else if h5.attr("id").is_some_and(|i| i.ends_with("_syntax")) {
@@ -209,15 +249,15 @@ struct Walk {
 /// Reads the type's declaration, docs, type parameters and members from its sections. Each `h3`
 /// opens a section, each `h4` with a `data-uid` opens a member, and an `h5` says what the next
 /// `pre` or `table` belongs to.
-fn sections(article: Element<'_>) -> Walk {
+fn sections(article: Node<'_>) -> Walk {
     article
-        .all("h3, h4, h5, pre, table, div.summary")
+        .all(SECTIONS)
         .into_iter()
         .fold(Walk::default(), step)
 }
 
 /// Reads one section element into the walk.
-fn step(w: Walk, el: Element<'_>) -> Walk {
+fn step(w: Walk, el: Node<'_>) -> Walk {
     match el.tag() {
         "h3" => Walk {
             section: SectionKind::of(el.attr("id").unwrap_or("")),
@@ -249,7 +289,7 @@ fn step(w: Walk, el: Element<'_>) -> Walk {
                     Some(i) => Walk {
                         members: update(w.members, i, |m| Item {
                             sig: Sig {
-                                decl: el.raw_text(),
+                                decl: raw_text(el),
                                 ..m.sig
                             },
                             ..m
@@ -259,7 +299,7 @@ fn step(w: Walk, el: Element<'_>) -> Walk {
                     None => w,
                 },
                 Pending::Syntax => Walk {
-                    decl: el.raw_text(),
+                    decl: raw_text(el),
                     ..w
                 },
                 _ => w,
@@ -269,9 +309,9 @@ fn step(w: Walk, el: Element<'_>) -> Walk {
             let (pending, w) = take_pending(w);
             if pending == Pending::TypeParams {
                 let names: Vec<String> = el
-                    .all("span.parametername")
+                    .all(TYPE_PARAM_NAME)
                     .into_iter()
-                    .map(Element::text)
+                    .map(Node::text)
                     .collect();
                 match w.current {
                     Some(i) => Walk {
@@ -293,9 +333,9 @@ fn step(w: Walk, el: Element<'_>) -> Walk {
                 && w.current.is_none()
                 && w.section == Some(SectionKind::Field)
             {
-                let cases: Vec<Item> = el
-                    .all("td:first-child")
+                let cases: Vec<Item> = rows(el, ROW, FIRST_CELL)
                     .into_iter()
+                    .flatten()
                     .map(|td| case(td.text()))
                     .collect();
                 Walk {
