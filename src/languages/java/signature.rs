@@ -13,7 +13,7 @@ use std::ops::ControlFlow::{Break, Continue};
 const JAVA_BRACKETS: Brackets = Brackets {
     pairs: &[('(', ')'), ('[', ']'), ('{', '}'), ('<', '>')],
     quotes: &['"'],
-    arrows: false,
+    arrows: &[],
 };
 
 /// A type as the snapshot writes it: whitespace collapsed, and no space after a comma inside

@@ -15,7 +15,7 @@ use crate::model::{
 const RUST: Brackets = Brackets {
     pairs: &[('(', ')'), ('[', ']'), ('<', '>')],
     quotes: &[],
-    arrows: true,
+    arrows: &["->", "=>"],
 };
 
 /// A rendered Rust signature as text, scanned at its top level with `RUST`.

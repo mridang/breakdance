@@ -9,21 +9,21 @@ use crate::base::html::Brackets;
 pub const PARENS: Brackets = Brackets {
     pairs: &[('(', ')')],
     quotes: &[],
-    arrows: false,
+    arrows: &[],
 };
 
 /// Square brackets alone, with no string literals: the scan of type parameters and type arguments.
 pub const SQUARE: Brackets = Brackets {
     pairs: &[('[', ']')],
     quotes: &[],
-    arrows: false,
+    arrows: &[],
 };
 
 /// Curly braces alone, with no string literals: the scan of a struct or interface body.
 pub const CURLY: Brackets = Brackets {
     pairs: &[('{', '}')],
     quotes: &[],
-    arrows: false,
+    arrows: &[],
 };
 
 /// Round, square and curly brackets together, with no string literals: the top-level scan of type
@@ -31,7 +31,7 @@ pub const CURLY: Brackets = Brackets {
 const ALL: Brackets = Brackets {
     pairs: &[('(', ')'), ('[', ']'), ('{', '}')],
     quotes: &[],
-    arrows: false,
+    arrows: &[],
 };
 
 /// The predeclared identifiers that a type reference may use without qualification.

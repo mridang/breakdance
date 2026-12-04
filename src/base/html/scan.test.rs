@@ -15,7 +15,7 @@ fn default_brackets_count_round_square_and_curly_only() {
 fn angle_brackets_nest_when_enabled() {
     let s = "Dict<str, int>, x";
     assert_eq!(
-        Brackets::with_angles(false).split_top(s, ','),
+        Brackets::with_angles(&[]).split_top(s, ','),
         vec!["Dict<str, int>", " x"]
     );
 }
@@ -24,11 +24,11 @@ fn angle_brackets_nest_when_enabled() {
 fn arrow_head_does_not_close_an_angle_when_arrows_are_on() {
     let s = "a<b -> c>, d";
     assert_eq!(
-        Brackets::with_angles(false).split_top(s, ','),
+        Brackets::with_angles(&[]).split_top(s, ','),
         vec!["a<b -> c>, d"]
     );
     assert_eq!(
-        Brackets::with_angles(true).split_top(s, ','),
+        Brackets::with_angles(&["->", "=>"]).split_top(s, ','),
         vec!["a<b -> c>", " d"]
     );
 }
@@ -36,7 +36,7 @@ fn arrow_head_does_not_close_an_angle_when_arrows_are_on() {
 #[test]
 fn fat_arrow_head_does_not_close_an_angle_when_arrows_are_on() {
     assert_eq!(
-        Brackets::with_angles(true).split_top("a<b => c>, d", ','),
+        Brackets::with_angles(&["->", "=>"]).split_top("a<b => c>, d", ','),
         vec!["a<b => c>", " d"]
     );
 }
@@ -72,7 +72,7 @@ fn configured_pairs_replace_the_defaults() {
     let braces = Brackets {
         pairs: &[('{', '}')],
         quotes: &[],
-        arrows: false,
+        arrows: &[],
     };
     assert_eq!(
         braces.split_top("(a,b), {c,d}", ','),
@@ -85,7 +85,7 @@ fn no_quotes_configured_means_quote_characters_are_text() {
     let plain = Brackets {
         pairs: &[],
         quotes: &[],
-        arrows: false,
+        arrows: &[],
     };
     assert_eq!(plain.split_top("'a,b'", ','), vec!["'a", "b'"]);
 }
@@ -120,4 +120,38 @@ fn matching_close_needs_an_unclosed_opener() {
 #[test]
 fn top_starts_lists_only_top_level_characters() {
     assert_eq!(Brackets::default().top_starts("a(b)c"), vec![0, 1, 4]);
+}
+
+#[test]
+fn only_the_listed_arrow_heads_close_nothing() {
+    assert_eq!(
+        Brackets::with_angles(&["=>"]).split_top("a<b => c>, d", ','),
+        vec!["a<b => c>", " d"]
+    );
+    assert_eq!(
+        Brackets::with_angles(&["->"]).split_top("a<b => c>, d", ','),
+        vec!["a<b => c>, d"]
+    );
+}
+
+#[test]
+fn split_trimmed_drops_empty_parts_when_asked() {
+    assert_eq!(
+        Brackets::default().split_trimmed(" a , , b ,", ',', false),
+        vec!["a", "b"]
+    );
+}
+
+#[test]
+fn split_trimmed_keeps_empty_parts_when_asked() {
+    assert_eq!(
+        Brackets::default().split_trimmed(" a ,, b ,", ',', true),
+        vec!["a", "", "b", ""]
+    );
+}
+
+#[test]
+fn split_trimmed_of_nothing_is_one_part_only_when_kept() {
+    assert_eq!(Brackets::default().split_trimmed("", ',', true), vec![""]);
+    assert!(Brackets::default().split_trimmed("", ',', false).is_empty());
 }

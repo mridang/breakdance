@@ -56,7 +56,10 @@ pub(crate) fn skip_attrs(s: &str) -> &str {
 /// Unlike the shared `parameter_parts`, empty pieces in the middle are kept, because a generic
 /// argument list such as `<,>` counts them.
 pub(crate) fn split_args(s: &str) -> Vec<String> {
-    match Brackets::with_angles(true).split_top(s, ',').split_last() {
+    match Brackets::with_angles(&["->", "=>"])
+        .split_top(s, ',')
+        .split_last()
+    {
         None => vec![],
         Some((last, init)) => init
             .iter()
@@ -73,7 +76,7 @@ pub(crate) fn split_args(s: &str) -> Vec<String> {
 /// The byte index of the first `=` that sits outside brackets and strings and is not part of a
 /// comparison or lambda operator.
 pub(crate) fn top_level_eq(s: &str) -> Option<usize> {
-    Brackets::with_angles(true)
+    Brackets::with_angles(&["->", "=>"])
         .top_starts(s)
         .into_iter()
         .find(|&i| {

@@ -15,7 +15,7 @@ use std::iter::once;
 const PARENS: Brackets = Brackets {
     pairs: &[('(', ')')],
     quotes: &[],
-    arrows: false,
+    arrows: &[],
 };
 
 /// Reports whether the node sits inside an element that carries the class.

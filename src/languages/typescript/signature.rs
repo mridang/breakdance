@@ -8,7 +8,7 @@ use crate::model::{TypeParam, TypeRef};
 /// The bracket scan every TypeDoc signature is read with: round, square, curly and angle brackets,
 /// with `=>` closing nothing. The `->` arrow the core scan also skips does not occur in TypeScript.
 fn scan() -> Brackets {
-    Brackets::with_angles(true)
+    Brackets::with_angles(&["->", "=>"])
 }
 
 /// One signature's parsed text: optionality, type parameters, parameters, types and values.
