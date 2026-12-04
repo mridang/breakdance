@@ -1,71 +1,40 @@
-//! Entry point that reads one or more TypeDoc HTML pages into a TypeScript snapshot. The TypeScript
-//! dialect reads one page into object entries: each declaration page's kind comes from its title,
-//! and its members come from the `tsd-member` sections it lists.
+//! Entry points that read TypeScript input, TypeDoc's HTML pages, into a snapshot.
 
-use super::class_page;
-use super::convert;
-use super::declaration::Declaration;
-use super::function_page;
-use super::model::{PageHeader, PageKind, TsSig};
-use super::namespace_page;
-use super::value_page;
-use crate::base::html::{Dialect, Entry, Node, Page, Reader};
+use super::convert::Conversion;
+use super::page::TsPage;
+use crate::adapters::InputFormat;
+use crate::base::parser::LanguageParser;
 use crate::model::Snapshot;
-use anyhow::{Result, bail};
+use anyhow::{Result, ensure};
 
-/// Reads TypeDoc pages. The page's kind comes from its title, its members from `tsd-member`
-/// sections, and getters and setters are merged into one property.
-pub(crate) struct TypeScriptDialect;
+/// The TypeScript implementation of the language parser contract, accepting TypeDoc HTML input.
+pub struct TypescriptParser;
 
-impl Dialect for TypeScriptDialect {
-    type Sig = TsSig;
+impl LanguageParser for TypescriptParser {
+    /// TypeScript accepts TypeDoc HTML pages.
+    fn formats(&self) -> &'static [InputFormat] {
+        &[InputFormat::Html]
+    }
 
-    /// The objects of one TypeDoc page, each carrying the page's package title.
-    fn objects(&self, page: &Page) -> Result<Vec<Entry<TsSig>>> {
-        let root = Node(page.root());
-        let Some(header) = PageHeader::read(root) else {
-            return Ok(vec![]);
-        };
-        let entries = match header.kind {
-            PageKind::Function => function_page::entries(root, &header),
-            PageKind::Variable | PageKind::TypeAlias => value_page::entries(root, &header),
-            PageKind::Class | PageKind::Interface => class_page::class(root, &header),
-            PageKind::Enum => class_page::enumeration(root, &header),
-            PageKind::Namespace => namespace_page::entries(root, &header, "namespace"),
-            PageKind::Module => namespace_page::entries(root, &header, "module"),
-        };
-        let package = Declaration(root).package();
-        Ok(entries
-            .into_iter()
-            .map(|entry| Entry {
-                sig: TsSig {
-                    package: package.clone(),
-                    ..entry.sig
-                },
-                ..entry
-            })
-            .collect())
+    /// Parses one or more TypeDoc HTML pages into a TypeScript snapshot.
+    fn parse(&self, format: InputFormat, inputs: &[&str]) -> Result<Snapshot> {
+        ensure!(
+            self.formats().contains(&format),
+            "typescript has no {format:?} input"
+        );
+        adapt_html(inputs)
     }
 }
 
 /// Parses one or more TypeDoc HTML pages into a snapshot, failing when no declaration page is among
 /// them.
 pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
-    let reader = Reader {
-        dialect: TypeScriptDialect,
-    };
-    let read = pages
-        .iter()
-        .map(|text| reader.objects(&Page::parse(text)))
-        .collect::<Result<Vec<_>>>()?;
-    let pages: Vec<Vec<Entry<TsSig>>> = read
-        .into_iter()
-        .filter(|objects| !objects.is_empty())
-        .collect();
-    if pages.is_empty() {
-        bail!("no TypeDoc declaration page found; give the directory written by `typedoc --html`");
-    }
-    Ok(convert::snapshot(&pages))
+    let read: Vec<TsPage> = pages.iter().filter_map(|text| TsPage::read(text)).collect();
+    ensure!(
+        !read.is_empty(),
+        "no TypeDoc declaration page found; give the directory written by `typedoc --html`"
+    );
+    Ok(Conversion::new(&read).snapshot())
 }
 
 #[cfg(test)]

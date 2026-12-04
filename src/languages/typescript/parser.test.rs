@@ -2,41 +2,26 @@
 
 use super::*;
 
-fn objects(title: &str, body: &str) -> Vec<Entry<TsSig>> {
-    let text = format!(
-        r#"<html><body><div class="col-content"><div class="tsd-page-title"><ul
-class="tsd-breadcrumb"><li><a>Store</a></li></ul><h1>{title}</h1></div>{body}</div></body></html>"#
-    );
-    TypeScriptDialect.objects(&Page::parse(&text)).unwrap()
+#[test]
+fn pages_without_a_declaration_title_are_refused() {
+    let err = adapt_html(&["<html><body><h1>Hello</h1></body></html>"]).unwrap_err();
+    assert!(err.to_string().contains("no TypeDoc declaration page"));
 }
 
 #[test]
-fn a_page_without_a_declaration_title_has_no_objects() {
-    assert!(objects("Hello", "").is_empty());
-}
-
-#[test]
-fn a_class_page_nests_its_members_and_merges_accessors() {
-    let body = r#"<section class="tsd-member"><h3><span>size</span></h3>
-<ul class="tsd-signatures"><li><div class="tsd-signature"><span
-class="tsd-kind-get-signature">get</span> size(): number</div></li>
-<li><div class="tsd-signature"><span
-class="tsd-kind-set-signature">set</span> size(v: number): void</div></li></ul></section>"#;
-    let out = objects("Class Store", body);
-    assert_eq!(out.len(), 1);
-    assert_eq!(out[0].kind, "class");
-    assert_eq!(out[0].members.len(), 1);
-    let property = &out[0].members[0];
+fn a_declaration_page_gives_a_typedoc_snapshot() {
+    let page = r#"<html><body><a class="title">pkg</a><div class="col-content"><div
+class="tsd-page-title"><h1>Class Store</h1></div></div></body></html>"#;
+    let s = adapt_html(&[page]).unwrap();
     assert_eq!(
-        (property.kind, property.path.as_str()),
-        ("property", "Store#size")
+        (s.language.as_str(), s.package.as_str()),
+        ("typescript", "pkg")
     );
-    assert_eq!(property.sig.accessor, Some("get/set"));
+    assert_eq!(s.source.tool, "typedoc");
+    assert_eq!(s.symbols[0].id, "Store");
 }
 
 #[test]
-fn a_member_without_a_name_becomes_a_note() {
-    let body = r#"<section class="tsd-member"><h3><span></span></h3></section>"#;
-    let out = objects("Class Store", body);
-    assert_eq!(out[0].members[0].kind, "unresolved");
+fn the_parser_accepts_only_html() {
+    assert!(TypescriptParser.parse(InputFormat::Xml, &[]).is_err());
 }

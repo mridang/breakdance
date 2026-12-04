@@ -205,3 +205,32 @@ fn many_takes_every_value_an_each_read_gives() {
         ]))
     );
 }
+
+#[test]
+fn outside_skips_the_matches_inside_an_excluded_element() {
+    let doc = Html::parse_fragment("<div><section><p>member</p></section><p>own</p></div>");
+    let div = Node(doc.root_element()).first("div").unwrap();
+    let field = Field::within("text", "p", Read::Text).outside("section");
+    assert_eq!(field.value(div, None), Some(Value::Text("own".to_string())));
+}
+
+#[test]
+fn outside_with_many_lists_only_the_matches_outside() {
+    let doc = Html::parse_fragment("<div><section><p>in</p></section><p>a</p><p>b</p></div>");
+    let div = Node(doc.root_element()).first("div").unwrap();
+    let field = Field::within("text", "p", Read::Text)
+        .many()
+        .outside("section");
+    assert_eq!(
+        field.value(div, None),
+        Some(Value::List(vec!["a".to_string(), "b".to_string()]))
+    );
+}
+
+#[test]
+fn outside_has_no_value_when_every_match_is_inside() {
+    let doc = Html::parse_fragment("<div><section><p>member</p></section></div>");
+    let div = Node(doc.root_element()).first("div").unwrap();
+    let field = Field::within("text", "p", Read::Text).outside("section");
+    assert_eq!(field.value(div, None), None);
+}

@@ -37,6 +37,9 @@ pub struct Field {
     /// Whether the text read is split into its top-level comma-separated parts, as the fields of a
     /// tuple variant are, giving a list.
     split: bool,
+    /// A selector whose matches hide the elements inside them: a selected element with an
+    /// ancestor that matches it is not read. None reads every selected element.
+    outside: Option<&'static str>,
 }
 
 impl Field {
@@ -71,6 +74,16 @@ impl Field {
             skip: &[],
             many: false,
             split: false,
+            outside: None,
+        }
+    }
+
+    /// The same field, leaving out every selected element that sits inside an element `css`
+    /// matches. A page's own comment is read this way, past the comments of its members.
+    pub const fn outside(self, css: &'static str) -> Self {
+        Self {
+            outside: Some(css),
+            ..self
         }
     }
 
@@ -136,7 +149,11 @@ impl Field {
     /// Every element the field selects under the scope, in document order.
     fn targets<'a>(&self, scope: Node<'a>) -> Vec<Node<'a>> {
         match self.select {
-            Select::Within(css) => scope.all(css),
+            Select::Within(css) => scope
+                .all(css)
+                .into_iter()
+                .filter(|node| self.outside.is_none_or(|out| !node.within(out)))
+                .collect(),
             Select::Itself => vec![scope],
             Select::Beside(_) => self.target(scope).into_iter().collect(),
             Select::After(css) => {
@@ -153,7 +170,8 @@ impl Field {
     /// The first element the field selects under the scope.
     fn target<'a>(&self, scope: Node<'a>) -> Option<Node<'a>> {
         match self.select {
-            Select::Within(css) => scope.first(css),
+            Select::Within(css) if self.outside.is_none() => scope.first(css),
+            Select::Within(_) => self.targets(scope).into_iter().next(),
             Select::Itself => Some(scope),
             Select::Beside(css) => {
                 let selector = Selector::parse(css).expect("static selector");
