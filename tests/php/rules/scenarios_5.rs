@@ -17,14 +17,14 @@ pub(crate) fn scenarios_5() -> Vec<Scenario> {
             "method A::m changed scope: instance -> static",
         ),
         (
-            "METHOD_VISIBILITY_REDUCED",
+            "METHOD_VISIBILITY_NARROWED",
             vec![callable("A", "m", Vis::Public, vec![], None)],
             vec![callable("A", "m", Vis::Private, vec![], None)],
             "A::m",
             "method A::m visibility reduced: public -> private",
         ),
         (
-            "PARAMETER_CHANGED_BY_REFERENCE",
+            "PARAMETER_REFERENCE_CHANGED",
             vec![callable(
                 "A",
                 "m",
@@ -43,7 +43,7 @@ pub(crate) fn scenarios_5() -> Vec<Scenario> {
             "parameter of A::m changed by-reference: x: by-value -> by-reference",
         ),
         (
-            "PARAMETER_CHANGED_KIND",
+            "PARAMETER_KIND_CHANGED",
             vec![callable(
                 "A",
                 "m",
@@ -62,7 +62,7 @@ pub(crate) fn scenarios_5() -> Vec<Scenario> {
             "parameter of A::m changed kind: x: positional -> variadic",
         ),
         (
-            "PARAMETER_CHANGED_TYPE",
+            "PARAMETER_TYPE_CHANGED",
             vec![callable(
                 "A",
                 "m",

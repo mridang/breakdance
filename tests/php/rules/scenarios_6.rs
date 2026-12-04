@@ -6,7 +6,7 @@ use super::*;
 pub(crate) fn scenarios_6() -> Vec<Scenario> {
     vec![
         (
-            "RETURN_BY_REFERENCE_CHANGED",
+            "RETURN_REFERENCE_CHANGED",
             vec![by_ref_returning(callable(
                 "A",
                 "m",
@@ -19,14 +19,14 @@ pub(crate) fn scenarios_6() -> Vec<Scenario> {
             "return of A::m changed by-reference: by-reference -> by-value",
         ),
         (
-            "RETURN_CHANGED_TYPE",
+            "RETURN_TYPE_CHANGED",
             vec![callable("A", "m", Vis::Public, vec![], Some("int"))],
             vec![callable("A", "m", Vis::Public, vec![], Some("string"))],
             "A::m",
             "return type of A::m changed: int -> string",
         ),
         (
-            "METHOD_BECAME_ABSTRACT",
+            "METHOD_ABSTRACT_ADDED",
             vec![callable("A", "m", Vis::Public, vec![], None)],
             vec![{
                 let mut s = callable("A", "m", Vis::Public, vec![], None);
@@ -37,7 +37,7 @@ pub(crate) fn scenarios_6() -> Vec<Scenario> {
             "method A::m became abstract",
         ),
         (
-            "PARAMETER_REMOVED",
+            "PARAMETER_DECLARATION_REMOVED",
             vec![callable(
                 "A",
                 "m",
@@ -59,7 +59,7 @@ pub(crate) fn scenarios_6() -> Vec<Scenario> {
             "parameter of A::m removed: y",
         ),
         (
-            "PARAMETER_ADDED_REQUIRED",
+            "PARAMETER_REQUIRED_ADDED",
             vec![callable(
                 "A",
                 "m",

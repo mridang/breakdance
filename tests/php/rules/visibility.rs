@@ -10,7 +10,7 @@ fn a_protected_member_of_a_final_class_going_private_is_not_breaking() {
         member("A", "p", Kind::Property, Vis::Protected),
     ];
     let new = vec![final_class, member("A", "p", Kind::Property, Vis::Private)];
-    assert!(run("PROPERTY_VISIBILITY_REDUCED", old, new).is_empty());
+    assert!(run("PROPERTY_VISIBILITY_NARROWED", old, new).is_empty());
 }
 
 #[test]
@@ -29,5 +29,5 @@ fn a_private_method_is_not_checked_for_its_signature() {
         vec![param("x", ParamKind::Positional, Some("string"))],
         None,
     )];
-    assert!(run("PARAMETER_CHANGED_TYPE", old, new).is_empty());
+    assert!(run("PARAMETER_TYPE_CHANGED", old, new).is_empty());
 }

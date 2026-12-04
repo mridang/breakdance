@@ -13,7 +13,7 @@ pub(crate) fn scenarios_3() -> Vec<Scenario> {
             "constant A::X changed value: 1 -> '1'",
         ),
         (
-            "CONSTANT_BECAME_FINAL",
+            "CONSTANT_FINAL_ADDED",
             vec![member("A", "X", Kind::Constant, Vis::Public)],
             vec![modified(
                 member("A", "X", Kind::Constant, Vis::Public),
@@ -23,14 +23,14 @@ pub(crate) fn scenarios_3() -> Vec<Scenario> {
             "constant A::X became final",
         ),
         (
-            "CONSTANT_VISIBILITY_REDUCED",
+            "CONSTANT_VISIBILITY_NARROWED",
             vec![member("A", "X", Kind::Constant, Vis::Public)],
             vec![member("A", "X", Kind::Constant, Vis::Protected)],
             "A::X",
             "constant A::X visibility reduced: public -> protected",
         ),
         (
-            "PROPERTY_BECAME_INTERNAL",
+            "PROPERTY_INTERNAL_ADDED",
             vec![member("A", "p", Kind::Property, Vis::Public)],
             vec![{
                 let mut s = member("A", "p", Kind::Property, Vis::Public);
@@ -41,7 +41,7 @@ pub(crate) fn scenarios_3() -> Vec<Scenario> {
             "A::p became @internal",
         ),
         (
-            "PROPERTY_BECAME_READONLY",
+            "PROPERTY_READONLY_ADDED",
             vec![typed(member("A", "p", Kind::Property, Vis::Public), "int")],
             vec![modified(
                 typed(member("A", "p", Kind::Property, Vis::Public), "int"),
