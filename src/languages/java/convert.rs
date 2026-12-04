@@ -108,8 +108,10 @@ impl<'a> Conversion<'a> {
         };
         let (modifiers, symbol) = (page.modifiers(), Symbol::new(id, kind, Self::simple(id)));
         let outer = id.rsplit_once('.').map(|(outer, _)| outer.to_string());
+        let (location, derived) = page.location();
         let symbol = Symbol {
             parent: outer.filter(|outer| page.nested() && self.params.contains_key(outer)),
+            location: Some(location),
             type_params: self.type_params(page.decl(), &scope),
             supertypes: supertypes.collect(),
             ..self.declared(page.decl(), &modifiers, symbol)
@@ -121,7 +123,8 @@ impl<'a> Conversion<'a> {
             .text("nesting", nesting[usize::from(page.nested())])
             .texts("modifiers", modifiers)
             .text_opt("superclass", superclass)
-            .when(!permits.is_empty(), "permits", permits.into());
+            .when(!permits.is_empty(), "permits", permits.into())
+            .flag("location.derived", derived);
         let members = (0..page.members().len()).map(|at| self.member(page, at, &scope));
         std::iter::once(ext.apply(symbol)).chain(members).collect()
     }
@@ -157,8 +160,10 @@ impl<'a> Conversion<'a> {
             _ => item.name(),
         };
         let nullable = item.nullable();
+        let (location, derived) = page.member_location(item);
         let symbol = Symbol {
             parent: Some(parent.to_string()),
+            location: Some(location),
             signature: (item.is_callable()).then(|| self.signature(item, &params, &scope)),
             type_params: self.type_params(item, &scope),
             ty: item.ty().map(|ty| self.types.parse(&ty, &scope, nullable)),
@@ -182,6 +187,7 @@ impl<'a> Conversion<'a> {
             .flag("record_component", item.kind() == "RECORD_COMPONENT")
             .when(enumerated(&&item), "ordinal", ordinal.into())
             .when(!marked.is_empty(), "param_annotations", json!(marked))
+            .flag("location.derived", derived)
             .apply(symbol)
     }
 
