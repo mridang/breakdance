@@ -1,16 +1,16 @@
 # super-ast
 
-Detect breaking API changes across languages. Each language's own documentation or
-reflection tool emits JSON describing the public API; a Rust binary reads that JSON and
+Detect breaking API changes across languages. Each language's own documentation tool writes the
+public API as HTML (PHP writes XML, Rust writes JSON or HTML); a Rust binary reads that output and
 normalises it into one language-agnostic snapshot that can be checked and queried.
 
 ```
-your project ──(language tool)──▶ tool JSON ──(super-ast import)──▶ snapshot.json ──▶ check
+your project ──(language tool)──▶ tool output ──(super-ast import)──▶ snapshot.json ──▶ check
                                                                  └─(super-ast ir import)─▶ IR database ──▶ ir check
 ```
 
 The Rust binary never spawns a process and never needs a language runtime. Generating the
-tool JSON is a normal step in the project's own toolchain (the commands below).
+tool output is a normal step in the project's own toolchain (the commands below).
 
 ## Using the binary
 
@@ -23,109 +23,107 @@ super-ast ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language>
 super-ast ir rules --language <language>
 ```
 
-`<language>` is one of: `java dotnet php python ruby typescript go rust swift dart`. `import` takes exactly
-one input, except `swift`, which takes every symbol-graph file of the package (`adapt_many`). Without `-o`
-the snapshot goes to stdout. Snapshots follow `src/model.rs` (`schema_version` 1).
+`<language>` is one of: `java dotnet php python ruby typescript go rust swift dart`. `import` takes one
+or more inputs. A directory contributes every `.html` or `.htm` file under it. `php` takes exactly one
+phpDocumentor `structure.xml`, and `rust` takes exactly one rustdoc JSON file. Without `-o` the snapshot
+goes to stdout. Snapshots follow `src/model/` (`schema_version` 1).
 
 `check` loads each snapshot separately, applies the policy and prints the API leaks it finds. Exit code:
 `0` no findings, `1` findings, `2` usage or I/O error (bad flag, unreadable file, invalid policy).
 `--format json` prints one array of objects (`snapshot`, `rule`, `symbol`, `exposed`, `origin`, `path`,
 `hint`). `--all-reaching` is the raw view, see below.
 
-`verify` re-reads the raw input and lists every JSON leaf or HTML text node that no stored row represents.
+`verify` re-reads the raw input and lists every JSON leaf, XML node or HTML text node that no stored row
+represents.
 
 `ir import` writes a snapshot into the normalised IR tables of a SQLite file and prints its id. `ir check`
 runs the breakage rules registered for the language over two stored snapshots, and exits `1` when a finding
-is breaking. `ir rules` lists those rules. The rules for each language are in `src/ir/rules/`, and the
-breaking kinds they implement are in `languages/<lang>/rules/breaking.txt`.
+is breaking. `ir rules` lists those rules. The rules for each language are in `src/<lang>/rules/`.
 
-## Step 1: generate the tool JSON
+## Step 1: generate the tool output
 
 Run everything through devbox (`devbox run -- <cmd>`) so tool versions are pinned. Paths
-below assume this repository is checked out at `$SUPER_AST`. Per-language findings, field
-inventories and known gaps are in `research/<language>.md`; real outputs are in
-`languages/<language>/fixtures/samples/`.
+below assume this repository is checked out at `$SUPER_AST`. Sample outputs are in
+`tests/fixtures/<language>/samples/`, and each language has a leak-demo package in
+`tests/fixtures/<language>/leakdemo/`.
 
-| Language | Tool | Needs as input | Verdict |
+| Language | Tool | Needs as input | Input |
 |---|---|---|---|
-| Java | custom Javadoc doclet | sources + dependency jars | custom emitter |
-| .NET | DocFX `exportRawModel` (`docfx`) | built DLLs (`dotnet build`) | stock tool |
-| PHP | BetterReflection emitter | sources + the project's `vendor/` | custom emitter |
-| Python | Griffe `griffe dump` | sources | stock tool |
-| Ruby | YARD + RBS emitter | sources, `sig/*.rbs` | custom emitter |
-| TypeScript | TypeDoc `--json` | sources + tsconfig | stock tool |
-| Go | pkgsite HTML (`golang.org/x/pkgsite` v0.7.0, pkg.go.dev layout) | module served locally | stock tool |
-| Rust | rustdoc JSON, or the HTML of stable `cargo doc` | a lib crate; nightly only for JSON | stock tool |
-| Swift | SwiftPM symbol graphs | a buildable SwiftPM package | stock tool |
-| Dart | analyzer emitter | `dart pub get` done | custom emitter |
+| Java | javadoc `-d` (HTML) | sources + dependency jars | HTML |
+| .NET | DocFX `build` (`docfx`) | built DLLs (`dotnet build`) | HTML |
+| PHP | phpDocumentor `xml` template | sources | XML |
+| Python | mkdocstrings-python pages | a mkdocs site with the Python handler | HTML |
+| Ruby | YARD `doc` | sources | HTML |
+| TypeScript | TypeDoc `--html` | sources + tsconfig | HTML |
+| Go | pkgsite HTML (`golang.org/x/pkgsite` v0.7.0, pkg.go.dev layout) | module served locally | HTML |
+| Rust | rustdoc JSON, or the HTML of stable `cargo doc` | a lib crate; nightly only for JSON | JSON or HTML |
+| Swift | DocC HTML pages | a buildable SwiftPM package | HTML |
+| Dart | `dart doc` | `dart pub get` done | HTML |
 
 ### Java
 ```bash
-# project root; needs jdk and maven in devbox
-devbox run -- "$SUPER_AST/src/extractors/java/extractor/run.sh" "$SUPER_AST/src/extractors/java/extractor" api.json
+# project root; needs jdk in devbox. Put dependency jars on -cp when the sources use them.
+devbox run -- javadoc -quiet -package -d html-out <sources>
+super-ast import java html-out
 ```
-Compiles the doclet, resolves the classpath with Maven, runs `javadoc -doclet JsonDoclet -protected`.
-Generated sources must already exist.
-
-The HTML that `javadoc -d` writes is read too, with no doclet: `javadoc -quiet -package -d html-out <sources>`
-then `super-ast import java html-out`. The directory's class pages and `constant-values.html` are read, and
-`ext.html_omits` on each symbol lists what the pages do not show (`@hidden`/`@internal` tags, annotations javadoc
-does not print, `synchronized`/`native`, parameter annotations, an enum's sealed flag).
+The directory's class pages and `constant-values.html` are read, and `ext.html_omits` on each symbol lists
+what the pages do not show (`@hidden`/`@internal` tags, annotations javadoc does not print,
+`synchronized`/`native`, parameter annotations, an enum's sealed flag). Generated sources must already exist.
 
 ### .NET
 ```bash
 # project root; the .NET SDK and docfx come from devbox
 devbox run -- dotnet build src/<Project> -c Release -f <tfm> -o bin
-# docfx.json: metadata from bin/<Assembly>.dll with includePrivateMembers and disableDefaultFilter,
-# build with exportRawModel and rawModelOutputFolder "raw" (see tests/fixtures/dotnet/leakdemo/docfx.json)
+# docfx.json: metadata from bin/<Assembly>.dll with includePrivateMembers and disableDefaultFilter
+# (see tests/fixtures/dotnet/leakdemo/docfx.json); build writes one page per type to site/api
 devbox run -- docfx docfx.json
-super-ast import dotnet raw/api/*.raw.json -o api.json
+super-ast import dotnet site/api
 ```
-One run per target framework. The raw model is the JSON DocFX writes for the same model as its YAML.
-The HTML from the same `docfx build` is also read: `super-ast import dotnet --format html site/api`
-(one page per type; enum member values are not in the HTML, see `src/languages/dotnet/mod.rs`). The JSON
-stays the default. Visibility and EditorBrowsable filtering are applied by the adapter,
-which is why the metadata run includes private members and disables DocFX's default filter.
-`src/extractors/dotnet/extractor` is a reflection emitter kept as a reference only; the default path does not use it.
+One run per target framework. Only the type pages are read; namespace pages, the table of contents and the
+index are skipped. Visibility and EditorBrowsable filtering are applied by the adapter, which is why the
+metadata run includes private members and disables DocFX's default filter. HTML has no enum member values;
+they are recorded as `ext.value_unrendered` (see `src/dotnet/mod.rs`).
 
 ### PHP
 ```bash
-devbox run -- composer install --no-dev
-# once, in a tool directory: composer require roave/better-reflection, then copy dump-api.php in
-devbox run -- php -d memory_limit=-1 dump-api.php <project-root> lib out/api.json
+# phpDocumentor (phpDocumentor.phar) from the project root; the xml template writes out/structure.xml
+devbox run -- php phpDocumentor.phar -d lib -t out --template=xml
+super-ast import php out/structure.xml
 ```
-The target's `vendor/` is required (parents and interfaces must resolve). Slow on big trees
-(minutes). phpDocumentor has no JSON output.
+The `structure.xml` that phpDocumentor writes is the only PHP input, and it is read as written. A sample is
+in `tests/fixtures/php/samples/phpdocumentor-structure.sample.xml`.
 
 ### Python
 ```bash
-# python in devbox; pip install griffe into a venv
-devbox run -- griffe dump -s . <package> -o griffe.json
+# upstream command, not run in this repo: build a mkdocs site that uses the mkdocstrings Python handler
+mkdocs build
+super-ast import python site
 ```
-Static analysis, nothing is imported.
+The input is the HTML page that mkdocstrings-python renders for each module (see `src/python/mod.rs`). Pages
+that hold no module object, such as the site index, are skipped. The repo has no HTML sample for Python yet.
 
 ### Ruby
 ```bash
-# ruby in devbox; gem install yard rbs into a project-local GEM_HOME
-devbox run -- ruby "$SUPER_AST/src/extractors/ruby/extractor/emit.rb" <root> out.json [lib_glob] [sig_dir]
+# ruby in devbox; yard in a project-local GEM_HOME
+devbox run -- yard doc -o doc 'lib/**/*.rb'
+super-ast import ruby doc --format html
 ```
-The HTML path reads `yard doc` output instead (default template, YARD 0.9.x): `yard doc -o doc 'lib/**/*.rb'`
-then `super-ast import ruby doc --format html`. It has no RBS, so signatures, RBS-only types and overloads
+This reads the default template of YARD 0.9.x. It has no RBS, so signatures, RBS-only types and overloads
 are absent, and protected and private members appear only when yard doc runs with `--protected --private`.
+A sample is in `tests/fixtures/ruby/samples/yard-html`.
 
 ### TypeScript
 ```bash
 # nodejs in devbox; npm install typedoc project-locally
-devbox run -- npx typedoc --json out/typedoc.json --entryPoints src/index.ts --tsconfig tsconfig.json \
+devbox run -- npx typedoc --html out/typedoc --entryPoints src/index.ts --tsconfig tsconfig.json \
   --skipErrorChecking --excludeInternal false --excludePrivate false --excludeProtected false
+super-ast import typescript out/typedoc --format html
 ```
 The entry point must be inside the tsconfig `include`. One run per `package.json` export subpath.
-
-The same run with `--html out/typedoc` (the same flags, no `--json`) writes TypeDoc's HTML pages, which
-`super-ast import typescript out/typedoc --format html` reads directly. JSON stays the default. HTML has no
-column numbers, and it does not print a location for some interface and namespace pages, the value of a
-literal-typed property, or an interface's call-signature location. The TypeDoc pin is the one in
-`tests/fixtures/typescript/leakdemo/lib/package.json` (0.28.20); devbox does not pin npm packages.
+`tests/fixtures/typescript/leakdemo/run-html.sh` runs this for the leak demo. HTML has no column numbers, and it
+does not print a location for some interface and namespace pages, the value of a literal-typed property, or an
+interface's call-signature location. The TypeDoc pin is the one in `tests/fixtures/typescript/leakdemo/lib/package.json`
+(0.28.20); devbox does not pin npm packages.
 
 ### Go
 ```bash
@@ -135,7 +133,8 @@ devbox run -- .gobin/pkgsite -http=localhost:8087 /path/to/module &
 curl "http://localhost:8087/<module path>" > pkg.html    # one page per package; repeat per package
 super-ast import go pkg.html
 ```
-Pages are the default input. pkgsite shows only exported API, so unexported types are not seen (see `src/languages/go/mod.rs`). `src/extractors/go/extractor` (a go/packages JSON dump) is no longer the default; it is kept only for comparison runs and is read when given a `.json` file. The host GOOS/GOARCH decides what pkgsite sees; run once per target platform if the API differs.
+Pages are the only input. pkgsite shows only exported API, so unexported types are not seen (see `src/go/mod.rs`).
+The host GOOS/GOARCH decides what pkgsite sees; run once per target platform if the API differs.
 
 ### Rust
 ```bash
@@ -150,23 +149,26 @@ then `super-ast import rust target/doc/<crate>/` (the directory, not `index.html
 a nightly feature to build cannot be documented on stable, so they still need the JSON path.
 
 ### Swift
+The input is the DocC HTML pages of the package, read from one directory (see `src/swift/parser.rs`). Symbol
+pages are the ones with a `.topictitle` and an eyebrow such as `Instance Method`. The repo has no DocC HTML
+sample; the leak-demo snapshot is `tests/fixtures/swift/snapshots/leakdemo-swift.json`. The command that writes
+the pages is upstream's Swift-DocC tooling and is not run in this repo, so it is not given here.
 ```bash
-devbox run -- swift package dump-symbol-graph --skip-synthesized-members --skip-inherited-docs
-# output: .build/<triple>/symbolgraph/<Module>.symbols.json (one per module + <Module>@<Ext>.symbols.json)
+super-ast import swift <docc-html-dir> -o swift.snapshot.json
 ```
-Add `--include-spi-symbols`, `--emit-extension-block-symbols` or `--minimum-access-level package`
-when the API needs them.
 
 ### Dart
 ```bash
-devbox run -- bash -c 'cd "$SUPER_AST/src/extractors/dart/extractor" && dart pub get && dart run bin/extract.dart <pkg_dir> > api.json'
+devbox run -- bash -c 'cd <pkg_dir> && dart pub get && dart doc'
+super-ast import dart <pkg_dir>/doc/api
 ```
-Run `dart pub get` in the target package first. `dart doc` JSON is only a search index.
+Run `dart pub get` in the target package first. `dart doc` writes its HTML under `doc/api` by default, and
+those pages are the input. A sample is in `tests/fixtures/dart/samples/leakdemo-html`.
 
 ## Step 2: import
 
 ```bash
-super-ast import java api.json -o java.snapshot.json
+super-ast import java html-out -o java.snapshot.json
 super-ast check java.snapshot.json --policy policy.toml
 ```
 
@@ -182,8 +184,6 @@ public_api_markers = []        # e.g. ["@api"] switches on EXPLICIT mode
 internal_markers = []          # extends the per-language defaults
 # default_internal_markers = false   # optional: drop the per-language defaults
 ```
-
-`examples/policy.toml` is a worked example.
 
 **Public API.** A symbol is public API when it is `public` or `protected`, everything containing it is too,
 and it is not internal. Default mode stops there. In explicit mode (`public_api_markers` is non-empty) it
@@ -210,7 +210,7 @@ attributed to the public symbol whose own signature starts that path: the walk d
 public-API symbols (they report for themselves), so the enclosing classes and packages that merely inherit
 the reach are not listed. `--all-reaching` lifts that and prints every enclosing symbol too.
 
-**Known limits of the demo snapshots** (`spike/data/leakdemo-*`): TypeScript's unexported `Hidden` has no
+**Known limits of the demo snapshots** (the leak-demo fixtures under `tests/fixtures`): TypeScript's unexported `Hidden` has no
 symbol; rust's `doc(hidden)` is absent from rustdoc JSON; dotnet and swift plant a public type marked
 internal because a true internal leak cannot compile. Types the extractor could not resolve are not
 checked (origin `unknown`).
@@ -226,19 +226,13 @@ checked (origin `unknown`).
 ## Layout
 
 ```
-src/model.rs         shared snapshot schema
-src/check/           policy, SQLite engine (built with sea-query) and report for `super-ast check`
-examples/policy.toml sample policy
-tests/check.rs       CLI tests (spawn the built binary)
-src/ir/              normalised IR tables, the typed breakage rules (src/ir/rules/) and the `ir` command
-tests/ir.rs          CLI tests for the `ir` command
-tests/store.rs       CLI tests for `import --db` and `verify`
+src/model/           shared snapshot schema
+src/check/           policy, SQLite engine and report for `super-ast check`
+src/ir/              normalised IR tables, the typed breakage rules and the `ir` command
 src/store/           SQLite store of raw inputs and snapshot facts (`import --db`, `verify`)
-src/adapters/mod.rs        dispatch by language and input format (shared)
-src/languages/<lang>/mod.rs  tool JSON or HTML -> Snapshot, plus any language-only helpers
-languages/<lang>/code/extractor  small emitters where the stock tool has no usable JSON
-languages/<lang>/rules/      breaking kinds (breaking.txt), read by the IR rules
-languages/<lang>/fixtures/   the leak-demo package, its snapshots, and real tool output (samples/)
-languages/<lang>/benchmarks/ labels and cases, where the language has them
-research/<lang>.md           how it was validated, field inventory, gaps
+src/adapters/        dispatch by language and input format (shared)
+src/<lang>/          HTML, XML or JSON -> Snapshot, plus the language rules in src/<lang>/rules/
+tests/<lang>/       tests for the language
+tests/fixtures/      leak-demo packages, snapshots and real tool output (samples/)
+tests/benchmarks/   labels, cases and results for the comparison runs
 ```
