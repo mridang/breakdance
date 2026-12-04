@@ -1,15 +1,18 @@
 //! Entry points that read DocFX HTML input into a snapshot.
 
+use super::convert::Conversion;
+use super::page::TypePage;
 use crate::adapters::InputFormat;
 use crate::base::parser::LanguageParser;
-use crate::languages::dotnet::convert::{snapshot, type_nodes};
-use crate::languages::dotnet::model::Item;
-use crate::languages::dotnet::type_page;
-use crate::model::{Snapshot, Unresolved};
-use anyhow::{Result, bail, ensure};
-use scraper::Html;
+use crate::model::{Snapshot, SourceInfo, Unresolved};
+use anyhow::{Result, ensure};
 
-/// The DotnetParser struct implements the shared parser contract for DocFX HTML input.
+/// What DocFX's HTML cannot carry, noted on every snapshot.
+const NOTE: &str = "DocFX HTML has no assembly version, target framework or reference list; enum \
+                    member values are not rendered (ext.value_unrendered); attribute arguments \
+                    are read untyped from the declaration text";
+
+/// The .NET implementation of the language parser contract, accepting DocFX HTML pages.
 pub struct DotnetParser;
 
 impl LanguageParser for DotnetParser {
@@ -28,33 +31,23 @@ impl LanguageParser for DotnetParser {
     }
 }
 
-/// Convert DocFX HTML pages (`docfx build`, one page per type under `api/`) into a [`Snapshot`].
-/// Namespace pages, the table of contents and the index are skipped. Members come from the
-/// sections of each type page, with parameter ids taken from the member's `data-uid`.
+/// Converts DocFX HTML pages (`docfx build`, one page per type under `api/`) into a snapshot.
+/// Namespace pages, the table of contents and the index are skipped.
 pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
-    if pages.is_empty() {
-        bail!("no DocFX HTML input given");
-    }
-    let documents: Vec<Html> = pages.iter().map(|p| Html::parse_document(p)).collect();
-    let parsed: Vec<Item> = documents.iter().filter_map(type_page::read).collect();
-    if parsed.is_empty() {
-        bail!("no DocFX type page in the HTML input; pass the api/*.html pages of docfx build");
-    }
-    let (types, type_unresolved) = type_nodes(&parsed);
-    let unresolved: Vec<Unresolved> = type_unresolved
-        .into_iter()
-        .chain([Unresolved {
-            symbol: None,
-            reason: "DocFX HTML has no assembly version, target framework or reference list; enum \
-                     member values are not rendered (ext.value_unrendered); attribute arguments \
-                     are read untyped from the declaration text"
-                .into(),
-        }])
-        .collect();
-    Ok(snapshot(
-        types,
-        unresolved,
-        ("docfx build (HTML)", "docfx-html"),
-        true,
-    ))
+    ensure!(!pages.is_empty(), "no DocFX HTML input given");
+    let read: Vec<TypePage> = pages.iter().filter_map(|p| TypePage::read(p)).collect();
+    ensure!(
+        !read.is_empty(),
+        "no DocFX type page in the HTML input; pass the api/*.html pages of docfx build"
+    );
+    let source = SourceInfo {
+        tool: "docfx build (HTML)".into(),
+        tool_version: None,
+        format_version: Some("docfx-html".into()),
+    };
+    let note = Unresolved {
+        symbol: None,
+        reason: NOTE.into(),
+    };
+    Ok(Conversion::new(&read).snapshot(source, note))
 }

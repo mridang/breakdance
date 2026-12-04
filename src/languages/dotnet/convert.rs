@@ -1,1206 +1,460 @@
-//! Converts the page items into raw nodes, then the raw nodes into the snapshot: the types, their
-//! members, signatures, generic constraints, attributes, nullability and visibility.
+//! Builds the .NET snapshot from the type pages. Each page gives its type, nested under the page
+//! whose uid encloses it, and each member heading or enum case row a member; a delegate instead
+//! takes its `Invoke` signature. Visibility is the effective one, nullability comes from `?` and
+//! the nullable context, and a later symbol with an id already taken is dropped.
 
-use crate::languages::dotnet::ext::{self, Fact};
-use crate::languages::dotnet::model::{
-    Item, Lang, Node, ParamExt, RawAttr, RawParam, RawReturn, Syntax, TpId, TypeObj,
-};
-use crate::languages::dotnet::signature::{
-    DeclSig, DelegateDecl, DocParam, Typed, VALUE_TYPES, accessors, c_param, clr_text,
-    content_csharp, csharp, delegate_invoke, doc_params, enum_underlying, leading, leading_attrs,
-    member_name, param_id, param_list, rank, skip_attrs, split_args, strip_arity, top_level_eq,
-    type_variance, vis_of, where_clauses,
-};
+use super::decl::{Decl, Param as CParam};
+use super::page::{Entry, TypePage};
+use super::types::Types;
+use crate::base::convert::{Ext, Scope, SnapshotBuilder};
 use crate::model::{
-    Deprecation, Kind, Origin, Param, ParamKind, SCHEMA_VERSION, Signature, Snapshot, SourceInfo,
-    Supertype, Symbol, TypeParam, TypeRef, Unresolved, Visibility,
+    Kind, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype, Symbol, TypeParam,
+    Unresolved, Visibility,
 };
-use std::collections::{BTreeMap, BTreeSet};
+use serde_json::{Value, json};
+use std::cmp::min_by_key;
+use std::iter::{once, successors};
 
-/// The types a snapshot resolves names against: the package, the uids of every type read, and the
-/// DocFX kind of each.
-struct Ctx<'a> {
-    /// The assembly the package is named after.
-    assembly: &'a str,
-    /// Every type uid read from the pages.
-    known: BTreeSet<&'a str>,
-    /// The DocFX kind of each type uid.
-    kinds: BTreeMap<&'a str, &'a str>,
-}
-
-impl Ctx<'_> {
-    /// Where a CLR base name comes from: a type parameter in scope, a type read from the pages, the
-    /// package, the platform, another package or nowhere known. The uid is set when the name is a
-    /// type read from the pages.
-    fn origin(&self, base: &str, scope: &[String]) -> (Origin, Option<String>) {
-        if scope.iter().any(|g| g == base) {
-            return (Origin::TypeParam, None);
-        }
-        let in_dump = self.known.contains(base);
-        let target = in_dump.then(|| base.to_string());
-        let origin = if in_dump || base.starts_with(&format!("{}.", self.assembly)) {
-            Origin::Internal
-        } else if base.starts_with("System.") || base.starts_with("Microsoft.") {
-            Origin::Builtin
-        } else if base.contains('.') {
-            Origin::External
-        } else {
-            Origin::Unknown
-        };
-        (origin, target)
-    }
-
-    /// Parses a CLR type text into a type reference, with its generic arguments and origin.
-    fn parse(&self, text: &str, scope: &[String]) -> TypeRef {
-        let text = text.trim();
-        if let Some(inner) = text.strip_suffix('?') {
-            return TypeRef {
-                text: text.to_string(),
-                nullable: Some(true),
-                ..self.parse(inner, scope)
-            };
-        }
-        if let Some(inner) = text.strip_suffix('*') {
-            return TypeRef {
-                origin: Origin::Builtin,
-                args: vec![self.parse(inner, scope)],
-                ..TypeRef::text(text)
-            };
-        }
-        if text.ends_with(']')
-            && let Some(open) = text.rfind('[')
-            && text[open + 1..text.len() - 1].chars().all(|c| c == ',')
-        {
-            return TypeRef {
-                origin: Origin::Builtin,
-                args: vec![self.parse(&text[..open], scope)],
-                ..TypeRef::text(text)
-            };
-        }
-        let (base, args) = match text.find('<') {
-            Some(lt) if text.ends_with('>') => {
-                let args = split_args(&text[lt + 1..text.len() - 1]);
-                (
-                    format!("{}`{}", &text[..lt], args.len()),
-                    args.iter().map(|a| self.parse(a, scope)).collect(),
-                )
-            }
-            _ => (text.to_string(), vec![]),
-        };
-        let (origin, target) = self.origin(&base, scope);
-        TypeRef {
-            origin,
-            target,
-            args,
-            ..TypeRef::text(text)
-        }
-    }
-
-    /// Whether a type is a value type: a common CLR value type, or a struct or enum in the pages.
-    fn is_value_type(&self, t: &TypeRef) -> bool {
-        let base = t.text.split(['<', '?', '[', '*']).next().unwrap_or("");
-        VALUE_TYPES.contains(&base)
-            || t.target
-                .as_deref()
-                .and_then(|x| self.kinds.get(x))
-                .is_some_and(|k| matches!(*k, "struct" | "enum"))
-    }
-}
-
-/// The type parameters in scope: the enclosing types' (outermost first), then the declaration's
-/// own, which are the generic method parameters.
-#[derive(Clone, Default)]
-struct Scope {
-    /// The type parameters of the enclosing types and the type itself.
-    tps: Vec<String>,
-    /// The type parameters of the member itself.
-    mps: Vec<String>,
-}
-
-impl Scope {
-    /// Every type parameter name in scope, the type's first.
-    fn names(&self) -> Vec<String> {
-        self.tps.iter().chain(&self.mps).cloned().collect()
-    }
-}
-
-/// The names of a list of type parameter references.
-fn names_of(tps: &[TpId]) -> Vec<String> {
-    tps.iter().map(|t| t.id.clone()).collect()
-}
-
-/// The type parameter names of an optional syntax block.
-fn tparam_names(syntax: Option<&Syntax>) -> Vec<String> {
-    syntax.map(|s| names_of(&s.type_params)).unwrap_or_default()
-}
-
-/// Converts a raw type object to a type reference, with its nullability read from the annotation
-/// or the enclosing nullable context.
-fn type_ref(c: &Ctx<'_>, obj: &TypeObj, scope: &Scope, context: Option<u8>) -> TypeRef {
-    let annotated = csharp(&obj.full_name).trim_end().ends_with('?');
-    let uid = obj
-        .uid
-        .strip_prefix("System.Nullable{")
-        .and_then(|s| s.strip_suffix('}'))
-        .unwrap_or(&obj.uid);
-    let clr = clr_text(uid, &scope.tps, &scope.mps);
-    let text = if annotated { format!("{clr}?") } else { clr };
-    let t = c.parse(&text, &scope.names());
-    let nullable = if annotated {
-        Some(true)
-    } else if c.is_value_type(&t) || t.origin == Origin::TypeParam {
-        None
-    } else if context == Some(1) {
-        Some(false)
-    } else {
-        None
-    };
-    TypeRef { nullable, ..t }
-}
-
-/// The parameters of a callable, with by-ref keywords and defaults taken from the C# text.
-struct Callable {
-    /// The parameters in declaration order.
-    params: Vec<Param>,
-    /// The parameter ids that the member uid is built from.
-    ids: Vec<String>,
-    /// The names of the `in` parameters.
-    in_params: Vec<String>,
-    /// The extension facts of each parameter.
-    param_ext: Vec<ParamExt>,
-    /// Whether the C# parameter list agrees with the DocFX parameters.
-    matched: bool,
-}
-
-/// One parameter of a callable, with the pieces the callable collects from it.
-struct ParamPart {
+/// One parameter of a callable: the model's parameter, its part of the member id, and the C#
+/// keywords its ext entry records.
+struct Arg {
     /// The parameter as the model holds it.
     param: Param,
-    /// Its id in the member uid.
+    /// The parameter's part of the member id: its CLR type, after any by-reference keyword.
     id: String,
-    /// Its name, when it is an `in` parameter.
-    in_name: Option<String>,
-    /// Its extension facts.
-    ext: ParamExt,
+    /// The by-reference keyword, such as `ref` or `params`.
+    modifier: Option<String>,
+    /// True for the receiver of an extension method.
+    this: bool,
 }
 
-/// Reads the parameters of a callable node, from its raw parameters and its C# declaration.
-fn callable(c: &Ctx<'_>, node: &Node, scope: &Scope, context: Option<u8>) -> Callable {
-    let raw: Vec<RawParam> = node
-        .syntax
-        .as_ref()
-        .map(|s| s.parameters.clone())
-        .unwrap_or_default();
-    let (_, _, rest) = leading(skip_attrs(content_csharp(&node.syntax)));
-    let cps: Vec<_> = param_list(rest)
-        .map(|inner| split_args(inner).iter().map(|i| c_param(i)).collect())
-        .unwrap_or_default();
-    let matched = cps.len() == raw.len();
-    let parts: Vec<ParamPart> = raw
-        .iter()
-        .enumerate()
-        .map(|(i, p)| {
-            let cp = if matched {
-                cps[i].clone()
-            } else {
-                Default::default()
-            };
-            let ty = p.ty.as_ref().map(|t| type_ref(c, t, scope, context));
-            let ty_clr =
-                p.ty.as_ref()
-                    .map(|t| clr_text(&t.uid, &scope.tps, &scope.mps))
-                    .unwrap_or_default();
-            let kind = match cp.modifier.as_deref() {
-                Some("ref" | "in") => ParamKind::ByRef,
-                Some("out") => ParamKind::Out,
-                Some("params") => ParamKind::Variadic,
-                _ => ParamKind::Positional,
-            };
-            ParamPart {
-                id: param_id(&cp.modifier, &ty_clr),
-                in_name: (cp.modifier.as_deref() == Some("in")).then(|| p.id.clone()),
-                ext: ParamExt {
-                    name: p.id.clone(),
-                    modifier: cp.modifier.clone(),
-                    this: cp.this,
-                    nullable: ty.as_ref().and_then(|t| t.nullable),
-                },
-                param: Param {
-                    name: p.id.clone(),
-                    kind,
-                    ty,
-                    optional: cp.default.is_some(),
-                    default: cp.default,
-                },
-            }
-        })
-        .collect();
-    Callable {
-        ids: parts.iter().map(|p| p.id.clone()).collect(),
-        in_params: parts.iter().filter_map(|p| p.in_name.clone()).collect(),
-        param_ext: parts.iter().map(|p| p.ext.clone()).collect(),
-        params: parts.into_iter().map(|p| p.param).collect(),
-        matched,
-    }
+/// One conversion: the type pages, and the type reader their uids make.
+pub(crate) struct Conversion<'a> {
+    /// The type pages, in input order.
+    pages: &'a [TypePage],
+    /// Reads type text against the pages' uids and the package.
+    types: Types,
 }
 
-/// The member id: `Owner#Name`, with the generic arity, the parameter ids and, for the conversion
-/// operators, the return type after `->`.
-fn member_id(
-    owner: &str,
-    name: &str,
-    arity: usize,
-    ret_clr: &Option<String>,
-    sig: &Option<Callable>,
-) -> String {
-    let ret_suffix = match (name, ret_clr) {
-        ("op_Implicit" | "op_Explicit", Some(r)) => format!("->{r}"),
-        _ => String::new(),
-    };
-    let arity_suffix = if arity > 0 {
-        format!("``{arity}")
-    } else {
-        String::new()
-    };
-    let params_part = match sig {
-        Some(cs) => format!("({})", cs.ids.join(",")),
-        None => String::new(),
-    };
-    format!("{owner}#{name}{arity_suffix}{params_part}{ret_suffix}")
-}
+impl<'a> Conversion<'a> {
+    /// The base types every class, struct or enum has, which no `extends` names.
+    const ROOTS: [&'static str; 3] = ["System.Object", "System.ValueType", "System.Enum"];
 
-/// The symbol kind of a member from its DocFX kind and modifiers, or the reason it is unknown.
-fn member_kind(m: &Node, mods: &[String], is_enum: bool) -> Result<Kind, String> {
-    Ok(match m.kind.as_str() {
-        "constructor" => Kind::Constructor,
-        "method" | "operator" => Kind::Method,
-        "property" => Kind::Property,
-        "field" if is_enum => Kind::EnumCase,
-        "field" if mods.iter().any(|x| x == "const") => Kind::Constant,
-        "field" => Kind::Field,
-        "event" => Kind::Event,
-        other => return Err(format!("unknown DocFX member kind {other:?}, skipped")),
-    })
-}
-
-/// The member id needs the arity of the member's own generic parameters, so it is built here.
-fn member_visibility(type_vis: Visibility, sealed_or_static: bool, own: Visibility) -> Visibility {
-    let vis = if rank(type_vis) < rank(own) {
-        type_vis
-    } else {
-        own
-    };
-    if vis == Visibility::Protected && sealed_or_static {
-        Visibility::Internal
-    } else {
-        vis
-    }
-}
-
-/// What one type declaration says about itself, read once and shared by its symbol and members.
-struct TypeFacts<'a> {
-    /// The uid of the enclosing type, when it is one of the types read.
-    parent_type: Option<&'a str>,
-    /// The symbol kind of the type.
-    kind: Kind,
-    /// The modifier keywords of the declaration.
-    mods: Vec<String>,
-    /// The declaration text after its keywords.
-    rest: &'a str,
-    /// Whether the declaration is a record.
-    is_record: bool,
-    /// The type parameters in scope for the type.
-    scope: Scope,
-    /// The nullable context in force for the type.
-    context: Option<u8>,
-    /// The access keyword as written, or the C# default.
-    raw_vis: String,
-    /// Whether the access keyword was missing and the C# default was used.
-    vis_defaulted: bool,
-    /// The effective visibility of the type.
-    tvis: Visibility,
-}
-
-/// Reads the facts of one type declaration from its C# text and raw attributes.
-fn type_facts<'a>(t: &'a Node, by_uid: &BTreeMap<&str, &Node>) -> TypeFacts<'a> {
-    let decl = skip_attrs(content_csharp(&t.syntax));
-    let (vis_kw, mods, rest) = leading(decl);
-    let parent_type = t.parent.as_deref().filter(|p| by_uid.contains_key(p));
-    let kind = match t.kind.as_str() {
-        "class" => Kind::Class,
-        "struct" => Kind::Struct,
-        "interface" => Kind::Interface,
-        "enum" => Kind::Enum,
-        _ => Kind::Other,
-    };
-    let context = nullable_context(&t.attributes).or_else(|| {
-        parent_type
-            .and_then(|p| by_uid.get(p))
-            .and_then(|n| nullable_context(&n.attributes))
-    });
-    let vis_defaulted = vis_kw.is_none();
-    let raw_vis = vis_kw.unwrap_or_else(|| {
-        if parent_type.is_none() {
-            "internal".into()
-        } else {
-            "private".into()
+    /// The conversion of the pages; the package is the first assembly a page names.
+    pub(crate) fn new(pages: &'a [TypePage]) -> Self {
+        let package = pages.iter().find_map(TypePage::assembly).unwrap_or("");
+        let kinds = pages.iter().map(|p| (p.uid().to_string(), p.kind()));
+        Self {
+            types: Types::new(package, kinds),
+            pages,
         }
-    });
-    let own = vis_of(&raw_vis);
-    let tvis = match parent_type {
-        Some(pt) => {
-            let up = effective_vis(by_uid, Some(pt), 0);
-            if rank(up) < rank(own) { up } else { own }
+    }
+
+    /// The snapshot of the pages, with `source` as its source and `note` among its notes.
+    pub(crate) fn snapshot(&self, source: SourceInfo, note: Unresolved) -> Snapshot {
+        let (symbols, notes): (Vec<Vec<Symbol>>, Vec<Vec<Unresolved>>) =
+            self.pages.iter().map(|page| self.of_type(page)).unzip();
+        SnapshotBuilder::new("dotnet", self.types.package())
+            .source(source)
+            .symbols(symbols.into_iter().flatten())
+            .notes(notes.into_iter().flatten().chain([note]))
+            .drop_later_duplicates("duplicate symbol id, later occurrence dropped")
+            .keep_duplicate_notes()
+            .build()
+    }
+
+    /// The last page read for a uid.
+    fn page(&self, uid: &str) -> Option<&'a TypePage> {
+        self.pages.iter().rev().find(|p| p.uid() == uid)
+    }
+
+    /// The page of the type that encloses a page: the longest uid read that the page's uid
+    /// continues with a dot.
+    fn parent(&self, page: &TypePage) -> Option<&'a TypePage> {
+        let uid = page.uid();
+        let enclosing = self.pages.iter().map(TypePage::uid).filter(|u| {
+            uid.len() > u.len() && uid.starts_with(u) && uid[u.len()..].starts_with('.')
+        });
+        self.page(enclosing.max_by_key(|u| u.len())?)
+    }
+
+    /// The page and the pages that enclose it, innermost first.
+    fn chain(&self, page: &'a TypePage) -> Vec<&'a TypePage> {
+        successors(Some(page), |p| self.parent(p)).collect()
+    }
+
+    /// The type parameters in reach of a type: its enclosing types', outermost first, then its
+    /// own, each by position.
+    fn scope(&self, page: &'a TypePage) -> Scope {
+        let chain = self.chain(page).into_iter().rev();
+        let names: Vec<&str> = chain
+            .flat_map(|p| p.tparams().iter().map(String::as_str))
+            .collect();
+        Scope::default().with_type_params(&names)
+    }
+
+    /// The nullable context of a type, its own or else its enclosing type's.
+    fn context(&self, page: &TypePage) -> Option<u8> {
+        let of = |p: &TypePage| Decl::new(p.decl()).attributes().context();
+        of(page).or_else(|| self.parent(page).and_then(of))
+    }
+
+    /// The access keyword of a type as written, else the C# default: `private` when nested and
+    /// `internal` otherwise. The flag says the default was used.
+    fn access(&self, page: &TypePage) -> (String, bool) {
+        match Decl::new(page.decl()).access {
+            Some(access) => (access, false),
+            None if self.parent(page).is_some() => ("private".into(), true),
+            None => ("internal".into(), true),
         }
-        None => own,
-    };
-    TypeFacts {
-        parent_type,
-        kind,
-        mods,
-        rest,
-        is_record: rest.starts_with("record "),
-        scope: type_scope(t, by_uid, parent_type),
-        context,
-        raw_vis,
-        vis_defaulted,
-        tvis,
     }
-}
 
-/// The type parameters in scope for a type: those of its enclosing types, outermost first, then
-/// its own.
-fn type_scope(t: &Node, by_uid: &BTreeMap<&str, &Node>, parent_type: Option<&str>) -> Scope {
-    let chain = ancestors(parent_type, by_uid, 0);
-    let inherited = chain
-        .iter()
-        .rev()
-        .filter_map(|pu| by_uid.get(pu.as_str()))
-        .flat_map(|n| tparam_names(n.syntax.as_ref()));
-    Scope {
-        tps: inherited.chain(tparam_names(t.syntax.as_ref())).collect(),
-        mps: vec![],
-    }
-}
-
-/// The chain of enclosing types from `p` outwards, stopping after 33 levels.
-fn ancestors(p: Option<&str>, by_uid: &BTreeMap<&str, &Node>, depth: usize) -> Vec<String> {
-    match p {
-        Some(pu) if depth <= 32 => {
-            let up = by_uid
-                .get(pu)
-                .and_then(|n| n.parent.as_deref())
-                .filter(|x| by_uid.contains_key(x));
-            std::iter::once(pu.to_string())
-                .chain(ancestors(up, by_uid, depth + 1))
-                .collect()
+    /// The model visibility of an access keyword.
+    fn visibility_of(access: &str) -> Visibility {
+        match access {
+            "public" => Visibility::Public,
+            "protected" | "protected internal" => Visibility::Protected,
+            "internal" => Visibility::Internal,
+            "private" | "private protected" => Visibility::Private,
+            _ => Visibility::Unknown,
         }
-        _ => vec![],
     }
-}
 
-/// The effective visibility of a type: its own, capped by every enclosing type's.
-fn effective_vis(by_uid: &BTreeMap<&str, &Node>, uid: Option<&str>, depth: usize) -> Visibility {
-    let Some(n) = uid.and_then(|u| by_uid.get(u)) else {
-        return Visibility::Public;
-    };
-    let parent = n.parent.as_deref().filter(|p| by_uid.contains_key(p));
-    let (vis, _, _) = leading(skip_attrs(content_csharp(&n.syntax)));
-    let own = match vis {
-        Some(v) => vis_of(&v),
-        None if parent.is_none() => Visibility::Internal,
-        None => Visibility::Private,
-    };
-    if depth >= 32 || parent.is_none() {
-        return own;
+    /// The narrower of two visibilities; on a tie, the first.
+    fn narrower(first: Visibility, second: Visibility) -> Visibility {
+        let rank = |v: &Visibility| match v {
+            Visibility::Public => 3,
+            Visibility::Protected => 2,
+            Visibility::Internal => 1,
+            _ => 0,
+        };
+        min_by_key(first, second, rank)
     }
-    let up = effective_vis(by_uid, parent, depth + 1);
-    if rank(up) < rank(own) { up } else { own }
-}
 
-/// A supertype relation to a type named by its CLR text.
-fn supertype(relation: &str, ctx: &Ctx<'_>, text: &str, scope: &Scope) -> Supertype {
-    Supertype {
-        relation: relation.into(),
-        ty: ctx.parse(&clr_text(text, &scope.tps, &scope.mps), &scope.names()),
+    /// The effective visibility of a type: its own, narrowed by every enclosing type's.
+    fn visibility(&self, page: &'a TypePage) -> Visibility {
+        let chain = self.chain(page).into_iter();
+        chain
+            .map(|p| Self::visibility_of(&self.access(p).0))
+            .reduce(Self::narrower)
+            .unwrap_or(Visibility::Unknown)
     }
-}
 
-/// The symbols of one type declaration: the type first, then its members. A delegate has only its
-/// `Invoke` signature, so it is one symbol.
-fn type_entries(
-    t: &Node,
-    ctx: &Ctx<'_>,
-    by_uid: &BTreeMap<&str, &Node>,
-) -> (Vec<Symbol>, Vec<Unresolved>) {
-    let facts = type_facts(t, by_uid);
-    let s = type_symbol(t, ctx, &facts);
-    if t.kind == "delegate" {
-        return (vec![attach_invoke(s, t, ctx, &facts)], vec![]);
+    /// The symbols of one page: the type, then its members.
+    fn of_type(&self, page: &'a TypePage) -> (Vec<Symbol>, Vec<Unresolved>) {
+        let (members, notes) = self.members(page);
+        (once(self.type_symbol(page)).chain(members).collect(), notes)
     }
-    let (members, unresolved) = type_members(t, ctx, &facts);
-    (std::iter::once(s).chain(members).collect(), unresolved)
-}
 
-/// The symbol of a type: its id, kind, visibility, type parameters, supertypes, annotations and
-/// extension facts.
-fn type_symbol(t: &Node, ctx: &Ctx<'_>, facts: &TypeFacts<'_>) -> Symbol {
-    let kind = facts.kind;
-    let scope = &facts.scope;
-    let base = t
-        .inheritance
-        .iter()
-        .map(String::as_str)
-        .rfind(|b| !matches!(*b, "System.Object" | "System.ValueType" | "System.Enum"));
-    let interfaces: &[String] = if kind == Kind::Enum {
-        &[]
-    } else {
-        &t.implements
-    };
-    let relation = if kind == Kind::Interface {
-        "extends"
-    } else {
-        "implements"
-    };
-    let supertypes: Vec<Supertype> = base
-        .into_iter()
-        .map(|b| supertype("extends", ctx, b, scope))
-        .chain(
-            interfaces
-                .iter()
-                .map(|i| supertype(relation, ctx, i, scope)),
-        )
-        .collect();
-    let base_type = t
-        .inheritance
-        .iter()
-        .map(String::as_str)
-        .rfind(|b| *b != "System.Object");
-    let ext = ext::map([
-        ext::opt("namespace", t.namespace.as_deref()),
-        ext::when(
-            facts.raw_vis != "public",
-            "accessibility",
-            facts.raw_vis.clone(),
-        ),
-        ext::when(facts.vis_defaulted, "default_visibility", true),
-        ext::always("kind", t.kind.clone()),
-        ext::always("visibility", facts.raw_vis.clone()),
-        ext::when(facts.is_record, "record", true),
-        ext::opt("baseType", base_type),
-        ext::when(!t.implements.is_empty(), "interfaces", t.implements.clone()),
-        ext::when(
-            kind == Kind::Enum,
-            "underlying_type",
-            enum_underlying(facts.rest),
-        ),
-        ext::when(
-            kind == Kind::Enum && t.attributes.iter().any(|a| a.ty == "System.FlagsAttribute"),
-            "flags",
-            true,
-        ),
-        ext::when(t.kind == "delegate", "delegate", true),
-        ext::when(
-            kind != Kind::Enum && !t.implements.is_empty(),
-            "interfaces_flattened",
-            true,
-        ),
-    ]);
-    Symbol {
-        parent: facts.parent_type.map(str::to_string),
-        visibility: facts.tvis,
-        modifiers: facts.mods.clone(),
-        type_params: type_params(
-            ctx,
-            t.syntax.as_ref(),
-            facts.rest,
-            scope,
-            &type_variance(facts.rest),
-        ),
-        supertypes,
-        deprecated: deprecation(&t.attributes),
-        internal: hidden_from_editor(&t.attributes),
-        docs: t.summary.clone().filter(|d| !d.is_empty()),
-        annotations: annotations(&t.attributes),
-        ext,
-        ..Symbol::new(t.uid.clone(), kind, strip_arity(&t.uid, facts.parent_type))
+    /// The symbol of a page's type: its kind, visibility, keywords, type parameters, supertypes,
+    /// attributes and ext entries. A delegate carries its `Invoke` signature.
+    fn type_symbol(&self, page: &'a TypePage) -> Symbol {
+        let decl = Decl::new(page.decl());
+        let attrs = decl.attributes();
+        let parent = self.parent(page).map(TypePage::uid);
+        let (access, defaulted) = self.access(page);
+        let kind = match page.kind() {
+            "class" => Kind::Class,
+            "struct" => Kind::Struct,
+            "interface" => Kind::Interface,
+            "enum" => Kind::Enum,
+            _ => Kind::Other,
+        };
+        let scope = self.scope(page);
+        let (bases, implements) = (page.bases(), page.implements());
+        let base = bases.iter().rfind(|b| !Self::ROOTS.contains(&b.as_str()));
+        let interface = kind == Kind::Interface;
+        let rel = if interface { "extends" } else { "implements" };
+        let interfaces = implements.iter().filter(|_| kind != Kind::Enum);
+        let supertypes = (base.map(|b| ("extends", b)).into_iter())
+            .chain(interfaces.map(|i| (rel, i)))
+            .map(|(relation, uid)| Supertype {
+                relation: relation.into(),
+                ty: self.types.parse(&Types::clr(uid, &scope), &scope),
+            })
+            .collect();
+        let own = page.uid();
+        let name = parent
+            .and_then(|p| own.strip_prefix(p)?.strip_prefix('.'))
+            .unwrap_or_else(|| own.rsplit('.').next().unwrap_or(own));
+        let symbol = Symbol {
+            parent: parent.map(String::from),
+            visibility: self.visibility(page),
+            signature: self.invoke(page),
+            modifiers: decl.modifiers.clone(),
+            type_params: self.type_params(page.tparams(), &decl, &scope),
+            supertypes,
+            deprecated: attrs.deprecation(),
+            internal: attrs.hidden(),
+            docs: page.docs().map(String::from),
+            annotations: attrs.annotations(),
+            ..Symbol::new(own, kind, name.split('`').next().unwrap_or(name))
+        };
+        let (enumeration, listed) = (kind == Kind::Enum, !implements.is_empty());
+        Ext::new()
+            .text_opt("namespace", page.namespace())
+            .when(access != "public", "accessibility", json!(access))
+            .flag("default_visibility", defaulted)
+            .text("kind", page.kind())
+            .text("visibility", access)
+            .flag("record", decl.rest.starts_with("record "))
+            .text_opt("baseType", bases.iter().rfind(|b| *b != "System.Object"))
+            .when(listed, "interfaces", json!(implements))
+            .when(enumeration, "underlying_type", json!(decl.underlying()))
+            .flag("flags", enumeration && attrs.flags())
+            .flag("delegate", page.kind() == "delegate")
+            .flag("interfaces_flattened", !enumeration && listed)
+            .text("source", "html")
+            .apply(symbol)
     }
-}
 
-/// Sets the signature of a delegate's symbol from its `Invoke` member, when the node has one.
-fn attach_invoke(s: Symbol, t: &Node, ctx: &Ctx<'_>, facts: &TypeFacts<'_>) -> Symbol {
-    let Some(inv) = t
-        .children
-        .iter()
-        .find(|m| member_name(&m.uid, &t.uid) == "Invoke")
-    else {
-        return s;
-    };
-    let call = callable(ctx, inv, &facts.scope, facts.context);
-    let returns = inv
-        .syntax
-        .as_ref()
-        .and_then(|sy| sy.ret.as_ref())
-        .and_then(|r| r.ty.as_ref())
-        .filter(|r| r.uid != "System.Void")
-        .map(|r| type_ref(ctx, r, &facts.scope, facts.context));
-    Symbol {
-        signature: Some(Signature {
-            params: call.params,
+    /// The type parameters `names` of a declaration, with the bounds its `where` clauses give
+    /// and the variance at each position.
+    fn type_params(&self, names: &[String], decl: &Decl<'_>, scope: &Scope) -> Vec<TypeParam> {
+        let (clauses, variance) = (decl.constraints(), decl.variance());
+        let bounds = |name: &String| -> Vec<_> {
+            let clause = clauses.iter().find(|(n, _)| n == name);
+            let texts = clause.map_or(&[][..], |(_, bounds)| bounds);
+            texts.iter().map(|b| self.types.bound(b, scope)).collect()
+        };
+        names
+            .iter()
+            .enumerate()
+            .map(|(at, name)| TypeParam {
+                name: name.clone(),
+                bounds: bounds(name),
+                variance: variance.get(at).cloned().flatten(),
+                default: None,
+            })
+            .collect()
+    }
+
+    /// The signature of a delegate's `Invoke`, when its declaration gives one.
+    fn invoke(&self, page: &'a TypePage) -> Option<Signature> {
+        let (content, ret) = Decl::new(page.decl()).invoke()?;
+        let shown = Self::shown(page, &[]);
+        let (scope, context) = (self.scope(page), self.context(page));
+        let uid = format!("{}.Invoke", page.uid());
+        let args = self.args(page, &uid, &Decl::new(&content), (&shown, &scope), context);
+        let returns = (!ret.is_empty() && ret != "void")
+            .then(|| Types::uid(&ret, page.links(), &shown))
+            .filter(|uid| uid != "System.Void")
+            .map(|uid| self.types.reference(&uid, &ret, &scope, context));
+        Some(Signature {
+            params: args.into_iter().map(|a| a.param).collect(),
             returns,
             throws: vec![],
-        }),
-        ..s
-    }
-}
-
-/// Where a member sits: its owning type node, the type's scope and its visibility and kind.
-struct MemberSite<'a> {
-    /// The owning type node.
-    owner: &'a Node,
-    /// The type parameters in scope for the owner.
-    scope: &'a Scope,
-    /// The nullable context of the owner.
-    context: Option<u8>,
-    /// The effective visibility of the owner.
-    type_vis: Visibility,
-    /// Whether the owner is sealed or static, or a struct.
-    sealed_or_static: bool,
-    /// The symbol kind of the owner.
-    type_kind: Kind,
-}
-
-/// The symbols of the members of one type, and the problems found with them. Compiler-generated
-/// and template members are skipped; enum cases are numbered.
-fn type_members(t: &Node, ctx: &Ctx<'_>, facts: &TypeFacts<'_>) -> (Vec<Symbol>, Vec<Unresolved>) {
-    let sealed_or_static =
-        facts.mods.iter().any(|m| m == "sealed" || m == "static") || facts.kind == Kind::Struct;
-    let site = MemberSite {
-        owner: t,
-        scope: &facts.scope,
-        context: facts.context,
-        type_vis: facts.tvis,
-        sealed_or_static,
-        type_kind: facts.kind,
-    };
-    let (symbols, unresolved): (Vec<Option<Symbol>>, Vec<Vec<Unresolved>>) = t
-        .children
-        .iter()
-        .filter(|m| {
-            let name = member_name(&m.uid, &t.uid);
-            !(name.contains('<') || name.contains('$') || name == ".cctor")
         })
-        .map(|m| member_symbol(ctx, &site, m))
-        .unzip();
-    let members: Vec<Symbol> = symbols.into_iter().flatten().collect();
-    let members = if facts.kind != Kind::Enum {
-        members
-    } else if t.values_unrendered {
-        members
-            .into_iter()
-            .map(|m| {
-                if m.kind == Kind::EnumCase {
-                    Symbol {
-                        ext: ext::with(m.ext, "value_unrendered", true),
-                        ..m
-                    }
-                } else {
-                    m
+    }
+
+    /// The names a page's type text is resolved with: the type's own type parameters, then the
+    /// member's.
+    fn shown(page: &TypePage, tparams: &[String]) -> Scope {
+        let all = page.tparams().iter().chain(tparams);
+        Scope::of_names(&all.map(String::as_str).collect::<Vec<_>>())
+    }
+
+    /// The member symbols of a page, and a note for each member under a section not read. A
+    /// delegate has none, and compiler-generated members, whose names hold `<` or `$`, are left
+    /// out.
+    fn members(&self, page: &'a TypePage) -> (Vec<Symbol>, Vec<Unresolved>) {
+        let delegate = page.kind() == "delegate";
+        let entries = page.members().into_iter().filter(|_| !delegate);
+        let (known, skipped): (Vec<Entry<'_>>, Vec<Entry<'_>>) =
+            entries.partition(|m| m.kind.is_some());
+        let notes = skipped.iter().map(|m| Unresolved {
+            symbol: m.uid.map(String::from),
+            reason: "DocFX HTML section not read, member skipped".into(),
+        });
+        let symbols = known.into_iter().filter_map(|m| {
+            let uid = m
+                .uid
+                .map_or_else(|| format!("{}.{}", page.uid(), m.decl), String::from);
+            let name = Self::member_name(&uid, page.uid());
+            let generated = name.contains(['<', '$']) || name == ".cctor";
+            (!generated).then(|| self.member(page, m, &uid, &name))
+        });
+        (symbols.collect(), notes.collect())
+    }
+
+    /// A member's name: its uid after the owner's, without parameters or arity, with
+    /// constructors named `.ctor`.
+    fn member_name(uid: &str, owner: &str) -> String {
+        let rest = uid.strip_prefix(owner).and_then(|r| r.strip_prefix('.'));
+        let head = rest.unwrap_or(uid).split('(').next().unwrap_or("");
+        match head {
+            "#ctor" => ".ctor".into(),
+            _ => head.split('`').next().unwrap_or(head).into(),
+        }
+    }
+
+    /// The symbol of one member: its kind, effective visibility, signature or type, value and
+    /// ext entries, under the id `Owner#Name`, with the generic arity, the parameter ids of a
+    /// callable and the return type of a conversion operator.
+    fn member(&self, page: &'a TypePage, m: Entry<'_>, uid: &str, name: &str) -> Symbol {
+        let section = m.kind.unwrap_or("");
+        let decl = Decl::new(m.decl);
+        let attrs = decl.attributes();
+        let owner = Decl::new(page.decl());
+        let kind = match section {
+            "constructor" => Kind::Constructor,
+            "method" | "operator" => Kind::Method,
+            "property" => Kind::Property,
+            "field" if page.kind() == "enum" => Kind::EnumCase,
+            "field" if decl.has("const") => Kind::Constant,
+            "field" => Kind::Field,
+            _ => Kind::Event,
+        };
+        let default = match page.kind() {
+            "enum" | "interface" => "public",
+            _ => "private",
+        };
+        let access = decl.access.clone().unwrap_or_else(|| default.into());
+        let narrowed = Self::narrower(Self::visibility_of(&access), self.visibility(page));
+        let sealed = owner.has("sealed") || owner.has("static") || page.kind() == "struct";
+        let visibility = match narrowed {
+            Visibility::Protected if sealed => Visibility::Internal,
+            other => other,
+        };
+        let context = attrs.context().or_else(|| self.context(page));
+        let shown = Self::shown(page, m.tparams);
+        let names: Vec<&str> = m.tparams.iter().map(String::as_str).collect();
+        let scope = self.scope(page).with_method_params(&names);
+        let property = section == "property";
+        let callable = matches!(kind, Kind::Constructor | Kind::Method)
+            || (property && decl.rest.contains("this["));
+        let args = callable.then(|| self.args(page, uid, &decl, (&shown, &scope), context));
+        let args = args.unwrap_or_default();
+        let ret = decl.returns(section).filter(|t| t != "void");
+        let ret = ret.map(|t| (Types::uid(&t, page.links(), &shown), t));
+        let reference = |(uid, t): &(String, String)| self.types.reference(uid, t, &scope, context);
+        let returns = ret.as_ref().map(reference);
+        let conversion = ret
+            .as_ref()
+            .filter(|_| name == "op_Implicit" || name == "op_Explicit");
+        let arity = (!names.is_empty()).then(|| format!("``{}", names.len()));
+        let ids: Vec<&str> = args.iter().map(|a| a.id.as_str()).collect();
+        let list = callable.then(|| format!("({})", ids.join(",")));
+        let to = conversion.map(|(uid, _)| format!("->{}", Types::clr(uid, &scope)));
+        let tail: String = [arity, list, to].into_iter().flatten().collect();
+        let id = format!("{}#{name}{tail}", page.uid());
+        let ins = args.iter().filter(|a| a.modifier.as_deref() == Some("in"));
+        let ins: Vec<&str> = ins.map(|a| a.param.name.as_str()).collect();
+        let void = ret.as_ref().is_some_and(|(uid, _)| uid == "System.Void");
+        let (getter, setter, init) = decl.accessors(&access);
+        let generated = attrs.has("CompilerGeneratedAttribute");
+        let nullable = returns.as_ref().map(|r| json!(r.nullable));
+        let ext = Ext::new()
+            .flag("extension", callable && Self::extension(&decl))
+            .flag("operator", section == "operator")
+            .when(access != "public", "accessibility", json!(access))
+            .flag("default_visibility", decl.access.is_none())
+            .text("kind", section)
+            .text("id", uid)
+            .text("visibility", access)
+            .flag("compiler_generated", generated)
+            .flag("async", decl.has("async"))
+            .opt_value("returnNullable", nullable)
+            .when(!args.is_empty(), "parameters", Self::parameters(&args))
+            .when(!ins.is_empty(), "in_params", json!(ins))
+            .when(property, "getter", json!(getter))
+            .when(property, "setter", json!(setter))
+            .flag("init_only", property && init)
+            .flag("value_unrendered", kind == Kind::EnumCase)
+            .text("source", "html");
+        let shown_returns = returns.clone().filter(|_| !void || kind == Kind::Property);
+        let signature = callable.then(|| Signature {
+            params: args.into_iter().map(|a| a.param).collect(),
+            returns: shown_returns,
+            throws: vec![],
+        });
+        let typed = !matches!(kind, Kind::Constructor | Kind::Method | Kind::EnumCase);
+        let valued = matches!(kind, Kind::Constant | Kind::EnumCase);
+        let modifiers = decl.modifiers.iter().filter(|w| *w != "async");
+        ext.apply(Symbol {
+            parent: Some(page.uid().to_string()),
+            visibility,
+            modifiers: modifiers.cloned().collect(),
+            type_params: self.type_params(m.tparams, &decl, &scope),
+            signature,
+            ty: returns.filter(|_| typed),
+            value: decl.value().filter(|_| valued),
+            deprecated: attrs.deprecation(),
+            internal: attrs.hidden(),
+            docs: m.docs.map(String::from),
+            annotations: attrs.annotations(),
+            ..Symbol::new(id, kind, name)
+        })
+    }
+
+    /// True when the first parameter's first keyword is `this`, which makes an extension method.
+    fn extension(decl: &Decl<'_>) -> bool {
+        let first = decl.params().into_iter().next();
+        first.is_some_and(|p| p.parts().0.as_deref() == Some("this"))
+    }
+
+    /// The `parameters` ext entry: each parameter's name, keyword, receiver flag and nullability.
+    fn parameters(args: &[Arg]) -> Value {
+        let each = args.iter().map(|a| {
+            let (name, nullable) = (&a.param.name, a.param.ty.as_ref().and_then(|t| t.nullable));
+            json!({"name": name, "modifier": a.modifier, "this": a.this, "nullable": nullable})
+        });
+        Value::Array(each.collect())
+    }
+
+    /// The parameters of a callable declaration. Each type's uid comes from the member's uid when
+    /// it lists as many parameters, else from the type shown, resolved with `shown`; the type
+    /// reference reads it with `scope`, the parameters in reach.
+    fn args(
+        &self,
+        page: &TypePage,
+        uid: &str,
+        decl: &Decl<'_>,
+        (shown, scope): (&Scope, &Scope),
+        context: Option<u8>,
+    ) -> Vec<Arg> {
+        let items: Vec<CParam> = decl.params();
+        let list = uid
+            .find('(')
+            .zip(uid.rfind(')'))
+            .filter(|(open, close)| close > open);
+        let listed = list.map(|(open, close)| Decl::split(&uid[open + 1..close]));
+        let listed = listed.filter(|uids| uids.len() == items.len());
+        items
+            .iter()
+            .enumerate()
+            .map(|(at, item)| {
+                let (_, ty, name) = item.parts();
+                let uid = listed
+                    .as_ref()
+                    .map_or_else(|| Types::uid(&ty, page.links(), shown), |u| u[at].clone());
+                let modifier = item.modifier();
+                let clr = Types::clr(&uid, scope);
+                let (kind, id) = match modifier.as_deref() {
+                    Some(word @ ("ref" | "in")) => (ParamKind::ByRef, format!("{word} {clr}")),
+                    Some("out") => (ParamKind::Out, format!("out {clr}")),
+                    Some("params") => (ParamKind::Variadic, clr),
+                    _ => (ParamKind::Positional, clr),
+                };
+                let default = item.default();
+                Arg {
+                    param: Param {
+                        name,
+                        kind,
+                        ty: Some(self.types.reference(&uid, &ty, scope, context)),
+                        optional: default.is_some(),
+                        default,
+                    },
+                    id,
+                    modifier,
+                    this: item.this(),
                 }
             })
             .collect()
-    } else {
-        number_enum_cases(members)
-    };
-    (members, unresolved.concat())
-}
-
-/// Gives enum members without an explicit value the value C# would give them: the previous value
-/// plus one, starting from zero.
-fn number_enum_cases(members: Vec<Symbol>) -> Vec<Symbol> {
-    members
-        .into_iter()
-        .fold((vec![], Some(0_i64)), |(out, next), m| {
-            if m.kind != Kind::EnumCase {
-                return (appended(out, m), next);
-            }
-            match m.value.as_deref().map(str::parse::<i64>) {
-                Some(Ok(v)) => (appended(out, m), Some(v + 1)),
-                Some(Err(_)) => (appended(out, m), None),
-                None => {
-                    let value = next.map(|v| v.to_string());
-                    let m = Symbol {
-                        value,
-                        ext: ext::with(m.ext, "implicit_value", true),
-                        ..m
-                    };
-                    (appended(out, m), next.map(|v| v + 1))
-                }
-            }
-        })
-        .0
-}
-
-/// The list with `item` added at the end.
-fn appended<T>(list: Vec<T>, item: T) -> Vec<T> {
-    list.into_iter().chain(std::iter::once(item)).collect()
-}
-
-/// The symbol of one member, or none when its kind is not known, with the problems found.
-fn member_symbol(
-    c: &Ctx<'_>,
-    site: &MemberSite<'_>,
-    m: &Node,
-) -> (Option<Symbol>, Vec<Unresolved>) {
-    let owner = site.owner.uid.as_str();
-    let name = member_name(&m.uid, owner);
-    let (vis_kw, mods, rest) = leading(skip_attrs(content_csharp(&m.syntax)));
-    let member_ctx = nullable_context(&m.attributes).or(site.context);
-    let kind = match member_kind(m, &mods, site.type_kind == Kind::Enum) {
-        Ok(kind) => kind,
-        Err(reason) => {
-            return (
-                None,
-                vec![Unresolved {
-                    symbol: Some(m.uid.clone()),
-                    reason,
-                }],
-            );
-        }
-    };
-    let mscope = Scope {
-        mps: tparam_names(m.syntax.as_ref()),
-        ..site.scope.clone()
-    };
-
-    let vis_defaulted = vis_kw.is_none();
-    let raw_vis = vis_kw.unwrap_or_else(|| {
-        if matches!(site.type_kind, Kind::Enum | Kind::Interface) {
-            "public".into()
-        } else {
-            "private".into()
-        }
-    });
-    let vis = member_visibility(site.type_vis, site.sealed_or_static, vis_of(&raw_vis));
-
-    let callable_kind = matches!(kind, Kind::Constructor | Kind::Method);
-    let indexer = m.kind == "property" && rest.contains("this[");
-    let has_params = m.syntax.as_ref().is_some_and(|s| !s.parameters.is_empty());
-    let sig = (callable_kind || indexer || has_params).then(|| callable(c, m, &mscope, member_ctx));
-
-    let ret_uid = m
-        .syntax
-        .as_ref()
-        .and_then(|s| s.ret.as_ref())
-        .and_then(|r| r.ty.as_ref());
-    let ret_clr = ret_uid.map(|t| clr_text(&t.uid, &mscope.tps, &mscope.mps));
-    let mid = member_id(owner, &name, mscope.mps.len(), &ret_clr, &sig);
-    let returns = ret_uid.map(|r| type_ref(c, r, &mscope, member_ctx));
-    let void = ret_uid.is_none_or(|r| r.uid == "System.Void");
-
-    let unresolved: Vec<Unresolved> = sig
-        .as_ref()
-        .filter(|cs| !cs.matched)
-        .map(|_| Unresolved {
-            symbol: Some(mid.clone()),
-            reason: "C# parameter list does not match the DocFX parameters; modifiers and \
-                     defaults not applied"
-                .into(),
-        })
-        .into_iter()
-        .collect();
-
-    let (param_ext, in_params): (&[ParamExt], &[String]) = sig
-        .as_ref()
-        .map_or((&[], &[]), |cs| (&cs.param_ext, &cs.in_params));
-    let accessor_facts = if m.kind == "property" {
-        accessor_facts(rest, &raw_vis)
-    } else {
-        vec![]
-    };
-    let ext = ext::map(
-        [
-            ext::when(m.is_extension_method, "extension", true),
-            ext::when(m.kind == "operator", "operator", true),
-            ext::when(raw_vis != "public", "accessibility", raw_vis.clone()),
-            ext::when(vis_defaulted, "default_visibility", true),
-            ext::always("kind", m.kind.clone()),
-            ext::always("id", m.uid.clone()),
-            ext::always("visibility", raw_vis.clone()),
-            ext::when(
-                m.attributes
-                    .iter()
-                    .any(|a| a.ty.ends_with("CompilerGeneratedAttribute")),
-                "compiler_generated",
-                true,
-            ),
-            ext::when(mods.iter().any(|x| x == "async"), "async", true),
-            returns
-                .as_ref()
-                .and_then(|r| ext::always("returnNullable", r.nullable)),
-            ext::when(
-                !param_ext.is_empty(),
-                "parameters",
-                ext::parameters(param_ext),
-            ),
-            ext::when(!in_params.is_empty(), "in_params", in_params.to_vec()),
-        ]
-        .into_iter()
-        .chain(accessor_facts),
-    );
-
-    let (signature, ty) = match kind {
-        Kind::Constructor | Kind::Method => (
-            sig.map(|cs| signature_of(cs, if void { None } else { returns.clone() })),
-            None,
-        ),
-        Kind::Property if indexer => (
-            sig.map(|cs| signature_of(cs, returns.clone())),
-            returns.clone(),
-        ),
-        Kind::Property | Kind::Field | Kind::Constant | Kind::Event => (None, returns.clone()),
-        _ => (None, None),
-    };
-    let value = if matches!(kind, Kind::Constant | Kind::EnumCase) {
-        top_level_eq(rest).map(|e| rest[e + 1..].trim().to_string())
-    } else {
-        None
-    };
-    let symbol = Symbol {
-        parent: Some(owner.to_string()),
-        visibility: vis,
-        modifiers: mods
-            .iter()
-            .filter(|x| x.as_str() != "async")
-            .cloned()
-            .collect(),
-        type_params: type_params(c, m.syntax.as_ref(), rest, &mscope, &[]),
-        signature,
-        ty,
-        value,
-        deprecated: deprecation(&m.attributes),
-        internal: hidden_from_editor(&m.attributes),
-        docs: m.summary.clone().filter(|d| !d.is_empty()),
-        annotations: annotations(&m.attributes),
-        ext,
-        ..Symbol::new(mid, kind, name)
-    };
-    (Some(symbol), unresolved)
-}
-
-/// The facts of a property's accessors: the getter and setter visibility, and whether the setter
-/// is `init`.
-fn accessor_facts(rest: &str, prop_vis: &str) -> Vec<Fact> {
-    let (getter, setter, init) = accessors(rest, prop_vis);
-    vec![
-        ext::always("getter", getter),
-        ext::always("setter", setter),
-        ext::when(init, "init_only", true),
-    ]
-}
-
-/// The signature of a callable: its parameters and its return type.
-fn signature_of(cs: Callable, returns: Option<TypeRef>) -> Signature {
-    Signature {
-        params: cs.params,
-        returns,
-        throws: vec![],
     }
 }
 
-/// The type parameters of a declaration with their bounds and variance.
-fn type_params(
-    c: &Ctx<'_>,
-    syntax: Option<&Syntax>,
-    rest: &str,
-    scope: &Scope,
-    variance: &[Option<String>],
-) -> Vec<TypeParam> {
-    let Some(sy) = syntax else {
-        return vec![];
-    };
-    let clauses = where_clauses(rest);
-    sy.type_params
-        .iter()
-        .enumerate()
-        .map(|(i, tp)| {
-            let bounds = clauses
-                .iter()
-                .find(|(n, _)| n == &tp.id)
-                .map(|(_, bs)| bs.iter().map(|b| bound(c, b, scope)).collect())
-                .unwrap_or_default();
-            TypeParam {
-                name: tp.id.clone(),
-                bounds,
-                variance: variance.get(i).cloned().flatten(),
-                default: None,
-            }
-        })
-        .collect()
-}
-
-/// One constraint on a type parameter; the special constraints are builtins.
-fn bound(c: &Ctx<'_>, b: &str, scope: &Scope) -> TypeRef {
-    let t = c.parse(b, &scope.names());
-    if matches!(
-        b,
-        "class" | "struct" | "new()" | "notnull" | "unmanaged" | "default"
-    ) {
-        TypeRef {
-            origin: Origin::Builtin,
-            ..t
-        }
-    } else {
-        t
-    }
-}
-
-/// The nullable context of a node, from its `NullableContext` attribute.
-fn nullable_context(attrs: &[RawAttr]) -> Option<u8> {
-    attrs
-        .iter()
-        .find(|a| a.ty.ends_with("NullableContextAttribute"))
-        .and_then(|a| a.arguments.first())
-        .and_then(|a| a.value.parse().ok())
-}
-
-/// One attribute as an annotation: its type, with its arguments when it has any.
-fn annotation(a: &RawAttr) -> String {
-    let args: Vec<String> = a.arguments.iter().map(|x| x.value.clone()).collect();
-    if args.is_empty() {
-        a.ty.clone()
-    } else {
-        format!("{}({})", a.ty, args.join(", "))
-    }
-}
-
-/// Whether an attribute is compiler-only noise that the annotations leave out.
-fn is_compiler_noise(a: &RawAttr) -> bool {
-    a.ty.starts_with("System.Runtime.CompilerServices.")
-        && (a.ty.ends_with("NullableAttribute")
-            || a.ty.ends_with("NullableContextAttribute")
-            || a.ty.ends_with("CompilerGeneratedAttribute"))
-}
-
-/// The annotations of a declaration: its attributes, without the compiler-only ones.
-fn annotations(attrs: &[RawAttr]) -> Vec<String> {
-    attrs
-        .iter()
-        .filter(|a| !is_compiler_noise(a))
-        .map(annotation)
-        .collect()
-}
-
-/// The deprecation of a declaration from its `Obsolete` attribute.
-fn deprecation(attrs: &[RawAttr]) -> Option<Deprecation> {
-    let a = attrs.iter().find(|a| a.ty.ends_with("ObsoleteAttribute"))?;
-    let message = a
-        .arguments
-        .first()
-        .map(|x| x.value.clone())
-        .filter(|m| !m.is_empty());
-    let for_removal = a
-        .arguments
-        .get(1)
-        .is_some_and(|x| x.value.eq_ignore_ascii_case("true"));
-    Some(Deprecation {
-        message,
-        since: None,
-        for_removal,
-    })
-}
-
-/// Whether an `EditorBrowsable(Never)` attribute hides a declaration from editors.
-fn hidden_from_editor(attrs: &[RawAttr]) -> bool {
-    attrs.iter().any(|a| {
-        a.ty.ends_with("EditorBrowsableAttribute")
-            && a.arguments
-                .first()
-                .is_some_and(|x| matches!(x.value.as_str(), "1" | "Never"))
-    })
-}
-
-/// The raw nodes of the type items, each nested under the type that encloses it, with the
-/// problems found with their members.
-pub(crate) fn type_nodes(items: &[Item]) -> (Vec<Node>, Vec<Unresolved>) {
-    let uids: Vec<&str> = items.iter().map(|p| p.path.as_str()).collect();
-    let (nodes, unresolved): (Vec<Node>, Vec<Vec<Unresolved>>) = items
-        .iter()
-        .map(|p| type_node(p, enclosing(&p.path, &uids)))
-        .unzip();
-    (nodes, unresolved.concat())
-}
-
-/// The longest uid that the path is nested under, separated by a dot.
-fn enclosing(path: &str, uids: &[&str]) -> Option<String> {
-    uids.iter()
-        .copied()
-        .filter(|u| {
-            path.len() > u.len() && path.starts_with(*u) && path[u.len()..].starts_with('.')
-        })
-        .max_by_key(|u| u.len())
-        .map(str::to_string)
-}
-
-/// The raw node of one type item, with its members or its delegate invoke nested in it.
-fn type_node(p: &Item, parent: Option<String>) -> (Node, Vec<Unresolved>) {
-    let (children, unresolved): (Vec<Node>, Vec<Unresolved>) = if p.kind == "delegate" {
-        (
-            delegate_invoke(&p.sig.decl, &p.path)
-                .map(|d| delegate_node(&d, p))
-                .into_iter()
-                .collect(),
-            vec![],
-        )
-    } else {
-        member_nodes(p)
-    };
-    let node = Node {
-        uid: p.path.clone(),
-        kind: p.kind.into(),
-        parent,
-        namespace: non_empty(&p.sig.namespace),
-        syntax: Some(Syntax {
-            content: vec![Lang::csharp(&p.sig.decl)],
-            parameters: vec![],
-            ret: None,
-            type_params: tp_ids(&p.sig.tparams),
-        }),
-        children,
-        attributes: leading_attrs(&p.sig.decl),
-        inheritance: p.bases.clone(),
-        implements: p.sig.implements.clone(),
-        assemblies: non_empty(&p.sig.assembly).into_iter().collect(),
-        summary: non_empty(p.docs.as_deref().unwrap_or("")),
-        values_unrendered: p.kind == "enum",
-        ..Default::default()
-    };
-    (node, unresolved)
-}
-
-/// The raw nodes of the members of a type, in page order. A section with no kind is skipped and
-/// reported.
-fn member_nodes(p: &Item) -> (Vec<Node>, Vec<Unresolved>) {
-    let (children, unresolved): (Vec<Option<Node>>, Vec<Option<Unresolved>>) = p
-        .members
-        .iter()
-        .map(|m| {
-            if m.kind.is_empty() {
-                return (
-                    None,
-                    Some(Unresolved {
-                        symbol: m.sig.uid.clone(),
-                        reason: "DocFX HTML section not read, member skipped".into(),
-                    }),
-                );
-            }
-            let node = match &m.sig.uid {
-                Some(uid) => member_node(p, m, uid),
-                None => case_row(p, m),
-            };
-            (Some(node), None)
-        })
-        .unzip();
-    (
-        children.into_iter().flatten().collect(),
-        unresolved.into_iter().flatten().collect(),
-    )
-}
-
-/// The raw node of a member under a heading with a uid, read from its declaration.
-fn member_node(owner: &Item, member: &Item, uid: &str) -> Node {
-    let decl = member.sig.decl.as_str();
-    let scope: Vec<String> = owner
-        .sig
-        .tparams
-        .iter()
-        .chain(&member.sig.tparams)
-        .cloned()
-        .collect();
-    let (_, _, rest) = leading(skip_attrs(decl));
-    let sig = DeclSig::member(uid, member.kind, rest, &owner.sig.links, &scope);
-    Node {
-        uid: uid.into(),
-        kind: member.kind.into(),
-        parent: Some(owner.path.clone()),
-        syntax: Some(Syntax {
-            content: vec![Lang::csharp(decl)],
-            parameters: raw_params(&sig),
-            ret: raw_return(&sig),
-            type_params: tp_ids(&member.sig.tparams),
-        }),
-        attributes: leading_attrs(decl),
-        summary: non_empty(member.docs.as_deref().unwrap_or("")),
-        is_extension_method: sig.is_extension(),
-        ..Default::default()
-    }
-}
-
-/// The raw node of an enum case row: a field named by its declaration text, with no uid of its
-/// own.
-fn case_row(owner: &Item, m: &Item) -> Node {
-    Node {
-        uid: format!("{}.{}", owner.path, m.sig.decl),
-        kind: "field".into(),
-        parent: Some(owner.path.clone()),
-        syntax: Some(Syntax {
-            content: vec![Lang::csharp(&m.sig.decl)],
-            ..Default::default()
-        }),
-        ..Default::default()
-    }
-}
-
-/// The raw node of a delegate's `Invoke`, a method of the delegate's page.
-fn delegate_node(d: &DelegateDecl, owner: &Item) -> Node {
-    let scope = owner.sig.tparams.as_slice();
-    let (_, _, rest) = leading(&d.content);
-    let returns = (!d.ret.is_empty() && d.ret != "void")
-        .then(|| Typed::read(d.ret.clone(), &owner.sig.links, scope));
-    let sig = DeclSig {
-        params: doc_params(&d.uid, "method", rest, &owner.sig.links, scope),
-        returns,
-    };
-    Node {
-        uid: d.uid.clone(),
-        kind: "method".into(),
-        parent: Some(owner.path.clone()),
-        syntax: Some(Syntax {
-            content: vec![Lang::csharp(&d.content)],
-            parameters: raw_params(&sig),
-            ret: raw_return(&sig),
-            type_params: vec![],
-        }),
-        is_extension_method: sig.is_extension(),
-        ..Default::default()
-    }
-}
-
-/// The raw parameters of a signature, with each type's uid and displayed text.
-fn raw_params(sig: &DeclSig) -> Vec<RawParam> {
-    sig.params.iter().map(raw_param).collect()
-}
-
-/// One raw parameter of a signature.
-fn raw_param(p: &DocParam) -> RawParam {
-    RawParam {
-        id: p.name.clone(),
-        ty: Some(type_obj(&p.ty)),
-    }
-}
-
-/// The raw return of a signature, when the member returns a type.
-fn raw_return(sig: &DeclSig) -> Option<RawReturn> {
-    sig.returns.as_ref().map(|t| RawReturn {
-        ty: Some(type_obj(t)),
-    })
-}
-
-/// The raw type object of a displayed type.
-fn type_obj(t: &Typed) -> TypeObj {
-    TypeObj {
-        uid: t.uid.clone(),
-        full_name: vec![Lang::csharp(&t.text)],
-    }
-}
-
-/// The type parameter references of a list of names.
-fn tp_ids(names: &[String]) -> Vec<TpId> {
-    names.iter().map(|t| TpId { id: t.clone() }).collect()
-}
-
-/// The text when it is not empty; the model keeps no summary for empty docs.
-fn non_empty(s: &str) -> Option<String> {
-    (!s.is_empty()).then(|| s.to_string())
-}
-
-/// Builds the snapshot from the raw type nodes. `source` is the tool and the format version;
-/// `html` marks every symbol with `ext.source`.
-pub(crate) fn snapshot(
-    types: Vec<Node>,
-    unresolved: Vec<Unresolved>,
-    source: (&str, &str),
-    html: bool,
-) -> Snapshot {
-    let package = types
-        .iter()
-        .find_map(|t| t.assemblies.first().cloned())
-        .unwrap_or_default();
-    let by_uid: BTreeMap<&str, &Node> = types.iter().map(|t| (t.uid.as_str(), t)).collect();
-    let ctx = Ctx {
-        assembly: &package,
-        known: by_uid.keys().copied().collect(),
-        kinds: types
-            .iter()
-            .map(|t| (t.uid.as_str(), t.kind.as_str()))
-            .collect(),
-    };
-
-    let (per_type, per_type_unresolved): (Vec<Vec<Symbol>>, Vec<Vec<Unresolved>>) =
-        types.iter().map(|t| type_entries(t, &ctx, &by_uid)).unzip();
-    let symbols: Vec<Symbol> = per_type.into_iter().flatten().collect();
-    let sorted = stable_sorted(symbols.into_iter().map(|s| (s.id.clone(), s)).collect());
-    let first: BTreeMap<String, usize> = sorted
-        .iter()
-        .enumerate()
-        .rev()
-        .map(|(i, s)| (s.id.clone(), i))
-        .collect();
-    let (kept, dropped): (Vec<(usize, Symbol)>, Vec<(usize, Symbol)>) = sorted
-        .into_iter()
-        .enumerate()
-        .partition(|(i, s)| first[&s.id] == *i);
-    let duplicates = dropped.iter().map(|(_, s)| Unresolved {
-        symbol: Some(s.id.clone()),
-        reason: "duplicate symbol id, later occurrence dropped".into(),
-    });
-    let unique: Vec<Symbol> = kept
-        .into_iter()
-        .map(|(_, s)| {
-            if html {
-                Symbol {
-                    ext: ext::with(s.ext, "source", "html"),
-                    ..s
-                }
-            } else {
-                s
-            }
-        })
-        .collect();
-
-    let all_unresolved: Vec<Unresolved> = unresolved
-        .into_iter()
-        .chain(per_type_unresolved.into_iter().flatten())
-        .chain(duplicates)
-        .collect();
-    let sorted_unresolved = stable_sorted(
-        all_unresolved
-            .into_iter()
-            .map(|u| ((u.symbol.clone(), u.reason.clone()), u))
-            .collect(),
-    );
-
-    Snapshot {
-        schema_version: SCHEMA_VERSION,
-        language: "dotnet".into(),
-        package,
-        source: SourceInfo {
-            tool: source.0.into(),
-            tool_version: None,
-            format_version: Some(source.1.into()),
-        },
-        symbols: unique,
-        unresolved: sorted_unresolved,
-    }
-}
-
-/// The values of a list in key order, with equal keys kept in their original order.
-fn stable_sorted<K: Ord, V>(keyed: Vec<(K, V)>) -> Vec<V> {
-    keyed
-        .into_iter()
-        .enumerate()
-        .map(|(i, (k, v))| ((k, i), v))
-        .collect::<BTreeMap<_, _>>()
-        .into_values()
-        .collect()
-}
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "convert.test.rs"]
+mod tests;
