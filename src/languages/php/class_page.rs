@@ -1,12 +1,13 @@
 //! The class page of phpDocumentor HTML (`classes/<Ns-Cls>.html`): the class article of one page,
 //! with its labels and the constants, properties and methods the page lists.
 
-use crate::base::html::Page;
+use crate::base::html::{Node, Page};
 use crate::languages::php::article::{Article, FoundIn, MemberKind, Summary};
 use crate::languages::php::model::{Class, ClassConst, ClassKind, Literal, Method, Prop, Ty};
-use crate::languages::php::node::Element;
 use anyhow::{Context, Result};
 
+/// The articles of the page, each a class, a member or a file.
+const ARTICLE: &str = "article";
 /// The class page's root selectors.
 const HEADER_LINK: &str = "a.headerlink";
 /// The `found in` aside of the class itself.
@@ -19,20 +20,20 @@ const LABELS: &str = "article, div.phpdocumentor-label";
 /// One class page: the page's root element, read for its class article and members.
 pub(crate) struct ClassPage<'a> {
     /// The root element of the page.
-    root: Element<'a>,
+    root: Node<'a>,
 }
 
 impl<'a> ClassPage<'a> {
     /// Wraps the root of a parsed page.
     pub(crate) fn new(page: &'a Page) -> Self {
         Self {
-            root: Element::new(page.root()),
+            root: Node(page.root()),
         }
     }
 
     /// Every article of the page, in document order.
     fn articles(&self) -> impl Iterator<Item = Article<'a>> {
-        self.root.all("article").into_iter().map(Article::new)
+        self.root.all(ARTICLE).into_iter().map(Article::new)
     }
 
     /// Whether the page has a class, interface, trait or enum article.
@@ -64,7 +65,7 @@ impl<'a> ClassPage<'a> {
         let (_, kind) = self
             .class_article()
             .context("no class article in the page")?;
-        let labels = read_labels(&self.root);
+        let labels = read_labels(self.root);
         let file = FoundIn::new(self.root.first(FOUND_IN)).file();
         let doc_comment = Summary::new(self.root.first(SUMMARY)).doc_comment();
         let members = self
@@ -97,7 +98,7 @@ struct Labels {
 }
 
 /// Reads the labels of the page in document order, stopping at the first member article.
-fn read_labels(root: &Element<'_>) -> Labels {
+fn read_labels(root: Node<'_>) -> Labels {
     root.all(LABELS)
         .into_iter()
         .take_while(|node| {

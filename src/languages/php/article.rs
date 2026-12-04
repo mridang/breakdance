@@ -2,13 +2,13 @@
 //! article's kind is its token (`-class`, `-method`, `-function`, ...), and its parts (signature,
 //! summary, `found in` aside) are read through the objects here.
 
+use crate::base::html::Node;
 use crate::languages::php::model::ClassKind;
-use crate::languages::php::node::Element;
 use crate::languages::php::signature::Signature;
 
 /// An article element of a phpDocumentor page.
 #[derive(Clone, Copy)]
-pub(crate) struct Article<'a>(Element<'a>);
+pub(crate) struct Article<'a>(Node<'a>);
 
 impl<'a> Article<'a> {
     /// The signature block of a declaration.
@@ -21,6 +21,8 @@ impl<'a> Article<'a> {
     const FOUND_IN: &'static str = "aside.phpdocumentor-element-found-in";
     /// The heading link, which names the article's own anchor.
     const HEADER_LINK: &'static str = "a.headerlink";
+    /// The labels of a declaration, such as `Deprecated`.
+    const LABEL: &'static str = ".phpdocumentor-label";
     /// The class-like tokens and the kind each one stands for.
     const CLASS_KINDS: [(&'static str, ClassKind); 4] = [
         ("class", ClassKind::Class),
@@ -30,7 +32,7 @@ impl<'a> Article<'a> {
     ];
 
     /// Wraps an article element.
-    pub(crate) fn new(element: Element<'a>) -> Self {
+    pub(crate) fn new(element: Node<'a>) -> Self {
         Self(element)
     }
 
@@ -81,14 +83,14 @@ impl<'a> Article<'a> {
     }
 
     /// The heading link of the article, which names its own anchor.
-    pub(crate) fn header_link(&self) -> Option<Element<'a>> {
+    pub(crate) fn header_link(&self) -> Option<Node<'a>> {
         self.0.first(Self::HEADER_LINK)
     }
 
     /// Whether the article has a `deprecated` label.
     pub(crate) fn labelled_deprecated(&self) -> bool {
         self.0
-            .all(".phpdocumentor-label")
+            .all(Self::LABEL)
             .iter()
             .any(|l| l.text().to_lowercase().contains("deprecated"))
     }
@@ -131,11 +133,11 @@ pub(crate) enum MemberKind {
 }
 
 /// The docblock summary of a page or article: the text the page shows as its summary.
-pub(crate) struct Summary<'a>(Option<Element<'a>>);
+pub(crate) struct Summary<'a>(Option<Node<'a>>);
 
 impl<'a> Summary<'a> {
     /// Wraps the summary element, when the page has one.
-    pub(crate) fn new(element: Option<Element<'a>>) -> Self {
+    pub(crate) fn new(element: Option<Node<'a>>) -> Self {
         Self(element)
     }
 
@@ -150,7 +152,7 @@ impl<'a> Summary<'a> {
 }
 
 /// The `found in` aside of an article or of a class page: the file and line of a declaration.
-pub(crate) struct FoundIn<'a>(Option<Element<'a>>);
+pub(crate) struct FoundIn<'a>(Option<Node<'a>>);
 
 impl<'a> FoundIn<'a> {
     /// The file link inside the aside, whose `title` holds the file path.
@@ -159,7 +161,7 @@ impl<'a> FoundIn<'a> {
     const LINE: &'static str = ".phpdocumentor-element-found-in__line";
 
     /// Wraps the aside element, when the page has one.
-    pub(crate) fn new(element: Option<Element<'a>>) -> Self {
+    pub(crate) fn new(element: Option<Node<'a>>) -> Self {
         Self(element)
     }
 

@@ -2,10 +2,10 @@
 //! deprecation and the template parameters a docblock declares, and the tags of a callable that
 //! its signature does not show (the `@param`, `@return` and `@throws` types).
 
+use crate::base::html::Brackets;
 use crate::languages::php::types::{Ctx, Scope};
 use crate::model::*;
 use std::collections::BTreeMap;
-use std::ops::ControlFlow;
 
 /// A parsed docblock: the description and its tags in order.
 pub(crate) struct Doc {
@@ -115,7 +115,7 @@ pub(crate) struct DocTag {
 impl DocTag {
     /// Takes the leading type token of a tag body (balanced brackets) and the remainder after it.
     pub(crate) fn split_type(body: &str) -> (String, String) {
-        let end = split_at_depth_zero(body, char::is_whitespace);
+        let end = type_end(body);
         (body[..end].to_string(), body[end..].trim().to_string())
     }
 
@@ -130,19 +130,19 @@ impl DocTag {
     }
 }
 
-/// The byte index of the first character that `stop` accepts outside any bracket. Brackets `<>`,
-/// `()`, `{}` and `[]` raise the depth, so a space inside `array<int, string>` does not stop the
-/// scan. The length of the text when nothing stops it.
-fn split_at_depth_zero(text: &str, stop: fn(char) -> bool) -> usize {
-    text.char_indices()
-        .try_fold(0i32, |depth, (i, ch)| match ch {
-            '<' | '(' | '{' | '[' => ControlFlow::Continue(depth + 1),
-            '>' | ')' | '}' | ']' => ControlFlow::Continue(depth - 1),
-            c if stop(c) && depth == 0 => ControlFlow::Break(i),
-            _ => ControlFlow::Continue(depth),
-        })
-        .break_value()
-        .unwrap_or(text.len())
+/// The byte index of the first whitespace outside any bracket, which ends the type of a tag body.
+/// Brackets `<>`, `()`, `{}` and `[]` nest, so a space inside `array<int, string>` does not end the
+/// type. The length of the text when no such whitespace exists. Quotes are not literals in a tag
+/// body, so the shared scanner's quote handling is switched off.
+fn type_end(text: &str) -> usize {
+    Brackets {
+        quotes: &[],
+        ..Brackets::with_angles(false)
+    }
+    .top_starts(text)
+    .into_iter()
+    .find(|&i| text[i..].starts_with(char::is_whitespace))
+    .unwrap_or(text.len())
 }
 
 impl Deprecation {
@@ -278,3 +278,7 @@ impl MethodDocs {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "doc.test.rs"]
+mod tests;

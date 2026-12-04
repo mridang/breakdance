@@ -1,6 +1,6 @@
 //! The PHP language adapter: turns the phpDocumentor `structure.xml` and phpDocumentor HTML into
 //! snapshots, and exposes the PHP breaking-change rules. The HTML pages are read into the typed
-//! model in `model`, through the `node` element wrapper, the `article` and `signature` readers,
+//! model in `model`, through the shared `base::html` reader, the `article` and `signature` readers,
 //! then `class_page` and `file_page` read each page, `convert` builds the symbols and `ext` writes
 //! the JSON the symbols carry. The `structure.xml` is read through `xml` and `xml_symbol`.
 
@@ -24,8 +24,6 @@ mod ext;
 mod file_page;
 /// The language's own model of the pages: classes, members, functions and literal values.
 mod model;
-/// An element of a rendered page, with the reads the page readers need.
-mod node;
 /// The signature block of a declaration, and the type fragments it shows.
 mod signature;
 /// Type names: the naming context, type expressions, namespaces and type-parameter scopes.
@@ -34,6 +32,3 @@ mod types;
 mod xml;
 /// The symbols of a `structure.xml`, read from its element tree.
 mod xml_symbol;
-
-/// The `phpdoc` path that the adapter dispatch uses for the entry points.
-pub use parser as phpdoc;
