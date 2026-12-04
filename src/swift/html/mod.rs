@@ -1,20 +1,26 @@
-//! DocC HTML input: rendered documentation pages, read into the same symbol graphs the JSON path
-//! reads, and the facts those pages cannot give.
+//! DocC HTML input: rendered documentation pages, read into typed symbol graphs in the shapes the
+//! converter reads, and the facts those pages cannot give.
 
 mod badges;
+mod breadcrumb;
+mod declaration;
 mod dialect;
-mod dom;
+mod doc_path;
+mod element;
+mod eyebrow;
 mod finish;
-mod fragments;
+mod fragment;
 mod generics;
 mod graphs;
-mod kind;
 mod links;
-mod page;
-mod path;
+mod page_symbol;
 mod prose;
-mod sig;
-mod symbol;
+mod relationships;
+mod requirement;
+mod supertype;
+mod swift_sig;
+mod symbol_page;
+mod url_key;
 
-pub(crate) use finish::finish;
-pub(crate) use graphs::graphs;
+pub(crate) use finish::Finish;
+pub(crate) use graphs::Graphs;

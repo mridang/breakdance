@@ -5,7 +5,7 @@ use super::deprecation::deprecation;
 use super::text::norm;
 use crate::model::Symbol;
 use crate::swift::dump::Sym;
-use serde_json::{Value, json};
+use crate::swift::ext;
 
 /// Records the doc comment, the internal flag, the deprecation and the raw fields of a symbol.
 ///
@@ -24,19 +24,20 @@ pub(crate) fn annotate(s: &Sym, name: &str, text: &str, kid: &str, sym: &mut Sym
     sym.deprecated = deprecation(&s.availability);
     if !s.availability.is_empty() {
         sym.ext
-            .insert("availability".into(), Value::Array(s.availability.clone()));
+            .insert("availability".into(), ext::availability(&s.availability));
     }
-    sym.ext.insert("swift_symbol".into(), s.raw.clone());
-    sym.ext.insert("usr".into(), json!(s.identifier.precise));
-    sym.ext.insert("swift_kind".into(), json!(kid));
-    sym.ext.insert("access_level".into(), json!(s.access));
-    sym.ext.insert("declaration".into(), json!(norm(text)));
+    sym.ext.insert("swift_symbol".into(), ext::symbol(s));
+    sym.ext
+        .insert("usr".into(), ext::text(&s.identifier.precise));
+    sym.ext.insert("swift_kind".into(), ext::text(kid));
+    sym.ext.insert("access_level".into(), ext::text(&s.access));
+    sym.ext.insert("declaration".into(), ext::text(&norm(text)));
     if let Some(e) = &s.ext_info {
         if let Some(m) = &e.module {
-            sym.ext.insert("extended_module".into(), json!(m));
+            sym.ext.insert("extended_module".into(), ext::text(m));
         }
         if let Some(t) = &e.type_kind {
-            sym.ext.insert("extended_type_kind".into(), json!(t));
+            sym.ext.insert("extended_type_kind".into(), ext::text(t));
         }
     }
 }

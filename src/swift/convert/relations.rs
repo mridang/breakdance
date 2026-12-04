@@ -5,7 +5,7 @@ use super::live::Live;
 use super::supertype::record;
 use crate::model::{Symbol, Unresolved};
 use crate::swift::dump::{Graph, Rel};
-use serde_json::json;
+use crate::swift::ext;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Attaches every relationship of the graphs to its source symbol.
@@ -58,7 +58,7 @@ pub(crate) fn attach(
                         .get_mut(sid)
                         .expect("source id exists")
                         .ext
-                        .insert(key.into(), json!(name));
+                        .insert(key.into(), ext::text(&name));
                 }
                 "extensionTo" => {
                     let Some(sid) = src_id else { continue };
@@ -67,7 +67,7 @@ pub(crate) fn attach(
                         .get_mut(sid)
                         .expect("source id exists")
                         .ext
-                        .insert("extends".into(), json!(name));
+                        .insert("extends".into(), ext::text(&name));
                 }
                 other => {
                     unresolved.push(Unresolved {

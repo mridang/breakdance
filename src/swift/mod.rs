@@ -3,6 +3,7 @@
 
 mod convert;
 mod dump;
+mod ext;
 mod html;
 pub mod parser;
 pub mod rules;

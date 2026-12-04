@@ -1,7 +1,7 @@
 //! The facts that only HTML input lacks, recorded on the snapshot after it is built.
 
 use crate::model::Snapshot;
-use serde_json::json;
+use crate::swift::ext;
 
 /// What the rendered pages cannot say, attached to the first symbol as `ext["html_gaps"]`.
 const GAPS: &[&str] = &[
@@ -16,16 +16,22 @@ const GAPS: &[&str] = &[
     "requirement-of: the Required badge only; the protocol is the parent page",
 ];
 
-/// Turns the HTML-only facts into ext entries: the synthetic identifier becomes `html_key`
-/// (there is no USR), and the gap list goes on the first symbol.
-pub(crate) fn finish(snap: &mut Snapshot) {
-    for sym in &mut snap.symbols {
-        if let Some(usr) = sym.ext.remove("usr") {
-            let key = usr.as_str().unwrap_or_default().trim_start_matches("html:");
-            sym.ext.insert("html_key".into(), json!(key));
+/// The HTML-only facts of a finished snapshot.
+pub(crate) struct Finish;
+
+impl Finish {
+    /// Turns the HTML-only facts into ext entries: the synthetic identifier becomes `html_key`
+    /// (there is no USR), and the gap list goes on the first symbol.
+    pub(crate) fn apply(snap: &mut Snapshot) {
+        for sym in &mut snap.symbols {
+            if let Some(usr) = sym.ext.remove("usr") {
+                let key = usr.as_str().unwrap_or_default().trim_start_matches("html:");
+                sym.ext.insert("html_key".into(), ext::text(key));
+            }
         }
-    }
-    if let Some(first) = snap.symbols.first_mut() {
-        first.ext.insert("html_gaps".into(), json!(GAPS));
+        if let Some(first) = snap.symbols.first_mut() {
+            let gaps = ext::array(GAPS.iter().map(|g| ext::text(g)));
+            first.ext.insert("html_gaps".into(), gaps);
+        }
     }
 }

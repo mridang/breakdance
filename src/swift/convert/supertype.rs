@@ -4,11 +4,9 @@ use super::live::Live;
 use super::origin::{classify, demangle};
 use crate::model::{Origin, Supertype, Symbol, TypeRef};
 use crate::swift::dump::Rel;
-use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Records a conformance or inheritance on its source symbol: the supertype, and any conditional
-/// constraints the relationship carries under `conditional_conformances`.
+/// Records a conformance or inheritance on its source symbol as a supertype.
 pub(super) fn record(
     r: &Rel,
     sid: &str,
@@ -24,13 +22,6 @@ pub(super) fn record(
         "extends"
     };
     let sym = symbols.get_mut(sid).expect("source id exists");
-    if let Some(c) = &r.constraints {
-        let list = sym
-            .ext
-            .entry("conditional_conformances".into())
-            .or_insert(json!({}));
-        list[ty.text.clone()] = c.clone();
-    }
     sym.supertypes.push(Supertype {
         relation: relation.into(),
         ty,
