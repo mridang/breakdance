@@ -1,15 +1,11 @@
 //! The Java breakage rules: japicmp's compatibility checks (JLS 13.4) over the IR, one typed rule
 //! per kind in `src/ir/rules/breaking/java.txt`. Each rule compares a public symbol of the old
 //! snapshot with the new one; `facts` holds the derived relations they read. The shared
-//! `OBJECT_DECLARATION_REMOVED` rule is not registered for Java: it compares qualified names only, so it
-//! reports a method that a subclass still inherits from its superclass as removed, which japicmp
-//! does not. Java's member removals are the rules below, which do follow inheritance.
+//! `OBJECT_DECLARATION_REMOVED` rule is not registered for Java: it compares qualified names only,
+//! so it reports a method that a subclass still inherits from its superclass as removed, which
+//! japicmp does not. Java's member removals are the rules below, which do follow inheritance.
 
-mod abstract_added;
-mod breakage;
-mod common;
 mod facts;
-mod removal;
 
 /// The CLASS_ABSTRACT_ADDED breakage rule.
 pub mod class_abstract_added;

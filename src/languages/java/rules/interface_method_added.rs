@@ -1,16 +1,9 @@
 //! The INTERFACE_METHOD_ADDED breakage rule, one of the Java rules over the IR.
 
-use super::abstract_added::abstract_method_added;
-use super::breakage::run;
-use super::facts::Side;
+use super::facts::Change;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
-use crate::ir::vocab::SymbolKind;
 use anyhow::Result;
 use rusqlite::Connection;
-
-fn interface_method_added(old: &Side, new: &Side) -> Vec<String> {
-    abstract_method_added(old, new, SymbolKind::Interface)
-}
 
 /// Catches a public interface that gains an abstract method the old side did not have.
 /// Example: `interface Store { void save(); }` gains `void delete();`.
@@ -38,6 +31,7 @@ impl Rule for InterfaceMethodAdded {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        run(self, conn, pair, interface_method_added)
+        let change = Change::load(conn, pair)?;
+        Ok(change.report(self, change.abstract_methods_added_to_interfaces()))
     }
 }

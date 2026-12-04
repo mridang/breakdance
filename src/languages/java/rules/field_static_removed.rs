@@ -1,16 +1,9 @@
 //! The FIELD_STATIC_REMOVED breakage rule, one of the Java rules over the IR.
 
-use super::breakage::run;
-use super::common::modifier_changed;
-use super::facts::Side;
+use super::facts::Change;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
-use crate::ir::vocab::{Modifier, SymbolKind};
 use anyhow::Result;
 use rusqlite::Connection;
-
-fn field_now_instance(old: &Side, new: &Side) -> Vec<String> {
-    modifier_changed(old, new, SymbolKind::Field, Modifier::Static, false)
-}
 
 /// Catches a public or protected static field of a public class that becomes an instance field.
 /// Example: `public static int count;` becomes `public int count;`.
@@ -36,6 +29,7 @@ impl Rule for FieldStaticRemoved {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        run(self, conn, pair, field_now_instance)
+        let change = Change::load(conn, pair)?;
+        Ok(change.report(self, change.fields_made_instance()))
     }
 }

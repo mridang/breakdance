@@ -1,24 +1,9 @@
 //! The TYPE_SUPERTYPE_REMOVED breakage rule, one of the Java rules over the IR.
 
-use super::breakage::run;
-use super::common::public_pairs;
-use super::facts::Side;
+use super::facts::Change;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
-
-/// A direct supertype the public type had is not reached any more, directly or through a new
-/// supertype. The supertype is compared by the name the IR gives it on each side.
-fn supertype_removed(old: &Side, new: &Side) -> Vec<String> {
-    public_pairs(old, new)
-        .filter(|(o, _)| !o.supers.is_empty())
-        .filter(|(o, _)| {
-            let reached = new.reaches(&o.qualified);
-            o.supers.iter().any(|t| !reached.contains(t))
-        })
-        .map(|(o, _)| o.qualified.clone())
-        .collect()
-}
 
 /// Catches a public type that no longer reaches a direct supertype it had, neither directly nor
 /// through a new supertype.
@@ -45,6 +30,7 @@ impl Rule for TypeSupertypeRemoved {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        run(self, conn, pair, supertype_removed)
+        let change = Change::load(conn, pair)?;
+        Ok(change.report(self, change.supertypes_removed()))
     }
 }

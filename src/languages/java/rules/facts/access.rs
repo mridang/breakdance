@@ -1,52 +1,37 @@
-//! Lookups on one side: its members, the declarations of a signature, and its supertype closure.
+//! Supertype closure of one side: every supertype a symbol reaches.
 
-use super::{Member, Side, Sym};
+use super::Side;
 use std::collections::HashSet;
+use std::iter::once;
 
 impl Side {
-    /// The members of `container` as seen from it (`jmem`): its own, then inherited ones.
-    pub fn members(&self, container: &str) -> &[Member] {
-        self.members
-            .get(container)
-            .map(Vec::as_slice)
-            .unwrap_or(&[])
-    }
-
-    /// Whether `container` has a member with this signature.
-    pub fn has_member(&self, container: &str, sig: &str) -> bool {
-        self.declared
-            .contains_key(&(container.to_string(), sig.to_string()))
-    }
-
-    /// The declaring ids of the members of `container` with this signature (the same signature can
-    /// come from more than one declaration).
-    pub fn declarations(&self, container: &str, sig: &str) -> &[String] {
-        self.declared
-            .get(&(container.to_string(), sig.to_string()))
-            .map(Vec::as_slice)
-            .unwrap_or(&[])
-    }
-
-    /// Every symbol of this side, in load order.
-    pub fn symbols(&self) -> &[Sym] {
-        &self.syms
-    }
-
     /// Every supertype the symbol reaches, directly or through other supertypes (`anc`).
     pub fn reaches(&self, qualified: &str) -> HashSet<String> {
-        let mut seen: HashSet<String> = HashSet::new();
-        let mut frontier: Vec<String> = self
-            .get(qualified)
+        self.closure(self.supertypes_named(qualified), HashSet::new())
+    }
+
+    /// The direct supertypes the symbol with this qualified name lists, in source order.
+    fn supertypes_named(&self, qualified: &str) -> Vec<String> {
+        self.get(qualified)
             .map(|s| s.supers.clone())
-            .unwrap_or_default();
-        while let Some(next) = frontier.pop() {
-            if !seen.insert(next.clone()) {
-                continue;
-            }
-            if let Some(sym) = self.get(&next) {
-                frontier.extend(sym.supers.iter().cloned());
+            .unwrap_or_default()
+    }
+
+    /// Walks the `pending` supertypes and the ones they lead to, collecting every name seen in
+    /// `seen`. A name already seen is skipped, so a cycle ends the walk.
+    fn closure(&self, pending: Vec<String>, seen: HashSet<String>) -> HashSet<String> {
+        match pending.split_first() {
+            None => seen,
+            Some((next, rest)) if seen.contains(next) => self.closure(rest.to_vec(), seen),
+            Some((next, rest)) => {
+                let pending: Vec<String> = rest
+                    .iter()
+                    .cloned()
+                    .chain(self.supertypes_named(next))
+                    .collect();
+                let seen: HashSet<String> = seen.into_iter().chain(once(next.clone())).collect();
+                self.closure(pending, seen)
             }
         }
-        seen
     }
 }

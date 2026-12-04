@@ -1,16 +1,9 @@
 //! The METHOD_STATIC_ADDED breakage rule, one of the Java rules over the IR.
 
-use super::breakage::run;
-use super::common::modifier_changed;
-use super::facts::Side;
+use super::facts::Change;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
-use crate::ir::vocab::{Modifier, SymbolKind};
 use anyhow::Result;
 use rusqlite::Connection;
-
-fn method_now_static(old: &Side, new: &Side) -> Vec<String> {
-    modifier_changed(old, new, SymbolKind::Method, Modifier::Static, true)
-}
 
 /// Catches a public or protected method of a public class that gains the static modifier.
 /// Example: `public void run()` becomes `public static void run()`.
@@ -36,6 +29,7 @@ impl Rule for MethodStaticAdded {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        run(self, conn, pair, method_now_static)
+        let change = Change::load(conn, pair)?;
+        Ok(change.report(self, change.methods_made_static()))
     }
 }

@@ -1,22 +1,9 @@
 //! The SUPERCLASS_METHOD_REMOVED breakage rule, one of the Java rules over the IR.
 
-use super::breakage::run;
-use super::common::public_or_protected;
-use super::facts::Side;
-use super::removal::removal;
+use super::facts::Change;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
-use crate::ir::vocab::SymbolKind;
 use anyhow::Result;
 use rusqlite::Connection;
-
-fn method_removed_in_superclass(old: &Side, new: &Side) -> Vec<String> {
-    removal(
-        old,
-        new,
-        |m, own| !own && m.kind == Some(SymbolKind::Method) && public_or_protected(m),
-        true,
-    )
-}
 
 /// Catches a public class that no longer inherits a public or protected method from a superclass.
 /// Example: `class Child extends Base` loses `public void run()` when `Base` drops it.
@@ -42,6 +29,7 @@ impl Rule for SuperclassMethodRemoved {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        run(self, conn, pair, method_removed_in_superclass)
+        let change = Change::load(conn, pair)?;
+        Ok(change.report(self, change.inherited_methods_removed()))
     }
 }

@@ -1,19 +1,9 @@
 //! The CLASS_KIND_CHANGED breakage rule, one of the Java rules over the IR.
 
-use super::breakage::run;
-use super::common::{is_type, public_pairs};
-use super::facts::Side;
+use super::facts::Change;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
-
-/// A public type changes between class, interface, enum and annotation.
-fn class_type_changed(old: &Side, new: &Side) -> Vec<String> {
-    public_pairs(old, new)
-        .filter(|(o, n)| is_type(o.kind) && is_type(n.kind) && o.kind != n.kind)
-        .map(|(o, _)| o.qualified.clone())
-        .collect()
-}
 
 /// Catches a public type whose kind changes between class, interface, enum and annotation type.
 /// Example: `public class Shape {}` becomes `public interface Shape {}`.
@@ -41,6 +31,7 @@ impl Rule for ClassKindChanged {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        run(self, conn, pair, class_type_changed)
+        let change = Change::load(conn, pair)?;
+        Ok(change.report(self, change.kind_changed_types()))
     }
 }
