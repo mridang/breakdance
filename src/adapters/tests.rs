@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn html_for_a_json_only_language_errors() {
+fn html_for_an_xml_only_language_errors() {
     for lang in LANGUAGES.iter().filter(|l| !HTML_LANGUAGES.contains(l)) {
         let e = adapt(lang, "<html><body></body></html>").unwrap_err();
         assert!(e.to_string().contains("has no HTML input"), "{lang}: {e}");
@@ -60,8 +60,10 @@ class="lang-csharp hljs">public class W</code></pre></div>
 }
 
 #[test]
-fn json_is_rejected_for_every_language() {
+fn json_input_is_rejected_for_every_language() {
     let json = r#"{"symbols": []}"#;
-    assert!(adapt("rust", json).is_err());
+    for lang in LANGUAGES {
+        assert!(adapt(lang, json).is_err(), "{lang}");
+    }
     assert!(adapt("cobol", "{}").is_err());
 }

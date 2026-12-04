@@ -16,7 +16,7 @@ pub fn audit(store: &Store, revision: i64) -> Result<Report> {
         match rev.format {
             InputFormat::Html => walk_html(text, &mut leaves),
             InputFormat::Xml => {
-                bail!("{} is XML; verify reads JSON and HTML only", input.name)
+                bail!("{} is XML; verify reads HTML only", input.name)
             }
         }
     }
