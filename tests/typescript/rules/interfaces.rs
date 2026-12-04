@@ -2,7 +2,7 @@
 
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
-use super_ast::languages::typescript::rules::interfaces::*;
+use super_ast::languages::typescript::rules::*;
 use super_ast::model::*;
 
 #[test]

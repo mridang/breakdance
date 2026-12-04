@@ -3,7 +3,7 @@
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
 use super_ast::ir::rule::Severity;
-use super_ast::languages::typescript::rules::removal::*;
+use super_ast::languages::typescript::rules::*;
 use super_ast::model::Visibility as ModelVisibility;
 use super_ast::model::*;
 
@@ -14,9 +14,9 @@ fn object_removed_reports_a_removed_public_function() {
         callable(None, "keep", &[], None),
     ]);
     let new = snapshot(vec![callable(None, "keep", &[], None)]);
-    let findings = run(&ObjectRemoved, &old, &new);
+    let findings = run(&ObjectDeclarationRemoved, &old, &new);
     assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0].rule, "OBJECT_REMOVED");
+    assert_eq!(findings[0].rule, "OBJECT_DECLARATION_REMOVED");
     assert_eq!(findings[0].severity, Severity::Breaking);
     assert_eq!(findings[0].symbol, "greet");
     assert_eq!(findings[0].message, "public Function greet was removed");
@@ -36,7 +36,7 @@ fn object_removed_ignores_a_changed_signature_at_the_same_path() {
         &[("payload", "number", false)],
         None,
     )]);
-    assert!(run(&ObjectRemoved, &old, &new).is_empty());
+    assert!(run(&ObjectDeclarationRemoved, &old, &new).is_empty());
 }
 
 #[test]
@@ -45,7 +45,7 @@ fn object_removed_ignores_a_removed_private_member() {
     private.visibility = ModelVisibility::Private;
     let old = snapshot(vec![class("Store"), private]);
     let new = snapshot(vec![class("Store")]);
-    assert!(run(&ObjectRemoved, &old, &new).is_empty());
+    assert!(run(&ObjectDeclarationRemoved, &old, &new).is_empty());
 }
 
 #[test]
@@ -55,7 +55,7 @@ fn a_removed_container_reports_only_itself() {
         member(Some("Store"), "get", Kind::Method),
     ]);
     let new = snapshot(vec![]);
-    let findings = run(&ObjectRemoved, &old, &new);
+    let findings = run(&ObjectDeclarationRemoved, &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "Store");
 }
@@ -64,12 +64,12 @@ fn a_removed_container_reports_only_itself() {
 fn object_changed_kind_reports_a_class_that_became_an_interface() {
     let old = snapshot(vec![class("Service")]);
     let new = snapshot(vec![member(None, "Service", Kind::Interface)]);
-    let findings = run(&ObjectChangedKind, &old, &new);
+    let findings = run(&ObjectKindChanged, &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "Service");
     assert_eq!(
         findings[0].message,
         "Service changed from class -> interface"
     );
-    assert!(run(&ObjectRemoved, &old, &new).is_empty());
+    assert!(run(&ObjectDeclarationRemoved, &old, &new).is_empty());
 }

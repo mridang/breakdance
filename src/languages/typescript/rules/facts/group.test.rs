@@ -32,19 +32,21 @@ fn row(kind: SymbolKind) -> SymbolRow {
 
 #[test]
 fn group_table_matches_the_cozo_kinds() {
-    assert_eq!(group_of(&row(SymbolKind::Method)), Some(Group::Callable));
+    assert_eq!(Group::of(&row(SymbolKind::Method)), Some(Group::Callable));
     assert_eq!(
-        group_of(&row(SymbolKind::Constructor)),
+        Group::of(&row(SymbolKind::Constructor)),
         Some(Group::Callable)
     );
-    assert_eq!(group_of(&row(SymbolKind::Field)), Some(Group::Property));
+    assert_eq!(Group::of(&row(SymbolKind::Field)), Some(Group::Property));
     assert_eq!(
-        group_of(&row(SymbolKind::EnumMember)),
+        Group::of(&row(SymbolKind::EnumMember)),
         Some(Group::EnumCase)
     );
-    assert_eq!(group_of(&row(SymbolKind::Event)), None);
-    let mut other = row(SymbolKind::Method);
-    other.kind = None;
-    other.source_kind = "other".into();
-    assert_eq!(group_of(&other), Some(Group::Namespace));
+    assert_eq!(Group::of(&row(SymbolKind::Event)), None);
+    let other = SymbolRow {
+        kind: None,
+        source_kind: "other".into(),
+        ..row(SymbolKind::Method)
+    };
+    assert_eq!(Group::of(&other), Some(Group::Namespace));
 }

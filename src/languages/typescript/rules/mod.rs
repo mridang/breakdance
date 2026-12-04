@@ -2,65 +2,74 @@
 //! with a root member written `.name`, not by qualified name, so a changed signature is not a
 //! removal.
 
-pub mod abstracts;
-pub mod bases;
 mod facts;
-mod group;
-mod hit;
-pub mod interfaces;
-mod macros;
-mod member;
-mod member_load;
-mod pairs;
-pub mod parameter_defaults;
-pub mod parameter_types;
-pub mod parameters;
-pub mod properties;
-pub mod removal;
-pub mod returns;
-mod side;
-mod side_query;
-pub mod statics;
-mod typing;
-pub mod values;
-pub mod visibility;
+
+pub mod class_abstract_added;
+pub mod constant_value_changed;
+pub mod interface_member_added;
+pub mod member_readonly_added;
+pub mod member_static_added;
+pub mod member_static_removed;
+pub mod method_abstract_added;
+pub mod object_declaration_removed;
+pub mod object_kind_changed;
+pub mod object_visibility_narrowed;
+pub mod parameter_declaration_removed;
+pub mod parameter_default_changed;
+pub mod parameter_kind_changed;
+pub mod parameter_required_added;
+pub mod parameter_required_changed;
+pub mod parameter_type_changed;
+pub mod property_required_changed;
+pub mod property_type_changed;
+pub mod return_type_changed;
+pub mod type_supertype_removed;
+
+pub use class_abstract_added::ClassAbstractAdded;
+pub use constant_value_changed::ConstantValueChanged;
+pub use interface_member_added::InterfaceMemberAdded;
+pub use member_readonly_added::MemberReadonlyAdded;
+pub use member_static_added::MemberStaticAdded;
+pub use member_static_removed::MemberStaticRemoved;
+pub use method_abstract_added::MethodAbstractAdded;
+pub use object_declaration_removed::ObjectDeclarationRemoved;
+pub use object_kind_changed::ObjectKindChanged;
+pub use object_visibility_narrowed::ObjectVisibilityNarrowed;
+pub use parameter_declaration_removed::ParameterDeclarationRemoved;
+pub use parameter_default_changed::ParameterDefaultChanged;
+pub use parameter_kind_changed::ParameterKindChanged;
+pub use parameter_required_added::ParameterRequiredAdded;
+pub use parameter_required_changed::ParameterRequiredChanged;
+pub use parameter_type_changed::ParameterTypeChanged;
+pub use property_required_changed::PropertyRequiredChanged;
+pub use property_type_changed::PropertyTypeChanged;
+pub use return_type_changed::ReturnTypeChanged;
+pub use type_supertype_removed::TypeSupertypeRemoved;
 
 use crate::ir::rule::Rule;
-use abstracts::{ClassBecameAbstract, MethodBecameAbstract};
-use bases::ClassRemovedBase;
-use interfaces::InterfaceMemberAdded;
-use parameter_defaults::{ParameterChangedDefault, ParameterChangedKind};
-use parameter_types::ParameterChangedType;
-use parameters::{ParameterAddedRequired, ParameterChangedRequired, ParameterRemoved};
-use properties::{PropertyOptionalToRequired, PropertyTypeChanged, ReadonlyAdded};
-use removal::{ObjectChangedKind, ObjectRemoved};
-use returns::ReturnChangedType;
-use statics::{MemberBecameInstance, MemberBecameStatic};
-use values::ConstantValueChanged;
-use visibility::ObjectVisibilityNarrowed;
 
 /// The TypeScript rules, in the order they run.
 pub fn rules() -> Vec<Box<dyn Rule>> {
     vec![
-        Box::new(ObjectRemoved),
-        Box::new(ObjectChangedKind),
+        Box::new(ObjectDeclarationRemoved),
+        Box::new(ObjectKindChanged),
         Box::new(ObjectVisibilityNarrowed),
-        Box::new(ClassRemovedBase),
-        Box::new(ParameterRemoved),
-        Box::new(ParameterAddedRequired),
-        Box::new(ParameterChangedRequired),
-        Box::new(ParameterChangedType),
-        Box::new(ReturnChangedType),
-        Box::new(ReadonlyAdded),
-        Box::new(PropertyOptionalToRequired),
-        Box::new(ClassBecameAbstract),
-        Box::new(MethodBecameAbstract),
-        Box::new(MemberBecameStatic),
-        Box::new(MemberBecameInstance),
+        Box::new(TypeSupertypeRemoved),
+        Box::new(ParameterDeclarationRemoved),
+        Box::new(ParameterRequiredAdded),
+        Box::new(ParameterRequiredChanged),
+        Box::new(ParameterTypeChanged),
+        Box::new(ReturnTypeChanged),
+        Box::new(MemberReadonlyAdded),
+        Box::new(PropertyRequiredChanged),
+        Box::new(ClassAbstractAdded),
+        Box::new(MethodAbstractAdded),
+        Box::new(MemberStaticAdded),
+        Box::new(MemberStaticRemoved),
         Box::new(InterfaceMemberAdded),
         Box::new(ConstantValueChanged),
-        Box::new(ParameterChangedDefault),
-        Box::new(ParameterChangedKind),
+        Box::new(ParameterDefaultChanged),
+        Box::new(ParameterKindChanged),
         Box::new(PropertyTypeChanged),
     ]
 }

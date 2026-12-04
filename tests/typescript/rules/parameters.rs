@@ -2,7 +2,7 @@
 
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
-use super_ast::languages::typescript::rules::parameters::*;
+use super_ast::languages::typescript::rules::*;
 
 #[test]
 fn parameter_removed_reports_the_dropped_position() {
@@ -18,7 +18,7 @@ fn parameter_removed_reports_the_dropped_position() {
         &[("payload", "string", false)],
         None,
     ));
-    let findings = run(&ParameterRemoved, &old, &new);
+    let findings = run(&ParameterDeclarationRemoved, &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "Client.send");
     assert_eq!(
@@ -41,7 +41,7 @@ fn parameter_added_required_reports_a_new_required_position() {
         &[("payload", "string", false), ("retries", "number", false)],
         None,
     ));
-    let findings = run(&ParameterAddedRequired, &old, &new);
+    let findings = run(&ParameterRequiredAdded, &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
@@ -63,7 +63,7 @@ fn parameter_added_optional_gives_no_finding() {
         &[("payload", "string", false), ("retries", "number", true)],
         None,
     ));
-    assert!(run(&ParameterAddedRequired, &old, &new).is_empty());
+    assert!(run(&ParameterRequiredAdded, &old, &new).is_empty());
 }
 
 #[test]
@@ -80,7 +80,7 @@ fn parameter_changed_required_reports_an_optional_one_made_required() {
         &[("payload", "string", false), ("retries", "number", false)],
         None,
     ));
-    let findings = run(&ParameterChangedRequired, &old, &new);
+    let findings = run(&ParameterRequiredChanged, &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
