@@ -47,3 +47,85 @@ fn selector_matches_the_elements_it_names() {
         .collect();
     assert_eq!(matched.len(), 1);
 }
+
+/// A child section of `section.c` elements, each read with the `span.n` name.
+const CHILD: Section = Section::new("section.c", "child", Record::new(FIELDS));
+
+/// A parent section of `section.m` elements, with `CHILD` nested under each by containment.
+const PARENT: Section = Section::new("section.m", "parent", Record::new(FIELDS)).nested(&[CHILD]);
+
+#[test]
+fn nested_members_are_the_matching_elements_inside_the_member() {
+    let doc = Html::parse_fragment(
+        "<section class=\"m\"><section class=\"c\"><span class=\"n\">A</span></section>\
+         <section class=\"c\"><span class=\"n\">B</span></section></section>\
+         <section class=\"c\"><span class=\"n\">Outside</span></section>",
+    );
+    let el = Node(doc.root_element()).first("section.m").unwrap();
+    let member = PARENT.member(el, None).expect("a member");
+    let names: Vec<_> = member
+        .children
+        .iter()
+        .map(|c| c.values.text("name"))
+        .collect();
+    assert_eq!(names, vec![Some("A"), Some("B")]);
+    assert_eq!(member.children[0].kind, "child");
+}
+
+#[test]
+fn a_child_inside_a_child_is_left_to_its_outer_child() {
+    let doc = Html::parse_fragment(
+        "<section class=\"m\"><section class=\"c\"><span class=\"n\">Outer</span>\
+         <section class=\"c\"><span class=\"n\">Inner</span></section></section></section>",
+    );
+    let el = Node(doc.root_element()).first("section.m").unwrap();
+    let member = PARENT.member(el, None).expect("a member");
+    let names: Vec<_> = member
+        .children
+        .iter()
+        .map(|c| c.values.text("name"))
+        .collect();
+    assert_eq!(names, vec![Some("Outer")]);
+}
+
+#[test]
+fn a_section_without_nesting_gives_its_members_no_children() {
+    let doc = Html::parse_fragment(
+        "<section class=\"m\"><section class=\"c\"><span class=\"n\">A</span></section></section>",
+    );
+    let el = Node(doc.root_element()).first("section.m").unwrap();
+    let flat = Section::new("section.m", "parent", Record::new(FIELDS));
+    assert!(flat.member(el, None).expect("a member").children.is_empty());
+}
+
+/// A child section of `h3` headings, each read as its own text.
+const HEADING_CHILD: Section = Section::new("h3", "child", Record::new(TITLE));
+
+/// A parent section of `h2` headings, with `HEADING_CHILD` nested under each by heading level.
+const HEADED: Section =
+    Section::new("h2", "module", Record::new(TITLE)).nested_by_heading(&[HEADING_CHILD]);
+
+/// The text of a heading, read as the whole element.
+const TITLE: &[Field] = &[Field::itself("name", Read::Text)];
+
+#[test]
+fn heading_children_are_the_deeper_headings_before_the_next_heading_of_the_same_level() {
+    let doc =
+        Html::parse_fragment("<h2>Mod</h2><h3>A</h3><p>text</p><h3>B</h3><h2>Next</h2><h3>C</h3>");
+    let el = Node(doc.root_element()).first("h2").unwrap();
+    let member = HEADED.member(el, None).expect("a member");
+    let names: Vec<_> = member
+        .children
+        .iter()
+        .map(|c| c.values.text("name"))
+        .collect();
+    assert_eq!(names, vec![Some("A"), Some("B")]);
+}
+
+#[test]
+fn a_member_that_is_not_a_heading_has_no_heading_children() {
+    let doc = Html::parse_fragment("<div><h3>A</h3></div>");
+    let el = Node(doc.root_element()).first("div").unwrap();
+    let div = Section::new("div", "block", Record::new(TITLE)).nested_by_heading(&[HEADING_CHILD]);
+    assert!(div.member(el, None).expect("a member").children.is_empty());
+}

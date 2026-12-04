@@ -3,43 +3,65 @@
 
 use super::read::Read;
 use super::value::Value;
-use crate::base::html::{Links, Node};
+use crate::base::html::{Links, Node, parameter_parts};
+use scraper::{ElementRef, Selector};
+
+/// Which elements a field reads, relative to the scope element it is read from.
+#[derive(Clone, Copy)]
+enum Select {
+    /// The descendants of the scope element that match the selector.
+    Within(&'static str),
+    /// The scope element itself.
+    Itself,
+    /// The element right after the scope element, when it matches the selector. A member's own
+    /// docblock, or a `dd` after its `dt`, is read this way.
+    Beside(&'static str),
+}
 
 /// A field of a record. It selects one element, or every match when `many` is set, under the
 /// element the record reads, and reads each matched element with its `Read`.
 pub struct Field {
     /// The name the value is stored under.
     name: &'static str,
-    /// The CSS selector of the element to read, or none to read the scope element itself.
-    select: Option<&'static str>,
+    /// Which elements the field reads.
+    select: Select,
     /// How the matched element is read.
     read: Read,
     /// Selectors of elements dropped, with their text, from the text the field reads.
     skip: &'static [&'static str],
     /// Whether every match is read, giving a list, rather than only the first.
     many: bool,
+    /// Whether the text read is split into its top-level comma-separated parts, as the fields of a
+    /// tuple variant are, giving a list.
+    split: bool,
 }
 
 impl Field {
     /// A field that reads the first element matching `select` under the scope element.
     pub const fn within(name: &'static str, select: &'static str, read: Read) -> Self {
-        Self {
-            name,
-            select: Some(select),
-            read,
-            skip: &[],
-            many: false,
-        }
+        Self::of(name, Select::Within(select), read)
     }
 
     /// A field that reads the scope element itself.
     pub const fn itself(name: &'static str, read: Read) -> Self {
+        Self::of(name, Select::Itself, read)
+    }
+
+    /// A field that reads the element right after the scope element, when it matches `select`.
+    /// This is how a member's docblock is read from the element that follows its heading.
+    pub const fn beside(name: &'static str, select: &'static str, read: Read) -> Self {
+        Self::of(name, Select::Beside(select), read)
+    }
+
+    /// A field with no skipped elements, read once and not split.
+    const fn of(name: &'static str, select: Select, read: Read) -> Self {
         Self {
             name,
-            select: None,
+            select,
             read,
             skip: &[],
             many: false,
+            split: false,
         }
     }
 
@@ -51,6 +73,16 @@ impl Field {
     /// The same field, reading every match into a list rather than only the first.
     pub const fn many(self) -> Self {
         Self { many: true, ..self }
+    }
+
+    /// The same field, splitting the text it reads at its top-level commas into a list of parts,
+    /// the way the fields of a tuple variant are split. Angle and round brackets nest, so a
+    /// part such as `Map<K, V>` stays whole.
+    pub const fn split(self) -> Self {
+        Self {
+            split: true,
+            ..self
+        }
     }
 
     /// The name the value is stored under.
@@ -65,31 +97,56 @@ impl Field {
             return Some(Value::Flag(!self.targets(scope).is_empty()));
         }
         if self.many {
-            let texts = self
+            let texts: Vec<String> = self
                 .targets(scope)
                 .into_iter()
                 .filter_map(|node| self.read.of(node, self.skip, links))
+                .flat_map(|text| self.parts(text))
                 .collect();
             return Some(Value::List(texts));
         }
-        self.target(scope)
-            .and_then(|node| self.read.of(node, self.skip, links))
-            .map(Value::Text)
+        let text = self
+            .target(scope)
+            .and_then(|node| self.read.of(node, self.skip, links))?;
+        Some(if self.split {
+            Value::List(parameter_parts(&text))
+        } else {
+            Value::Text(text)
+        })
+    }
+
+    /// The pieces one read text becomes: its parts when the field splits, otherwise the text.
+    fn parts(&self, text: String) -> Vec<String> {
+        if self.split {
+            parameter_parts(&text)
+        } else {
+            vec![text]
+        }
     }
 
     /// Every element the field selects under the scope, in document order.
     fn targets<'a>(&self, scope: Node<'a>) -> Vec<Node<'a>> {
         match self.select {
-            None => vec![scope],
-            Some(css) => scope.all(css),
+            Select::Within(css) => scope.all(css),
+            Select::Itself => vec![scope],
+            Select::Beside(_) => self.target(scope).into_iter().collect(),
         }
     }
 
     /// The first element the field selects under the scope.
     fn target<'a>(&self, scope: Node<'a>) -> Option<Node<'a>> {
         match self.select {
-            None => Some(scope),
-            Some(css) => scope.first(css),
+            Select::Within(css) => scope.first(css),
+            Select::Itself => Some(scope),
+            Select::Beside(css) => {
+                let selector = Selector::parse(css).expect("static selector");
+                scope
+                    .0
+                    .next_siblings()
+                    .find_map(ElementRef::wrap)
+                    .filter(|next| selector.matches(next))
+                    .map(Node)
+            }
         }
     }
 }

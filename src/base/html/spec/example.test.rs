@@ -101,3 +101,76 @@ fn a_page_without_a_type_signature_is_not_a_class_page() {
     let doc = Html::parse_document("<html><body><h1 title=\"Index\">Index</h1></body></html>");
     assert!(CLASS.read(Node(doc.root_element())).is_none());
 }
+
+/// A method of a nested class: its name and return type.
+const METHOD: Section = Section::new(
+    "section.method",
+    "method",
+    Record::new(&[
+        Field::within("name", "span.n", Read::Text),
+        Field::within("type", "span.ret", Read::Text),
+    ]),
+);
+
+/// A class of a nested module, holding its methods.
+const NESTED_CLASS: Section = Section::new(
+    "section.class",
+    "class",
+    Record::new(&[Field::within("name", "h3", Read::Text)]),
+)
+.nested(&[METHOD]);
+
+/// The spec of a module page: the page's heading, and each module with its classes nested under it.
+const MODULE: PageSpec = PageSpec::new(
+    Record::new(&[Field::within("title", "h1", Read::Text)]),
+    &[Section::new(
+        "section.module",
+        "module",
+        Record::new(&[Field::within("name", "h2", Read::Text)]),
+    )
+    .nested(&[NESTED_CLASS])],
+);
+
+/// A nested page: a module, holding a class, holding two methods, plus a second class.
+const NESTED_PAGE: &str = "<html><body><h1>Modules</h1>\
+    <section class=\"module\"><h2>example.box</h2>\
+    <section class=\"class\"><h3>Box</h3>\
+    <section class=\"method\"><span class=\"n\">get</span> \
+    <span class=\"ret\">String</span></section>\
+    <section class=\"method\"><span class=\"n\">size</span> \
+    <span class=\"ret\">int</span></section>\
+    </section>\
+    <section class=\"class\"><h3>Crate</h3></section>\
+    </section>\
+    </body></html>";
+
+#[test]
+fn a_nested_page_gives_each_module_its_classes_and_each_class_its_methods() {
+    let doc = Html::parse_document(NESTED_PAGE);
+    let values = MODULE
+        .read(Node(doc.root_element()))
+        .expect("a module page");
+    assert_eq!(values.own.text("title"), Some("Modules"));
+    assert_eq!(values.members.len(), 1);
+    let module = &values.members[0];
+    assert_eq!(module.values.text("name"), Some("example.box"));
+    let classes = module.children_of("class");
+    assert_eq!(classes.len(), 2);
+    assert_eq!(classes[0].values.text("name"), Some("Box"));
+    assert_eq!(classes[1].values.text("name"), Some("Crate"));
+    let methods = classes[0].children_of("method");
+    assert_eq!(methods.len(), 2);
+    assert_eq!(methods[0].values.text("name"), Some("get"));
+    assert_eq!(methods[1].values.text("type"), Some("int"));
+}
+
+#[test]
+fn a_nested_member_is_not_also_listed_as_a_flat_member_of_the_page() {
+    let doc = Html::parse_document(NESTED_PAGE);
+    let values = MODULE
+        .read(Node(doc.root_element()))
+        .expect("a module page");
+    assert!(values.of_kind("class").is_empty());
+    assert!(values.of_kind("method").is_empty());
+    assert!(values.members[0].children_of("method").is_empty());
+}
