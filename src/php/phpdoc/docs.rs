@@ -2,11 +2,11 @@
 //! fields it sets.
 
 use crate::model::*;
-use crate::php::json::deprecation::*;
-use crate::php::json::doc::*;
+use crate::php::convert::deprecation::*;
+use crate::php::convert::doc::*;
 use crate::php::phpdoc::tree::*;
 
-/// Rebuild one docblock tag as the `@name type $var description` body that `crate::php::json`
+/// Rebuild one docblock tag as the `@name type $var description` body that `crate::php::convert`
 /// parses.
 pub(crate) fn doc_tag(t: &Node) -> DocTag {
     let mut parts = vec![];
@@ -37,7 +37,7 @@ pub(crate) fn docblock(owner: &Node) -> Option<Doc> {
 
 /// Sets the description, deprecation and internal flags of a symbol from its parsed docblock.
 pub(crate) fn set_docs(s: &mut Symbol, doc: Option<&Doc>) {
-    s.deprecated = deprecation(doc, false, &[]);
+    s.deprecated = deprecation(doc, false);
     s.internal = doc.is_some_and(|d| d.tags.iter().any(|t| t.name == "internal"));
     s.docs = doc.map(|d| d.description.clone()).filter(|d| !d.is_empty());
 }

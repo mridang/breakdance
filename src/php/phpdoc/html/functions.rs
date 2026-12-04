@@ -2,12 +2,12 @@
 
 use anyhow::{Context, Result};
 use scraper::Html;
-use serde_json::{Value, json};
 
 use super::anchors::*;
 use super::params::*;
 use super::select::*;
 use super::types::*;
+use crate::php::input::Method;
 
 /// True when the page has a class, interface, trait or enum article.
 pub(crate) fn has_class_article(page: &str) -> bool {
@@ -29,7 +29,7 @@ pub(crate) fn has_file_article(page: &str) -> bool {
 /// Namespace-level functions of a phpDocumentor file page (`files/<name>.html`). Each function is
 /// an article with the `-function` token. phpDocumentor prints `mixed` for a function with no
 /// declared return type, so `mixed` is read as no declared type.
-pub(crate) fn read_functions(page: &str) -> Result<Vec<Value>> {
+pub(crate) fn read_functions(page: &str) -> Result<Vec<Method>> {
     let doc = Html::parse_document(page);
     let mut functions = vec![];
     for art in doc.select(&sel("article")) {
@@ -69,17 +69,18 @@ pub(crate) fn read_functions(page: &str) -> Result<Vec<Value>> {
         let deprecated = art
             .select(&sel(".phpdocumentor-label"))
             .any(|l| norm_text(l).to_lowercase().contains("deprecated"));
-        functions.push(json!({
-            "name": name,
-            "returnByRef": false,
-            "returnType": ret,
-            "parameters": params_of(sig),
-            "docComment": doc_comment(sum),
-            "deprecated": deprecated,
-            "attributes": [],
-            "line": line,
-            "synthetic": false,
-        }));
+        functions.push(Method {
+            name,
+            visibility: String::new(),
+            is_static: false,
+            is_abstract: false,
+            is_final: false,
+            return_type: ret,
+            parameters: params_of(sig),
+            doc_comment: doc_comment(sum),
+            deprecated,
+            line,
+        });
     }
     Ok(functions)
 }

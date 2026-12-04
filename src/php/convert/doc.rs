@@ -1,5 +1,4 @@
-//! Docblock parsing for the BetterReflection reader: the description and the tags of one raw
-//! docblock.
+//! Docblock parsing: the description and the tags of one raw docblock.
 
 /// One tag of a docblock, such as `@param`, with the text after its name.
 pub(crate) struct DocTag {

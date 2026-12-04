@@ -1,8 +1,8 @@
 //! Type and literal helpers for the phpDocumentor HTML reader: the text of a type fragment, the
 //! nullable flag, and the literal value of a default.
 
+use crate::php::input::{Literal, Ty};
 use scraper::{ElementRef, Node};
-use serde_json::{Value, json};
 
 use super::arith::int_expr;
 
@@ -41,27 +41,38 @@ pub(crate) fn normalize_type(raw: &str) -> String {
 }
 
 /// The type node of a rendered type text, with its nullable flag; `None` when the text is empty.
-pub(crate) fn ty(text: &str) -> Option<Value> {
+pub(crate) fn ty(text: &str) -> Option<Ty> {
     if text.is_empty() {
         return None;
     }
     let nullable = text.starts_with('?') || text.split('|').any(|p| p.eq_ignore_ascii_case("null"));
-    Some(json!({ "type": text, "nullable": nullable }))
+    Some(Ty {
+        text: text.to_string(),
+        nullable,
+    })
 }
 
-/// Literal default from the page: JSON for null, booleans, numbers and integer expressions,
-/// otherwise the source text. phpDocumentor writes the keywords with a leading namespace `\`, as
-/// `\null`.
-pub(crate) fn literal(src: &str) -> Value {
+/// Literal default from the page: null, booleans, numbers and integer expressions, otherwise the
+/// source text. phpDocumentor writes the keywords with a leading namespace `\`, as `\null`. A
+/// non-finite float spelling (`inf`, `nan`) is read as null, as it cannot be written in JSON.
+pub(crate) fn literal(src: &str) -> Literal {
     match src.trim_start_matches('\\') {
-        "null" => Value::Null,
-        "true" => Value::Bool(true),
-        "false" => Value::Bool(false),
+        "null" => Literal::Null,
+        "true" => Literal::Bool(true),
+        "false" => Literal::Bool(false),
         _ => src
             .parse::<i64>()
-            .map(Value::from)
-            .or_else(|_| src.parse::<f64>().map(|f| json!(f)))
-            .or_else(|_| int_expr(src).map(Value::from).ok_or(()))
-            .unwrap_or_else(|_| Value::String(src.to_string())),
+            .map(Literal::Int)
+            .or_else(|_| {
+                src.parse::<f64>().map(|f| {
+                    if f.is_finite() {
+                        Literal::Float(f)
+                    } else {
+                        Literal::Null
+                    }
+                })
+            })
+            .or_else(|_| int_expr(src).map(Literal::Int).ok_or(()))
+            .unwrap_or_else(|_| Literal::Str(src.to_string())),
     }
 }

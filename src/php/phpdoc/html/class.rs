@@ -6,16 +6,21 @@ use super::members::*;
 use super::method::*;
 use super::property::*;
 use super::select::*;
+use crate::php::input::{Class, ClassKind};
 use anyhow::{Context, Result};
 use scraper::{ElementRef, Html};
-use serde_json::{Value, json};
 
-/// The kind word of a class article: `class`, `interface`, `trait` or `enum`.
-fn class_kind(art: &ElementRef) -> &'static str {
-    ["class", "interface", "trait", "enum"]
-        .into_iter()
-        .find(|k| has(art, &format!("-{k}")))
-        .unwrap_or("class")
+/// The kind of a class article, from its `class`, `interface`, `trait` or `enum` token.
+fn class_kind(art: &ElementRef) -> ClassKind {
+    [
+        ("class", ClassKind::Class),
+        ("interface", ClassKind::Interface),
+        ("trait", ClassKind::Trait),
+        ("enum", ClassKind::Enum),
+    ]
+    .into_iter()
+    .find(|(k, _)| has(art, &format!("-{k}")))
+    .map_or(ClassKind::Class, |(_, kind)| kind)
 }
 
 /// Whether the class is abstract and whether it is final, read from the labels above its first
@@ -40,8 +45,8 @@ fn class_labels(doc: &Html) -> (bool, bool) {
     (is_abstract, is_final)
 }
 
-/// Reads one class page into the BetterReflection-shaped JSON that the PHP JSON reader takes.
-pub(crate) fn read_class(page: &str) -> Result<Value> {
+/// Reads one class page into the typed input of the PHP converter.
+pub(crate) fn read_class(page: &str) -> Result<Class> {
     let doc = Html::parse_document(page);
     let name =
         page_fqcn(&doc).context("no classes/<Ns-Cls>.html heading anchor names the class")?;
@@ -74,23 +79,15 @@ pub(crate) fn read_class(page: &str) -> Result<Value> {
         }
     }
 
-    Ok(json!({
-        "name": name,
-        "kind": kind,
-        "abstract": is_abstract,
-        "final": is_final,
-        "readonly": false,
-        "file": file,
-        "extends": null,
-        "implements": [],
-        "traits": [],
-        "docComment": doc_comment(summary),
-        "attributes": [],
-        "deprecated": false,
-        "backingType": null,
-        "cases": [],
-        "constants": constants,
-        "properties": properties,
-        "methods": methods,
-    }))
+    Ok(Class {
+        name,
+        kind,
+        is_abstract,
+        is_final,
+        file,
+        doc_comment: doc_comment(summary),
+        constants,
+        properties,
+        methods,
+    })
 }

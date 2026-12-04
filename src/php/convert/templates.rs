@@ -2,9 +2,9 @@
 //! of each symbol.
 
 use crate::model::*;
-use crate::php::json::ctx::*;
-use crate::php::json::doc::*;
-use crate::php::json::marks::*;
+use crate::php::convert::ctx::*;
+use crate::php::convert::doc::*;
+use crate::php::convert::marks::*;
 use std::collections::BTreeMap;
 
 /// `@template` / `@template-covariant` tags of a class or method docblock.

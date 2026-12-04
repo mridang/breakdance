@@ -2,8 +2,8 @@
 //! supertypes it extends or implements.
 
 use crate::model::*;
-use crate::php::json::ctx::*;
-use crate::php::json::templates::*;
+use crate::php::convert::ctx::*;
+use crate::php::convert::templates::*;
 use crate::php::phpdoc::docs::*;
 use crate::php::phpdoc::names::*;
 use crate::php::phpdoc::tree::*;

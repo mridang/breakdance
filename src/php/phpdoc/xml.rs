@@ -2,9 +2,9 @@
 //! their members, the namespace-level functions and the constants.
 
 use crate::model::*;
-use crate::php::json::ctx::*;
-use crate::php::json::namespace::*;
-use crate::php::json::templates::*;
+use crate::php::convert::ctx::*;
+use crate::php::convert::namespace::*;
+use crate::php::convert::templates::*;
 use crate::php::phpdoc::callable::*;
 use crate::php::phpdoc::class::*;
 use crate::php::phpdoc::decls::*;

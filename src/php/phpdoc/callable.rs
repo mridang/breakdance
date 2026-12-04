@@ -2,10 +2,10 @@
 //! and docs.
 
 use crate::model::*;
-use crate::php::json::attrs::*;
-use crate::php::json::ctx::*;
-use crate::php::json::templates::*;
-use crate::php::json::text::*;
+use crate::php::convert::ctx::*;
+use crate::php::convert::templates::*;
+use crate::php::convert::text::*;
+use crate::php::convert::visibility::*;
 use crate::php::phpdoc::docs::*;
 use crate::php::phpdoc::names::*;
 use crate::php::phpdoc::tree::*;

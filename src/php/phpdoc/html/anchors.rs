@@ -2,7 +2,6 @@
 //! docblock summary and the `found in` location.
 
 use scraper::{ElementRef, Html};
-use serde_json::{Value, json};
 
 use super::select::*;
 
@@ -52,12 +51,11 @@ pub(crate) fn namespace_of(art: &ElementRef) -> Option<String> {
     })
 }
 
-/// The summary of an element as a docblock string, or `null` when the summary is empty.
-pub(crate) fn doc_comment(e: Option<ElementRef>) -> Value {
-    match e.map(norm_text).filter(|s| !s.is_empty()) {
-        Some(s) => json!(format!("/** {s} */")),
-        None => Value::Null,
-    }
+/// The summary of an element as a docblock string, or `None` when the summary is empty.
+pub(crate) fn doc_comment(e: Option<ElementRef>) -> Option<String> {
+    e.map(norm_text)
+        .filter(|s| !s.is_empty())
+        .map(|s| format!("/** {s} */"))
 }
 
 /// The file and line an element was found in, from its `found in` aside.
