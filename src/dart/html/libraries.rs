@@ -6,10 +6,10 @@ use super::page::Page;
 use crate::base::html::Source;
 use crate::model::Unresolved;
 use anyhow::{Result, anyhow};
-use scraper::Html;
+use scraper::ElementRef;
 
 /// The package name the first page that names one gives, or an error when none does.
-pub(super) fn package_name(docs: &[Html]) -> Result<String> {
+pub(super) fn package_name(docs: &[ElementRef]) -> Result<String> {
     docs.iter()
         .find_map(|d| {
             d.select(&sel(".package-name"))

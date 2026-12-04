@@ -1,32 +1,33 @@
-//! Reads one declaration page (a class, mixin, enum, extension or extension type) into its dump
-//! object.
+//! Reads one declaration page (a class, mixin, enum, extension or extension type) into an entry.
 
 use super::super::json::Obj;
 use super::context::Cx;
 use super::decl_members::decl_members;
 use super::dom::sel;
+use super::entries::entry;
 use super::inheritance::decl_inheritance;
 use super::summary::doc_lines;
 use super::typeparams::type_params;
-use crate::base::html::Source;
-use scraper::{ElementRef, Html};
+use crate::base::html::{Entry, Source};
+use scraper::ElementRef;
 use serde_json::{Value, json};
 
-/// Reads a declaration page: the section it belongs to and its dump object. The name, docs,
-/// modifiers, type parameters, supertypes and members are read from the main content of `doc`.
+/// Reads a declaration page into an entry whose signature is its dump object and whose members are
+/// the entries of its summary rows. The name, docs, modifiers, type parameters and supertypes are
+/// read from the main content of `doc`.
 pub(super) fn decl_page(
-    doc: &Html,
+    doc: ElementRef,
     kind: &str,
     name: &str,
     cx: &mut Cx,
-) -> Option<(&'static str, Obj)> {
+) -> Option<Entry<Obj>> {
     let main = doc.select(&sel("#dartdoc-main-content")).next()?;
-    let section = match kind {
-        "class" => "classes",
-        "mixin" => "mixins",
-        "enum" => "enums",
-        "extension" => "extensions",
-        "extension-type" => "extensionTypes",
+    let kind = match kind {
+        "class" => "class",
+        "mixin" => "mixin",
+        "enum" => "enum",
+        "extension" => "extension",
+        "extension-type" => "extension-type",
         _ => return None,
     };
     cx.tparams = type_params(main)
@@ -38,8 +39,9 @@ pub(super) fn decl_page(
     o.insert("kind".into(), json!(kind));
     decl_docs(main, &mut o);
     decl_inheritance(main, &mut o, cx);
-    decl_members(main, name, kind == "enum", cx, &mut o);
-    Some((section, o))
+    let mut e = entry(kind, o);
+    e.members = decl_members(main, name, kind == "enum", cx);
+    Some(e)
 }
 
 /// Adds the docs, the modifier badges and the type parameters of a declaration.

@@ -4,11 +4,11 @@ use super::super::json::norm;
 use super::dom::sel;
 use super::page::{Page, declaration_word, member_page, strip_generics};
 use crate::base::html::Source;
-use scraper::Html;
+use scraper::ElementRef;
 
 /// What a page is: the library, a declaration with its kind, a member's own page, or a typedef. A
 /// page with no main content, or a heading of no known kind, is `None`.
-pub(super) fn classify(doc: &Html) -> Option<Page> {
+pub(super) fn classify(doc: ElementRef) -> Option<Page> {
     let main = doc.select(&sel("#dartdoc-main-content")).next()?;
     let dir = main
         .value()

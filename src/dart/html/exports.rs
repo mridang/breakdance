@@ -3,7 +3,7 @@
 
 use super::dom::sel;
 use super::page::Page;
-use scraper::Html;
+use scraper::ElementRef;
 use std::collections::BTreeSet;
 
 /// The declarations the entry library lists, as (directory, name). Its page links each one to the
@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 /// exports, and a declaration the entry does not list (a same-named class in another library)
 /// does not match.
 pub(super) fn exported_decls(
-    docs: &[Html],
+    docs: &[ElementRef],
     kinds: &[Option<Page>],
     entry_dir: &str,
 ) -> BTreeSet<(String, String)> {
