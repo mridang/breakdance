@@ -16,10 +16,10 @@ tool output is a normal step in the project's own toolchain (the commands below)
 
 ```bash
 super-ast import <language> <input>... [-o snapshot.json]
-super-ast check <snapshot.json>... [--policy policy.toml] [--format text|json] [--all-reaching]
+super-ast check <snapshot.json>... [--policy policy.toml] [--reporter <name>[:<path>]]... [--all-reaching]
 super-ast verify <input>... <language> [--format html|xml] [--examples N]
 super-ast ir import <language> <input>... [--format html|xml] --db <file.db>
-super-ast ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> [--format text|json]
+super-ast ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> [--reporter <name>[:<path>]]...
 super-ast ir rules --language <language>
 ```
 
@@ -30,7 +30,7 @@ goes to stdout. Snapshots follow `src/model/` (`schema_version` 1).
 
 `check` loads each snapshot separately, applies the policy and prints the API leaks it finds. Exit code:
 `0` no findings, `1` findings, `2` usage or I/O error (bad flag, unreadable file, invalid policy).
-`--format json` prints one array of objects (`snapshot`, `rule`, `symbol`, `exposed`, `origin`, `path`,
+`--reporter json` prints one array of objects (`snapshot`, `rule`, `symbol`, `exposed`, `origin`, `path`,
 `hint`). `--all-reaching` is the raw view, see below.
 
 `verify` re-reads the raw HTML input and lists every HTML text node that no stored row represents.
@@ -38,6 +38,42 @@ goes to stdout. Snapshots follow `src/model/` (`schema_version` 1).
 `ir import` writes a snapshot into the normalised IR tables of a SQLite file and prints its id. `ir check`
 runs the breakage rules registered for the language over two stored snapshots, and exits `1` when a finding
 is breaking. `ir rules` lists those rules. The rules for each language are in `src/<lang>/rules/`.
+
+## Reporters
+
+`check` and `ir check` print their findings through reporters. Choose them with `--reporter <name>[:<path>]`:
+
+- `console` (the default) prints human-readable lines, as the commands always have. Read it in a terminal.
+- `sarif` writes a SARIF 2.1.0 log for GitHub code scanning and other SARIF tools.
+- `github` prints GitHub Actions workflow commands (`::error` and `::warning`), so each finding shows as an annotation on the pull request.
+- `json` prints the findings as JSON, in the same shape that `--format json` printed before.
+
+The flag can repeat, and one value can list several reporters separated by commas. Several reporters can run at once, each to its own destination:
+
+```bash
+super-ast check snapshot.json --reporter console --reporter sarif:build/api.sarif
+super-ast check snapshot.json --reporter console,sarif:build/api.sarif   # the same, in one flag
+```
+
+Without a path, `console`, `github` and `json` write to stdout, and `sarif` writes `super-ast.sarif` in the current directory. Give `sarif:-` to send the log to stdout, or name another file with `sarif:<path>`; missing parent directories are created. At most one reporter may write to stdout, except that `github` may share it with `console`. Two reporters cannot write the same file. An unknown reporter name is a usage error (exit `2`) that lists the valid names. Exit codes do not change: `0` clean, `1` findings, `2` usage or I/O error.
+
+A GitHub Actions job can annotate the pull request and upload the SARIF log to code scanning:
+
+```yaml
+- name: Check breaking changes
+  run: >-
+    super-ast ir check old.db#1 new.db#2 --language go
+    --reporter github --reporter sarif:results.sarif
+- name: Upload SARIF
+  if: always()
+  uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: results.sarif
+```
+
+The upload step needs `security-events: write` permission, and `if: always()` lets it run even when the check step fails on a breaking change.
+
+`--format text|json` still works as a deprecated alias: `text` means `console` and `json` means `json`. Use `--reporter` in new scripts. Giving both `--format` and `--reporter` is a usage error.
 
 ## Step 1: generate the tool output
 
@@ -226,6 +262,7 @@ checked (origin `unknown`).
 src/model/           shared snapshot schema
 src/check/           policy, SQLite engine and report for `super-ast check`
 src/ir/              normalised IR tables, the typed breakage rules and the `ir` command
+src/reporters/       console, sarif, github and json reporters for the findings of `check` and `ir check`
 src/store/           SQLite store of raw inputs and snapshot facts (`import --db`, `verify`)
 src/adapters/        dispatch by language and input format (shared)
 src/<lang>/          HTML or XML -> Snapshot, plus the language rules in src/<lang>/rules/
