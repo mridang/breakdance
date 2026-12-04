@@ -1,10 +1,10 @@
 //! The OBJECT_DECLARATION_REMOVED rule: a public Go object is gone from the new snapshot.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Breaking rule: a public object that the old snapshot declares is no longer declared.
 ///
@@ -20,30 +20,20 @@ use rusqlite::Connection;
 /// kind, and a non-public symbol is never reported.
 pub struct ObjectDeclarationRemoved;
 
-impl Rule for ObjectDeclarationRemoved {
-    fn id(&self) -> &'static str {
-        "OBJECT_DECLARATION_REMOVED"
-    }
+impl Compare for ObjectDeclarationRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "OBJECT_DECLARATION_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Removed,
+        message: "public {kind} {symbol} was removed",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Removed
-    }
-
-    fn message(&self) -> &'static str {
-        "public {kind} {symbol} was removed"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
             .old()
             .public_symbols()
             .filter(|symbol| !change.new().declares(symbol.qualified()))
-            .map(|symbol| Hit::about(symbol, String::new()));
-        Ok(hits.map(|hit| hit.into_finding(self)).collect())
+            .map(|symbol| Hit::about(symbol, String::new()))
+            .collect()
     }
 }

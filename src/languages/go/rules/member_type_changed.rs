@@ -1,10 +1,10 @@
 //! The MEMBER_TYPE_CHANGED rule: a public Go symbol that is not callable changed its declared type.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Breaking rule: a public non-callable symbol now has a different declared type, or a type alias
 /// became a defined type.
@@ -22,26 +22,16 @@ use rusqlite::Connection;
 /// changed are left to OBJECT_KIND_CHANGED.
 pub struct MemberTypeChanged;
 
-impl Rule for MemberTypeChanged {
-    fn id(&self) -> &'static str {
-        "MEMBER_TYPE_CHANGED"
-    }
+impl Compare for MemberTypeChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "MEMBER_TYPE_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Type,
+        message: "public {symbol} changed type: {detail}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Type
-    }
-
-    fn message(&self) -> &'static str {
-        "public {symbol} changed type: {detail}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
             .public_pairs()
             .into_iter()
             .filter(|pair| {
@@ -50,7 +40,7 @@ impl Rule for MemberTypeChanged {
                     && !pair.new.has_signature()
                     && (pair.type_changed() || pair.alias_became_defined())
             })
-            .map(|pair| Hit::about(pair.new, pair.type_transition()));
-        Ok(hits.map(|hit| hit.into_finding(self)).collect())
+            .map(|pair| Hit::about(pair.new, pair.type_transition()))
+            .collect()
     }
 }

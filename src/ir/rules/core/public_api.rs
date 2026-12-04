@@ -1,6 +1,6 @@
 //! Decides which symbols are public API by checking each one and its enclosing scopes.
 
-use crate::languages::go::rules::query::symbol_row::SymbolRow;
+use crate::ir::rules::core::query::symbol_row::SymbolRow;
 use std::collections::{HashMap, HashSet};
 
 /// The set of symbol ids that are public API in one snapshot.
@@ -41,3 +41,7 @@ impl PublicApi {
         own && enclosing
     }
 }
+
+#[cfg(test)]
+#[path = "public_api.test.rs"]
+mod tests;

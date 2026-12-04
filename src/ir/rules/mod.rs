@@ -1,3 +1,4 @@
+pub mod core;
 pub mod object_declaration_removed;
 
 use super::rule::Rule;

@@ -1,7 +1,7 @@
 //! One symbol of a snapshot, with the facts the comparison rules read from it.
 
 use super::param::Param;
-use crate::languages::go::rules::query::symbol_row::SymbolRow;
+use crate::ir::rules::core::query::symbol_row::SymbolRow;
 
 /// A symbol as one snapshot records it: its name, kind, value, type, signature and parameters.
 pub(crate) struct Symbol {
@@ -133,3 +133,7 @@ impl Symbol {
             .join(", ")
     }
 }
+
+#[cfg(test)]
+#[path = "symbol.test.rs"]
+mod tests;
