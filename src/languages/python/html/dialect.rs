@@ -56,23 +56,32 @@ impl LayoutDialect for PyDialect {
         }
     }
 
-    fn refine(&self, entry: &mut Entry<PySig>, parent_kind: Option<&str>) {
+    fn refine(&self, entry: Entry<PySig>, parent_kind: Option<&str>) -> Entry<PySig> {
         let property = entry.labels.iter().any(|l| l == "property");
         let staticmethod = entry.labels.iter().any(|l| l == "staticmethod");
         match entry.kind {
             "function" if parent_kind == Some("class") && !staticmethod => {
-                entry.sig.params.insert(
-                    0,
-                    Parameter {
-                        name: "self".into(),
-                        kind: ArgKind::PositionalOrKeyword,
-                        annotation: None,
-                        default: None,
+                let self_param = Parameter {
+                    name: "self".into(),
+                    kind: ArgKind::PositionalOrKeyword,
+                    annotation: None,
+                    default: None,
+                };
+                Entry {
+                    sig: PySig {
+                        params: std::iter::once(self_param)
+                            .chain(entry.sig.params)
+                            .collect(),
+                        ..entry.sig
                     },
-                );
+                    ..entry
+                }
             }
-            "attribute" if property => entry.kind = "function",
-            _ => {}
+            "attribute" if property => Entry {
+                kind: "function",
+                ..entry
+            },
+            _ => entry,
         }
     }
 }

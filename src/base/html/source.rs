@@ -19,3 +19,7 @@ impl Source {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "source.test.rs"]
+mod tests;

@@ -58,15 +58,16 @@ impl Queries {
 
     /// Objects under `el` that are not inside another object, in document order.
     pub fn child_objects<'a>(&self, el: ElementRef<'a>) -> Vec<ElementRef<'a>> {
-        let mut out = vec![];
-        for child in el.children().filter_map(ElementRef::wrap) {
-            if self.is_object(&child) {
-                out.push(child);
-            } else {
-                out.extend(self.child_objects(child));
-            }
-        }
-        out
+        el.children()
+            .filter_map(ElementRef::wrap)
+            .flat_map(|child| {
+                if self.is_object(&child) {
+                    vec![child]
+                } else {
+                    self.child_objects(child)
+                }
+            })
+            .collect()
     }
 
     /// The object's path: the id of its anchor child for its kind, else the id of its heading.

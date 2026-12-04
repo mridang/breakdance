@@ -28,9 +28,14 @@ impl LayoutDialect for Plain {
     fn parse_sig(&self, kind: &str, sig: &str, _labels: &[String]) -> String {
         format!("{kind} {sig}")
     }
-    fn refine(&self, entry: &mut Entry<String>, parent: Option<&str>) {
+    fn refine(&self, entry: Entry<String>, parent: Option<&str>) -> Entry<String> {
         if entry.kind == "function" && parent == Some("class") {
-            entry.sig.push_str(" method");
+            Entry {
+                sig: entry.sig + " method",
+                ..entry
+            }
+        } else {
+            entry
         }
     }
 }

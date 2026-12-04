@@ -18,8 +18,11 @@ pub trait LayoutDialect {
     type Sig: Default;
     /// Parses an object's signature text, given its kind and its labels.
     fn parse_sig(&self, kind: &str, sig_text: &str, labels: &[String]) -> Self::Sig;
-    /// Adjusts an entry once it is read; `parent_kind` is the kind of the object it nests in.
-    fn refine(&self, _entry: &mut Entry<Self::Sig>, _parent_kind: Option<&str>) {}
+    /// Adjusts an entry once it is read and returns it; `parent_kind` is the kind of the object it
+    /// nests in.
+    fn refine(&self, entry: Entry<Self::Sig>, _parent_kind: Option<&str>) -> Entry<Self::Sig> {
+        entry
+    }
 }
 
 impl<T: LayoutDialect> Dialect for T {
@@ -45,18 +48,21 @@ fn read<T: LayoutDialect>(
     let path = q.path_of(&el, kind)?;
     let labels = q.labels_of(&el);
     let sig = dialect.parse_sig(kind, &q.signature_of(&el), &labels);
-    let mut entry = Entry::new(kind, path, labels, sig);
-    entry.bases = q.bases_of(&el);
-    entry.docs = q.docs_of(&el);
-    if q.layout.nests_in.contains(&kind) {
-        entry.members = q
-            .child_objects(el)
+    let members = if q.layout.nests_in.contains(&kind) {
+        q.child_objects(el)
             .into_iter()
             .filter_map(|kid| read(dialect, q, kid, Some(kind)))
-            .collect();
-    }
-    dialect.refine(&mut entry, parent);
-    Some(entry)
+            .collect()
+    } else {
+        vec![]
+    };
+    let entry = Entry {
+        bases: q.bases_of(&el),
+        docs: q.docs_of(&el),
+        members,
+        ..Entry::new(kind, path, labels, sig)
+    };
+    Some(dialect.refine(entry, parent))
 }
 
 #[cfg(test)]
