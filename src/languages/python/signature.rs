@@ -48,7 +48,9 @@ pub(super) fn attribute(sig: &str) -> (Option<String>, Option<String>) {
 }
 
 /// Parameters of a rendered parameter list. A `/` marks the parameters before it as
-/// positional-only, a bare `*` or `*name` makes the rest keyword-only.
+/// positional-only, a bare `*` or `*name` makes the rest keyword-only. The list is split with the
+/// default brackets, not `parameter_parts`: in Python a `<` or `>` in a default is a comparison,
+/// so angle brackets must not open or close a group here.
 fn parameters(inside: &str) -> Vec<Parameter> {
     let (out, _) = Brackets::default()
         .split_top(inside, ',')

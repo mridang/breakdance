@@ -59,44 +59,34 @@ impl LayoutDialect for PyDialect {
             _ => PySig::default(),
         }
     }
+
+    /// Refines one entry once it is read. A function nested in a class gets the implicit receiver
+    /// in front of its parameters, unless it is static. An attribute labelled `property` becomes a
+    /// function, whose return type is its annotation.
+    fn refine(&self, e: Entry<PySig>, parent_kind: Option<&str>) -> Entry<PySig> {
+        let property = e.labels.iter().any(|l| l == "property");
+        let staticmethod = e.labels.iter().any(|l| l == "staticmethod");
+        match e.kind {
+            "function" if parent_kind == Some("class") && !staticmethod => Entry {
+                sig: PySig {
+                    params: std::iter::once(receiver()).chain(e.sig.params).collect(),
+                    ..e.sig
+                },
+                ..e
+            },
+            "attribute" if property => Entry {
+                kind: "function",
+                ..e
+            },
+            _ => e,
+        }
+    }
 }
 
-/// Reads the objects of one rendered page, refined: the entries the layout yields, with the
-/// refinements the parent kind decides applied to every entry.
+/// Reads the objects of one rendered page, refined by the dialect as each is read.
 pub(super) fn read_page(text: &str) -> Result<Vec<Entry<PySig>>> {
     let reader = Reader { dialect: PyDialect };
-    Ok(refine_all(reader.objects(&Page::parse(text))?, None))
-}
-
-/// Refines a list of sibling entries that nest in an object of kind `parent`.
-fn refine_all(entries: Vec<Entry<PySig>>, parent: Option<&str>) -> Vec<Entry<PySig>> {
-    entries.into_iter().map(|e| refine(e, parent)).collect()
-}
-
-/// Refines one entry and its members. A function nested in a class gets the implicit receiver in
-/// front of its parameters, unless it is static. An attribute labelled `property` becomes a
-/// function, whose return type is its annotation.
-fn refine(e: Entry<PySig>, parent: Option<&str>) -> Entry<PySig> {
-    let read_kind = e.kind;
-    let members = refine_all(e.members, Some(read_kind));
-    let property = e.labels.iter().any(|l| l == "property");
-    let staticmethod = e.labels.iter().any(|l| l == "staticmethod");
-    match read_kind {
-        "function" if parent == Some("class") && !staticmethod => Entry {
-            sig: PySig {
-                params: std::iter::once(receiver()).chain(e.sig.params).collect(),
-                ..e.sig
-            },
-            members,
-            ..e
-        },
-        "attribute" if property => Entry {
-            kind: "function",
-            members,
-            ..e
-        },
-        _ => Entry { members, ..e },
-    }
+    reader.objects(&Page::parse(text))
 }
 
 /// The implicit `self` a method takes in front of its declared parameters.
