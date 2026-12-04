@@ -1,10 +1,7 @@
 //! OBJECT_KIND_CHANGED (Griffe's ObjectChangedKindBreakage): a member at the same path has a
 //! different Griffe kind on the two sides. Unresolved kinds are never paired, so they never match.
 
-use super::facts::{Comparison, MemberPair, Report};
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// Catches a public member whose Griffe kind changes at the same path, such as a function that
 /// becomes an attribute.
@@ -14,30 +11,15 @@ use rusqlite::Connection;
 /// compared.
 pub struct ObjectKindChanged;
 
-impl Rule for ObjectKindChanged {
-    fn id(&self) -> &'static str {
-        "OBJECT_KIND_CHANGED"
-    }
+impl Compare for ObjectKindChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "OBJECT_KIND_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Kind,
+        message: "{symbol} changed kind ({detail})",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Kind
-    }
-
-    fn message(&self) -> &'static str {
-        "{symbol} changed kind ({detail})"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let report = Report::of(self);
-        Ok(Comparison::load(conn, pair)?
-            .member_pairs()
-            .into_iter()
-            .filter(MemberPair::kind_changed)
-            .map(|member| report.about(member.new, &member.kind_transition()))
-            .collect())
+    fn hits(change: &Change) -> Vec<Hit> {
+        PyChange::of(change).hits(MemberPair::kind_changed, |pair| [pair.kind_transition()])
     }
 }

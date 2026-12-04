@@ -1,9 +1,6 @@
 //! PARAMETER_TYPE_CHANGED: a parameter annotation changes to a different type text on both sides.
 
-use super::facts::{Comparison, ParameterChange};
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// Catches a parameter annotation that changes to a different type text on both sides.
 /// Old: `def f(a: int)`; new: `def f(a: str)`.
@@ -12,24 +9,15 @@ use rusqlite::Connection;
 /// annotation accepted, and an annotation present on one side only.
 pub struct ParameterTypeChanged;
 
-impl Rule for ParameterTypeChanged {
-    fn id(&self) -> &'static str {
-        "PARAMETER_TYPE_CHANGED"
-    }
+impl Compare for ParameterTypeChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_TYPE_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Type,
+        message: "parameter of {symbol} changed type: {detail}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Type
-    }
-
-    fn message(&self) -> &'static str {
-        "parameter of {symbol} changed type: {detail}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        Comparison::load(conn, pair)?.parameter_findings(conn, self, ParameterChange::type_changed)
+    fn hits(change: &Change) -> Vec<Hit> {
+        PyChange::of(change).param_hits(ParamChange::type_changed)
     }
 }

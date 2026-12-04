@@ -8,6 +8,7 @@ use crate::ir::rules::core::query::shapes::ShapeQuery;
 use crate::ir::rules::core::query::signatures::SignatureQuery;
 use crate::ir::rules::core::query::symbol_row::SymbolRow;
 use crate::ir::rules::core::query::symbols::SymbolQuery;
+use crate::ir::vocab::Visibility;
 use anyhow::Result;
 use rusqlite::Connection;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -138,6 +139,22 @@ impl Side {
     /// The symbol that contains `symbol`, when the snapshot declares it.
     pub(crate) fn parent_of(&self, symbol: &Symbol) -> Option<&Symbol> {
         symbol.parent().and_then(|parent| self.get(parent))
+    }
+
+    /// Whether the symbol is public and so is every enclosing symbol the snapshot declares. A
+    /// symbol whose parent the snapshot does not declare counts as top-level, and a cycle of
+    /// parents counts as not public.
+    pub(crate) fn is_public_chain(&self, symbol: &Symbol) -> bool {
+        self.public_within(symbol, self.symbols.len())
+    }
+
+    /// Whether the symbol and its declared parents are public, climbing at most `steps` parents.
+    fn public_within(&self, symbol: &Symbol, steps: usize) -> bool {
+        symbol.visibility() == Some(Visibility::Public)
+            && match self.parent_of(symbol) {
+                None => true,
+                Some(parent) => steps > 0 && self.public_within(parent, steps - 1),
+            }
     }
 
     /// Every ancestor of the named symbol through any depth: the transitive closure of the

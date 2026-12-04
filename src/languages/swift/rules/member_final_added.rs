@@ -1,10 +1,7 @@
 //! The finality rules: a public class or member gains `final`, so it can no longer be subclassed or
 //! overridden.
 
-use super::facts::Sides;
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// MEMBER_FINAL_ADDED catches a public method or property that gains `final`.
 ///
@@ -17,35 +14,17 @@ use rusqlite::Connection;
 /// reported.
 pub struct MemberFinalAdded;
 
-impl Rule for MemberFinalAdded {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::rule::Category::Modifier
-    }
+impl Compare for MemberFinalAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "MEMBER_FINAL_ADDED",
+        severity: Severity::Breaking,
+        category: Category::Modifier,
+        message: "public {symbol} became final",
+    };
 
-    fn id(&self) -> &'static str {
-        "MEMBER_FINAL_ADDED"
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn message(&self) -> &'static str {
-        "public {symbol} became final"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let sides = Sides::load(conn, pair)?;
-        Ok(sides
-            .paired()
-            .into_iter()
-            .filter(|c| {
-                c.new().is_method_or_property() && c.old().is_open() && c.gained_modifier("final")
-            })
-            .map(|c| {
-                c.new()
-                    .finding(self, &[("symbol", &c.new().qualified_name)])
-            })
-            .collect())
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.changed(|pair| {
+            pair.new.is_method_or_property() && pair.old.is_open() && pair.gained_modifier("final")
+        })
     }
 }
