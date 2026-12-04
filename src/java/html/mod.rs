@@ -5,6 +5,7 @@ mod block;
 mod class;
 mod constants;
 mod detail;
+mod dialect;
 mod docs;
 mod heritage;
 mod member;

@@ -2,12 +2,12 @@
 
 use super::text::sel;
 use crate::base::html::{Source, has_class};
-use scraper::{ElementRef, Html};
+use scraper::ElementRef;
 use std::collections::BTreeMap;
 
 /// Constant values from `constant-values.html`: the id (`pkg.Type.NAME`) to the declared type
 /// and the value as written.
-pub(crate) fn constants(doc: &Html, out: &mut BTreeMap<String, (String, String)>) {
+pub(crate) fn constants(doc: ElementRef, out: &mut BTreeMap<String, (String, String)>) {
     for table in doc.select(&sel("div.summary-table")) {
         let cells: Vec<ElementRef> = table
             .children()

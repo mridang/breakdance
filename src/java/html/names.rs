@@ -1,10 +1,10 @@
 //! Package and kind of a class page, read from its meta tag and its heading.
 
 use super::text::sel;
-use scraper::Html;
+use scraper::ElementRef;
 
 /// The package from the `description` meta tag ("declaration: package: demo, class: X").
-pub(crate) fn package_of(doc: &Html) -> String {
+pub(crate) fn package_of(doc: ElementRef) -> String {
     doc.select(&sel("meta[name=description]"))
         .next()
         .and_then(|m| m.value().attr("content"))
