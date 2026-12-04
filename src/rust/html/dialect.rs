@@ -3,23 +3,7 @@
 
 use super::*;
 use crate::base::html::{Dialect, Entry, Page as Doc};
-use crate::model::{Symbol, Unresolved};
 use anyhow::Result;
-
-/// A rustdoc object's signature: the symbol it reads as, plus what only the page head can say.
-#[derive(Default)]
-pub(crate) struct RustSig {
-    /// The symbol read from the object; none for a page kind that yields no symbol.
-    pub(crate) symbol: Option<Symbol>,
-    /// Gaps found while reading the page; set on the page's own entry only.
-    pub(crate) unresolved: Vec<Unresolved>,
-    /// (documented target id, public path it is re-exported as); set on the page's entry only.
-    pub(crate) reexports: Vec<(String, String)>,
-    /// The rustdoc version of the page's `rustdoc-vars` meta tag.
-    pub(crate) version: Option<String>,
-    /// Whether the page is the crate root; set on the page's entry only.
-    pub(crate) crate_root: bool,
-}
 
 /// The rustdoc HTML dialect.
 pub(crate) struct RustDialect;
