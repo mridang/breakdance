@@ -83,7 +83,8 @@ pub(super) fn unlinked_notes(
         notes.push(Unresolved {
             symbol: None,
             reason: format!(
-                "type `{n}` has no link in the docs: unexported in this package or a dependency; origin unknown"
+                "type `{n}` has no link in the docs: unexported in this package or a dependency; \
+                origin unknown"
             ),
         });
     }

@@ -20,7 +20,8 @@ fn html_property_kinds_follow_the_member_page() {
     let member = |name: &str, code: &str| {
         page(
             &format!(
-                "API docs for the {name} property from Class Api from the demo_lib library, for the Dart programming language."
+                "API docs for the {name} property from Class Api from the demo_lib library, for the \
+                Dart programming language."
             ),
             &format!(
                 r#"<h1><span class="kind-property">{name}</span> property</h1>

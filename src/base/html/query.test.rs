@@ -38,9 +38,10 @@ fn the_anchor_child_names_a_module_before_its_heading() {
 
 #[test]
 fn the_label_and_signature_come_from_the_heading() {
-    let page = Page::parse(
-        r#"<div class="doc-object doc-class"><h2 id="x"><code>A</code><small class="label">final</small></h2></div>"#,
-    );
+    let page = Page::parse(concat!(
+        r#"<div class="doc-object doc-class"><h2 id="x"><code>A</code><small "#,
+        r#"class="label">final</small></h2></div>"#
+    ));
     let q = Queries::new(LAYOUT).unwrap();
     let el = q.child_objects(page.root())[0];
     assert_eq!(q.signature_of(&el), "A");

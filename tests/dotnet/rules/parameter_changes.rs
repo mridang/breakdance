@@ -13,7 +13,8 @@ fn changing_a_parameter_type_is_review() {
     assert_eq!(finding.severity, Severity::Review);
     assert_eq!(
         finding.message,
-        "Constructor Demo.Lib.Client#.ctor(Demo.Lib.ITransport) changed the type of parameter transport from Demo.Lib.ITransport to Demo.Lib.Other"
+        "Constructor Demo.Lib.Client#.ctor(Demo.Lib.ITransport) changed the type of parameter \
+        transport from Demo.Lib.ITransport to Demo.Lib.Other"
     );
 }
 

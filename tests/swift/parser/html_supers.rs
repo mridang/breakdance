@@ -8,7 +8,14 @@ use super_ast::swift::parser::adapt_html;
 fn html_conformances_resolve_to_builtin_and_local_types() {
     let module = docc_page("lib", &[], "Framework", "Lib", "", "");
     let store = docc_page("lib/store", &["Lib"], "Protocol", "Store", "", "");
-    let conforms = r#"<section class="contenttable"><div class="contenttable-section"><div class="section-title"><h3 class="contenttable-title">Conforms To</h3></div><div class="section-content"><ul><li class="relationships-item"><code>Swift<wbr>.Equatable</code></li><li class="relationships-item"><a href="/documentation/lib/store"><code>Store</code></a></li></ul></div></div></section>"#;
+    let conforms = concat!(
+        r#"<section class="contenttable"><div class="contenttable-section"><div "#,
+        r#"class="section-title"><h3 class="contenttable-title">Conforms To</h3>"#,
+        r#"</div><div class="section-content"><ul><li class="relationships-item">"#,
+        r#"<code>Swift<wbr>.Equatable</code></li><li class="relationships-item">"#,
+        r#"<a href="/documentation/lib/store"><code>Store</code></a></li></ul>"#,
+        r#"</div></div></section>"#
+    );
     let tag = docc_page("lib/tag", &["Lib"], "Structure", "Tag", "", conforms);
     let s = adapt_html(&[&module, &store, &tag]).unwrap();
     let t = html_symbol(&s, "Lib.Tag");

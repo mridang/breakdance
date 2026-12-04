@@ -5,7 +5,8 @@ use crate::dotnet::raw::node::Node;
 use crate::dotnet::text::csharp::uid_of;
 use std::collections::BTreeMap;
 
-/// The type parameters in scope for a type: those of its enclosing types, outermost first, then its own.
+/// The type parameters in scope for a type: those of its enclosing types, outermost first, then its
+/// own.
 pub(crate) fn type_scope(
     t: &Node,
     by_uid: &BTreeMap<&str, &Node>,

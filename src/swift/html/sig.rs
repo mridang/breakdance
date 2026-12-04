@@ -1,4 +1,5 @@
-//! What a DocC page gives beyond the shared entry fields: the declaration, the badges and the links.
+//! What a DocC page gives beyond the shared entry fields: the declaration, the badges and the
+//! links.
 
 use serde_json::Value;
 

@@ -34,11 +34,13 @@ pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
     let notes = vec![
         Unresolved {
             symbol: None,
-            reason: "YARD HTML carries no RBS: signatures, RBS-only types and overloads are absent, so types come from @param and @return tags".into(),
+            reason: "YARD HTML carries no RBS: signatures, RBS-only types and overloads are absent, \
+            so types come from @param and @return tags".into(),
         },
         Unresolved {
             symbol: None,
-            reason: "yard doc lists public members unless run with --protected --private; a member's visibility is read from its summary entry, and a member with neither a summary entry nor a heading note is unknown; YARD marks no constant visibility, so constants are read as public".into(),
+            reason: "yard doc lists public members unless run with --protected --private; a \
+            member's visibility is read from its summary entry, and a member with neither a summary entry nor a heading note is unknown; YARD marks no constant visibility, so constants are read as public".into(),
         },
     ];
     snapshot_from(inp, tool, notes)

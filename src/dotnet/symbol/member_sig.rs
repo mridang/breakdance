@@ -25,7 +25,10 @@ pub(crate) fn attach_params(
     if !cs.matched {
         unresolved.push(Unresolved {
             symbol: Some(mid.to_string()),
-            reason: "C# parameter list does not match the DocFX parameters; modifiers and defaults not applied".into(),
+            reason:
+                "C# parameter list does not match the DocFX parameters; modifiers and defaults \
+            not applied"
+                    .into(),
         });
     }
 }

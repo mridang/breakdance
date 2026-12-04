@@ -19,7 +19,10 @@ fn html_namespace_collision_keeps_full_names() {
 #[test]
 fn html_file_page_without_functions_adds_nothing() {
     let class = class_page("Demo-Lib-X", "class", "");
-    let file = r#"<html><body><article class="phpdocumentor-element -file"><h2>test.php</h2></article></body></html>"#;
+    let file = concat!(
+        r#"<html><body><article class="phpdocumentor-element -file">"#,
+        r#"<h2>test.php</h2></article></body></html>"#
+    );
     let s = adapt_html(&[&class, file]).unwrap();
     assert!(s.symbols.iter().any(|x| x.id == "Demo\\Lib\\X"));
 }

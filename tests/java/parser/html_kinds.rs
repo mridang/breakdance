@@ -12,7 +12,8 @@ fn enum_page_has_constants_and_implicit_superclass() {
         "demo",
         "Enum Class Color",
         r#"<section class="class-description"><div class="block">Colours.</div>
-<div class="type-signature"><span class="modifiers">public enum </span><span class="element-name type-name-label">Color</span></div></section>
+<div class="type-signature"><span class="modifiers">public enum </span><span class="element-name \
+type-name-label">Color</span></div></section>
 <section class="details"><ul class="details-list"><li><section class="constant-details" id="enum-constant-detail"><ul class="member-list">
 <li><section class="detail" id="RED"><h3>RED</h3><div class="horizontal-scroll"><div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="Color.html" title="enum class in demo">Color</a></span>&nbsp;<span class="element-name">RED</span></div><div class="block">Red.</div></div></section></li>
 <li><section class="detail" id="GREEN"><h3>GREEN</h3><div class="horizontal-scroll"><div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="Color.html" title="enum class in demo">Color</a></span>&nbsp;<span class="element-name">GREEN</span></div></div></section></li>

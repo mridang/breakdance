@@ -31,7 +31,17 @@ pub fn html_decl(tokens: &str) -> String {
     )
 }
 
-pub const GREET_TOKENS: &str = r#"<span class="token-keyword">func</span> <span class="token-identifier">greet</span>(<span class="token-externalParam">_</span> <span class="token-internalParam">other</span>: <span class="type-identifier-link"><span>String</span></span>, <span class="token-externalParam">times</span>: <span class="type-identifier-link"><span>Int</span></span> = 1) <span class="token-keyword">throws</span> -&gt; <span class="type-identifier-link"><span>String</span></span>"#;
+pub const GREET_TOKENS: &str = concat!(
+    r#"<span class="token-keyword">func</span> <span "#,
+    r#"class="token-identifier">greet</span>(<span "#,
+    r#"class="token-externalParam">_</span> <span "#,
+    r#"class="token-internalParam">other</span>: <span "#,
+    r#"class="type-identifier-link"><span>String</span></span>, <span "#,
+    r#"class="token-externalParam">times</span>: <span "#,
+    r#"class="type-identifier-link"><span>Int</span></span> = 1) <span "#,
+    r#"class="token-keyword">throws</span> -&gt; <span "#,
+    r#"class="type-identifier-link"><span>String</span></span>"#
+);
 
 pub fn html_symbol<'a>(s: &'a Snapshot, id: &str) -> &'a Symbol {
     s.symbols

@@ -37,7 +37,8 @@ fn adapt_html(language: &str, inputs: &[&str]) -> Result<Snapshot> {
         "dotnet" => dotnet::parser::adapt_html(inputs),
         "php" => phpdoc::adapt_html(inputs),
         other => bail!(
-            "{other} has no HTML input; give its JSON dump (HTML is supported for {HTML_LANGUAGES:?})"
+            "{other} has no HTML input; give its JSON dump (HTML is supported for \
+            {HTML_LANGUAGES:?})"
         ),
     }
 }

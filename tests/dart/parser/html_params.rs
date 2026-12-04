@@ -44,7 +44,8 @@ fn html_named_and_optional_parameters_and_typedef_names() {
 #[test]
 fn html_single_library_keeps_declarations_named_by_another_directive() {
     let class = page(
-        "API docs for the Api class from the renamed_lib library, for the Dart programming language.",
+        "API docs for the Api class from the renamed_lib library, for the Dart programming \
+        language.",
         r#"<h1><span class="kind-class">Api</span> class</h1>
 <section class="summary offset-anchor" id="instance-methods"><dl class="callables">
 <dt id="run" class="callable"><span class="name"><a href="../demo_lib/Api/run.html">run</a></span><span class="signature">() <span class="returntype parameter">&#8594; void</span></span></dt>
@@ -61,7 +62,8 @@ fn html_single_library_keeps_declarations_named_by_another_directive() {
 #[test]
 fn html_renamed_single_library_keeps_nullable_parameter_types() {
     let class = page(
-        "API docs for the Api class from the renamed_lib library, for the Dart programming language.",
+        "API docs for the Api class from the renamed_lib library, for the Dart programming \
+        language.",
         r#"<h1><span class="kind-class">Api</span> class</h1>
 <section class="summary offset-anchor" id="instance-methods"><dl class="callables">
 <dt id="set" class="callable"><span class="name"><a href="../demo_lib/Api/set.html">set</a></span><span class="signature">(<span class="parameter" id="set-param-value"><span class="type-annotation"><a href="https://api.dart.dev/stable/3.13.0/dart-core/String-class.html">String</a>?</span> <span class="parameter-name">value</span></span>) <span class="returntype parameter">&#8594; void</span></span></dt>

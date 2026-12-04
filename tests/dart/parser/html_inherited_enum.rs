@@ -40,14 +40,21 @@ fn html_enum_values_generic_names_and_kinds_from_the_heading() {
     );
     let repo = page(
         "API docs for the Repo class from the demo_lib library, for the Dart programming language.",
-        r#"<h1><span class="kind-class">Repo&lt;<wbr><span class="type-parameter">T extends Comparable&lt;<wbr><span class="type-parameter">T</span>&gt;</span>, <span class="type-parameter">K</span>&gt;</span> class</h1>"#,
+        concat!(
+            r#"<h1><span class="kind-class">Repo&lt;<wbr><span "#,
+            r#"class="type-parameter">T extends Comparable&lt;<wbr><span "#,
+            r#"class="type-parameter">T</span>&gt;</span>, <span "#,
+            r#"class="type-parameter">K</span>&gt;</span> class</h1>"#
+        ),
     );
     let ext = page(
-        "API docs for the StringExt extension from the demo_lib library, for the Dart programming language.",
+        "API docs for the StringExt extension from the demo_lib library, for the Dart programming \
+        language.",
         r#"<h1><span class="kind-class">StringExt</span> extension</h1>"#,
     );
     let ext_type = page(
-        "API docs for the UserId extension type from the demo_lib library, for the Dart programming language.",
+        "API docs for the UserId extension type from the demo_lib library, for the Dart programming \
+        language.",
         r#"<h1><span class="kind-class">UserId</span> extension type</h1>"#,
     );
     let s = snap(&[lib, level, repo, ext, ext_type]);

@@ -43,7 +43,8 @@ fn html_member_pages_give_annotations_factory_and_visibility() {
 <dd>P.</dd></dl></section>"#,
     );
     let helper = page(
-        "API docs for the helper function from the demo_lib library, for the Dart programming language.",
+        "API docs for the helper function from the demo_lib library, for the Dart programming \
+        language.",
         r#"<h1><span class="kind-function">helper</span> function</h1>
 <section class="summary source-code" id="source"><pre class="language-dart"><code class="language-dart">@visibleForTesting String helper() =&gt; 'x';</code></pre></section>"#,
     );
@@ -53,7 +54,8 @@ fn html_member_pages_give_annotations_factory_and_visibility() {
 <section class="summary source-code" id="source"><pre class="language-dart"><code class="language-dart">@protected void p() {}</code></pre></section>"#,
     );
     let empty = page(
-        "API docs for the Api.empty constructor from Class Api from the demo_lib library, for the Dart programming language.",
+        "API docs for the Api.empty constructor from Class Api from the demo_lib library, for the \
+        Dart programming language.",
         r#"<h1><span class="kind-constructor">Api.empty</span> constructor</h1>
 <section class="summary source-code" id="source"><pre class="language-dart"><code class="language-dart">factory Api.empty() =&gt; Api();</code></pre></section>"#,
     );

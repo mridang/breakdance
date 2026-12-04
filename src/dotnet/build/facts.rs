@@ -1,4 +1,5 @@
-//! The facts read from one type declaration: its kind, modifiers, scope, nullability and visibility.
+//! The facts read from one type declaration: its kind, modifiers, scope, nullability and
+//! visibility.
 
 use super::scope::type_scope;
 use crate::dotnet::attrs::nullable::nullable_context;

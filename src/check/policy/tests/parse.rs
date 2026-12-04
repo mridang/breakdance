@@ -5,7 +5,8 @@ use crate::check::policy::Policy;
 #[test]
 fn parses_the_documented_example() {
     let p = Policy::parse(
-        "[policy]\nallow_external = [\"Psr\\\\Http\\\\Message\\\\*\", \"java.*\", \"dep::Headers\"]\n\
+        "[policy]\nallow_external = [\"Psr\\\\Http\\\\Message\\\\*\", \"java.*\", \
+        \"dep::Headers\"]\n\
          public_api_markers = []\ninternal_markers = []\n",
     )
     .unwrap();

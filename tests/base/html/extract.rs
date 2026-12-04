@@ -1,4 +1,5 @@
-//! Checks that Page::extract reads one entry per match and handles missing attributes and bad selectors.
+//! Checks that Page::extract reads one entry per match and handles missing attributes and bad
+//! selectors.
 
 use crate::common::PAGE;
 use super_ast::base::html::{Extract, Page, Source};

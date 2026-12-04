@@ -1,4 +1,5 @@
-//! Element queries the reader runs against a rendered page, with the layout's selectors parsed once.
+//! Element queries the reader runs against a rendered page, with the layout's selectors parsed
+//! once.
 
 use super::layout::Layout;
 use anyhow::{Result, anyhow};

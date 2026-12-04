@@ -8,7 +8,8 @@ const GAPS: &[&str] = &[
     "usr: pages carry no USRs; ids and identifiers are html keys (Module/Path/member)",
     "type references: no preciseIdentifier, so cross-module type origins are by name only",
     "access level: DocC pages document public symbols; accessLevel is inferred as public",
-    "attributes: only those DocC renders (@frozen, @discardableResult); @inlinable and @_spi are absent",
+    "attributes: only those DocC renders (@frozen, @discardableResult); @inlinable and @_spi are \
+    absent",
     "default implementations: not in the declaration or relationships (only a section link)",
     "docs: rendered prose only; markdown and code spans are flattened, parameter docs dropped",
     "deprecation message: not read; the badge alone marks a symbol unconditionally deprecated",

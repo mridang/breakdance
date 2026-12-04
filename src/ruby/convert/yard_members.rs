@@ -1,4 +1,5 @@
-//! Reads one YARD object's namespace, constants, attributes and methods into the merge, in that order.
+//! Reads one YARD object's namespace, constants, attributes and methods into the merge, in that
+//! order.
 
 use super::docs::clean_doc;
 use super::ext::put;
@@ -59,7 +60,8 @@ fn attributes<'a>(m: &mut Merge<'a>, id: &str, o: &'a YObj) {
     }
 }
 
-/// Records the methods of `o`: accessor methods feed their attribute, the rest become pending method entries.
+/// Records the methods of `o`: accessor methods feed their attribute, the rest become pending
+/// method entries.
 fn methods<'a>(m: &mut Merge<'a>, id: &str, o: &'a YObj) {
     for mt in &o.methods {
         let stat = mt.scope.as_deref() == Some("class");

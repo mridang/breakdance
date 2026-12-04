@@ -72,9 +72,10 @@ fn members_nest_recursively_under_modules_and_classes() {
 
 #[test]
 fn an_object_of_no_known_kind_is_skipped_with_its_children() {
-    let page = Page::parse(
-        r#"<div class="doc-object"><div class="doc-object doc-function"><h3 id="f"></h3></div></div>"#,
-    );
+    let page = Page::parse(concat!(
+        r#"<div class="doc-object"><div class="doc-object doc-function"><h3 "#,
+        r#"id="f"></h3></div></div>"#
+    ));
     let objects = Reader { dialect: Plain }.objects(&page).unwrap();
     assert!(objects.is_empty());
 }

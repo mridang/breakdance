@@ -18,7 +18,15 @@ fn html_skips_collections_and_needs_a_symbol_page() {
 #[test]
 fn html_generic_parameters_and_where_clause_become_type_params() {
     let module = docc_page("lib", &[], "Framework", "Lib", "", "");
-    let tokens = r#"<span class="token-keyword">func</span> <span class="token-identifier">h</span>&lt;<span class="token-genericParameter">T</span>&gt;(<span class="token-externalParam">_</span> <span class="token-internalParam">t</span>: <span class="type-identifier-link"><span>T</span></span>) -&gt; <span class="type-identifier-link"><span>T</span></span> where T : Hashable"#;
+    let tokens = concat!(
+        r#"<span class="token-keyword">func</span> <span "#,
+        r#"class="token-identifier">h</span>&lt;<span "#,
+        r#"class="token-genericParameter">T</span>&gt;(<span "#,
+        r#"class="token-externalParam">_</span> <span "#,
+        r#"class="token-internalParam">t</span>: <span "#,
+        r#"class="type-identifier-link"><span>T</span></span>) -&gt; <span "#,
+        r#"class="type-identifier-link"><span>T</span></span> where T : Hashable"#
+    );
     let h = docc_page(
         "lib/h(_:)",
         &["Lib"],

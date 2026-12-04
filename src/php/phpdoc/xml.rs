@@ -61,7 +61,9 @@ pub fn adapt_xml(input: &str) -> Result<Snapshot> {
     symbols.sort_by(|a, b| a.id.cmp(&b.id));
     unresolved.push(Unresolved {
         symbol: None,
-        reason: "phpDocumentor XML has no native types: returns come from @return only, and property static/readonly flags are not in the file".into(),
+        reason: "phpDocumentor XML has no native types: returns come from @return only, and \
+        property static/readonly flags are not in the file"
+            .into(),
     });
     unresolved.sort_by(|a, b| (&a.symbol, &a.reason).cmp(&(&b.symbol, &b.reason)));
 

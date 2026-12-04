@@ -3,8 +3,16 @@
 use super::*;
 use crate::base::html::{Dialect, Page as Doc};
 
-const CRATE: &str = r#"<!DOCTYPE html><html><head><meta name="generator" content="rustdoc"><title>demo - Rust</title></head><body class="rustdoc mod crate"></body></html>"#;
-const FN: &str = r#"<!DOCTYPE html><html><head><meta name="generator" content="rustdoc"><title>run in demo - Rust</title></head><body class="rustdoc fn"><pre class="rust item-decl"><code>pub fn run()</code></pre></body></html>"#;
+const CRATE: &str = concat!(
+    r#"<!DOCTYPE html><html><head><meta name="generator" content="rustdoc">"#,
+    r#"<title>demo - Rust</title></head><body class="rustdoc mod crate">"#,
+    r#"</body></html>"#
+);
+const FN: &str = concat!(
+    r#"<!DOCTYPE html><html><head><meta name="generator" content="rustdoc">"#,
+    r#"<title>run in demo - Rust</title></head><body class="rustdoc fn"><pre "#,
+    r#"class="rust item-decl"><code>pub fn run()</code></pre></body></html>"#
+);
 
 fn read(text: &str) -> Vec<crate::base::html::Entry<RustSig>> {
     RustDialect.objects(&Doc::parse(text)).unwrap()

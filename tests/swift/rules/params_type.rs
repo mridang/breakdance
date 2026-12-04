@@ -20,7 +20,8 @@ fn changing_a_parameter_type_gives_one_finding() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "public DemoLib.Client.init(transport:) parameter transport changed type from Transport to Other"
+        "public DemoLib.Client.init(transport:) parameter transport changed type from Transport to \
+        Other"
     );
 }
 

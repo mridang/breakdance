@@ -10,7 +10,19 @@ fn method_page() -> String {
     page(
         "demo",
         "Class Lits",
-        r#"<section class="class-description"><div class="type-signature"><span class="modifiers">public class </span><span class="element-name type-name-label">Lits</span></div></section><section class="details"><section class="method-details"><ul class="member-list"><li><section class="detail" id="m(int,java.lang.String...)"><h3>m</h3><div class="horizontal-scroll"><div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">m</span><wbr><span class="parameters">(@java.lang.Deprecated final int&nbsp;n, java.lang.String...&nbsp;names)</span></div></div></section></li></ul></section></section>"#,
+        concat!(
+            r#"<section class="class-description"><div class="type-signature"><span "#,
+            r#"class="modifiers">public class </span><span class="element-name "#,
+            r#"type-name-label">Lits</span></div></section><section class="details">"#,
+            r#"<section class="method-details"><ul class="member-list"><li><section "#,
+            r#"class="detail" id="m(int,java.lang.String...)"><h3>m</h3><div "#,
+            r#"class="horizontal-scroll"><div class="member-signature"><span "#,
+            r#"class="return-type">void</span>&nbsp;<span "#,
+            r#"class="element-name">m</span><wbr><span "#,
+            r#"class="parameters">(@java.lang.Deprecated final int&nbsp;n, "#,
+            r#"java.lang.String...&nbsp;names)</span></div></div></section></li></ul>"#,
+            r#"</section></section>"#
+        ),
     )
 }
 

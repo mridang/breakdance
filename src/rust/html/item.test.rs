@@ -2,7 +2,12 @@
 
 use crate::rust::adapt_html;
 
-const CRATE: &str = r#"<!DOCTYPE html><html><head><meta name="generator" content="rustdoc"><title>demo - Rust</title></head><body class="rustdoc mod crate"><main><section id="main-content" class="content"></section></main></body></html>"#;
+const CRATE: &str = concat!(
+    r#"<!DOCTYPE html><html><head><meta name="generator" content="rustdoc">"#,
+    r#"<title>demo - Rust</title></head><body class="rustdoc mod crate">"#,
+    r#"<main><section id="main-content" class="content"></section></main>"#,
+    r#"</body></html>"#
+);
 
 #[test]
 fn an_attribute_div_in_the_declaration_is_read_as_an_annotation() {

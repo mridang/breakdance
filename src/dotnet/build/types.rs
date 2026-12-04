@@ -1,4 +1,5 @@
-//! Builds the symbols of one type declaration: the type itself, its members and its delegate signature.
+//! Builds the symbols of one type declaration: the type itself, its members and its delegate
+//! signature.
 
 use super::annotate::annotate_type;
 use super::delegate::attach_invoke;

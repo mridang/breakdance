@@ -37,9 +37,8 @@ fn html_input_is_detected_and_needs_class_pages() {
             .tool
             .starts_with("yard html")
     );
-    let e = adapt_html(&[
-        "<html><head><title>Index</title></head><body><div id=\"content\"><h1>Index</h1></div></body></html>",
-    ])
+    let e = adapt_html(&["<html><head><title>Index</title></head><body><div \
+        id=\"content\"><h1>Index</h1></div></body></html>"])
     .unwrap_err();
     assert!(
         e.to_string().contains("no YARD class or module pages"),

@@ -24,7 +24,8 @@ fn library_in(dir: &str) -> String {
 fn class_page(dir: &str, method: &str) -> String {
     page_in(
         dir,
-        "API docs for the ClassA class from the class_a library, for the Dart programming language.",
+        "API docs for the ClassA class from the class_a library, for the Dart programming \
+        language.",
         &format!(
             r#"<h1><span class="kind-class">ClassA</span> class</h1>
 <section class="summary offset-anchor" id="instance-methods"><dl class="callables">

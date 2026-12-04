@@ -17,7 +17,8 @@ fn a_labelled_parameter_becoming_unlabelled_gives_one_finding() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "public DemoLib.Client.init(transport:) parameter transport changed kind from keyword_only to positional_only"
+        "public DemoLib.Client.init(transport:) parameter transport changed kind from keyword_only \
+        to positional_only"
     );
 }
 
