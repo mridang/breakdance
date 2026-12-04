@@ -14,6 +14,7 @@ pub(crate) struct Shape {
     type_params: Vec<TypeParam>,
     attributes: BTreeMap<String, String>,
     supertype_names: BTreeSet<String>,
+    supertypes_in_order: Vec<String>,
 }
 
 impl Shape {
@@ -32,6 +33,7 @@ impl Shape {
             type_params,
             attributes,
             supertype_names: BTreeSet::new(),
+            supertypes_in_order: Vec::new(),
         }
     }
 
@@ -42,6 +44,20 @@ impl Shape {
             supertype_names,
             ..self
         }
+    }
+
+    /// The same shape with the name of each supertype in position order, repeats kept: the
+    /// qualified name it resolves to, or its written text when it does not resolve.
+    pub(crate) fn with_supertypes_in_order(self, supertypes_in_order: Vec<String>) -> Self {
+        Self {
+            supertypes_in_order,
+            ..self
+        }
+    }
+
+    /// The name of each supertype in position order, as `with_supertypes_in_order` gave them.
+    pub(crate) fn supertypes_in_order(&self) -> &[String] {
+        &self.supertypes_in_order
     }
 
     /// Whether the symbol carries the modifier keyword as the language wrote it.

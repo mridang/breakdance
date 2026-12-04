@@ -105,3 +105,10 @@ fn a_symbol_reads_its_name_and_deprecation_from_the_row() {
     assert!(symbol.is_deprecated());
     assert!(!Symbol::new(row("function", None), None, false, Vec::new()).is_deprecated());
 }
+
+#[test]
+fn a_symbol_is_in_public_api_only_once_marked() {
+    let symbol = Symbol::new(row("method", None), None, false, Vec::new());
+    assert!(!symbol.in_public_api());
+    assert!(symbol.with_public_api(true).in_public_api());
+}

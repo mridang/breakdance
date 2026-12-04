@@ -61,3 +61,18 @@ fn related_keeps_one_relation_word_in_position_order() {
     let words: Vec<&str> = shape.modifiers().iter().map(String::as_str).collect();
     assert_eq!(words, ["const", "unsafe"]);
 }
+
+#[test]
+fn supertypes_in_order_keep_position_and_repeats_until_given() {
+    assert!(shape().supertypes_in_order().is_empty());
+    let ordered = shape().with_supertypes_in_order(vec![
+        "pkg.Zed".to_string(),
+        "pkg.Base".to_string(),
+        "pkg.Zed".to_string(),
+    ]);
+    assert_eq!(
+        ordered.supertypes_in_order(),
+        ["pkg.Zed", "pkg.Base", "pkg.Zed"]
+    );
+    assert!(ordered.supertype_names().is_empty());
+}

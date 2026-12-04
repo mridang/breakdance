@@ -119,3 +119,38 @@ fn a_hit_located_elsewhere_keeps_its_symbol_and_takes_the_other_location() {
     assert_eq!(finding.file.as_deref(), Some("Send.cs"));
     assert_eq!(finding.line, Some(9));
 }
+
+#[test]
+fn first_per_detail_keeps_found_order_and_drops_a_repeated_symbol_and_detail() {
+    let hits = Hit::first_per_detail(vec![
+        Hit::about(&symbol(), "b".into()),
+        Hit::about(&symbol(), "a".into()),
+        Hit::about(&symbol(), "b".into()).with_kind("Interface".into()),
+        Hit::about(&symbol(), "a".into()).with_symbol("Client"),
+    ]);
+    let messages: Vec<String> = hits
+        .into_iter()
+        .map(|hit| hit.into_finding(&SPEC).message)
+        .collect();
+    assert_eq!(
+        messages,
+        [
+            "Class pkg.Client changed kind to {new_kind}b",
+            "Class pkg.Client changed kind to {new_kind}a",
+            "Class Client changed kind to {new_kind}a",
+        ]
+    );
+}
+
+#[test]
+fn a_hit_with_another_symbol_name_keeps_its_kind_and_location() {
+    let finding = Hit::at(&symbol())
+        .with_symbol("Client.send")
+        .into_finding(&SPEC);
+    assert_eq!(finding.symbol, "Client.send");
+    assert_eq!(finding.line, Some(3));
+    assert_eq!(
+        finding.message,
+        "Class Client.send changed kind to {new_kind}"
+    );
+}

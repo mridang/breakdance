@@ -34,12 +34,12 @@ impl ShapeQuery {
                 .map(|(id, (relation, text, _))| (*id, (relation.clone(), text.clone())))
                 .collect(),
         );
-        let supertype_names: BTreeMap<i64, BTreeSet<String>> = Self::grouped(
-            relations
-                .into_iter()
-                .map(|(id, (_, text, target))| (id, target.unwrap_or(text)))
-                .collect(),
-        );
+        let names: Vec<(i64, String)> = relations
+            .into_iter()
+            .map(|(id, (_, text, target))| (id, target.unwrap_or(text)))
+            .collect();
+        let supertype_names: BTreeMap<i64, BTreeSet<String>> = Self::grouped(names.clone());
+        let supertypes_in_order: BTreeMap<i64, Vec<String>> = Self::grouped(names);
         let type_params = self.type_params(conn)?;
         let attributes: BTreeMap<i64, BTreeMap<String, String>> =
             Self::grouped(AttributeQuery::rows(conn, self.snapshot)?);
@@ -59,7 +59,10 @@ impl ShapeQuery {
                     type_params.get(&id).cloned().unwrap_or_default(),
                     attributes.get(&id).cloned().unwrap_or_default(),
                 )
-                .with_supertype_names(supertype_names.get(&id).cloned().unwrap_or_default());
+                .with_supertype_names(supertype_names.get(&id).cloned().unwrap_or_default())
+                .with_supertypes_in_order(
+                    supertypes_in_order.get(&id).cloned().unwrap_or_default(),
+                );
                 (id, shape)
             })
             .collect())

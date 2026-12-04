@@ -40,11 +40,14 @@ impl Side {
         let symbols: Vec<Symbol> = rows
             .into_iter()
             .map(|row| {
+                let public_api = api.contains(row.id);
                 let signature = signatures.get(&row.id).cloned();
                 let is_alias = aliases.contains(&row.id);
                 let parameters = params.get(&row.id).cloned().unwrap_or_default();
                 let shape = shapes.get(&row.id).cloned().unwrap_or_default();
-                Symbol::new(row, signature, is_alias, parameters).with_shape(shape)
+                Symbol::new(row, signature, is_alias, parameters)
+                    .with_shape(shape)
+                    .with_public_api(public_api)
             })
             .collect();
         Ok(Side::new(symbols, public, methods))
