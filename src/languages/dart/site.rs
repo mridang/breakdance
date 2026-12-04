@@ -1,422 +1,337 @@
-//! Reads the `dart doc` pages of one package into the typed package the converter reads, with the
-//! notes for what the pages leave out. Every page is read against what the whole set of pages says
-//! about the libraries, the exports and the member sources; a page writes nothing back.
+//! The pages of one package, and what they say together: the entry library, the libraries and
+//! declarations it exports, the source each member's page declares, and the types the read pages
+//! name, linked or not. A snapshot holds the entry library; a declaration of another library it
+//! does not export is noted as skipped.
 
-use super::builtins::BUILTINS;
-use super::link::Seen;
-use super::model::{Entry, MemberSources, Package, Sig, Stub, prefix_of};
-use super::page_kind::{Doc, PageKind};
-use crate::base::html::{Node, Page};
+use super::item::{Item, Place};
+use super::page::{DartPage, PageKind, Row, TypeText};
+use super::types::Types;
 use crate::model::Unresolved;
 use anyhow::{Result, anyhow, bail};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// The names the pages use without a link that need no note: keywords and builtins.
-const SKIP: &[&str] = &[
-    "Function",
-    "required",
-    "covariant",
-    "late",
-    "final",
-    "const",
-    "extends",
-    "super",
-    "this",
-    "new",
-    "static",
-    "get",
-    "set",
-    "operator",
-    "external",
-    "factory",
-    "abstract",
-];
-
-/// What every page read knows about the package before it reads a page.
-pub(crate) struct Ctx {
-    /// The name of the entry library: the owner of its top-level members.
-    pub(crate) lib: String,
+/// The pages of one package, with the facts every page is read against.
+pub(crate) struct Site {
+    /// Every page, in input order.
+    pages: Vec<DartPage>,
+    /// The package's name.
+    package: String,
+    /// The entry library's name: the owner of its top-level members.
+    lib: String,
     /// The directory of the entry library's page.
-    pub(crate) dir: String,
-    /// The id prefix of the entry library's declarations.
-    pub(crate) prefix: String,
-    /// Whether the pages hold one library, so every declaration belongs to the entry library.
-    pub(crate) single: bool,
-    /// Library directory to the id prefix of its declarations.
-    pub(crate) libs: BTreeMap<String, String>,
-    /// The declarations the entry library lists, as (directory, name).
-    pub(crate) exported: BTreeSet<(String, String)>,
-    /// The source each member page declares, by (owner, name).
-    pub(crate) member_decl: BTreeMap<(String, String), String>,
+    dir: String,
+    /// The entry library's file.
+    file: String,
+    /// The declarations the entry library links, as (directory, name).
+    exported: BTreeSet<(String, String)>,
+    /// The source each member's page shows, by (owner, name); the first page of a member wins.
+    sources: BTreeMap<(String, String), String>,
 }
 
-/// What one page read yields: its entries, the type text it read, the notes it leaves, and for a
-/// declaration page the names of its type parameters.
-struct PageRead {
-    /// The entries the page declares.
-    entries: Vec<Entry>,
-    /// What the type text on the page says.
-    seen: Seen,
-    /// The notes the page leaves.
-    notes: Vec<Unresolved>,
-    /// The type parameter names of a declaration page that was read.
-    tparams: Option<Vec<String>>,
-}
+impl Site {
+    /// Names the compiler and the pages use without a link that need no note.
+    const KEYWORDS: &'static str = "Function required covariant late final const extends super \
+        this new static get set operator external factory abstract";
 
-impl PageRead {
-    /// A page that yields nothing and leaves no note.
-    fn none() -> Self {
-        Self {
-            entries: vec![],
-            seen: Seen::default(),
-            notes: vec![],
-            tparams: None,
+    /// Reads the pages of one package: the library page and a page per declaration and member.
+    pub(crate) fn read(texts: &[&str]) -> Result<Self> {
+        if texts.is_empty() {
+            bail!("no dart HTML pages given");
         }
-    }
-}
-
-/// Reads the pages of one package into the package and the notes for what the pages could not read.
-/// The inputs are the library page and one page per declaration and member.
-pub(crate) fn read(pages: &[&str]) -> Result<(Package, Vec<Unresolved>)> {
-    if pages.is_empty() {
-        bail!("no dart HTML pages given");
-    }
-    let parsed: Vec<Page> = pages.iter().map(|p| Page::parse(p)).collect();
-    let docs: Vec<Doc> = parsed.iter().map(|p| Doc::new(Node(p.root()))).collect();
-    let package = docs
-        .iter()
-        .find_map(Doc::package_name)
-        .filter(|p| !p.is_empty())
-        .ok_or_else(|| anyhow!("dart HTML pages name no package (dartdoc layout)"))?;
-    let kinds: Vec<Option<PageKind>> = docs.iter().map(PageKind::of).collect();
-    let libraries = Library::collect(&kinds, &package);
-    let Some(entry) = libraries.first() else {
-        bail!("no dartdoc library page (<library>/index.html) among the inputs");
-    };
-    let lib_name = entry.name.clone();
-    let dir = entry.dir.clone();
-    let entry_file = entry
-        .entry
-        .clone()
-        .unwrap_or_else(|| format!("{lib_name}.dart"));
-    let prefix = prefix_of(&package, &entry_file);
-    let exported = exported_decls(&docs, &kinds, &dir);
-    let (libs, lib_notes) = register_libraries(&libraries, &lib_name, &prefix, &package, &exported);
-    let cx = Ctx {
-        lib: lib_name.clone(),
-        dir,
-        prefix: prefix.clone(),
-        single: libraries.len() == 1,
-        libs,
-        exported,
-        member_decl: member_decls(&kinds),
-    };
-    let reads: Vec<PageRead> = kinds
-        .iter()
-        .map(|kind| read_page(kind.as_ref(), &cx))
-        .collect();
-
-    let entries: Vec<Entry> = reads
-        .iter()
-        .flat_map(|r| r.entries.iter().cloned())
-        .collect();
-    let seen = Seen::all(reads.iter().map(|r| r.seen.clone()));
-    let page_notes = reads.iter().flat_map(|r| r.notes.iter().cloned());
-    let tparams: BTreeSet<String> = reads
-        .iter()
-        .rev()
-        .find_map(|r| r.tparams.clone())
-        .unwrap_or_default()
-        .into_iter()
-        .chain(docs.iter().flat_map(|d| d.type_parameter_names()))
-        .collect();
-
-    let sources: MemberSources = entries
-        .iter()
-        .filter_map(|e| {
-            e.sig.source.as_ref().map(|s| {
+        let pages: Vec<DartPage> = texts.iter().map(|text| DartPage::read(text)).collect();
+        let package = pages
+            .iter()
+            .find_map(DartPage::package)
+            .filter(|p| !p.is_empty());
+        let package = package
+            .ok_or_else(|| anyhow!("dart HTML pages name no package (dartdoc layout)"))?
+            .to_string();
+        let libraries = Self::libraries_of(&pages, &package);
+        let Some(entry) = libraries.first() else {
+            bail!("no dartdoc library page (<library>/index.html) among the inputs");
+        };
+        let (lib, dir) = (entry.name().to_string(), entry.dir().to_string());
+        let file = entry
+            .entry_file()
+            .map_or_else(|| format!("{lib}.dart"), String::from);
+        let exported = libraries
+            .iter()
+            .filter(|page| page.dir() == dir)
+            .flat_map(|page| page.hrefs())
+            .filter_map(|href| Self::declaration_link(href, &dir))
+            .collect();
+        let members = pages.iter().filter(|page| page.kind() == PageKind::Member);
+        let sources = members
+            .rev()
+            .map(|page| {
                 (
-                    (s.owner.clone(), e.name.clone()),
-                    (s.annotations.clone(), s.factory),
+                    (page.owner().into(), page.member_name().into()),
+                    page.source().into(),
                 )
             })
+            .collect();
+        Ok(Self {
+            package,
+            lib,
+            dir,
+            file,
+            exported,
+            sources,
+            pages,
         })
-        .rev()
-        .collect();
-    let filed: Vec<Entry> = entries
-        .into_iter()
-        .filter(|e| e.sig.source.is_none())
-        .collect();
-    let pkg = Package::filed(&package, &entry_file, &filed).attached(&sources, &lib_name);
-
-    let refs = seen.referenced();
-    let (hidden, unlinked_notes) = unlinked(&pkg, &seen.unlinked, &refs, &tparams, &prefix);
-    let pkg = Package { hidden, ..pkg };
-    let referenced = referenced(&pkg, refs, &prefix);
-    let pkg = Package { referenced, ..pkg };
-    let notes = lib_notes
-        .into_iter()
-        .chain(page_notes)
-        .chain(unlinked_notes)
-        .collect();
-    Ok((pkg, notes))
-}
-
-/// Reads one page against the package's context: a library page of the entry library, a
-/// declaration of the entry library or one it exports, or a member page. A declaration of another
-/// library is noted as skipped; a sidebar, search or 404 page has nothing.
-fn read_page(kind: Option<&PageKind<'_>>, cx: &Ctx) -> PageRead {
-    match kind {
-        Some(PageKind::Library(lib)) if lib.dir() == cx.dir => {
-            let (entries, seen): (Vec<Entry>, Vec<Seen>) =
-                lib.entries(&cx.prefix, cx).into_iter().unzip();
-            PageRead {
-                entries,
-                seen: Seen::all(seen),
-                ..PageRead::none()
-            }
-        }
-        Some(PageKind::Declaration(decl))
-            if decl.library() == cx.lib
-                || cx.single
-                || cx
-                    .exported
-                    .contains(&(decl.dir().to_string(), decl.name().to_string())) =>
-        {
-            let (entry, seen) = decl.entry(cx);
-            let tparams = entry
-                .sig
-                .type_params
-                .iter()
-                .map(|t| t.name.clone())
-                .collect();
-            let entry = entry.map_sig(|s| Sig {
-                declared_in: Some(cx.prefix.clone()),
-                ..s
-            });
-            PageRead {
-                entries: vec![entry],
-                seen,
-                tparams: Some(tparams),
-                ..PageRead::none()
-            }
-        }
-        Some(PageKind::Member(member)) => PageRead {
-            entries: vec![member.entry()],
-            ..PageRead::none()
-        },
-        Some(PageKind::Declaration(decl)) => PageRead {
-            notes: vec![Unresolved {
-                symbol: None,
-                reason: format!(
-                    "{} skipped: it belongs to library {}",
-                    decl.name(),
-                    decl.library()
-                ),
-            }],
-            ..PageRead::none()
-        },
-        Some(PageKind::Library(_) | PageKind::Typedef) | None => PageRead::none(),
     }
-}
 
-/// One library page: its name, the directory of its page and its entry file, when it names one.
-struct Library {
-    /// The name of the library.
-    name: String,
-    /// The directory of its page.
-    dir: String,
-    /// The entry file the page names, when it names one.
-    entry: Option<String>,
-}
+    /// The library pages, the one named like the package first.
+    fn libraries_of<'a>(pages: &'a [DartPage], package: &str) -> Vec<&'a DartPage> {
+        let libraries = pages.iter().filter(|page| page.kind() == PageKind::Library);
+        let (named, others): (Vec<_>, Vec<_>) = libraries.partition(|page| page.name() == package);
+        named.into_iter().chain(others).collect()
+    }
 
-impl Library {
-    /// The library pages among the pages, the one named like the package first.
-    fn collect(kinds: &[Option<PageKind<'_>>], package: &str) -> Vec<Library> {
-        kinds
-            .iter()
-            .filter_map(|k| match k {
-                Some(PageKind::Library(lib)) => Some(Library {
-                    name: lib.name().to_string(),
-                    dir: lib.dir().to_string(),
-                    entry: lib.entry(),
-                }),
-                _ => None,
-            })
-            .enumerate()
-            .map(|(i, lib)| ((lib.name != package, i), lib))
-            .collect::<BTreeMap<_, _>>()
-            .into_values()
+    /// The (directory, name) a link to a declaration's page names; none for any other link.
+    fn declaration_link(href: &str, dir: &str) -> Option<(String, String)> {
+        let path = href.split('#').next()?;
+        let path = path.trim_start_matches("../");
+        let (dir, file) = path.split_once('/').unwrap_or((dir, path));
+        let (name, kind) = file.strip_suffix(".html")?.rsplit_once('-')?;
+        let declared = !href.starts_with("http") && DartPage::declares(kind);
+        declared.then(|| (dir.to_string(), name.to_string()))
+    }
+
+    /// The package's name.
+    pub(crate) fn package(&self) -> &str {
+        &self.package
+    }
+
+    /// The entry library's file.
+    pub(crate) fn file(&self) -> &str {
+        &self.file
+    }
+
+    /// The id prefix of the entry library's declarations: `package:<name>/<entry file>`.
+    pub(crate) fn prefix(&self) -> String {
+        format!("package:{}/{}", self.package, self.file)
+    }
+
+    /// The source a member's page shows for the member `name` of `owner`.
+    pub(crate) fn source(&self, owner: &str, name: &str) -> Option<&str> {
+        let key = (owner.to_string(), name.to_string());
+        self.sources.get(&key).map(String::as_str)
+    }
+
+    /// The id prefix of each library directory: the entry library's, for it and for a library
+    /// it exports from, and otherwise the library's own, with a note that it is skipped.
+    fn libraries(&self) -> (BTreeMap<String, String>, Vec<Unresolved>) {
+        let libraries = Self::libraries_of(&self.pages, &self.package);
+        let mapped = libraries.into_iter().map(|page| {
+            let kept =
+                page.name() == self.lib || self.exported.iter().any(|(d, _)| d == page.dir());
+            let own = format!("package:{}/{}.dart", self.package, page.name());
+            let note = format!("library {} skipped: one library per snapshot", page.name());
+            let prefix = if kept { self.prefix() } else { own };
+            (
+                (page.dir().to_string(), prefix),
+                (!kept).then(|| Self::note(None, note)),
+            )
+        });
+        let (prefixes, notes): (Vec<_>, Vec<_>) = mapped.unzip();
+        let prefixes = prefixes.into_iter().collect();
+        (prefixes, notes.into_iter().flatten().collect())
+    }
+
+    /// A note the pages leave, on a symbol or on none.
+    fn note(symbol: Option<String>, reason: String) -> Unresolved {
+        Unresolved { symbol, reason }
+    }
+
+    /// The pages of the entry library's own directory.
+    fn entry_pages(&self) -> impl Iterator<Item = &DartPage> {
+        let pages = self.pages.iter();
+        pages.filter(|page| page.kind() == PageKind::Library && page.dir() == self.dir)
+    }
+
+    /// The declarations the snapshot holds, in page order: those of the entry library, those it
+    /// exports, or every one when the pages hold one library.
+    pub(crate) fn declarations(&self) -> Vec<&DartPage> {
+        let pages = self.pages.iter();
+        pages
+            .filter(|page| self.holds(page) == Some(true))
             .collect()
     }
-}
 
-/// Maps each library directory to the id prefix of its declarations. The entry library keeps its
-/// prefix, and so does a library whose declarations the entry re-exports; any other library is
-/// noted as skipped, since a snapshot holds one library.
-fn register_libraries(
-    libraries: &[Library],
-    lib_name: &str,
-    prefix: &str,
-    package: &str,
-    exported: &BTreeSet<(String, String)>,
-) -> (BTreeMap<String, String>, Vec<Unresolved>) {
-    let mapped: Vec<((String, String), Option<Unresolved>)> = libraries
-        .iter()
-        .map(|lib| {
-            let is_exported = exported.iter().any(|(dir, _)| dir == &lib.dir);
-            if lib.name == lib_name || is_exported {
-                ((lib.dir.clone(), prefix.to_string()), None)
-            } else {
-                let note = Unresolved {
-                    symbol: None,
-                    reason: format!("library {} skipped: one library per snapshot", lib.name),
-                };
-                (
-                    (
-                        lib.dir.clone(),
-                        format!("package:{package}/{}.dart", lib.name),
-                    ),
-                    Some(note),
-                )
-            }
-        })
-        .collect();
-    let libs = mapped.iter().map(|(entry, _)| entry.clone()).collect();
-    let notes = mapped.into_iter().filter_map(|(_, note)| note).collect();
-    (libs, notes)
-}
-
-/// The declarations the entry library lists, as (directory, name). Its page links each one to the
-/// page of the library that declares it (`../types_a/ClassA-class.html`), so the links give the
-/// exports, and a declaration the entry does not list does not match.
-fn exported_decls(
-    docs: &[Doc<'_>],
-    kinds: &[Option<PageKind<'_>>],
-    entry_dir: &str,
-) -> BTreeSet<(String, String)> {
-    docs.iter()
-        .zip(kinds)
-        .filter(|(_, kind)| matches!(kind, Some(PageKind::Library(lib)) if lib.dir() == entry_dir))
-        .flat_map(|(doc, _)| doc.hrefs())
-        .filter_map(|href| decl_link(&href, entry_dir))
-        .collect()
-}
-
-/// The (directory, name) a link to a declaration page names, or `None` for any other link.
-fn decl_link(href: &str, entry_dir: &str) -> Option<(String, String)> {
-    let path = href.split('#').next()?;
-    if path.starts_with("http") {
-        return None;
+    /// Whether the snapshot holds a declaration's page; none for a page of any other kind.
+    fn holds(&self, page: &DartPage) -> Option<bool> {
+        matches!(page.kind(), PageKind::Declaration(_)).then_some(())?;
+        let single = Self::libraries_of(&self.pages, &self.package).len() == 1;
+        let named = (page.dir().to_string(), page.name().to_string());
+        Some(page.library() == self.lib || single || self.exported.contains(&named))
     }
-    let path = path.trim_start_matches("../");
-    let (dir, file) = match path.split_once('/') {
-        Some((d, f)) => (d, f),
-        None => (entry_dir, path),
-    };
-    let (name, kind) = file.strip_suffix(".html")?.rsplit_once('-')?;
-    let declared = matches!(
-        kind,
-        "class" | "enum" | "mixin" | "extension" | "extension-type" | "typedef"
-    );
-    declared.then(|| (dir.to_string(), name.to_string()))
+
+    /// The members the entry library's rows declare, in row order.
+    pub(crate) fn top_level(&self) -> Vec<Item<'_>> {
+        let rows = self.entry_pages().flat_map(DartPage::rows);
+        let rows =
+            rows.filter(|row| matches!(row.section, "functions" | "properties" | "constants"));
+        rows.flat_map(|row| Item::of(row, &self.lib, self, Place::Library))
+            .collect()
+    }
+
+    /// The typedef rows of the entry library.
+    pub(crate) fn typedefs(&self) -> Vec<Row<'_>> {
+        let rows = self.entry_pages().flat_map(DartPage::rows);
+        rows.filter(|row| row.section == "typedefs").collect()
+    }
+
+    /// The members a declaration's rows declare, in row order.
+    pub(crate) fn members<'a>(&'a self, page: &'a DartPage) -> Vec<Item<'a>> {
+        let place = match page.kind() == PageKind::Declaration("enum") {
+            true => Place::Enum,
+            false => Place::Type,
+        };
+        let item = |row| Item::of(row, page.name(), self, place);
+        page.rows().into_iter().flat_map(item).collect()
+    }
+
+    /// Every type the read pages show: the members' types, the typedefs' aliased types and the
+    /// declarations' supertypes.
+    fn types(&self) -> Vec<TypeText<'_>> {
+        let declarations = self.declarations();
+        let members = declarations.iter().flat_map(|page| self.members(page));
+        let typedefs = self.typedefs().into_iter();
+        let typedefs = typedefs.flat_map(|row| row.first_signature());
+        let labels = ["Inheritance", "Implemented types", "Mixed in types"];
+        let labels = labels.into_iter().chain(["Superclass constraints"]);
+        let supers = declarations.iter().flat_map(|page| {
+            let lists = labels.clone().map(|label| page.supers(label).concat());
+            lists.collect::<Vec<_>>().concat()
+        });
+        let items = self.top_level().into_iter().chain(members);
+        let rows = items.flat_map(|item| item.types());
+        rows.chain(typedefs).chain(supers).collect()
+    }
+
+    /// The library each type link names, as (name, library). Classes, mixins and extension types
+    /// are `Name-kind.html`; enums, extensions and typedefs are a bare `Name.html`, which is a type
+    /// only in a library's directory or `dart:`, never in a member's.
+    fn link(href: &str, prefixes: &BTreeMap<String, String>) -> Option<(String, String)> {
+        let path = href.split(['#', '?']).next()?;
+        let segments: Vec<&str> = path.split('/').collect();
+        let file = segments.last()?.strip_suffix(".html")?;
+        let dir = *segments.get(segments.len().checked_sub(2)?)?;
+        let external = path.starts_with("http://") || path.starts_with("https://");
+        let core = dir.strip_prefix("dart-");
+        let name = match file.split_once('-') {
+            Some((name, kind)) => DartPage::declares(kind).then_some(name)?,
+            None => {
+                let listed = prefixes.contains_key(dir) || core.is_some();
+                (listed && (!external || core.is_some())).then_some(file)?
+            }
+        };
+        let lib = match (external, core) {
+            (true, Some(core)) => format!("dart:{core}"),
+            (true, None) => {
+                let package = path.split("/documentation/").nth(1)?.split('/').next()?;
+                format!("package:{package}/{dir}.dart")
+            }
+            (false, _) => {
+                (prefixes.get(dir).cloned()).unwrap_or(format!("package:{dir}/{dir}.dart"))
+            }
+        };
+        Some((name.to_string(), lib))
+    }
+
+    /// The libraries each linked type name is declared in, sorted and without repeats.
+    fn linked(&self) -> BTreeMap<String, Vec<String>> {
+        let (prefixes, _) = self.libraries();
+        let links = self.types().into_iter().flat_map(|t| t.links());
+        let pairs: BTreeSet<_> = links.filter_map(|h| Self::link(h, &prefixes)).collect();
+        let pairs: Vec<(String, String)> = pairs.into_iter().collect();
+        let libraries = |g: &[(String, String)]| g.iter().map(|p| p.1.clone()).collect();
+        let groups = pairs.chunk_by(|a, b| a.0 == b.0);
+        groups.map(|g| (g[0].0.clone(), libraries(g))).collect()
+    }
+
+    /// The names the read types show without a link that the package does not declare and that
+    /// are no builtin, keyword or type parameter, sorted and without repeats.
+    fn unlinked(&self, declared: &BTreeSet<&str>) -> Vec<String> {
+        let linked = self.linked();
+        let parameters = self.pages.iter().flat_map(DartPage::type_parameter_names);
+        let parameters: BTreeSet<&str> = parameters.map(String::as_str).collect();
+        let types = self.types();
+        let names = types.iter().flat_map(|t| t.unlinked());
+        let names: BTreeSet<&str> = names.map(String::as_str).collect();
+        let known = |n: &str| {
+            declared.contains(n)
+                || linked.contains_key(n)
+                || Types::builtin(n)
+                || Self::KEYWORDS.split_whitespace().any(|k| k == n)
+                || parameters.contains(n)
+        };
+        let names = names.into_iter().filter(|n| !known(n));
+        names.map(String::from).collect()
+    }
+
+    /// The names of the package's declarations.
+    pub(crate) fn declared(&self) -> BTreeSet<&str> {
+        let declarations = self.declarations().into_iter().map(DartPage::name);
+        let typedefs = self.typedefs().into_iter().map(|row| row.shown());
+        declarations.chain(typedefs).collect()
+    }
+
+    /// The library-private names the public API shows without a link: each is only a stub.
+    pub(crate) fn stubs(&self) -> Vec<String> {
+        let unlinked = self.unlinked(&self.declared()).into_iter();
+        unlinked.filter(|n| n.starts_with('_')).collect()
+    }
+
+    /// The libraries each type the pages name is declared in: the links the pages make, and the
+    /// entry library for its classes and stubs that no link names.
+    pub(crate) fn referenced(&self) -> BTreeMap<String, Vec<String>> {
+        let linked = self.linked();
+        let classes = self.declarations().into_iter();
+        let classes = classes.filter(|page| page.kind() == PageKind::Declaration("class"));
+        let names = classes.map(|page| page.name().to_string());
+        let names = names
+            .chain(self.stubs())
+            .filter(|n| !linked.contains_key(n));
+        let own: Vec<_> = names.map(|n| (n, vec![self.prefix()])).collect();
+        linked.into_iter().chain(own).collect()
+    }
+
+    /// The notes the pages leave: skipped libraries and declarations, stubs, and the names that
+    /// have no link.
+    pub(crate) fn notes(&self) -> Vec<Unresolved> {
+        let (_, skipped) = self.libraries();
+        let others = self
+            .pages
+            .iter()
+            .filter(|page| self.holds(page) == Some(false));
+        let others = others.map(|page| {
+            let reason = format!(
+                "{} skipped: it belongs to library {}",
+                page.name(),
+                page.library()
+            );
+            Self::note(None, reason)
+        });
+        let unlinked = self.unlinked(&self.declared()).into_iter();
+        let (private, public): (Vec<_>, Vec<_>) = unlinked.partition(|n| n.starts_with('_'));
+        let private = private.into_iter().map(|n| {
+            let reason = "library-private type named by the public API; not documented, so only a \
+                          stub";
+            Self::note(Some(format!("{}#{n}", self.prefix())), reason.into())
+        });
+        let public = public.into_iter().map(|n| {
+            let reason = "has no link in the docs: unexported in this package or a dependency; \
+                          origin unknown";
+            Self::note(None, format!("type `{n}` {reason}"))
+        });
+        let all = skipped.into_iter().chain(others);
+        all.chain(private).chain(public).collect()
+    }
 }
 
-/// The source each member page declares, by its owner and name. The first page of a member wins.
-fn member_decls(kinds: &[Option<PageKind<'_>>]) -> BTreeMap<(String, String), String> {
-    kinds
-        .iter()
-        .flatten()
-        .filter_map(|k| match k {
-            PageKind::Member(member) => Some(member.source()),
-            _ => None,
-        })
-        .map(|(owner, name, source)| ((owner, name), source))
-        .rev()
-        .collect()
-}
-
-/// The declarations of the package that a type name can name.
-fn declarations(pkg: &Package) -> impl Iterator<Item = &Entry> {
-    [
-        &pkg.classes,
-        &pkg.mixins,
-        &pkg.enums,
-        &pkg.extensions,
-        &pkg.extension_types,
-        &pkg.typedefs,
-    ]
-    .into_iter()
-    .flatten()
-}
-
-/// The stubs and notes for the names the pages leave unlinked. A library-private name becomes a
-/// stub, since it is not documented; any other name is noted as unlinked, so its origin stays
-/// unknown. A name that is declared, linked, a builtin, a keyword or a type parameter needs
-/// neither.
-fn unlinked(
-    pkg: &Package,
-    found: &[String],
-    refs: &BTreeMap<String, Vec<String>>,
-    tparams: &BTreeSet<String>,
-    prefix: &str,
-) -> (Vec<Stub>, Vec<Unresolved>) {
-    let declared: BTreeSet<&str> = declarations(pkg).map(|e| e.name.as_str()).collect();
-    let wanted: Vec<&str> = found
-        .iter()
-        .map(String::as_str)
-        .collect::<BTreeSet<&str>>()
-        .into_iter()
-        .filter(|n| {
-            !(declared.contains(n)
-                || refs.contains_key(*n)
-                || BUILTINS.contains(n)
-                || SKIP.contains(n)
-                || tparams.contains(*n))
-        })
-        .collect();
-    let (private, public): (Vec<&str>, Vec<&str>) =
-        wanted.into_iter().partition(|n| n.starts_with('_'));
-    let stubs = private
-        .iter()
-        .map(|n| Stub {
-            name: n.to_string(),
-            declared_in: prefix.to_string(),
-        })
-        .collect();
-    let private_notes = private.iter().map(|n| Unresolved {
-        symbol: Some(format!("{prefix}#{n}")),
-        reason: concat!(
-            "library-private type named by the public API; ",
-            "not documented, so only a stub"
-        )
-        .into(),
-    });
-    let public_notes = public.iter().map(|n| Unresolved {
-        symbol: None,
-        reason: format!(
-            "type `{n}` has no link in the docs: unexported in this package or a dependency; \
-            origin unknown"
-        ),
-    });
-    (stubs, private_notes.chain(public_notes).collect())
-}
-
-/// The libraries each referenced type name is declared in: the links the pages make, and the
-/// classes and stubs the package declares, which belong to its entry library.
-fn referenced(
-    pkg: &Package,
-    refs: BTreeMap<String, Vec<String>>,
-    prefix: &str,
-) -> BTreeMap<String, Vec<String>> {
-    let names = pkg
-        .classes
-        .iter()
-        .map(|e| e.name.clone())
-        .chain(pkg.hidden.iter().map(|s| s.name.clone()));
-    let own: Vec<(String, Vec<String>)> = names
-        .filter(|n| !refs.contains_key(n))
-        .map(|n| (n, vec![prefix.to_string()]))
-        .collect();
-    refs.into_iter().chain(own).collect()
-}
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "site.test.rs"]
+mod tests;

@@ -1,0 +1,129 @@
+//! Unit tests for `page`, kept beside the code they check.
+
+use super::*;
+
+/// A dartdoc page of the `demo` package with a description, a sidebar and a main content.
+fn page(desc: &str, sidebar: &str, body: &str) -> DartPage {
+    DartPage::read(&format!(
+        "<html><head><meta name=\"description\" content=\"{desc}\"></head><body>\
+         <div class=\"package-name\">demo</div><ol><li class=\"self-crumb\">demo.dart</li></ol>\
+         <div id=\"dartdoc-main-content\" data-below-sidebar=\"{sidebar}\">{body}</div>\
+         </body></html>"
+    ))
+}
+
+/// A class page whose one method takes a positional, an optional and a named parameter.
+fn class() -> DartPage {
+    let param = |ty: &str, name: &str| {
+        format!(
+            "<span class=\"parameter\"><span class=\"type-annotation\">{ty}</span> \
+             <span class=\"parameter-name\">{name}</span></span>"
+        )
+    };
+    page(
+        "API docs for the Api class from the demo library.",
+        "demo/Api-class-sidebar.html",
+        &format!(
+            "<h1><span class=\"kind-class\">Api</span> class \
+             <span class=\"signature\">&lt;<span class=\"type-parameter\">T extends num</span>\
+             &gt;</span> <a class=\"feature\">abstract</a></h1>\
+             <section class=\"desc\"><p>The api.</p></section>\
+             <section class=\"summary\" id=\"instance-methods\"><dl>\
+             <dt id=\"load\" class=\"callable\"><span class=\"name\">load</span>\
+             <span class=\"signature\">({a}, [{b}], {{{c}}})\
+             <span class=\"returntype parameter\">&#8594; bool</span></span></dt>\
+             <dd>Loads.<div class=\"features\"><span class=\"feature\">deprecated</span></div>\
+             </dd></dl></section>",
+            a = param("int", "a"),
+            b = param("String?", "b"),
+            c = param("Object", "c"),
+        ),
+    )
+}
+
+#[test]
+fn each_line_is_a_doc_comment_line() {
+    assert_eq!(Row::commented("one\n\ntwo"), "/// one\n///\n/// two");
+}
+
+#[test]
+fn trailing_spaces_are_dropped() {
+    assert_eq!(Row::commented("  x  "), "///   x");
+}
+
+#[test]
+fn a_type_parameter_splits_at_its_bound() {
+    assert_eq!(Row::type_param("T extends num"), ("T", Some("num")));
+    assert_eq!(Row::type_param("T"), ("T", None));
+}
+
+#[test]
+fn a_library_page_is_a_library() {
+    let page = page(
+        "API docs for the demo library.",
+        "demo/",
+        "<h1><span class=\"kind-library\">demo</span> library</h1>",
+    );
+    assert_eq!(
+        (page.kind(), page.name(), page.dir()),
+        (PageKind::Library, "demo", "demo")
+    );
+    assert_eq!(
+        (page.package(), page.entry_file()),
+        (Some("demo"), Some("demo.dart"))
+    );
+}
+
+#[test]
+fn a_class_page_is_a_declaration_named_without_its_type_parameters() {
+    let page = class();
+    assert_eq!(
+        (page.kind(), page.name(), page.library()),
+        (PageKind::Declaration("class"), "Api", "demo")
+    );
+    assert_eq!(page.type_params(), vec![("T", Some("num"))]);
+    assert_eq!(page.features(), ["abstract"]);
+    assert_eq!(page.docs().as_deref(), Some("/// The api."));
+}
+
+#[test]
+fn a_member_page_names_its_owner_and_source() {
+    let page = page(
+        "API docs for the size property from Class Api from the demo library.",
+        "demo/Api-class-sidebar.html",
+        "<h1><span class=\"kind-property\">size</span> property</h1>\
+         <section class=\"multi-line-signature\"><pre>int get size =&gt; 2;</pre></section>",
+    );
+    assert_eq!(page.kind(), PageKind::Member);
+    assert_eq!(
+        (page.owner(), page.member_name(), page.source()),
+        ("Api", "size", "int get size => 2;")
+    );
+}
+
+#[test]
+fn a_row_reads_its_signature_and_badges() {
+    let page = class();
+    let rows = page.rows();
+    let row = rows[0];
+    assert_eq!(
+        (row.section, row.id(), row.shown()),
+        ("instance-methods", "load", "load")
+    );
+    assert!(row.is_deprecated() && row.has("deprecated"));
+    assert_eq!(row.docs().as_deref(), Some("/// Loads."));
+    assert_eq!(row.returns().map(|t| t.text()), Some("bool"));
+}
+
+#[test]
+fn parameters_take_their_group_from_the_braces_before_them() {
+    let page = class();
+    let rows = page.rows();
+    let params = rows[0].params();
+    let read = params.iter().map(|p| (p.name(), p.named(), p.optional()));
+    assert_eq!(
+        read.collect::<Vec<_>>(),
+        vec![("a", false, false), ("b", false, true), ("c", true, true)]
+    );
+    assert_eq!(params[1].ty().map(|t| t.text()), Some("String?"));
+}
