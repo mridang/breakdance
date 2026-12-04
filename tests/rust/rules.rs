@@ -1,37 +1,37 @@
 //! Rule-level Rust tests: each rule run on pairs of snapshots through the public rule set.
 
 mod constant_value_changed;
-mod copy_impl_added;
-mod derive_trait_impl_removed;
-mod enum_marked_non_exhaustive;
-mod enum_no_longer_non_exhaustive;
+mod enum_exhaustive_added;
+mod enum_nonexhaustive_added;
+mod enum_nonexhaustive_removed;
 mod enum_variant_added;
-mod enum_variant_marked_deprecated;
-mod exhaustive_enum_added;
-mod exhaustive_struct_added;
-mod function_added;
-mod function_changed_abi;
-mod function_marked_deprecated;
-mod function_no_longer_unsafe;
+mod function_abi_changed;
+mod function_declaration_added;
+mod function_deprecation_added;
 mod function_unsafe_added;
+mod function_unsafe_removed;
+mod member_type_changed;
 mod modifier_query;
-mod parameter_added_required;
-mod parameter_changed_type;
-mod parameter_removed;
-mod return_changed_type;
-mod supertrait_removed;
-mod trait_added_supertrait;
-mod trait_associated_const_added;
-mod trait_marked_deprecated;
+mod object_kind_changed;
+mod object_visibility_narrowed;
+mod parameter_declaration_removed;
+mod parameter_required_added;
+mod parameter_type_changed;
+mod return_type_changed;
+mod struct_exhaustive_added;
+mod trait_constant_added;
+mod trait_deprecation_added;
+mod trait_dyn_removed;
 mod trait_method_added;
-mod trait_newly_sealed;
-mod trait_no_longer_dyn_compatible;
-mod type_changed;
-mod type_kind_changed;
-mod type_marked_deprecated;
-mod unconditionally_sealed_trait_became_unsealed;
-mod union_added;
-mod visibility_narrowed;
+mod trait_sealed_added;
+mod trait_sealed_removed;
+mod trait_supertrait_added;
+mod trait_supertrait_removed;
+mod type_copy_added;
+mod type_deprecation_added;
+mod type_derive_removed;
+mod union_declaration_added;
+mod variant_deprecation_added;
 
 use crate::common::*;
 use serde_json::json;
@@ -63,11 +63,11 @@ fn a_new_struct_with_private_fields_is_reported_for_review() {
     symbol_mut(&mut new, "sample_api::shapes::Extra")
         .ext
         .insert("has_stripped_fields".into(), json!(true));
-    assert!(run("EXHAUSTIVE_STRUCT_ADDED", &old, &new).is_empty());
-    let found = run("EXHAUSTIVE_STRUCT_WITH_PRIVATE_FIELDS_ADDED", &old, &new);
+    assert!(run("STRUCT_EXHAUSTIVE_ADDED", &old, &new).is_empty());
+    let found = run("STRUCT_OPAQUE_ADDED", &old, &new);
     assert_one(
         &found,
-        "EXHAUSTIVE_STRUCT_WITH_PRIVATE_FIELDS_ADDED",
+        "STRUCT_OPAQUE_ADDED",
         "sample_api::shapes::Extra",
         Severity::Review,
     );
