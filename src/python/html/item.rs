@@ -1,76 +1,58 @@
-//! The intermediate record one rendered object becomes before it is turned into a dump node.
+//! Emits one placed object as its dump node: its kind, name, labels, docstring and the fields its
+//! kind carries, with its members keyed by name.
 
-use super::*;
+use super::dialect::PySig;
+use crate::base::html::Entry;
+use serde_json::{Map, Value, json};
+use std::collections::BTreeMap;
 
-pub(super) fn last_name(path: &str) -> &str {
-    path.rsplit('.').next().unwrap_or(path)
-}
-/// One object as the dump holds it.
-#[derive(Default)]
-pub(super) struct Item {
-    pub(super) kind: &'static str,
-    pub(super) labels: Vec<String>,
-    pub(super) docs: Option<String>,
-    pub(super) bases: Vec<String>,
-    pub(super) params: Vec<RawParam>,
-    pub(super) returns: Option<String>,
-    pub(super) annotation: Option<String>,
-    pub(super) value: Option<String>,
-    pub(super) members: BTreeMap<String, Item>,
-}
-impl Item {
-    pub(super) fn stub_module() -> Self {
-        Item {
-            kind: "module",
-            ..Default::default()
-        }
+/// The dump node for one object. A member name read twice keeps the later entry.
+pub(super) fn to_value(e: &Entry<PySig>) -> Value {
+    let opt = |v: &Option<String>| v.clone().map(Value::from).unwrap_or(Value::Null);
+    let mut m = Map::new();
+    m.insert("kind".into(), Value::from(e.kind));
+    m.insert("name".into(), Value::from(e.name.as_str()));
+    if !e.labels.is_empty() {
+        m.insert("labels".into(), Value::from(e.labels.clone()));
     }
-
-    pub(super) fn to_value(&self, name: &str) -> Value {
-        let opt = |v: &Option<String>| v.clone().map(Value::from).unwrap_or(Value::Null);
-        let mut m = Map::new();
-        m.insert("kind".into(), Value::from(self.kind));
-        m.insert("name".into(), Value::from(name));
-        if !self.labels.is_empty() {
-            m.insert("labels".into(), Value::from(self.labels.clone()));
+    if let Some(d) = &e.docs {
+        m.insert("docstring".into(), json!({ "value": d }));
+    }
+    match e.kind {
+        "class" => {
+            m.insert("bases".into(), Value::from(e.bases.clone()));
         }
-        if let Some(d) = &self.docs {
-            m.insert("docstring".into(), json!({ "value": d }));
-        }
-        match self.kind {
-            "class" => {
-                m.insert("bases".into(), Value::from(self.bases.clone()));
-            }
-            "function" => {
-                let params = self
-                    .params
-                    .iter()
-                    .map(|p| {
-                        json!({
-                            "name": p.name,
-                            "kind": p.kind,
-                            "annotation": opt(&p.ann),
-                            "default": opt(&p.default),
-                        })
-                    })
-                    .collect();
-                m.insert("parameters".into(), Value::Array(params));
-                m.insert("returns".into(), opt(&self.returns));
-            }
-            "attribute" => {
-                m.insert("annotation".into(), opt(&self.annotation));
-                m.insert("value".into(), opt(&self.value));
-            }
-            _ => {}
-        }
-        if !self.members.is_empty() {
-            let members: Map<String, Value> = self
-                .members
+        "function" => {
+            let params = e
+                .sig
+                .params
                 .iter()
-                .map(|(n, c)| (n.clone(), c.to_value(n)))
+                .map(|p| {
+                    json!({
+                        "name": p.name,
+                        "kind": p.kind,
+                        "annotation": opt(&p.ann),
+                        "default": opt(&p.default),
+                    })
+                })
                 .collect();
-            m.insert("members".into(), Value::Object(members));
+            m.insert("parameters".into(), Value::Array(params));
+            m.insert("returns".into(), opt(&e.sig.returns));
         }
-        Value::Object(m)
+        "attribute" => {
+            m.insert("annotation".into(), opt(&e.sig.annotation));
+            m.insert("value".into(), opt(&e.sig.value));
+        }
+        _ => {}
     }
+    let members: BTreeMap<&str, &Entry<PySig>> =
+        e.members.iter().map(|c| (c.name.as_str(), c)).collect();
+    if !members.is_empty() {
+        let map: Map<String, Value> = members
+            .into_iter()
+            .map(|(n, c)| (n.to_string(), to_value(c)))
+            .collect();
+        m.insert("members".into(), Value::Object(map));
+    }
+    Value::Object(m)
 }

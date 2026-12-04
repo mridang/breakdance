@@ -17,6 +17,11 @@ impl Page {
         }
     }
 
+    /// The root element of the document, the parent of every other element.
+    pub fn root(&self) -> ElementRef<'_> {
+        self.document.root_element()
+    }
+
     /// Returns every element matching the CSS selector, or an error when the selector is invalid.
     pub fn select(&self, css: &str) -> Result<Vec<ElementRef<'_>>> {
         let selector =

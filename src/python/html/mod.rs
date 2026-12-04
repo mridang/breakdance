@@ -3,53 +3,43 @@
 //! Each module object becomes a `module` node, classes and functions nest under their module, and a
 //! signature is split into parameter records (their annotations and defaults stay text).
 
-mod docs;
+mod dialect;
 mod item;
-mod nodes;
 mod params;
 mod place;
-mod read;
 mod signature;
 
-use crate::base::html::{Source, has_class};
+use crate::base::html::{Entry, Page, Reader};
 use anyhow::{Result, bail};
-use scraper::{ElementRef, Html, Selector};
-use serde_json::{Map, Value, json};
+use dialect::{PyDialect, PySig};
+use item::to_value;
+use place::place;
+use serde_json::Value;
 use std::collections::BTreeMap;
 
-use docs::*;
-use item::*;
-use nodes::*;
-use params::*;
-use place::*;
-use read::*;
 use signature::*;
 
 pub(super) fn dump(pages: &[&str]) -> Result<Value> {
     if pages.is_empty() {
         bail!("no python HTML pages given");
     }
-    let mut roots: BTreeMap<String, Item> = BTreeMap::new();
-    for page in pages {
-        let doc = Html::parse_document(page);
-        let mut objects = vec![];
-        child_objects(doc.root_element(), &mut objects);
-        for el in objects {
-            if kind_of_object(&el) != Some("module") {
-                continue;
-            }
-            if let Some((path, item)) = read_object(el, false) {
-                place(&mut roots, &path, item);
+    let reader = Reader { dialect: PyDialect };
+    let mut roots: Vec<Entry<PySig>> = vec![];
+    for text in pages {
+        for entry in reader.objects(&Page::parse(text))? {
+            if entry.kind == "module" {
+                place(&mut roots, entry);
             }
         }
     }
     if roots.is_empty() {
         bail!("no mkdocstrings-python module pages among the inputs (div.doc-object.doc-module)");
     }
+    let named: BTreeMap<&str, &Entry<PySig>> = roots.iter().map(|e| (e.name.as_str(), e)).collect();
     Ok(Value::Object(
-        roots
-            .iter()
-            .map(|(n, m)| (n.clone(), m.to_value(n)))
+        named
+            .into_iter()
+            .map(|(n, e)| (n.to_string(), to_value(e)))
             .collect(),
     ))
 }
