@@ -16,13 +16,13 @@ mod refs;
 mod revision;
 mod words;
 
-pub use extras::{SnapshotExtra, SymbolWord, Unresolved};
+pub use extras::{SymbolWord, Unresolved};
 pub use idents::{Param, Revision, Symbol, TypeParam, TypeRef};
 
 use indexes::index_statements;
 use refs::{param_table, type_param_table, type_ref_table};
 use revision::{revision_table, symbol_table};
-use words::{snapshot_extra_table, symbol_word_table, unresolved_table};
+use words::{symbol_word_table, unresolved_table};
 
 use super::db;
 use rusqlite::Connection;
@@ -36,7 +36,6 @@ pub fn create(conn: &Connection) -> rusqlite::Result<()> {
     let type_param = type_param_table();
     let symbol_word = symbol_word_table();
     let unresolved = unresolved_table();
-    let snapshot_extra = snapshot_extra_table();
     let indexes = index_statements();
 
     db::create(conn, &revision)?;
@@ -46,7 +45,6 @@ pub fn create(conn: &Connection) -> rusqlite::Result<()> {
     db::create(conn, &type_param)?;
     db::create(conn, &symbol_word)?;
     db::create(conn, &unresolved)?;
-    db::create(conn, &snapshot_extra)?;
     for index in &indexes {
         db::create(conn, index)?;
     }

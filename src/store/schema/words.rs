@@ -44,22 +44,3 @@ pub(super) fn unresolved_table() -> TableCreateStatement {
         .foreign_key(&mut revision_fk(Unresolved::Table, Unresolved::RevisionId))
         .to_owned()
 }
-
-pub(super) fn snapshot_extra_table() -> TableCreateStatement {
-    Table::create()
-        .table(SnapshotExtra::Table)
-        .if_not_exists()
-        .col(int(SnapshotExtra::RevisionId))
-        .col(text(SnapshotExtra::Key))
-        .col(text(SnapshotExtra::Value))
-        .primary_key(
-            Index::create()
-                .col(SnapshotExtra::RevisionId)
-                .col(SnapshotExtra::Key),
-        )
-        .foreign_key(&mut revision_fk(
-            SnapshotExtra::Table,
-            SnapshotExtra::RevisionId,
-        ))
-        .to_owned()
-}

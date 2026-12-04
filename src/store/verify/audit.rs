@@ -1,10 +1,9 @@
 use super::index::Index;
-use super::leaf::{Leaf, walk_html, walk_json};
+use super::leaf::{Leaf, walk_html};
 use super::report::{Missing, Report};
 use crate::adapters::InputFormat;
 use crate::store::Store;
 use anyhow::{Context, Result, bail};
-use serde_json::Value;
 use std::collections::BTreeMap;
 
 pub fn audit(store: &Store, revision: i64) -> Result<Report> {
@@ -15,11 +14,6 @@ pub fn audit(store: &Store, revision: i64) -> Result<Report> {
         let text = std::str::from_utf8(&input.bytes)
             .with_context(|| format!("{} is not UTF-8", input.name))?;
         match rev.format {
-            InputFormat::Json => {
-                let v: Value = serde_json::from_str(text)
-                    .with_context(|| format!("{} is not JSON", input.name))?;
-                walk_json(&v, String::new(), &mut leaves);
-            }
             InputFormat::Html => walk_html(text, &mut leaves),
             InputFormat::Xml => {
                 bail!("{} is XML; verify reads JSON and HTML only", input.name)

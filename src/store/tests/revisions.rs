@@ -12,23 +12,3 @@ fn revisions_are_kept_apart() {
     assert_eq!(store.snapshot(b).unwrap(), smaller);
     assert_eq!(store.resolve("latest").unwrap(), b);
 }
-
-#[test]
-fn scalar_top_level_keys_become_snapshot_extras() {
-    let snap = rust_snapshot();
-    let mut store = Store::in_memory().unwrap();
-    let id = store.put(&snap, InputFormat::Html, &[]).unwrap();
-    assert_eq!(
-        store.extras(id).unwrap().len(),
-        0,
-        "no raw input, no extras"
-    );
-    let raw = RawInput {
-        name: "x.json".into(),
-        bytes: br#"{"format":"x/1","n":3,"list":[1],"o":{}}"#.to_vec(),
-    };
-    let id = store.put(&snap, InputFormat::Json, &[raw]).unwrap();
-    let extras = store.extras(id).unwrap();
-    assert_eq!(extras.keys().collect::<Vec<_>>(), ["format", "n"]);
-    assert_eq!(extras["n"], 3);
-}

@@ -11,7 +11,6 @@ mod read_members;
 mod resolve;
 mod revision;
 mod revision_row;
-mod scalars;
 mod select;
 mod select_values;
 mod snapshot;

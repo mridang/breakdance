@@ -1,5 +1,5 @@
 use super::schema;
-use super::schema::{SnapshotExtra, SymbolWord};
+use super::schema::SymbolWord;
 use sea_query::{Expr, ExprTrait, Query, SelectStatement, UnionType};
 
 /// Every text column of a revision, one distinct-union of single-column selects.
@@ -63,12 +63,6 @@ pub(super) fn sel_values(rev: i64) -> SelectStatement {
             schema::Unresolved::Table,
             schema::Unresolved::RevisionId,
             schema::Unresolved::Reason,
-            rev,
-        ),
-        col(
-            SnapshotExtra::Table,
-            SnapshotExtra::RevisionId,
-            SnapshotExtra::Value,
             rev,
         ),
         col(R::Table, R::Id, R::Package, rev),

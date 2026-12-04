@@ -1,46 +1,15 @@
 use scraper::{Html, Node};
-use serde_json::Value;
 
 pub(super) enum Leaf {
     Text(String),
-    Number(String),
-    True(String),
 }
 
 impl Leaf {
     pub(super) fn display(&self) -> String {
         let s = match self {
-            Leaf::Text(s) | Leaf::Number(s) => s.clone(),
-            Leaf::True(k) => format!("{k}: true"),
+            Leaf::Text(s) => s.clone(),
         };
         s.chars().take(80).collect()
-    }
-}
-
-pub(super) fn walk_json(v: &Value, path: String, out: &mut Vec<(String, Leaf)>) {
-    match v {
-        Value::Null | Value::Bool(false) => {}
-        Value::Bool(true) => {
-            let key = path.rsplit('.').next().unwrap_or("").trim_end_matches("[]");
-            out.push((path.clone(), Leaf::True(key.to_string())));
-        }
-        Value::Number(n) => out.push((path, Leaf::Number(n.to_string()))),
-        Value::String(s) => out.push((path, Leaf::Text(collapse(s)))),
-        Value::Array(items) => {
-            for item in items {
-                walk_json(item, format!("{path}[]"), out);
-            }
-        }
-        Value::Object(map) => {
-            for (k, item) in map {
-                let child = if path.is_empty() {
-                    k.clone()
-                } else {
-                    format!("{path}.{k}")
-                };
-                walk_json(item, child, out);
-            }
-        }
     }
 }
 

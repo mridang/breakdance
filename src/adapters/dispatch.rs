@@ -21,7 +21,6 @@ pub fn adapt_with(language: &str, format: InputFormat, inputs: &[&str]) -> Resul
     match format {
         InputFormat::Html => adapt_html(language, inputs),
         InputFormat::Xml => adapt_xml(language, inputs),
-        InputFormat::Json => adapt_json(language, inputs),
     }
 }
 
@@ -49,8 +48,4 @@ fn adapt_xml(language: &str, inputs: &[&str]) -> Result<Snapshot> {
         ("php", _) => bail!("php takes exactly one structure.xml, got {}", inputs.len()),
         (other, _) => bail!("{other} has no XML input; XML is supported for {XML_LANGUAGES:?}"),
     }
-}
-
-fn adapt_json(language: &str, _inputs: &[&str]) -> Result<Snapshot> {
-    bail!("{language} has no JSON input; HTML is supported for {HTML_LANGUAGES:?}")
 }

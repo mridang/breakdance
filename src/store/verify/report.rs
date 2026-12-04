@@ -17,7 +17,7 @@ pub struct Report {
     pub tool: String,
     pub sha256: String,
     pub created_at: String,
-    /// Values examined: JSON leaves or HTML text nodes.
+    /// Values examined: HTML text nodes.
     pub examined: usize,
     pub missing: Vec<Missing>,
 }
@@ -29,7 +29,6 @@ impl Report {
 
     pub fn text(&self, examples: usize) -> String {
         let unit = match self.format {
-            InputFormat::Json => "JSON leaves",
             InputFormat::Html => "HTML text nodes",
             InputFormat::Xml => "XML nodes",
         };

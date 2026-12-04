@@ -12,9 +12,8 @@ fn html_for_a_json_only_language_errors() {
 fn format_is_detected_by_extension_then_content() {
     let d = InputFormat::detect;
     assert_eq!(d(Some("a.HTML"), "{}"), InputFormat::Html);
-    assert_eq!(d(Some("a.json"), "<x>"), InputFormat::Json);
     assert_eq!(d(None, "  <!DOCTYPE html>"), InputFormat::Html);
-    assert_eq!(d(Some("dump"), "{\"a\":1}"), InputFormat::Json);
+    assert!(InputFormat::parse("json").is_err());
     assert_eq!(
         d(None, "<?xml version=\"1.0\"?><project/>"),
         InputFormat::Xml

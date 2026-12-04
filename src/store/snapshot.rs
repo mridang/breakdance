@@ -68,7 +68,7 @@ impl Store {
         })
     }
 
-    /// Every stored text value of a revision (columns and extras), for the losslessness audit.
+    /// Every stored text value of a revision (columns), for the losslessness audit.
     pub fn values(&self, revision: i64) -> Result<Vec<String>> {
         let rows = db::fetch(&self.conn, &sel_values(revision), |r| {
             r.get::<_, Option<String>>(0)

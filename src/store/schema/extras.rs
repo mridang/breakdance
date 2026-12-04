@@ -19,11 +19,3 @@ pub enum Unresolved {
     Symbol,
     Reason,
 }
-
-#[derive(Iden, Clone, Copy)]
-pub enum SnapshotExtra {
-    Table,
-    RevisionId,
-    Key,
-    Value,
-}

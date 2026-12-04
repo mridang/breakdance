@@ -1,7 +1,5 @@
 use super::revision_row::write_revision;
-use super::scalars::top_level_scalars;
 use super::schema;
-use super::schema::SnapshotExtra;
 use super::write_symbol::write_symbol;
 use super::{RawInput, Store, db};
 use crate::adapters::InputFormat;
@@ -22,7 +20,6 @@ impl Store {
         let rev = write_revision(&tx, snapshot, format, inputs)?;
         write_symbols(&tx, rev, snapshot)?;
         write_unresolved(&tx, rev, snapshot)?;
-        write_extras(&tx, rev, format, inputs)?;
         tx.commit()?;
         Ok(rev)
     }
@@ -55,33 +52,6 @@ fn write_unresolved(tx: &Transaction, rev: i64, snapshot: &Snapshot) -> Result<(
                     (pos as i64).into(),
                     u.symbol.clone().into(),
                     u.reason.clone().into(),
-                ]),
-        )?;
-    }
-
-    Ok(())
-}
-
-fn write_extras(
-    tx: &Transaction,
-    rev: i64,
-    format: InputFormat,
-    inputs: &[RawInput],
-) -> Result<()> {
-    for (key, value) in top_level_scalars(format, inputs) {
-        db::exec(
-            &tx,
-            Query::insert()
-                .into_table(SnapshotExtra::Table)
-                .columns([
-                    SnapshotExtra::RevisionId,
-                    SnapshotExtra::Key,
-                    SnapshotExtra::Value,
-                ])
-                .values_panic([
-                    rev.into(),
-                    key.into(),
-                    serde_json::to_string(&value)?.into(),
                 ]),
         )?;
     }

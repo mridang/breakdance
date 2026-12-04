@@ -1,5 +1,5 @@
 use super::index::Index;
-use super::leaf::{Leaf, walk_html, walk_json};
+use super::leaf::{Leaf, walk_html};
 use super::*;
 use crate::adapters;
 use crate::adapters::InputFormat;
@@ -21,18 +21,6 @@ fn stored(pages: &[String]) -> (Store, i64) {
         .collect();
     let id = store.put(&snap, InputFormat::Html, &raws).unwrap();
     (store, id)
-}
-
-#[test]
-fn json_paths_collapse_arrays_and_nest_objects() {
-    let mut out = Vec::new();
-    walk_json(
-        &serde_json::json!({"a": [{"b": "x"}], "c": {"d": 1}, "e": true}),
-        String::new(),
-        &mut out,
-    );
-    let paths: Vec<_> = out.iter().map(|(p, _)| p.as_str()).collect();
-    assert_eq!(paths, ["a[].b", "c.d", "e"]);
 }
 
 #[test]
@@ -66,11 +54,9 @@ fn html_text_nodes_are_checked_by_element_path() {
 }
 
 #[test]
-fn flags_numbers_and_empty_values_follow_the_documented_rules() {
+fn empty_and_stored_text_values_are_found() {
     let idx = Index::new(vec!["public static".into(), "line 42 here".into()]);
-    assert!(idx.has(&Leaf::True("isStatic".into())));
-    assert!(!idx.has(&Leaf::True("isSealed".into())));
-    assert!(idx.has(&Leaf::Number("42".into())));
-    assert!(!idx.has(&Leaf::Number("7".into())));
+    assert!(idx.has(&Leaf::Text("line 42 here".into())));
+    assert!(!idx.has(&Leaf::Text("missing".into())));
     assert!(idx.has(&Leaf::Text(String::new())));
 }

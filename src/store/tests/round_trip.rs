@@ -14,7 +14,7 @@ fn every_snapshot_round_trips_through_the_rows() {
             name: "x.json".into(),
             bytes: text.into_bytes(),
         };
-        let id = store.put(&snap, InputFormat::Json, &[raw]).unwrap();
+        let id = store.put(&snap, InputFormat::Html, &[raw]).unwrap();
         assert_eq!(store.snapshot(id).unwrap(), snap, "{}", p.display());
         checked += 1;
     }
