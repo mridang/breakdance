@@ -1,105 +1,240 @@
-//! The page level of a rustdoc file: its head (kind, module path, item name and rustdoc version),
-//! the links the page holds, and the dispatch that reads the page as a module, an item, or as the
-//! bare entry of a page that is neither.
+//! One rustdoc page. The page spec names every element the reader takes: the generator, body
+//! class, title and version of the page, the crate version, the docstring and the dyn note; the
+//! declaration with its where-clause and attributes; the item-level badges; the links; and the
+//! re-exports, fields, variants, trait items and impl blocks with the items each one holds.
+//! `RustPage` and `Element` are views that give those values their Rust meaning.
 
-use super::item_page::ItemPage;
-use super::model::{ItemKind, RustSig};
-use super::module_page::ModulePage;
-use super::read::{Skip, in_member};
-use crate::base::html::{Entry, Node, Page as Doc, collapse_whitespace};
-use crate::model::Origin;
-use std::collections::HashMap;
+use super::decl::Text;
+use crate::base::html::spec::{Field, Member, PageSpec, PageValues, Read, Record, Section};
+use crate::base::html::{Node, Page};
+use crate::model::{Deprecation, Kind};
+use std::collections::BTreeMap;
 
-/// Reads one rendered page into its entries. Pages that are not rustdoc pages have none.
-pub(crate) fn objects(page: &Doc) -> Vec<Entry<RustSig>> {
-    let Some(head) = Head::parse(page) else {
-        return vec![];
-    };
-    let entry = if head.is_module() {
-        ModulePage::new(head).entry()
-    } else if let Some(kind) = ItemKind::of(head.kind()) {
-        ItemPage::new(head, kind).entry()
-    } else {
-        head.bare_entry()
-    };
-    vec![entry]
-}
+/// The where-clause of a declaration or heading, left out of its text.
+const WHERE: &[&str] = &[".where"];
 
-/// A rustdoc page that passed the generator check: the body class names its kind.
-pub(crate) struct Head<'a> {
-    /// The page's root element.
-    node: Node<'a>,
-    /// The body class word that names the page's kind (`mod`, `struct`, `fn`, ...).
+/// Rustdoc's chrome in a field or variant heading: links, badges, source links and buttons.
+const CHROME: &[&str] = &[".where, .comment, .anchor, .rightside, .src, .since, button"];
+
+/// An item-level badge: its text, unless it sits inside a member's section.
+const BADGE: Record = Record::new(&[Field::itself("text", Read::With(RustPage::top))]);
+
+/// An associated item of a trait or an impl: its id, heading, where-clause, docs and badge.
+const ASSOC: Record = Record::new(&[
+    Field::itself("id", Read::Attr("id")),
+    Field::within("heading", "h4.code-header", Read::Text).skipping(WHERE),
+    Field::within("where", "h4.code-header .where", Read::Text),
+    Field::itself("docs", Read::With(RustPage::docblock)),
+    Field::within("deprecated", ".stab.deprecated", Read::Text),
+]);
+
+/// The items of an impl block, inside the `details` that wraps the block.
+const ITEMS: &[Section] = &[Section::new(
+    ".impl-items section.method, .impl-items section.associatedtype, \
+     .impl-items section.associatedconstant",
+    "item",
+    ASSOC,
+)];
+
+/// An impl block: its header and where-clause.
+const IMPL: Record = Record::new(&[
+    Field::within("header", "h3.code-header", Read::Text).skipping(WHERE),
+    Field::within("where", "h3.code-header .where", Read::Text),
+]);
+
+/// The page: its own values, and every member section.
+const PAGE: PageSpec = PageSpec::new(
+    Record::new(&[
+        Field::within("generator", "meta[name=generator]", Read::Attr("content")),
+        Field::within("class", "body", Read::Attr("class")),
+        Field::within("title", "title", Read::Text),
+        Field::within(
+            "version",
+            "meta[name=rustdoc-vars]",
+            Read::Attr("data-rustdoc-version"),
+        ),
+        Field::within("crate_version", ".sidebar-crate .version", Read::Text),
+        Field::within("docs", "details.top-doc .docblock", Read::Text),
+        Field::within("dyn", ".dyn-compatibility-info", Read::Text),
+    ]),
+    &[
+        Section::new(
+            "pre.item-decl code",
+            "decl",
+            Record::new(&[
+                Field::itself("raw", Read::Raw).skipping(WHERE),
+                Field::within("where", ".where", Read::Text),
+                Field::within("attributes", "div.code-attribute", Read::Text).many(),
+            ]),
+        ),
+        Section::new(".stab.deprecated", "deprecated", BADGE).requiring("text"),
+        Section::new(".stab.portability", "portability", BADGE).requiring("text"),
+        Section::new(
+            "a[title]",
+            "link",
+            Record::new(&[
+                Field::itself("title", Read::Attr("title")),
+                Field::itself("text", Read::Text),
+            ]),
+        ),
+        Section::new(
+            "dl.reexports > dt",
+            "reexport",
+            Record::new(&[
+                Field::itself("text", Read::Text),
+                Field::within("target", "a[title]", Read::Attr("title")),
+            ]),
+        ),
+        Section::new(
+            "span.structfield",
+            "field",
+            Record::new(&[
+                Field::itself("id", Read::Attr("id")),
+                Field::within("code", "code", Read::Text).skipping(CHROME),
+                Field::itself("docs", Read::With(RustPage::docblock)),
+                Field::within("deprecated", ".stab.deprecated", Read::Text),
+            ]),
+        )
+        .requiring("code"),
+        Section::new(
+            "section.variant",
+            "variant",
+            Record::new(&[
+                Field::itself("id", Read::Attr("id")),
+                Field::within("head", "h3.code-header", Read::Text).skipping(CHROME),
+                Field::itself("docs", Read::With(RustPage::docblock)),
+            ]),
+        ),
+        Section::new(
+            "div.sub-variant",
+            "subvariant",
+            Record::new(&[
+                Field::itself("id", Read::Attr("id")),
+                Field::within("fields", ".sub-variant-field code", Read::Text)
+                    .skipping(CHROME)
+                    .many(),
+            ]),
+        ),
+        Section::new("div.methods > section", "method", ASSOC),
+        Section::new("#implementations-list section.impl", "inherent", IMPL)
+            .requiring("header")
+            .nested_in("details", ITEMS),
+        Section::new("#trait-implementations-list section.impl", "trait", IMPL)
+            .requiring("header")
+            .nested_in("details", ITEMS),
+        Section::new("#synthetic-implementations-list section.impl", "auto", IMPL)
+            .requiring("header"),
+        Section::new(
+            "#blanket-implementations-list section.impl",
+            "blanket",
+            IMPL,
+        )
+        .requiring("header"),
+    ],
+);
+
+/// One rustdoc page as read: the kind its body class names, its module and name, its links and
+/// the values its spec read.
+pub(crate) struct RustPage {
+    /// The body class word that names the page's kind, such as `mod`, `struct` or `fn`.
     kind: String,
     /// The module path of a module page, or of the module that holds an item.
-    module: String,
-    /// The item's name, or for a module page its last path segment.
-    name: String,
-    /// The rustdoc version of the page.
-    version: Option<String>,
+    pub(crate) module: String,
+    /// The item's name, or a module's last path segment.
+    pub(crate) name: String,
+    /// The text each link shows, with the path its title names; the first link of a text wins.
+    pub(crate) links: BTreeMap<String, String>,
+    /// The values the page spec read.
+    values: PageValues,
 }
 
-impl<'a> Head<'a> {
-    /// The generator meta tag that marks a rustdoc page.
-    const GENERATOR: &'static str = "meta[name=generator]";
-    /// The body, whose class names the page's kind.
-    const BODY: &'static str = "body";
-    /// The title, which names the item and its module.
-    const TITLE: &'static str = "title";
-    /// The meta tag that carries the rustdoc version.
-    const VARS: &'static str = "meta[name=rustdoc-vars]";
-    /// The docstring of the item or module, at the top of the page.
-    const DOCS: &'static str = "details.top-doc .docblock";
+impl RustPage {
+    /// The item pages read, by body class word: the symbol kind, and the keyword the declaration
+    /// spells before the name. A link's title names an item by one of these words, `mod` or
+    /// `primitive`.
+    const ITEMS: &'static [(&'static str, Kind, &'static str)] = &[
+        ("struct", Kind::Struct, "struct"),
+        ("enum", Kind::Enum, "enum"),
+        ("union", Kind::Union, "union"),
+        ("trait", Kind::Trait, "trait"),
+        ("traitalias", Kind::Trait, "trait"),
+        ("fn", Kind::Function, "fn"),
+        ("type", Kind::TypeAlias, "type"),
+        ("constant", Kind::Constant, "const"),
+        ("static", Kind::Variable, "static"),
+        ("macro", Kind::Macro, "macro"),
+        ("derive", Kind::Macro, "macro"),
+        ("attr", Kind::Macro, "macro"),
+    ];
 
-    /// Reads the head of a rustdoc page; none when the document is not a rustdoc item or module.
-    pub(crate) fn parse(src: &'a Doc) -> Option<Self> {
-        let node = Node(src.root());
-        let generator = node.first(Self::GENERATOR)?;
-        if generator.attr("content") != Some("rustdoc") {
-            return None;
-        }
-        let body = node.first(Self::BODY)?;
-        let kind = body
-            .attr("class")
-            .unwrap_or("")
+    /// Reads one page; none when it is not a rustdoc page, or is a module page whose title is not
+    /// a path, or an item page whose title names no module.
+    pub(crate) fn read(text: &str) -> Option<Self> {
+        let html = Page::parse(text);
+        let values = PAGE.read(Node(html.root()))?;
+        let own = &values.own;
+        own.text("generator").filter(|g| *g == "rustdoc")?;
+        let classes = own.text("class")?;
+        let kind = classes
             .split_whitespace()
-            .find(|c| *c != "rustdoc" && *c != "crate")?
-            .to_string();
-        let title = node
-            .first(Self::TITLE)?
-            .text_without(Skip::Nothing.selectors());
-        let title = title.strip_suffix(" - Rust").unwrap_or(&title).to_string();
-        let version = node
-            .first(Self::VARS)
-            .and_then(|m| m.attr("data-rustdoc-version"))
-            .and_then(|v| v.split_whitespace().next().map(str::to_string));
-        let (name, module) = if kind == "mod" {
-            if title.contains(' ') {
-                return None;
-            }
-            let name = title.rsplit("::").next().unwrap_or(&title).to_string();
-            (name, title)
-        } else {
-            let (name, module) = title.split_once(" in ")?;
-            (name.trim().to_string(), module.trim().to_string())
+            .find(|c| !matches!(*c, "rustdoc" | "crate"))?;
+        let title = own.text("title")?;
+        let title = title.strip_suffix(" - Rust").unwrap_or(title);
+        let (name, module) = match kind {
+            "mod" if title.contains(' ') => return None,
+            "mod" => (title.rsplit("::").next().unwrap_or(title), title),
+            _ => title
+                .split_once(" in ")
+                .map(|(n, m)| (n.trim(), m.trim()))?,
         };
+        let links = values.of_kind("link").into_iter().rev().filter_map(|link| {
+            let (kind, path) = link.values.text("title")?.split_once(' ')?;
+            let text = link.values.text("text").filter(|t| !t.is_empty())?;
+            let item = Self::ITEMS.iter().any(|(word, _, _)| *word == kind);
+            let linked = item || matches!(kind, "mod" | "primitive");
+            linked.then(|| (text.to_string(), path.to_string()))
+        });
         Some(Self {
-            node,
-            kind,
-            module,
-            name,
-            version,
+            kind: kind.to_string(),
+            module: module.to_string(),
+            name: name.to_string(),
+            links: links.collect(),
+            values,
         })
     }
 
-    /// The page's root element.
-    pub(crate) fn node(&self) -> Node<'a> {
-        self.node
+    /// The text of a badge, unless it sits inside a member's section rather than the page's main
+    /// section.
+    fn top(node: Node<'_>) -> Option<String> {
+        let sections = node
+            .ancestors()
+            .into_iter()
+            .filter(|a| a.tag() == "section");
+        let main = sections
+            .into_iter()
+            .all(|a| a.attr("id") == Some("main-content"));
+        main.then(|| node.text())
     }
 
-    /// The body class word that names the page's kind.
-    pub(crate) fn kind(&self) -> &str {
-        &self.kind
+    /// The docblock after a member, or after the `summary` that holds it.
+    fn docblock(node: Node<'_>) -> Option<String> {
+        let anchor = node
+            .parent()
+            .filter(|p| p.tag() == "summary")
+            .unwrap_or(node);
+        let next = anchor.next_siblings().into_iter().next()?;
+        next.has_class("docblock").then(|| next.text())
+    }
+
+    /// One of the page's own values.
+    pub(crate) fn own(&self, field: &str) -> Option<&str> {
+        self.values.own.text(field)
+    }
+
+    /// The rustdoc version the page was written by.
+    pub(crate) fn version(&self) -> Option<String> {
+        let version = self.own("version")?.split_whitespace().next();
+        version.map(String::from)
     }
 
     /// True for a module page.
@@ -107,138 +242,114 @@ impl<'a> Head<'a> {
         self.kind == "mod"
     }
 
-    /// The module path of a module page, or of the module that holds an item.
-    pub(crate) fn module(&self) -> &str {
-        &self.module
-    }
-
-    /// The item's name, or for a module page its last path segment.
-    pub(crate) fn name(&self) -> &str {
-        &self.name
-    }
-
-    /// The crate name: the first segment of the module path.
+    /// The crate: the first segment of the module path.
     pub(crate) fn krate(&self) -> &str {
         self.module.split("::").next().unwrap_or("")
     }
 
-    /// The rustdoc version the page was written by.
-    pub(crate) fn version(&self) -> Option<String> {
-        self.version.clone()
+    /// True for the crate root's module page.
+    pub(crate) fn is_root(&self) -> bool {
+        self.is_module() && self.module == self.krate()
     }
 
-    /// The page's own docstring.
-    pub(crate) fn docs(&self) -> Option<String> {
-        self.node
-            .first(Self::DOCS)
-            .map(|d| d.text_without(Skip::Nothing.selectors()))
+    /// True when a path names an item of the page's crate.
+    pub(crate) fn is_own(&self, path: &str) -> bool {
+        path.split("::").next() == Some(self.krate())
     }
 
-    /// The text of the item-level element that the selector names, whitespace collapsed.
-    pub(crate) fn item_text(&self, css: &str) -> Option<String> {
-        self.node
-            .all(css)
-            .into_iter()
-            .find(|e| !in_member(*e))
-            .map(|e| collapse_whitespace(&e.raw_text_without(Skip::Nothing.selectors())))
+    /// The symbol kind and the declaration keyword of an item page; none for other pages.
+    pub(crate) fn item(&self) -> Option<(Kind, &'static str)> {
+        let found = Self::ITEMS.iter().find(|(word, _, _)| *word == self.kind);
+        found.map(|(_, kind, keyword)| (*kind, *keyword))
     }
 
-    /// The entry of a page the reader has no object for: it names the page and carries its
-    /// version, and yields no symbol.
-    pub(crate) fn bare_entry(&self) -> Entry<RustSig> {
-        let path = format!("{}::{}", self.module, self.name);
-        Entry {
-            name: self.name.clone(),
-            sig: RustSig {
-                draft: None,
-                notes: super::model::Notes {
-                    version: self.version(),
-                    ..Default::default()
-                },
-            },
-            ..Entry::new("other", path, vec![], RustSig::default())
-        }
+    /// The members of one kind, in document order.
+    pub(crate) fn of(&self, kind: &str) -> Vec<Element<'_>> {
+        self.values.of_kind(kind).into_iter().map(Element).collect()
     }
-}
 
-/// Where a resolved name points: its origin and, when known, its public path.
-#[derive(Clone)]
-pub(crate) struct Resolved {
-    /// Whether the target is the analysed crate, the standard library or another crate.
-    pub(crate) origin: Origin,
-    /// The target's public path.
-    pub(crate) target: Option<String>,
-}
-
-impl Resolved {
-    /// The origin of a path: the analysed crate, the standard library, or another crate.
-    pub(crate) fn of_path(path: &str, krate: &str) -> Self {
-        let first = path.split("::").next().unwrap_or(path);
-        let origin = if first == krate {
-            Origin::Internal
-        } else if Names::STD_CRATES.contains(&first) {
-            Origin::Builtin
-        } else {
-            Origin::External
-        };
-        Self {
-            origin,
-            target: Some(path.to_string()),
-        }
+    /// The first member of one kind.
+    pub(crate) fn first(&self, kind: &str) -> Option<Element<'_>> {
+        self.of(kind).into_iter().next()
     }
-}
 
-/// The documented items a page links to, keyed by the text of the link.
-pub(crate) struct Names(HashMap<String, Resolved>);
+    /// A field of the declaration, empty when there is none.
+    pub(crate) fn decl(&self, field: &str) -> &str {
+        self.first("decl").map_or("", |d| d.text(field))
+    }
 
-impl Names {
-    /// The links of a page, each with the `title` that names the item it points at.
-    const LINKS: &'static str = "a[title]";
-    /// Kind words rustdoc puts in the `title` of a link to an item.
-    const LINK_KINDS: &'static [&'static str] = &[
-        "struct",
-        "enum",
-        "union",
-        "trait",
-        "traitalias",
-        "fn",
-        "type",
-        "constant",
-        "static",
-        "macro",
-        "derive",
-        "attr",
-        "mod",
-        "primitive",
-    ];
-    /// The crates whose items are the standard library's.
-    pub(crate) const STD_CRATES: &'static [&'static str] =
-        &["std", "core", "alloc", "proc_macro", "test"];
+    /// The attributes above the declaration, without their `#[` and `]`.
+    pub(crate) fn attributes(&self) -> Vec<String> {
+        let decl = self.first("decl");
+        let lines = decl.map_or(&[][..], |d| d.0.values.list("attributes"));
+        let bare = lines
+            .iter()
+            .map(|l| l.trim_start_matches("#[").trim_end_matches(']'));
+        bare.map(String::from).collect()
+    }
 
-    /// The links of a page's root element, the first link of each text winning.
-    pub(crate) fn of(root: Node<'_>, krate: &str) -> Self {
-        let links: Vec<(String, Resolved)> = root
-            .all(Self::LINKS)
-            .into_iter()
-            .filter_map(|a| {
-                let (kind, path) = a.attr("title")?.split_once(' ')?;
-                if !Self::LINK_KINDS.contains(&kind) {
-                    return None;
-                }
-                let text = a.text_without(Skip::Nothing.selectors());
-                (!text.is_empty()).then(|| (text, Resolved::of_path(path, krate)))
+    /// The text of the first item-level badge of a kind, `deprecated` or `portability`.
+    pub(crate) fn badge(&self, kind: &str) -> Option<&str> {
+        self.first(kind).and_then(|b| b.0.values.text("text"))
+    }
+
+    /// The re-exports a module page lists, each with the name it exports and the path its link
+    /// names; globs are left out.
+    pub(crate) fn reexports(&self) -> Vec<(&str, Option<&str>)> {
+        let listed = self.values.of_kind("reexport").into_iter();
+        listed
+            .filter_map(|re| {
+                let name = Text(re.values.text("text")?).export()?;
+                let target = re.values.text("target").and_then(|t| t.split_once(' '));
+                Some((name, target.map(|(_, path)| path)))
             })
-            .collect();
-        // Collected last to first, so that the first link of each text is the one kept.
-        Self(links.into_iter().rev().collect())
-    }
-
-    /// The link a name resolves to, if the page links to it.
-    pub(crate) fn get(&self, name: &str) -> Option<&Resolved> {
-        self.0.get(name)
+            .collect()
     }
 }
 
+/// One member of a page: a field, variant, associated item or impl block.
+#[derive(Clone, Copy)]
+pub(crate) struct Element<'a>(&'a Member);
+
+impl<'a> Element<'a> {
+    /// The text of a field, empty when it has none.
+    pub(crate) fn text(self, field: &str) -> &'a str {
+        self.opt(field).unwrap_or("")
+    }
+
+    /// The text of a field.
+    pub(crate) fn opt(self, field: &str) -> Option<&'a str> {
+        self.0.values.text(field)
+    }
+
+    /// The texts of a list field.
+    pub(crate) fn list(self, field: &str) -> &'a [String] {
+        self.0.values.list(field)
+    }
+
+    /// The element's id after `prefix`, empty when it does not start with it.
+    pub(crate) fn name(self, prefix: &str) -> &'a str {
+        self.text("id").strip_prefix(prefix).unwrap_or("")
+    }
+
+    /// The docblock that follows the element.
+    pub(crate) fn docs(self) -> Option<String> {
+        self.opt("docs").map(String::from)
+    }
+
+    /// The deprecation the element's badge records.
+    pub(crate) fn deprecation(self) -> Option<Deprecation> {
+        self.opt("deprecated")
+            .map(|badge| Text(badge).deprecation())
+    }
+
+    /// The items nested under an impl block.
+    pub(crate) fn items(self) -> Vec<Element<'a>> {
+        self.0.children.iter().map(Element).collect()
+    }
+}
+
+/// The unit tests of this module.
 #[cfg(test)]
 #[path = "page.test.rs"]
 mod tests;
