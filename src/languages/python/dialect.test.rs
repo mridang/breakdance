@@ -42,7 +42,7 @@ fn source_blocks_give_the_file_and_the_first_numbered_line() {
     let line = |file: &str, line| {
         Place::Exact(Location {
             file: file.into(),
-            line,
+            line: Some(line),
         })
     };
     assert_eq!(

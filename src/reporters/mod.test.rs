@@ -16,6 +16,8 @@ impl Fixture {
             origin: "external".into(),
             path: vec!["demo.lib.Client#headers()".into(), "dep.Headers".into()],
             hint: Some("allow_external = [\"dep.*\"]".into()),
+            file: None,
+            line: None,
         }
     }
 
@@ -28,6 +30,17 @@ impl Fixture {
             origin: "internal".into(),
             path: vec!["demo.lib.Client#peek()".into(), "demo.lib.Internals".into()],
             hint: None,
+            file: None,
+            line: None,
+        }
+    }
+
+    /// An internal leak whose public symbol is declared at `file` and `line`.
+    pub(crate) fn located_leak(file: &str, line: Option<u32>) -> LeakFinding {
+        LeakFinding {
+            file: Some(file.into()),
+            line,
+            ..Fixture::internal_leak()
         }
     }
 
@@ -288,6 +301,58 @@ fn a_report_maps_breaking_to_error_and_review_to_warning() {
     assert_eq!(levels, vec![Level::Error, Level::Warning]);
     assert_eq!(report.issues[0].file.as_deref(), Some("client.go"));
     assert_eq!(report.issues[0].line, Some(12));
+}
+
+#[test]
+fn a_located_leak_gives_its_issue_the_file_and_line() {
+    let report = Report::check(vec![(
+        "a.json".to_string(),
+        vec![Fixture::located_leak("lib/client.go", Some(4))],
+    )]);
+    assert_eq!(report.issues[0].file.as_deref(), Some("lib/client.go"));
+    assert_eq!(report.issues[0].line, Some(4));
+}
+
+#[test]
+fn a_rooted_ir_report_prefixes_the_issues_and_the_findings() {
+    let report = Report::ir(vec![
+        Fixture::breaking(Some("./client.go"), Some(12)),
+        Fixture::review(),
+    ])
+    .rooted(&SourceRoot::new(Some("pkg/lib")));
+    let files: Vec<Option<&str>> = report.issues.iter().map(|i| i.file.as_deref()).collect();
+    assert_eq!(files, [Some("pkg/lib/client.go"), None]);
+    let Native::Ir(findings) = &report.native else {
+        panic!("an ir report keeps ir findings");
+    };
+    assert_eq!(findings[0].file.as_deref(), Some("pkg/lib/client.go"));
+    assert_eq!(findings[1].file, None);
+}
+
+#[test]
+fn a_rooted_check_report_prefixes_the_issues_and_the_leaks() {
+    let report = Report::check(vec![(
+        "a.json".to_string(),
+        vec![
+            Fixture::located_leak("client.go", None),
+            Fixture::internal_leak(),
+        ],
+    )])
+    .rooted(&SourceRoot::new(Some("lib")));
+    let files: Vec<Option<&str>> = report.issues.iter().map(|i| i.file.as_deref()).collect();
+    assert_eq!(files, [Some("lib/client.go"), None]);
+    let Native::Check(results) = &report.native else {
+        panic!("a check report keeps leak findings");
+    };
+    assert_eq!(results[0].1[0].file.as_deref(), Some("lib/client.go"));
+    assert_eq!(results[0].1[1].file, None);
+}
+
+#[test]
+fn a_report_without_a_root_is_unchanged() {
+    let report = Report::ir(vec![Fixture::breaking(Some("./client.go"), Some(12))])
+        .rooted(&SourceRoot::new(None));
+    assert_eq!(report.issues[0].file.as_deref(), Some("./client.go"));
 }
 
 #[test]

@@ -249,7 +249,7 @@ impl<'a> Declaration<'a> {
     pub(crate) fn location(&self, node: &Xml) -> Option<Location> {
         Some(Location {
             file: self.file.to_string(),
-            line: node.attr("line").parse().unwrap_or(0),
+            line: Some(node.attr("line").parse().unwrap_or(0)),
         })
     }
 

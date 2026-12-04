@@ -168,7 +168,10 @@ fn a_namespace_is_located_in_the_first_file_it_is_defined_in() {
          </span></dd></dl>",
     );
     let (location, derived) = ns.location();
-    assert_eq!((location.file.as_str(), location.line), ("lib/z.rb", 1));
+    assert_eq!(
+        (location.file.as_str(), location.line),
+        ("lib/z.rb", Some(1))
+    );
     assert!(!derived);
 }
 
@@ -202,11 +205,11 @@ fn a_block_is_located_where_its_source_table_says() {
          <div class=\"method_details\"><h3 class=\"signature\" id=\"c-instance_method\">\
          <strong>c</strong></h3></div>",
     );
-    let located: Vec<Option<(String, u32)>> = ns
+    let located: Vec<Option<(String, Option<u32>)>> = ns
         .blocks()
         .iter()
         .map(|b| b.location().map(|l| (l.file, l.line)))
         .collect();
-    let at = |line| Some(("lib/z.rb".to_string(), line));
+    let at = |line| Some(("lib/z.rb".to_string(), Some(line)));
     assert_eq!(located, [at(12), at(1), None]);
 }

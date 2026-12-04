@@ -3,6 +3,7 @@
 use super::*;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::query::symbol_row::SymbolRow;
+use crate::ir::rules::core::side::Side;
 
 const SPEC: RuleSpec = RuleSpec {
     id: "OBJECT_KIND_CHANGED",
@@ -153,4 +154,114 @@ fn a_hit_with_another_symbol_name_keeps_its_kind_and_location() {
         finding.message,
         "Class Client.send changed kind to {new_kind}"
     );
+}
+
+/// A public method inside `parent`, declared at `file` and `line` when they are given.
+fn declared(
+    qualified: &str,
+    parent: Option<&str>,
+    file: Option<&str>,
+    line: Option<i64>,
+) -> Symbol {
+    let row = SymbolRow {
+        id: 1,
+        qualified: qualified.into(),
+        name: qualified.into(),
+        kind: None,
+        source_kind: "method".into(),
+        visibility: Some("public".into()),
+        internal: false,
+        deprecated: false,
+        parent_id: None,
+        parent_name: parent.map(String::from),
+        value: None,
+        type_text: None,
+        file: file.map(String::from),
+        line,
+    };
+    Symbol::new(row, None, false, Vec::new())
+}
+
+/// The change from `old` to `new`.
+fn change(old: Vec<Symbol>, new: Vec<Symbol>) -> Change {
+    let side = |symbols: Vec<Symbol>| {
+        let public = symbols.iter().map(|s| s.qualified().to_string()).collect();
+        Side::new(symbols, public, Default::default())
+    };
+    Change::of(side(old), side(new))
+}
+
+/// The file and line of the finding the hit becomes once it is placed in `change`.
+fn placed_at(hit: Hit, change: &Change) -> (Option<String>, Option<i64>) {
+    let finding = hit.placed(change).into_finding(&SPEC);
+    (finding.file, finding.line)
+}
+
+#[test]
+fn a_hit_whose_symbol_still_exists_keeps_the_location_its_rule_gave_it() {
+    let old = declared("C::m", Some("C"), Some("old.rs"), Some(1));
+    let change = change(
+        vec![declared("C::m", Some("C"), Some("old.rs"), Some(1))],
+        vec![declared("C::m", Some("C"), Some("new.rs"), Some(2))],
+    );
+    let finding = Hit::at(&old).placed(&change).into_finding(&SPEC);
+    assert_eq!(
+        (finding.file.as_deref(), finding.line),
+        (Some("old.rs"), Some(1))
+    );
+    assert_eq!(finding.message, "method C::m changed kind to {new_kind}");
+}
+
+#[test]
+fn an_unlocated_hit_is_placed_at_the_symbol_in_the_new_snapshot() {
+    let new = declared("C::m", None, Some("new.rs"), Some(2));
+    let change = change(
+        vec![],
+        vec![declared("C::m", None, Some("new.rs"), Some(2))],
+    );
+    assert_eq!(
+        placed_at(Hit::at(&new).unlocated(), &change),
+        (Some("new.rs".into()), Some(2))
+    );
+}
+
+#[test]
+fn a_hit_on_a_removed_method_lands_on_its_class() {
+    let old = declared("C::m", Some("C"), Some("c.rs"), Some(9));
+    let change = change(
+        vec![
+            declared("C", None, Some("c.rs"), Some(1)),
+            declared("C::m", Some("C"), Some("c.rs"), Some(9)),
+        ],
+        vec![declared("C", None, Some("c.rs"), Some(3))],
+    );
+    let finding = Hit::at(&old)
+        .with_symbol("C.m")
+        .placed(&change)
+        .into_finding(&SPEC);
+    assert_eq!(
+        (finding.file.as_deref(), finding.line),
+        (Some("c.rs"), Some(3))
+    );
+    assert_eq!(finding.symbol, "C.m");
+}
+
+#[test]
+fn a_hit_on_a_removed_symbol_without_a_located_ancestor_stays_at_the_old_symbol() {
+    let old = declared("C::m", Some("C"), Some("c.rs"), Some(9));
+    let change = change(
+        vec![declared("C::m", Some("C"), Some("c.rs"), Some(9))],
+        vec![declared("C", None, None, None)],
+    );
+    assert_eq!(
+        placed_at(Hit::at(&old), &change),
+        (Some("c.rs".into()), Some(9))
+    );
+}
+
+#[test]
+fn a_hit_located_nowhere_has_no_location() {
+    let old = declared("C::m", Some("C"), None, None);
+    let change = change(vec![declared("C::m", Some("C"), None, None)], vec![]);
+    assert_eq!(placed_at(Hit::at(&old), &change), (None, None));
 }

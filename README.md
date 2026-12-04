@@ -73,6 +73,26 @@ A GitHub Actions job can annotate the pull request and upload the SARIF log to c
 
 The upload step needs `security-events: write` permission, and `if: always()` lets it run even when the check step fails on a breaking change.
 
+### Where findings are placed
+
+Each finding is attached to a file, and to a line where the documentation gives one, so SARIF results and GitHub annotations land on the code. A breaking change is placed at the nearest location that still exists, in this order:
+
+1. the symbol itself in the new snapshot, for a symbol that changed or was added;
+2. its nearest ancestor that the new snapshot declares with a location, so a method removed from a class lands on the class, and a type removed from a module lands on the module;
+3. the symbol in the old snapshot;
+4. no location.
+
+A rule that already names a location keeps it while the symbol still exists in the new snapshot. A leak found by `check` is placed where the public symbol that exposes it is declared, or at that symbol's nearest ancestor with a location. Some documentation formats name a file but no line; such a finding is attached to the file only: SARIF gives the file without a `region`, and GitHub gets `file=` without `line=`.
+
+Paths in the documentation are relative to the package that was documented. When that package is not at the root of the repository, give `--source-root <dir>` to `check` or `ir check`, and every reported path gets `<dir>` in front, `/`-separated and without `./`, so it matches the repository root as GitHub and SARIF expect:
+
+```bash
+super-ast ir check old.db#1 new.db#2 --language go --source-root packages/client \
+  --reporter github --reporter sarif:results.sarif
+```
+
+GitHub shows an annotation inline only when its line is part of the pull request's diff. Every other annotation still appears in the summary of the check run, so a finding about a line the pull request did not touch, such as a removed method placed on its class, is listed there instead.
+
 `--format text|json` still works as a deprecated alias: `text` means `console` and `json` means `json`. Use `--reporter` in new scripts. Giving both `--format` and `--reporter` is a usage error.
 
 ## Step 1: generate the tool output

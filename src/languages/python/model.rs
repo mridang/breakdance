@@ -73,7 +73,7 @@ impl Place {
             Place::Exact(location) => location.clone(),
             Place::File(file) | Place::Derived(file) => Location {
                 file: file.clone(),
-                line: 1,
+                line: Some(1),
             },
         }
     }

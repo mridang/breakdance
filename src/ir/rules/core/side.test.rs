@@ -199,3 +199,26 @@ fn a_cycle_of_parents_is_not_public() {
     ]);
     assert!(!side.is_public_chain(side.get("p").unwrap()));
 }
+
+/// A symbol declared at `file` and `line` when they are given.
+fn at(qualified: &str, file: Option<&str>, line: Option<i64>) -> Symbol {
+    let row = SymbolRow {
+        file: file.map(String::from),
+        line,
+        ..row(qualified, qualified)
+    };
+    Symbol::new(row, None, false, Vec::new())
+}
+
+#[test]
+fn located_gives_the_file_and_line_or_only_the_file() {
+    let side = side_of(vec![
+        at("a", Some("a.rs"), Some(3)),
+        at("b", Some("b.rs"), None),
+        at("c", None, None),
+    ]);
+    assert_eq!(side.located("a"), Some(("a.rs".to_string(), Some(3))));
+    assert_eq!(side.located("b"), Some(("b.rs".to_string(), None)));
+    assert_eq!(side.located("c"), None);
+    assert_eq!(side.located("missing"), None);
+}

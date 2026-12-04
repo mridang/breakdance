@@ -70,7 +70,7 @@ fn a_symbol_without_a_location_takes_its_ancestors_file() {
             parent: parent.map(String::from),
             location: Some(Location {
                 file: format!("lib/{id}.rb"),
-                line,
+                line: Some(line),
             }),
             ..Symbol::new(id, Kind::Class, id)
         };
@@ -95,9 +95,9 @@ fn a_symbol_without_a_location_takes_its_ancestors_file() {
         let derived = s.ext.get("location.derived") == Some(&Value::Bool(true));
         s.location.clone().map(|l| (l.file, l.line, derived))
     };
-    assert_eq!(at("a#m"), Some(("lib/a#m.rb".into(), 7, false)));
-    assert_eq!(at("a::C"), Some(("lib/a.rb".into(), 1, false)));
-    assert_eq!(at("a#m2"), Some(("lib/a#m.rb".into(), 1, false)));
-    assert_eq!(at("d::C"), Some(("lib/d.rb".into(), 1, true)));
+    assert_eq!(at("a#m"), Some(("lib/a#m.rb".into(), Some(7), false)));
+    assert_eq!(at("a::C"), Some(("lib/a.rb".into(), Some(1), false)));
+    assert_eq!(at("a#m2"), Some(("lib/a#m.rb".into(), Some(1), false)));
+    assert_eq!(at("d::C"), Some(("lib/d.rb".into(), Some(1), true)));
     assert_eq!(at("x::C"), None);
 }

@@ -26,7 +26,7 @@ fn html_internal_tag_and_function_location() {
     assert!(h.internal);
     assert_eq!(h.annotations, vec!["@internal"]);
     let l = h.location.as_ref().unwrap();
-    assert_eq!((l.file.as_str(), l.line), ("src/lib/hidden.ts", 12));
+    assert_eq!((l.file.as_str(), l.line), ("src/lib/hidden.ts", Some(12)));
     let class = sym(&s, "Hidden");
     assert!(class.internal && class.annotations == ["@internal"]);
 }

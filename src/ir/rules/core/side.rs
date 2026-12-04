@@ -194,6 +194,15 @@ impl Side {
         self.index.get(qualified).map(|&i| &self.symbols[i])
     }
 
+    /// The file and line of the symbol with this qualified name, when the snapshot declares it
+    /// with a file. The line is none for a symbol whose source names only its file.
+    pub(crate) fn located(&self, qualified: &str) -> Option<(String, Option<i64>)> {
+        match self.get(qualified)?.location() {
+            (Some(file), line) => Some((file, line)),
+            (None, _) => None,
+        }
+    }
+
     /// Whether any symbol of the snapshot has this unqualified name.
     pub(crate) fn has_name(&self, name: &str) -> bool {
         self.symbols.iter().any(|symbol| symbol.name() == name)

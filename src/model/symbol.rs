@@ -40,12 +40,13 @@ pub struct Symbol {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-/// Where a declaration starts.
+/// Where a declaration starts: a file, and the line when it is known.
 pub struct Location {
     /// Path relative to the project root, `/` separated.
     pub file: String,
-    /// 1-based line.
-    pub line: u32,
+    /// 1-based line, or none when the source names only the file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -80,3 +81,7 @@ impl Symbol {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "symbol.test.rs"]
+mod tests;
