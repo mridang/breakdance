@@ -1,0 +1,153 @@
+//! Unit tests for `decl`, kept beside the private code they check.
+
+use super::*;
+use crate::model::Origin;
+
+/// The declaration of a symbol of `kind` from `(class, spelling)` pairs.
+fn decl<'a>(kind: &'static str, tokens: &[(&'a str, &'a str)]) -> Decl<'a> {
+    let tokens = tokens
+        .iter()
+        .map(|&(kind, spelling)| Token { kind, spelling });
+    Decl::new(kind, tokens.collect())
+}
+
+#[test]
+/// A method's parameters keep their labels, defaults and kinds, and its tail is read.
+fn a_method_reads_its_parameters_and_tail() {
+    let d = decl(
+        "swift.method",
+        &[
+            ("keyword", "func"),
+            ("text", " "),
+            ("identifier", "f"),
+            (
+                "text",
+                "(_ a: Int, b c: inout T, d: Int... = 1) async rethrows -> T",
+            ),
+        ],
+    );
+    let c = d.callable(&Types::new(&["T"])).expect("a callable");
+    let kinds: Vec<ParamKind> = c.params.iter().map(|p| p.kind).collect();
+    assert_eq!(
+        kinds,
+        [
+            ParamKind::PositionalOnly,
+            ParamKind::ByRef,
+            ParamKind::Variadic
+        ]
+    );
+    assert_eq!(c.labels, ["_", "b", "d"]);
+    assert_eq!(c.params[1].name, "c");
+    assert_eq!(c.params[2].default.as_deref(), Some("1"));
+    assert_eq!(c.modifiers(), ["async", "rethrows"]);
+    assert_eq!(c.returns.map(|r| r.origin), Some(Origin::TypeParam));
+    assert!(c.throws.is_empty() || c.throws[0].text == "any Error");
+}
+
+#[test]
+/// A plain `throws` throws `any Error`, and a typed one its written type.
+fn thrown_types_are_read() {
+    let types = Types::new(&[]);
+    assert_eq!(Callable::tail("throws", &types).throws[0].text, "any Error");
+    assert_eq!(
+        Callable::tail("throws(E) -> Int", &types).throws[0].text,
+        "E"
+    );
+}
+
+#[test]
+/// An escaping function type is a block parameter, and an unnamed parameter takes its position.
+fn closures_are_blocks_and_unnamed_parameters_take_a_position() {
+    let types = Types::new(&[]);
+    let (block, label) = Callable::param("cb: @escaping (Int) -> Void", 0, &types);
+    assert_eq!((block.kind, label.as_str()), (ParamKind::Block, "cb"));
+    let (unnamed, label) = Callable::param("Int", 2, &types);
+    assert_eq!((unnamed.name.as_str(), label.as_str()), ("_2", "_"));
+}
+
+#[test]
+/// An operator's name is not taken for the bracket that opens its parameters.
+fn an_operator_name_is_not_a_bracket() {
+    let d = decl(
+        "swift.func.op",
+        &[
+            ("keyword", "func"),
+            ("text", " "),
+            ("identifier", "<"),
+            ("text", "(_ a: V) -> Bool"),
+        ],
+    );
+    let c = d.callable(&Types::new(&[])).expect("a callable");
+    assert_eq!(c.labels, ["_"]);
+}
+
+#[test]
+/// Unclosed parameters give no callable, and no parameter list gives an empty one.
+fn unclosed_parameters_give_no_callable() {
+    let open = decl(
+        "swift.method",
+        &[("keyword", "func"), ("text", " f(x: (Int")],
+    );
+    assert!(open.callable(&Types::new(&[])).is_none());
+    let bare = decl("swift.enum.case", &[("keyword", "case"), ("text", " a")]);
+    let c = bare.callable(&Types::new(&[])).expect("a callable");
+    assert!(c.params.is_empty() && c.returns.is_none());
+}
+
+#[test]
+/// The generic names are kept once, the `where` clause gives bounds and other constraints.
+fn generics_and_constraints_are_read() {
+    let d = decl(
+        "swift.struct",
+        &[
+            ("keyword", "struct"),
+            ("text", " B<"),
+            ("genericParameter", "T"),
+            ("text", "> where "),
+            ("genericParameter", "T"),
+            ("text", " : Hashable, E : P, T == U"),
+        ],
+    );
+    assert_eq!(d.generic_names(), ["T"]);
+    let params = d.type_params(&Types::new(&["T"]));
+    assert_eq!(params[0].bounds[0].text, "Hashable");
+    assert_eq!(
+        d.other_constraints(),
+        [
+            json!({"kind": "conformance", "lhs": "E", "rhs": "P"}),
+            json!({"kind": "sameType", "lhs": "T", "rhs": "U"}),
+        ]
+    );
+    assert_eq!(
+        d.where_clause().as_deref(),
+        Some("T : Hashable, E : P, T == U")
+    );
+}
+
+#[test]
+/// Keywords before the introducer are modifiers, and a type member implies `static`.
+fn modifiers_come_before_the_introducer() {
+    let d = decl(
+        "swift.type.property",
+        &[
+            ("keyword", "nonisolated"),
+            ("text", " "),
+            ("keyword", "var"),
+            ("text", " x: Int { get } = 1"),
+        ],
+    );
+    assert_eq!(d.modifiers(), ["nonisolated", "static"]);
+    assert_eq!(d.property_type().as_deref(), Some("Int"));
+}
+
+#[test]
+/// A case's raw value and an initializer's failable mark follow the introducer.
+fn raw_values_and_failable_marks_follow_the_introducer() {
+    let case = decl(
+        "swift.enum.case",
+        &[("keyword", "case"), ("text", " a = 1")],
+    );
+    assert_eq!(case.raw_value().as_deref(), Some("1"));
+    let init = decl("swift.init", &[("keyword", "init"), ("text", "?(x: Int)")]);
+    assert_eq!(init.failable(), Some('?'));
+}
