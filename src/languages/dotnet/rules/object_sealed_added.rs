@@ -1,10 +1,11 @@
 //! The breakage rule for an API symbol that becomes sealed.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::facts::api::Api;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Catches an API symbol that becomes `sealed`.
 ///
@@ -15,30 +16,15 @@ use rusqlite::Connection;
 /// Exceptions: symbols that were already sealed, and symbols that were not API on the old side.
 pub struct ObjectSealedAdded;
 
-impl Rule for ObjectSealedAdded {
-    fn id(&self) -> &'static str {
-        "OBJECT_SEALED_ADDED"
-    }
+impl Compare for ObjectSealedAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "OBJECT_SEALED_ADDED",
+        severity: Severity::Breaking,
+        category: Category::Added,
+        message: "{kind} {symbol} became sealed",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Added
-    }
-
-    fn message(&self) -> &'static str {
-        "{kind} {symbol} became sealed"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
-            .pairs()
-            .into_iter()
-            .filter_map(|pairing| pairing.became("sealed"))
-            .collect();
-        Ok(Hit::findings(hits, self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.changed_pairs(|pair| pair.gained_modifier("sealed"))
     }
 }

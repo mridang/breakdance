@@ -1,10 +1,11 @@
 //! The breakage rule for a `const` field whose written value changes.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::facts::api::Api;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Catches a `const` field whose written value changes.
 ///
@@ -17,30 +18,15 @@ use rusqlite::Connection;
 /// carries no value.
 pub struct ConstantValueChanged;
 
-impl Rule for ConstantValueChanged {
-    fn id(&self) -> &'static str {
-        "CONSTANT_VALUE_CHANGED"
-    }
+impl Compare for ConstantValueChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "CONSTANT_VALUE_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Value,
+        message: "{kind} {symbol} changed its constant value",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Value
-    }
-
-    fn message(&self) -> &'static str {
-        "{kind} {symbol} changed its constant value"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
-            .pairs()
-            .into_iter()
-            .filter_map(|pairing| pairing.value_changed())
-            .collect();
-        Ok(Hit::findings(hits, self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.changed_pairs(|pair| pair.new.has_modifier("const") && pair.value_changed())
     }
 }

@@ -1,10 +1,12 @@
 //! The breakage rule for a field that gains the `readonly` modifier.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::facts::api::Api;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::vocab::SymbolKind;
 
 /// Catches a field that gains the `readonly` modifier.
 ///
@@ -15,30 +17,17 @@ use rusqlite::Connection;
 /// Exceptions: fields that were already readonly, and non-field symbols.
 pub struct MemberReadonlyAdded;
 
-impl Rule for MemberReadonlyAdded {
-    fn id(&self) -> &'static str {
-        "MEMBER_READONLY_ADDED"
-    }
+impl Compare for MemberReadonlyAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "MEMBER_READONLY_ADDED",
+        severity: Severity::Breaking,
+        category: Category::Added,
+        message: "{kind} {symbol} became readonly",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Added
-    }
-
-    fn message(&self) -> &'static str {
-        "{kind} {symbol} became readonly"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
-            .pairs()
-            .into_iter()
-            .filter_map(|pairing| pairing.became_readonly_field())
-            .collect();
-        Ok(Hit::findings(hits, self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.changed_pairs(|pair| {
+            pair.new.is_kind(SymbolKind::Field) && pair.gained_modifier("readonly")
+        })
     }
 }

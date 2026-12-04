@@ -6,12 +6,12 @@
 //!
 //! Only API symbols take part: public or protected and not hidden by `EditorBrowsable(Never)`
 //! (the adapter's `internal` flag). A hidden or internal symbol never breaks a consumer.
-//! Each rule loads both snapshots once with bulk typed queries and compares them by qualified
-//! name. The comparisons are the same ones the former native diff made, except where a .NET rule is
-//! stricter or looser; see the research notes.
+//! Each rule is a `Compare` of the shared rules core, which loads both snapshots and pairs their
+//! symbols by qualified name. The comparisons are the same ones the former native diff made,
+//! except where a .NET rule is stricter or looser; see the research notes.
 //!
 //! One rule is one file and one struct: the file is the rule id in snake case, and the struct is
-//! the id in UpperCamelCase. The facts the rules read live in `facts`.
+//! the id in UpperCamelCase. The facts only the .NET rules read live in `facts`.
 
 mod constant_value_changed;
 mod facts;

@@ -1,10 +1,12 @@
 //! The breakage rule for a property that loses the setter callers used.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::facts::api::Api;
+use super::facts::member::Member;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Catches a property whose public or protected setter is removed or made private.
 ///
@@ -16,30 +18,15 @@ use rusqlite::Connection;
 /// keeps an API setter.
 pub struct PropertySetterRemoved;
 
-impl Rule for PropertySetterRemoved {
-    fn id(&self) -> &'static str {
-        "PROPERTY_SETTER_REMOVED"
-    }
+impl Compare for PropertySetterRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PROPERTY_SETTER_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Removed,
+        message: "{kind} {symbol} lost its setter",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Removed
-    }
-
-    fn message(&self) -> &'static str {
-        "{kind} {symbol} lost its setter"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
-            .pairs()
-            .into_iter()
-            .filter_map(|pairing| pairing.lost_setter())
-            .collect();
-        Ok(Hit::findings(hits, self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.changed_pairs(|pair| pair.old.has_api_setter() && !pair.new.has_api_setter())
     }
 }

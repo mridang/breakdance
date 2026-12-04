@@ -1,10 +1,11 @@
 //! The breakage rule for a parameter whose written default value changes.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::facts::api::Api;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Catches a parameter whose written default value changes.
 ///
@@ -17,30 +18,15 @@ use rusqlite::Connection;
 /// and parameters whose default text is the same on both sides.
 pub struct ParameterDefaultChanged;
 
-impl Rule for ParameterDefaultChanged {
-    fn id(&self) -> &'static str {
-        "PARAMETER_DEFAULT_CHANGED"
-    }
+impl Compare for ParameterDefaultChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_DEFAULT_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Value,
+        message: "{kind} {symbol} changed the default of parameter {param}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Value
-    }
-
-    fn message(&self) -> &'static str {
-        "{kind} {symbol} changed the default of parameter {param}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
-            .pairs()
-            .into_iter()
-            .flat_map(|pairing| pairing.changed_defaults())
-            .collect();
-        Ok(Hit::findings(hits, self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.changed_params(|old, new| old.default_differs_from(new))
     }
 }

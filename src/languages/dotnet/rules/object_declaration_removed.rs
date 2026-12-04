@@ -1,10 +1,13 @@
 //! The breakage rule for a public type, member or constructor that a new version removes.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::facts::api::Api;
+use super::facts::member::Member;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::rules::core::symbol::Symbol;
 
 /// Catches a public member, type or constructor that the old version had and the new one lacks.
 ///
@@ -17,25 +20,15 @@ use rusqlite::Connection;
 /// stays callable on the new side with optional parameters added at the end.
 pub struct ObjectDeclarationRemoved;
 
-impl Rule for ObjectDeclarationRemoved {
-    fn id(&self) -> &'static str {
-        "OBJECT_DECLARATION_REMOVED"
-    }
+impl Compare for ObjectDeclarationRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "OBJECT_DECLARATION_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Removed,
+        message: "public {kind} {symbol} was removed",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Removed
-    }
-
-    fn message(&self) -> &'static str {
-        "public {kind} {symbol} was removed"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        Ok(Hit::findings(change.removed(|m| m.is_public_api()), self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.removed(Symbol::is_public_api)
     }
 }
