@@ -1,28 +1,20 @@
 //! Works out whether a class is a protocol, an enum, a struct-like or a plain class, and emits a
-//! class with its bases, its members and the public members it inherits from bases on the pages.
+//! class with its bases and its own members. The public members it inherits from bases on the
+//! pages are emitted by `inherit`.
 
 use super::Ctx;
-use super::deprecation::deprecation;
-use super::ext::{put_labels, set_inherited_from, stash};
-use super::helpers::{is_dunder, last_seg, underscore_private};
-use super::symbol::{MemberCx, base_symbol, has_label};
+use super::ext::{put_labels, stash};
+use super::member_cx::MemberCx;
+use super::name::Name;
 use crate::model::{Kind, Supertype};
 use crate::python::html::{Item, Object};
 use std::collections::BTreeSet;
 
-/// The bases a class object names, as written. Other objects have none.
-pub(super) fn bases_of(o: &Object) -> &[String] {
-    match &o.item {
-        Item::Class { bases } => bases,
-        _ => &[],
-    }
-}
-
 impl<'a> Ctx<'a> {
     pub(super) fn class_kind(&self, node: &Object, scope: &str, depth: u32) -> Kind {
-        for bt in bases_of(node) {
+        for bt in node.item.bases() {
             let resolved = self.resolve_name(scope, bt).unwrap_or_else(|| bt.clone());
-            match last_seg(&resolved) {
+            match Name(&resolved).last() {
                 "Protocol" => return Kind::Protocol,
                 "Enum" | "IntEnum" | "StrEnum" | "Flag" | "IntFlag" | "ReprEnum" => {
                     return Kind::Enum;
@@ -52,12 +44,12 @@ impl<'a> Ctx<'a> {
         public: bool,
     ) {
         let kind = self.class_kind(node, scope, 0);
-        let mut s = base_symbol(path, kind, node, parent, public);
-        s.deprecated = deprecation(node.docs.as_deref());
-        if has_label(node, "dataclass") {
+        let mut s = Self::base_symbol(path, kind, node, parent, public);
+        s.deprecated = node.deprecation();
+        if node.has_label("dataclass") {
             s.modifiers.push("dataclass".into());
         }
-        for b in bases_of(node) {
+        for b in node.item.bases() {
             s.supertypes.push(Supertype {
                 relation: "extends".into(),
                 ty: self.type_ref(scope, b),
@@ -72,7 +64,7 @@ impl<'a> Ctx<'a> {
         for (n, c) in &node.members {
             seen.insert(n.clone());
             let cpath = format!("{path}.{n}");
-            let member_public = public && !underscore_private(n);
+            let member_public = public && !Name(n).is_private();
             let cx = MemberCx::Class {
                 enum_class: is_enum,
             };
@@ -89,64 +81,5 @@ impl<'a> Ctx<'a> {
             &mut visited,
             0,
         );
-    }
-
-    /// Emits the public functions and attributes a class inherits from the bases of `node` that
-    /// are classes on the pages, depth first in declaration order. A name the class or an earlier
-    /// base already has is skipped.
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn inherit(
-        &mut self,
-        class_path: &str,
-        node: &'a Object,
-        scope: &str,
-        public: bool,
-        is_enum: bool,
-        seen: &mut BTreeSet<String>,
-        visited: &mut BTreeSet<String>,
-        depth: u32,
-    ) {
-        if depth > 16 {
-            return;
-        }
-        for bt in bases_of(node) {
-            let Some(resolved) = self.resolve_name(scope, bt) else {
-                continue;
-            };
-            let Some(bn) = self.index.get(&resolved).copied() else {
-                continue;
-            };
-            if !matches!(bn.item, Item::Class { .. }) || !visited.insert(resolved.clone()) {
-                continue;
-            }
-            let bscope = self.module_of(&resolved);
-            for (n, c) in &bn.members {
-                let inheritable = matches!(c.item, Item::Function { .. } | Item::Attribute { .. });
-                if seen.contains(n) || !inheritable {
-                    continue;
-                }
-                if underscore_private(n) || (is_dunder(n) && n != "__init__") {
-                    continue;
-                }
-                seen.insert(n.clone());
-                let cpath = format!("{class_path}.{n}");
-                let start = self.out.len();
-                let cx = MemberCx::Class {
-                    enum_class: is_enum,
-                };
-                self.emit_member(&cpath, c, class_path, &bscope, public, cx);
-                set_inherited_from(&mut self.out[start..], &format!("{resolved}.{n}"));
-            }
-            self.inherit(
-                class_path,
-                bn,
-                &bscope,
-                public,
-                is_enum,
-                seen,
-                visited,
-                depth + 1,
-            );
-        }
     }
 }

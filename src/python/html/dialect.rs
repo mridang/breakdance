@@ -1,18 +1,11 @@
 //! The mkdocstrings-python dialect: its page layout, its signature parts, and the refinements the
 //! shared reader does not know (a property reads as a function, a method gets an implicit `self`).
 
-use super::params::{ArgKind, Parameter, parse_attribute, parse_callable};
+use super::arg_kind::ArgKind;
+use super::parameter::Parameter;
+use super::py_sig::PySig;
+use super::signature::Signature;
 use crate::base::html::{Entry, Layout, LayoutDialect};
-
-/// A Python object's signature: a callable's parameters and return type, or an attribute's
-/// annotation and value. A property keeps its annotation as its return type.
-#[derive(Default)]
-pub(super) struct PySig {
-    pub(super) params: Vec<Parameter>,
-    pub(super) returns: Option<String>,
-    pub(super) annotation: Option<String>,
-    pub(super) value: Option<String>,
-}
 
 /// The mkdocstrings-python dialect.
 pub(super) struct PyDialect;
@@ -40,7 +33,7 @@ impl LayoutDialect for PyDialect {
     fn parse_sig(&self, kind: &str, sig: &str, labels: &[String]) -> PySig {
         match kind {
             "function" => {
-                let (params, returns) = parse_callable(sig);
+                let (params, returns) = Signature(sig).callable();
                 PySig {
                     params,
                     returns,
@@ -48,11 +41,11 @@ impl LayoutDialect for PyDialect {
                 }
             }
             "attribute" if labels.iter().any(|l| l == "property") => PySig {
-                returns: parse_attribute(sig).0,
+                returns: Signature(sig).attribute().0,
                 ..Default::default()
             },
             "attribute" => {
-                let (annotation, value) = parse_attribute(sig);
+                let (annotation, value) = Signature(sig).attribute();
                 PySig {
                     annotation,
                     value,

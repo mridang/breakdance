@@ -1,6 +1,5 @@
-//! The `ext` values of a symbol: the raw fields each page object carries, so nothing read from
-//! the page is lost, and the markers the adapter adds. The model stores `ext` as JSON values, so
-//! this is where they are built.
+//! The `ext` values of a symbol: the raw fields each page object carries and the markers the
+//! adapter adds. The model stores `ext` as JSON values, so this is the one place they are built.
 
 use crate::model::Symbol;
 use crate::python::html::{Item, Object, Parameter};
@@ -25,29 +24,25 @@ pub(super) fn put_labels(s: &mut Symbol, o: &Object) {
 pub(super) fn raw_object(o: &Object) -> Value {
     let mut m: Map<String, Value> = raw_fields(o).into_iter().collect();
     if !o.members.is_empty() {
-        let members: Map<String, Value> = o
-            .members
-            .iter()
-            .map(|(n, c)| (n.clone(), raw_object(c)))
-            .collect();
-        m.insert("members".into(), Value::Object(members));
+        let members = o.members.iter().map(|(n, c)| (n.clone(), raw_object(c)));
+        m.insert("members".into(), Value::Object(members.collect()));
     }
     Value::Object(m)
 }
 
 /// Records on every symbol the fields the pages do not carry.
 pub(super) fn mark_missing(symbols: &mut [Symbol], missing: &[&str]) {
-    for s in symbols {
-        s.ext
-            .insert("htmlMissing".into(), Value::from(missing.to_vec()));
-    }
+    set_on_all(symbols, "htmlMissing", Value::from(missing.to_vec()));
 }
 
 /// Records on symbols materialised from a base class the name of that inherited member.
 pub(super) fn set_inherited_from(symbols: &mut [Symbol], from: &str) {
+    set_on_all(symbols, "inherited_from", Value::from(from));
+}
+
+fn set_on_all(symbols: &mut [Symbol], key: &str, value: Value) {
     for s in symbols {
-        s.ext
-            .insert("inherited_from".into(), Value::from(from.to_string()));
+        s.ext.insert(key.into(), value.clone());
     }
 }
 
