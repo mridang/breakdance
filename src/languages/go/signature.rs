@@ -1,8 +1,38 @@
-//! Reads the text of Go declarations: the bracket and identifier scans, lists split at the top
-//! level, parameter and type-parameter lists, signatures, and the qualification of bare type names.
+//! Reads the text of Go declarations: the identifier grammar, lists split at the top level,
+//! parameter and type-parameter lists, signatures, and the qualification of bare type names.
+//! Bracket matching is the core scanner, configured here for Go's brackets.
 
 use super::model::{Context, NamedSpec, SignatureSpec};
-use std::ops::ControlFlow;
+use crate::base::html::Brackets;
+
+/// Round brackets alone, with no string literals: the scan of a parameter or result list.
+pub const PARENS: Brackets = Brackets {
+    pairs: &[('(', ')')],
+    quotes: &[],
+    arrows: false,
+};
+
+/// Square brackets alone, with no string literals: the scan of type parameters and type arguments.
+pub const SQUARE: Brackets = Brackets {
+    pairs: &[('[', ']')],
+    quotes: &[],
+    arrows: false,
+};
+
+/// Curly braces alone, with no string literals: the scan of a struct or interface body.
+pub const CURLY: Brackets = Brackets {
+    pairs: &[('{', '}')],
+    quotes: &[],
+    arrows: false,
+};
+
+/// Round, square and curly brackets together, with no string literals: the top-level scan of type
+/// text. Struct tags never reach it, because the field reader splits them off first.
+const ALL: Brackets = Brackets {
+    pairs: &[('(', ')'), ('[', ']'), ('{', '}')],
+    quotes: &[],
+    arrows: false,
+};
 
 /// The predeclared identifiers that a type reference may use without qualification.
 pub const PREDECLARED: &[&str] = &[
@@ -31,43 +61,15 @@ pub const PREDECLARED: &[&str] = &[
     "nil",
 ];
 
-/// A slice of declaration text, read with the scans below.
+/// A slice of declaration text, read with the identifier and top-level scans below.
 pub struct Code<'a>(pub &'a str);
 
 impl<'a> Code<'a> {
-    /// The byte offset of the `close` that brings the nesting of `open` back to zero, or none when
-    /// it never does.
-    pub fn matching(&self, open: char, close: char) -> Option<usize> {
-        self.0
-            .char_indices()
-            .try_fold(0i32, |depth, (i, c)| {
-                let depth = if c == open {
-                    depth + 1
-                } else if c == close {
-                    depth - 1
-                } else {
-                    depth
-                };
-                if c == close && depth == 0 {
-                    ControlFlow::Break(i)
-                } else {
-                    ControlFlow::Continue(depth)
-                }
-            })
-            .break_value()
-    }
-
     /// The byte offset of the first whitespace that sits outside every bracket.
     pub fn top_space(&self) -> Option<usize> {
-        self.0
-            .char_indices()
-            .try_fold(0i32, |depth, (i, c)| match c {
-                '[' | '(' | '{' => ControlFlow::Continue(depth + 1),
-                ']' | ')' | '}' => ControlFlow::Continue(depth - 1),
-                c if c.is_whitespace() && depth == 0 => ControlFlow::Break(i),
-                _ => ControlFlow::Continue(depth),
-            })
-            .break_value()
+        ALL.top_starts(self.0)
+            .into_iter()
+            .find(|&i| self.0[i..].starts_with(char::is_whitespace))
     }
 
     /// Reports whether the whole text is one identifier, which is not empty and not a number.
@@ -88,29 +90,14 @@ impl<'a> Code<'a> {
     }
 }
 
-/// Splits text on a separator that sits outside any brackets, dropping empty pieces.
+/// Splits text on a separator that sits outside any brackets. Each piece is trimmed and empty
+/// pieces are dropped, so a trailing separator adds nothing.
 pub fn split_top(s: &str, sep: char) -> Vec<String> {
-    let (_, last, pieces) = s.chars().fold(
-        (0i32, String::new(), Vec::<String>::new()),
-        |(depth, cur, pieces), c| {
-            let depth = match c {
-                '[' | '(' | '{' => depth + 1,
-                ']' | ')' | '}' => depth - 1,
-                _ => depth,
-            };
-            if c == sep && depth == 0 {
-                let pieces: Vec<String> =
-                    pieces.into_iter().chain([cur.trim().to_string()]).collect();
-                (depth, String::new(), pieces)
-            } else {
-                (depth, format!("{cur}{c}"), pieces)
-            }
-        },
-    );
-    pieces
+    ALL.split_top(s, sep)
         .into_iter()
-        .chain([last.trim().to_string()])
+        .map(str::trim)
         .filter(|x| !x.is_empty())
+        .map(String::from)
         .collect()
 }
 
@@ -118,9 +105,9 @@ pub fn split_top(s: &str, sep: char) -> Vec<String> {
 /// bracketed list.
 pub fn recv_tparams(recv: &str) -> Option<Vec<String>> {
     let open = recv.find('[')?;
-    let close = Code(&recv[open..]).matching('[', ']')?;
+    let close = SQUARE.matching_close(recv, open)?;
     Some(
-        split_top(&recv[open + 1..open + close], ',')
+        split_top(&recv[open + 1..close], ',')
             .iter()
             .filter_map(|a| a.split_whitespace().next().map(String::from))
             .collect(),
@@ -260,13 +247,13 @@ pub fn signature_spec(
     cx: &Context<'_>,
 ) -> Option<SignatureSpec> {
     let s = text.trim();
-    let close = Code(s).matching('(', ')')?;
+    let close = PARENS.matching_close(s, 0)?;
     let (params, variadic) = param_list(&s[1..close]);
     let res = s[close + 1..].trim();
     let results = if res.is_empty() {
         vec![]
     } else if res.starts_with('(') {
-        param_list(&res[1..Code(res).matching('(', ')')?]).0
+        param_list(&res[1..PARENS.matching_close(res, 0)?]).0
     } else {
         vec![unnamed(res.to_string())]
     };
@@ -307,10 +294,10 @@ pub fn qualify(cx: &Context<'_>, ty: &str, scope: &[String]) -> String {
 fn qualify_chars(cx: &Context<'_>, b: &[char], scope: &[String]) -> String {
     match b.first() {
         None => String::new(),
-        Some(c) if c.is_alphabetic() || *c == '_' => {
+        Some(&c) if c.is_alphabetic() || c == '_' => {
             let end = b
                 .iter()
-                .position(|c| !(c.is_alphanumeric() || *c == '_' || *c == '.'))
+                .position(|&c| !(c.is_alphanumeric() || c == '_' || c == '.'))
                 .unwrap_or(b.len());
             let run: String = b[..end].iter().collect();
             let calls = b[end..].iter().find(|c| !c.is_whitespace()) == Some(&'(');
@@ -363,10 +350,10 @@ pub fn element_head(text: &str) -> Option<&str> {
     } else if let Some(r) = text.strip_prefix('~') {
         element_head(r)
     } else if text.starts_with("map[") {
-        let i = Code(&text[3..]).matching('[', ']')?;
-        element_head(&text[3 + i + 1..])
+        let i = SQUARE.matching_close(text, 3)?;
+        element_head(&text[i + 1..])
     } else if text.starts_with('[') {
-        let i = Code(text).matching('[', ']')?;
+        let i = SQUARE.matching_close(text, 0)?;
         element_head(&text[i + 1..])
     } else {
         Some(text)
