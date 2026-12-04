@@ -1,5 +1,6 @@
 //! A change between two snapshots: the old side, the new side, and the symbols they share.
 
+use super::hit::Hit;
 use super::param::Param;
 use super::side::Side;
 use super::symbol::Symbol;
@@ -7,6 +8,7 @@ use super::type_param::TypeParam;
 use crate::ir::rule::SnapshotPair;
 use anyhow::Result;
 use rusqlite::Connection;
+use std::collections::{HashMap, HashSet};
 
 /// The old and the new snapshot of one comparison.
 pub(crate) struct Change {
@@ -47,6 +49,42 @@ impl Change {
             .collect()
     }
 
+    /// The public pairs whose old symbol has one of these source kinds.
+    pub(crate) fn pairs(&self, kinds: &[&str]) -> Vec<SymbolPair<'_>> {
+        self.public_pairs()
+            .into_iter()
+            .filter(|pair| kinds.contains(&pair.old.source_kind()))
+            .collect()
+    }
+
+    /// The public symbols of the new snapshot, of one of these source kinds, that the old
+    /// snapshot does not declare.
+    pub(crate) fn added(&self, kinds: &[&str]) -> Vec<&Symbol> {
+        self.new
+            .public_symbols()
+            .filter(|s| kinds.contains(&s.source_kind()) && !self.old.declares(s.qualified()))
+            .collect()
+    }
+
+    /// The members the new snapshot declares, and the old one does not, inside a container that
+    /// is public on both sides and whose old source kind is one of `containers`.
+    pub(crate) fn added_members(&self, containers: &[&str]) -> Vec<Member<'_>> {
+        let by_name: HashMap<&str, SymbolPair<'_>> = self
+            .pairs(containers)
+            .into_iter()
+            .map(|pair| (pair.new.qualified(), pair))
+            .collect();
+        self.new
+            .symbols()
+            .iter()
+            .filter_map(|symbol| {
+                let container = *by_name.get(symbol.parent()?)?;
+                Some(Member { container, symbol })
+            })
+            .filter(|member| !self.old.declares(member.symbol.qualified()))
+            .collect()
+    }
+
     /// Every old symbol that `keep` accepts and that the new snapshot still declares, paired by
     /// qualified name and in qualified-name order.
     pub(crate) fn pairs_by_name(&self, keep: impl Fn(&Symbol) -> bool) -> Vec<SymbolPair<'_>> {
@@ -78,6 +116,21 @@ impl Change {
             .into_iter()
             .filter(|n| !self.old.declares(n.qualified()))
             .collect()
+    }
+}
+
+/// A member symbol of the new snapshot, with the container pair it belongs to.
+pub(crate) struct Member<'a> {
+    /// The container, as it was and as it is.
+    pub(crate) container: SymbolPair<'a>,
+    /// The member, in the new snapshot.
+    pub(crate) symbol: &'a Symbol,
+}
+
+impl Member<'_> {
+    /// A hit that names the container, located at the member, whose detail is the member's name.
+    pub(crate) fn hit(&self) -> Hit {
+        Hit::about(self.container.new, self.symbol.name().to_string()).located_at(self.symbol)
     }
 }
 
@@ -157,6 +210,56 @@ impl<'a> SymbolPair<'a> {
     /// Whether the new symbol carries the modifier keyword and the old one did not.
     pub(crate) fn gained_modifier(self, word: &str) -> bool {
         !self.old.has_modifier(word) && self.new.has_modifier(word)
+    }
+
+    /// Whether the old symbol carried the modifier keyword and the new one does not.
+    pub(crate) fn lost_modifier(self, word: &str) -> bool {
+        self.old.has_modifier(word) && !self.new.has_modifier(word)
+    }
+
+    /// The modifier keywords the symbol lost, then the ones it gained, each sorted.
+    pub(crate) fn changed_modifiers(self) -> Vec<&'a str> {
+        let (old, new) = (self.old.shape(), self.new.shape());
+        let lost = old.modifiers().iter().filter(|w| !new.has_modifier(w));
+        let gained = new.modifiers().iter().filter(|w| !old.has_modifier(w));
+        lost.chain(gained).map(String::as_str).collect()
+    }
+
+    /// Whether the symbol was not deprecated and is deprecated now.
+    pub(crate) fn newly_deprecated(self) -> bool {
+        !self.old.is_deprecated() && self.new.is_deprecated()
+    }
+
+    /// The types the new symbol relates to through `relation` that the old one did not, in
+    /// position order. Two types are the same when `key` gives the same text for both.
+    pub(crate) fn gained_relations(self, relation: &str, key: fn(&str) -> &str) -> Vec<&'a str> {
+        Self::missing_relations(self.new, self.old, relation, key)
+    }
+
+    /// The types the old symbol related to through `relation` that the new one no longer does,
+    /// in position order. Two types are the same when `key` gives the same text for both.
+    pub(crate) fn lost_relations(self, relation: &str, key: fn(&str) -> &str) -> Vec<&'a str> {
+        Self::missing_relations(self.old, self.new, relation, key)
+    }
+
+    /// The types `from` relates to through `relation` that `other` does not, compared by `key`.
+    fn missing_relations(
+        from: &'a Symbol,
+        other: &'a Symbol,
+        relation: &str,
+        key: fn(&str) -> &str,
+    ) -> Vec<&'a str> {
+        let kept: HashSet<&str> = other
+            .shape()
+            .related(relation)
+            .into_iter()
+            .map(key)
+            .collect();
+        from.shape()
+            .related(relation)
+            .into_iter()
+            .filter(|text| !kept.contains(key(text)))
+            .collect()
     }
 
     /// Whether exactly one of the two symbols carries the modifier keyword.

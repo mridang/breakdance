@@ -29,6 +29,18 @@ impl Hit {
         }
     }
 
+    /// A hit about `symbol` whose detail is the symbol's own unqualified name.
+    pub(crate) fn named(symbol: &Symbol) -> Hit {
+        Hit::about(symbol, symbol.name().to_string())
+    }
+
+    /// The same hit, located where `symbol` is declared instead, such as a member of the
+    /// container the hit names.
+    pub(crate) fn located_at(self, symbol: &Symbol) -> Hit {
+        let (file, line) = symbol.location();
+        Hit { file, line, ..self }
+    }
+
     /// A hit about `symbol` with no detail, for a message that names only its own placeholders.
     pub(crate) fn at(symbol: &Symbol) -> Hit {
         Hit::about(symbol, String::new())

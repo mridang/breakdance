@@ -26,15 +26,9 @@ impl ShapeQuery {
     /// Reads the shape of every symbol that has one, keyed by symbol id.
     pub(crate) fn by_symbol(&self, conn: &Connection) -> Result<HashMap<i64, Shape>> {
         let modifiers: BTreeMap<i64, BTreeSet<String>> =
-            Self::grouped(db::fetch(conn, &self.modifiers(), |r| {
-                Ok((r.get(0)?, r.get(1)?))
-            })?);
-        let relations: Vec<(i64, (String, String, Option<String>))> =
-            db::fetch(conn, &self.relations(), |r| {
-                let text: Option<String> = r.get(2)?;
-                Ok((r.get(0)?, (r.get(1)?, text.unwrap_or_default(), r.get(3)?)))
-            })?;
-        let supertypes: BTreeMap<i64, BTreeSet<(String, String)>> = Self::grouped(
+            Self::grouped(ModifierQuery::rows(conn, self.snapshot)?);
+        let relations = RelationQuery::rows(conn, self.snapshot)?;
+        let relations_of: BTreeMap<i64, Vec<(String, String)>> = Self::grouped(
             relations
                 .iter()
                 .map(|(id, (relation, text, _))| (*id, (relation.clone(), text.clone())))
@@ -48,12 +42,10 @@ impl ShapeQuery {
         );
         let type_params = self.type_params(conn)?;
         let attributes: BTreeMap<i64, BTreeMap<String, String>> =
-            Self::grouped(db::fetch(conn, &self.attributes(), |r| {
-                Ok((r.get(0)?, (r.get(1)?, r.get(2)?)))
-            })?);
+            Self::grouped(AttributeQuery::rows(conn, self.snapshot)?);
         let ids: BTreeSet<i64> = modifiers
             .keys()
-            .chain(supertypes.keys())
+            .chain(relations_of.keys())
             .chain(type_params.keys())
             .chain(attributes.keys())
             .copied()
@@ -63,7 +55,7 @@ impl ShapeQuery {
             .map(|id| {
                 let shape = Shape::new(
                     modifiers.get(&id).cloned().unwrap_or_default(),
-                    supertypes.get(&id).cloned().unwrap_or_default(),
+                    relations_of.get(&id).cloned().unwrap_or_default(),
                     type_params.get(&id).cloned().unwrap_or_default(),
                     attributes.get(&id).cloned().unwrap_or_default(),
                 )
@@ -98,44 +90,17 @@ impl ShapeQuery {
     /// Every statement the shape is read with, for checking their query plans.
     pub fn statements(&self) -> [SelectStatement; 5] {
         [
-            self.modifiers(),
-            self.relations(),
+            ModifierQuery::for_snapshot(self.snapshot),
+            RelationQuery::for_snapshot(self.snapshot),
             self.type_param_rows(),
             self.bounds(),
-            self.attributes(),
+            AttributeQuery::for_snapshot(self.snapshot),
         ]
-    }
-
-    /// The modifier keywords of the snapshot's symbols: symbol id, keyword.
-    fn modifiers(&self) -> SelectStatement {
-        self.under_symbol(IrModifier::Table, IrModifier::SymbolId)
-            .column((IrModifier::Table, IrModifier::SourceKeyword))
-            .order_by((IrModifier::Table, IrModifier::SymbolId), Order::Asc)
-            .take()
-    }
-
-    /// The supertypes of the snapshot's symbols: symbol id, relation, written type, resolved
-    /// target.
-    fn relations(&self) -> SelectStatement {
-        self.under_symbol(IrRelation::Table, IrRelation::SymbolId)
-            .column((IrRelation::Table, IrRelation::SourceRelation))
-            .expr_as(
-                Expr::col((IrType::Table, IrType::Text)),
-                Alias::new("type_text"),
-            )
-            .column((IrType::Table, IrType::TargetName))
-            .left_join(
-                IrType::Table,
-                Expr::col((IrType::Table, IrType::Id))
-                    .equals((IrRelation::Table, IrRelation::TypeId)),
-            )
-            .order_by((IrRelation::Table, IrRelation::SymbolId), Order::Asc)
-            .take()
     }
 
     /// The type parameters of the snapshot's symbols in position order: symbol id, id, name.
     fn type_param_rows(&self) -> SelectStatement {
-        self.under_symbol(IrTypeParam::Table, IrTypeParam::SymbolId)
+        Self::under_symbol(self.snapshot, IrTypeParam::Table, IrTypeParam::SymbolId)
             .column((IrTypeParam::Table, IrTypeParam::Id))
             .column((IrTypeParam::Table, IrTypeParam::Name))
             .order_by((IrTypeParam::Table, IrTypeParam::SymbolId), Order::Asc)
@@ -180,18 +145,12 @@ impl ShapeQuery {
             .take()
     }
 
-    /// The attributes of the snapshot's symbols in insertion order: symbol id, key, value.
-    fn attributes(&self) -> SelectStatement {
-        self.under_symbol(IrAttribute::Table, IrAttribute::SymbolId)
-            .column((IrAttribute::Table, IrAttribute::Key))
-            .column((IrAttribute::Table, IrAttribute::Value))
-            .order_by((IrAttribute::Table, IrAttribute::SymbolId), Order::Asc)
-            .order_by((IrAttribute::Table, IrAttribute::Id), Order::Asc)
-            .take()
-    }
-
     /// Selects the symbol id of each row of `table` that belongs to a symbol of the snapshot.
-    fn under_symbol<T: Iden + Copy + 'static>(&self, table: T, symbol: T) -> SelectStatement {
+    fn under_symbol<T: Iden + Copy + 'static>(
+        snapshot: i64,
+        table: T,
+        symbol: T,
+    ) -> SelectStatement {
         Query::select()
             .column((table, symbol))
             .from(table)
@@ -199,7 +158,88 @@ impl ShapeQuery {
                 IrSymbol::Table,
                 Expr::col((IrSymbol::Table, IrSymbol::Id)).equals((table, symbol)),
             )
-            .and_where(Expr::col((IrSymbol::Table, IrSymbol::SnapshotId)).eq(self.snapshot))
+            .and_where(Expr::col((IrSymbol::Table, IrSymbol::SnapshotId)).eq(snapshot))
+            .take()
+    }
+}
+
+/// The modifier keywords of one snapshot's symbols.
+pub struct ModifierQuery;
+
+impl ModifierQuery {
+    /// Reads every modifier keyword of the snapshot as `(symbol id, keyword)`, by symbol.
+    pub(crate) fn rows(conn: &Connection, snapshot: i64) -> Result<Vec<(i64, String)>> {
+        Ok(db::fetch(conn, &Self::for_snapshot(snapshot), |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })?)
+    }
+
+    /// Selects symbol id and keyword of every modifier of the snapshot's symbols.
+    pub fn for_snapshot(snapshot: i64) -> SelectStatement {
+        ShapeQuery::under_symbol(snapshot, IrModifier::Table, IrModifier::SymbolId)
+            .column((IrModifier::Table, IrModifier::SourceKeyword))
+            .order_by((IrModifier::Table, IrModifier::SymbolId), Order::Asc)
+            .take()
+    }
+}
+
+/// The supertype and implementation relations of one snapshot's symbols.
+pub struct RelationQuery;
+
+impl RelationQuery {
+    /// Reads every relation of the snapshot as `(symbol id, (relation, written type, resolved
+    /// target))`, by symbol and in position order. A relation with no written type has an empty
+    /// one.
+    pub(crate) fn rows(
+        conn: &Connection,
+        snapshot: i64,
+    ) -> Result<Vec<(i64, (String, String, Option<String>))>> {
+        Ok(db::fetch(conn, &Self::for_snapshot(snapshot), |r| {
+            let text: Option<String> = r.get(2)?;
+            Ok((r.get(0)?, (r.get(1)?, text.unwrap_or_default(), r.get(3)?)))
+        })?)
+    }
+
+    /// Selects symbol id, relation, written type and resolved target of every relation of the
+    /// snapshot's symbols, in position order.
+    pub fn for_snapshot(snapshot: i64) -> SelectStatement {
+        ShapeQuery::under_symbol(snapshot, IrRelation::Table, IrRelation::SymbolId)
+            .column((IrRelation::Table, IrRelation::SourceRelation))
+            .expr_as(
+                Expr::col((IrType::Table, IrType::Text)),
+                Alias::new("type_text"),
+            )
+            .column((IrType::Table, IrType::TargetName))
+            .left_join(
+                IrType::Table,
+                Expr::col((IrType::Table, IrType::Id))
+                    .equals((IrRelation::Table, IrRelation::TypeId)),
+            )
+            .order_by((IrRelation::Table, IrRelation::SymbolId), Order::Asc)
+            .order_by((IrRelation::Table, IrRelation::Position), Order::Asc)
+            .take()
+    }
+}
+
+/// The attribute values of one snapshot's symbols.
+pub struct AttributeQuery;
+
+impl AttributeQuery {
+    /// Reads every attribute of the snapshot as `(symbol id, (key, value))`, by symbol and in
+    /// insertion order.
+    pub(crate) fn rows(conn: &Connection, snapshot: i64) -> Result<Vec<(i64, (String, String))>> {
+        Ok(db::fetch(conn, &Self::for_snapshot(snapshot), |r| {
+            Ok((r.get(0)?, (r.get(1)?, r.get(2)?)))
+        })?)
+    }
+
+    /// Selects symbol id, key and value of every attribute of the snapshot's symbols.
+    pub fn for_snapshot(snapshot: i64) -> SelectStatement {
+        ShapeQuery::under_symbol(snapshot, IrAttribute::Table, IrAttribute::SymbolId)
+            .column((IrAttribute::Table, IrAttribute::Key))
+            .column((IrAttribute::Table, IrAttribute::Value))
+            .order_by((IrAttribute::Table, IrAttribute::SymbolId), Order::Asc)
+            .order_by((IrAttribute::Table, IrAttribute::Id), Order::Asc)
             .take()
     }
 }
