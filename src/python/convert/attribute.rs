@@ -1,23 +1,31 @@
 //! Builds the symbol of an attribute, with its annotation, value and kind.
 
-use super::*;
+use super::Ctx;
+use super::deprecation::deprecation;
+use super::ext::put_labels;
+use super::helpers::{last_seg, underscore_private};
+use super::symbol::{MemberCx, base_symbol, has_label};
+use crate::model::{Kind, Symbol};
+use crate::python::html::{Item, Object};
 
 impl<'a> Ctx<'a> {
     pub(super) fn attribute_symbol(
         &mut self,
         path: &str,
-        node: &Value,
+        node: &Object,
         parent: &str,
         scope: &str,
         public: bool,
         cx: MemberCx,
     ) -> Symbol {
+        let (annotation, value) = match &node.item {
+            Item::Attribute { annotation, value } => (annotation.as_deref(), value.as_deref()),
+            _ => (None, None),
+        };
         let name = last_seg(path);
-        let lbl = labels(node);
         let in_class = matches!(cx, MemberCx::Class { .. });
         let enum_class = matches!(cx, MemberCx::Class { enum_class: true });
-        let annotation = node.get("annotation").cloned().unwrap_or(Value::Null);
-        let mut ty = self.type_ref(scope, &annotation);
+        let mut ty = self.opt_type_ref(scope, annotation);
         let mut modifiers = Vec::new();
         let mut type_alias = false;
         if let Some(t) = &ty {
@@ -48,7 +56,7 @@ impl<'a> Ctx<'a> {
                 .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_');
         let kind = if type_alias {
             Kind::TypeAlias
-        } else if enum_class && !underscore_private(name) && lbl.contains(&"class-attribute") {
+        } else if enum_class && !underscore_private(name) && has_label(node, "class-attribute") {
             Kind::EnumCase
         } else if modifiers.iter().any(|m| m == "final") || upper {
             Kind::Constant
@@ -58,16 +66,14 @@ impl<'a> Ctx<'a> {
             Kind::Variable
         };
         let mut s = base_symbol(path, kind, node, parent, public);
-        let value = node.get("value").cloned().unwrap_or(Value::Null);
         if type_alias {
-            ty = self.type_ref(scope, &value);
-        } else if !value.is_null() {
-            s.value = Some(self.text(&value));
+            ty = self.opt_type_ref(scope, value);
+        } else if let Some(v) = value {
+            s.value = Some(v.to_string());
         }
         s.ty = ty;
         s.modifiers = modifiers;
-        let decs = self.decorators(node);
-        s.deprecated = self.deprecation(&decs, s.docs.as_deref());
+        s.deprecated = deprecation(node.docs.as_deref());
         put_labels(&mut s, node);
         s
     }
