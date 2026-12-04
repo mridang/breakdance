@@ -114,3 +114,27 @@ fn kinds_follow_nesting_and_the_introducer() {
     let constant = page("m/c", "Global Constant", &["M"], "c", "");
     assert_eq!(Conversion::kind(&constant, Some("let")), Kind::Constant);
 }
+
+#[test]
+/// A symbol is located by its own source link; a member without one takes its container's file
+/// with no line, and a symbol with neither has no location.
+fn a_member_without_a_source_link_takes_its_containers_file() {
+    let link = "<a class='declaration-source-link' \
+                href='https://h/o/r/blob/main/Sources/M/S.swift#L4'>S.swift</a>";
+    let member = "<a class='declaration-source-link' \
+                  href='https://h/o/r/blob/main/Sources/M/S.swift#L9'>S.swift</a>";
+    let pages = [
+        page("m/s", "Structure", &["M"], "S", link),
+        page("m/s/a", "Instance Property", &["M", "S"], "a", member),
+        page("m/s/b", "Instance Property", &["M", "S"], "b", ""),
+        page("m/t", "Structure", &["M"], "T", ""),
+        page("m/t/c", "Instance Property", &["M", "T"], "c", ""),
+    ];
+    let conversion = Conversion::new(&pages);
+    let at = |i: usize| conversion.location(&pages[i]).map(|l| (l.file, l.line));
+    let file = |line| Some(("Sources/M/S.swift".to_string(), line));
+    assert_eq!(at(0), file(Some(4)));
+    assert_eq!(at(1), file(Some(9)));
+    assert_eq!(at(2), file(None));
+    assert_eq!((at(3), at(4)), (None, None));
+}

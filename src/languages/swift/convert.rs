@@ -1,7 +1,8 @@
 //! Builds the Swift snapshot from the pages. The first page of each key is kept, and each symbol
 //! page gives one symbol under its dotted path: its kind, modifiers and generic parameters from
 //! its declaration, a callable's signature, a property's type, its parent page, its requirement
-//! badge and its supertypes. The relationships a page starts are kept as symbol-graph records,
+//! badge, its supertypes and its location, which a member without a source link takes from its
+//! container's file. The relationships a page starts are kept as symbol-graph records,
 //! and the first symbol carries the graph headers and what the pages cannot say.
 
 use super::decl::Callable;
@@ -10,8 +11,8 @@ use super::types::Types;
 use crate::base::convert::{Ext, SnapshotBuilder};
 use crate::base::html::collapse_whitespace;
 use crate::model::{
-    Deprecation, Kind, Origin, Signature, Snapshot, SourceInfo, Supertype, Symbol, TypeRef,
-    Visibility,
+    Deprecation, Kind, Location, Origin, Signature, Snapshot, SourceInfo, Supertype, Symbol,
+    TypeRef, Visibility,
 };
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -96,6 +97,19 @@ impl<'a> Conversion<'a> {
         Types::new(&names.iter().map(String::as_str).collect::<Vec<_>>())
     }
 
+    /// Where a page's symbol is: its own source link, else the file of its nearest enclosing page
+    /// that has one, with no line.
+    fn location(&self, page: &DocPage) -> Option<Location> {
+        let inherited = successors(self.parent(page), |p| self.parent(p)).find_map(|p| {
+            let location = p.location()?;
+            Some(Location {
+                line: None,
+                ..location
+            })
+        });
+        page.location().or(inherited)
+    }
+
     /// `required` or `optional` for a protocol member whose badge says so, under its parent.
     fn requirement(&self, page: &DocPage) -> Option<&'static str> {
         let kind = self.parent(page).and(page.requirement())?;
@@ -151,6 +165,7 @@ impl<'a> Conversion<'a> {
             internal: name.starts_with('_'),
             docs: page.docs(),
             annotations: decl.annotations(),
+            location: self.location(page),
             ..Symbol::new(page.id(), Self::kind(page, decl.introducer()), name)
         };
         self.ext(page, callable.as_ref(), requirement).apply(symbol)
