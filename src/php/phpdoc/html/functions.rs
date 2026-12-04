@@ -19,7 +19,8 @@ pub(crate) fn has_class_article(page: &str) -> bool {
     })
 }
 
-/// True when the page is a phpDocumentor file page (`files/<name>.html`), which may hold no function.
+/// True when the page is a phpDocumentor file page (`files/<name>.html`), which may hold no
+/// function.
 pub(crate) fn has_file_article(page: &str) -> bool {
     let doc = Html::parse_document(page);
     doc.select(&sel("article")).any(|a| has(&a, "-file"))

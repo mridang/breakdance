@@ -1,4 +1,5 @@
-//! Rules for fields: a changed field type, a field that gains `final`, and a writable field that becomes a read-only property.
+//! Rules for fields: a changed field type, a field that gains `final`, and a writable field that
+//! becomes a read-only property.
 
 use super::facts::Facts;
 use super::hit::{Hit, at_new};

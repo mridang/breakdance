@@ -1,4 +1,5 @@
-//! The annotations and the `factory` keyword written before a declaration in its member page source.
+//! The annotations and the `factory` keyword written before a declaration in its member page
+//! source.
 
 /// Annotations written before a declaration in its source, without the `@` and with their
 /// arguments (`Deprecated('use x')`), plus whether it is a `factory`.

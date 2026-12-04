@@ -1,4 +1,5 @@
-//! Reads one declaration page (a class, mixin, enum, extension or extension type) into its dump object.
+//! Reads one declaration page (a class, mixin, enum, extension or extension type) into its dump
+//! object.
 
 use super::super::json::Obj;
 use super::context::Cx;

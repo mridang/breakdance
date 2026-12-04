@@ -9,7 +9,8 @@ use crate::model::{Kind, Origin, Supertype, Symbol, Unresolved};
 use serde_json::json;
 
 /// Adds the supertypes of a type: its superclass, unless implicit, then its interfaces. A type with
-/// an external supertype is recorded as unresolved, since the dump does not list the inherited members.
+/// an external supertype is recorded as unresolved, since the dump does not list the inherited
+/// members.
 pub(crate) fn supertypes(
     t: &JType,
     kind: Kind,

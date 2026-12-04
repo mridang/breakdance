@@ -1,4 +1,5 @@
-//! Reads the declaration, the docs, the type parameters and the members of a type page from its sections.
+//! Reads the declaration, the docs, the type parameters and the members of a type page from its
+//! sections.
 
 use super::invoke::names_in;
 use super::names::section_kind;

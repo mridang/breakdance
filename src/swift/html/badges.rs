@@ -1,4 +1,5 @@
-//! The badges of a DocC page: platform availability, the deprecation badge and the requirement badge.
+//! The badges of a DocC page: platform availability, the deprecation badge and the requirement
+//! badge.
 
 use super::dom::{platform, sel, text_of};
 use scraper::Html;

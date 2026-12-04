@@ -9,10 +9,13 @@ use rusqlite::Connection;
 
 /// Catches a public instance method or property that becomes a singleton member.
 ///
-/// Example: old `def build`, new `def self.build` reports `public Method Client#build became static`.
+/// Example: old `def build`, new `def self.build` reports `public Method Client#build became
+/// static`.
 ///
-/// It breaks users because `client.build` raises `NoMethodError` once the member is a singleton one.
-/// Exceptions: a member with no twin in the other scope is not a scope change and is left to `OBJECT_REMOVED`.
+/// It breaks users because `client.build` raises `NoMethodError` once the member is a singleton
+/// one.
+/// Exceptions: a member with no twin in the other scope is not a scope change and is left to
+/// `OBJECT_REMOVED`.
 pub(crate) struct MemberBecameStatic;
 
 impl Rule for MemberBecameStatic {
@@ -43,10 +46,13 @@ impl Rule for MemberBecameStatic {
 
 /// Catches a public singleton method or property that becomes an instance member.
 ///
-/// Example: old `def self.build`, new `def build` reports `public Method Client.build became an instance member`.
+/// Example: old `def self.build`, new `def build` reports `public Method Client.build became an
+/// instance member`.
 ///
-/// It breaks users because `Client.build` raises `NoMethodError` once the member is an instance one.
-/// Exceptions: a member with no twin in the other scope is not a scope change and is left to `OBJECT_REMOVED`.
+/// It breaks users because `Client.build` raises `NoMethodError` once the member is an instance
+/// one.
+/// Exceptions: a member with no twin in the other scope is not a scope change and is left to
+/// `OBJECT_REMOVED`.
 pub(crate) struct MemberBecameInstance;
 
 impl Rule for MemberBecameInstance {

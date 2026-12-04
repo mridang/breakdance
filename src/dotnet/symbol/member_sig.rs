@@ -5,7 +5,8 @@ use crate::dotnet::text::split::top_level_eq;
 use crate::model::*;
 use serde_json::json;
 
-/// Records the parameter extensions of a callable member, and flags a parameter list that does not match.
+/// Records the parameter extensions of a callable member, and flags a parameter list that does not
+/// match.
 pub(crate) fn attach_params(
     s: &mut Symbol,
     sig: &Option<Callable>,

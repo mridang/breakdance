@@ -1,4 +1,5 @@
-//! The `TRAIT_ASSOCIATED_CONST_ADDED` rule: the Rust breakage check for `trait_associated_const_added`.
+//! The `TRAIT_ASSOCIATED_CONST_ADDED` rule: the Rust breakage check for
+//! `trait_associated_const_added`.
 
 use super::*;
 

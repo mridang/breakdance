@@ -1,4 +1,5 @@
-//! Loads both sides of a comparison into one database and runs a rule on the pair, by its identifier.
+//! Loads both sides of a comparison into one database and runs a rule on the pair, by its
+//! identifier.
 
 use rusqlite::Connection;
 use super_ast::ir::load::load;

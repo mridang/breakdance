@@ -8,14 +8,17 @@ use rusqlite::Connection;
 
 /// A breaking-change rule built from an id, a message template and a comparison function.
 ///
-/// It catches every public symbol that its comparison function reports as changed between the old and the new snapshot,
-/// and emits one breaking finding for each one, with the message template filled in from the hit.
+/// It catches every public symbol that its comparison function reports as changed between the old
+/// and the new snapshot, and emits one breaking finding for each one, with the message template
+/// filled in from the hit.
 ///
-/// Example: the old snapshot has a public function `New` and the new snapshot does not. The OBJECT_REMOVED rule reports
-/// `public Function example.com/lib.New was removed`, a breaking change.
+/// Example: the old snapshot has a public function `New` and the new snapshot does not. The
+/// OBJECT_REMOVED rule reports `public Function example.com/lib.New was removed`, a breaking
+/// change.
 ///
-/// It breaks users because any caller or implementer of the removed or changed symbol stops compiling or behaving the same.
-/// It applies to Go only, and every Go breaking-change rule is one of these.
+/// It breaks users because any caller or implementer of the removed or changed symbol stops
+/// compiling or behaving the same. It applies to Go only, and every Go breaking-change rule is one
+/// of these.
 pub(crate) struct Breakage {
     pub(crate) id: &'static str,
     pub(crate) message: &'static str,

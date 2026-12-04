@@ -1,4 +1,5 @@
-//! Reads a symbol's documentation facts from its YARD tags: internal marks, deprecation, annotations and examples.
+//! Reads a symbol's documentation facts from its YARD tags: internal marks, deprecation,
+//! annotations and examples.
 
 use crate::model::Deprecation;
 use crate::ruby::dump::Tag;

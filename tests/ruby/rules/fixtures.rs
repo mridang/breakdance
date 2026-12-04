@@ -1,4 +1,5 @@
-//! Snapshot builders and the rule runner the Ruby rule tests share, through the public rules and IR APIs.
+//! Snapshot builders and the rule runner the Ruby rule tests share, through the public rules and IR
+//! APIs.
 
 pub use serde_json::json;
 pub use super_ast::model::{

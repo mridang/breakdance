@@ -1,4 +1,5 @@
-//! Rust breakage rule helpers: members_of_pairs, DERIVABLE, newly_deprecated, params_text and others.
+//! Rust breakage rule helpers: members_of_pairs, DERIVABLE, newly_deprecated, params_text and
+//! others.
 
 use crate::ir::schema::SymbolRow;
 use std::collections::{HashMap, HashSet};

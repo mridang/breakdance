@@ -8,7 +8,8 @@ use anyhow::Result;
 use rusqlite::Connection;
 
 parameter_rule!(
-    /// Catches a parameter the old function accepted that the new function no longer has, and that no `*args` or `**kwargs` in the new signature absorbs.
+    /// Catches a parameter the old function accepted that the new function no longer has, and that
+    /// no `*args` or `**kwargs` in the new signature absorbs.
     /// Old: `def f(a, b)`; new: `def f(a)`.
     /// Callers that pass `b`, by keyword or by position, fail with a `TypeError`.
     /// Exceptions: a removed parameter that a variadic parameter of the new signature swallows.
@@ -19,7 +20,8 @@ parameter_rule!(
 );
 
 parameter_rule!(
-    /// Catches a positional parameter whose position changed, so the same positional call binds a different value.
+    /// Catches a positional parameter whose position changed, so the same positional call binds a
+    /// different value.
     /// Old: `def f(a, b)`; new: `def f(b, a)`.
     /// Positional calls pass their arguments to the wrong parameters without raising an error.
     /// Exceptions: a positional parameter that keeps its index is not reported.
@@ -30,7 +32,8 @@ parameter_rule!(
 );
 
 parameter_rule!(
-    /// Catches a parameter whose kind changes in one of Griffe's incompatible directions, such as positional-only to keyword-only.
+    /// Catches a parameter whose kind changes in one of Griffe's incompatible directions, such as
+    /// positional-only to keyword-only.
     /// Old: `def f(a, /)`; new: `def f(*, a)`.
     /// Positional calls that worked before stop binding the parameter.
     /// Exceptions: changes in the other directions, and unchanged variadic parameters.

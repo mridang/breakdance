@@ -1,4 +1,5 @@
-//! The rows of a `dart doc` summary: the feature badges, the summary text, the docs and the row pairs.
+//! The rows of a `dart doc` summary: the feature badges, the summary text, the docs and the row
+//! pairs.
 
 use super::super::json::norm;
 use super::dom::{has_class, sel, text};

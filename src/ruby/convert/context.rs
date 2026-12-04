@@ -1,4 +1,5 @@
-//! The type context of one conversion: the known type ids, the package root and each type's type parameters.
+//! The type context of one conversion: the known type ids, the package root and each type's type
+//! parameters.
 
 use std::collections::{BTreeMap, BTreeSet};
 

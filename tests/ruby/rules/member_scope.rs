@@ -1,4 +1,5 @@
-//! The Ruby member scope rule tests: a public member that moves between instance and singleton scope.
+//! The Ruby member scope rule tests: a public member that moves between instance and singleton
+//! scope.
 
 use super::fixtures::*;
 

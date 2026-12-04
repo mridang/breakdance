@@ -10,7 +10,8 @@ use crate::java::dump::JMember;
 use crate::model::{Symbol, Unresolved};
 use serde_json::json;
 
-/// Converts one member, or None (with an unresolved entry) for a member kind the dump does not know.
+/// Converts one member, or None (with an unresolved entry) for a member kind the dump does not
+/// know.
 pub(crate) fn adapt_member(
     m: &JMember,
     parent: &str,

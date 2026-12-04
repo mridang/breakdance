@@ -10,10 +10,12 @@ use rusqlite::Connection;
 
 /// Catches a parameter whose declared type text changes between the two sides.
 ///
-/// Example: RBS `(String name)` becoming `(Integer name)` reports `parameter name changed type from String to Integer`.
+/// Example: RBS `(String name)` becoming `(Integer name)` reports `parameter name changed type from
+/// String to Integer`.
 ///
 /// It breaks users because a caller that passes the old type no longer matches the signature.
-/// Exceptions: positional parameters are compared by position only when the count is the same, keywords by name, and an unchanged text is not reported.
+/// Exceptions: positional parameters are compared by position only when the count is the same,
+/// keywords by name, and an unchanged text is not reported.
 pub(crate) struct ParameterTypeChanged;
 
 impl Rule for ParameterTypeChanged {

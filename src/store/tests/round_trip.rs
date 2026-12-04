@@ -24,8 +24,8 @@ fn every_snapshot_round_trips_through_the_rows() {
 #[test]
 fn raw_inputs_come_back_byte_equal_and_split_again() {
     let snap = crate::adapters::adapt(
-        "dart",
-        include_str!("../../../tests/fixtures/dart/samples/leakdemo.json"),
+        "rust",
+        include_str!("../../../tests/fixtures/rust/samples/leakdemo.json"),
     )
     .unwrap();
     let inputs = vec![

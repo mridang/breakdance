@@ -1,4 +1,5 @@
-//! The class records the Java adapter builds from javadoc HTML: a type, and the type parameters it declares.
+//! The class records the Java adapter builds from javadoc HTML: a type, and the type parameters it
+//! declares.
 
 use super::members::JMember;
 

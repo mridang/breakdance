@@ -6,10 +6,13 @@ use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// Catches a public member of a container that both snapshots share and the new snapshot no longer has.
-/// Old: `pkg.mod.f` is a public function; new: `pkg.mod` has no `f`. Old: `class C` with a public method `m`; new: `m` is gone.
+/// Catches a public member of a container that both snapshots share and the new snapshot no longer
+/// has.
+/// Old: `pkg.mod.f` is a public function; new: `pkg.mod` has no `f`. Old: `class C` with a public
+/// method `m`; new: `m` is gone.
 /// Callers that import or call the member fail at import or call time.
-/// Exceptions: members of a private container, and members of a container that is missing from one side.
+/// Exceptions: members of a private container, and members of a container that is missing from one
+/// side.
 pub struct ObjectRemoved;
 
 const MESSAGE: &str = "public {kind} {symbol} was removed";

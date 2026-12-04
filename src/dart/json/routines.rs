@@ -34,7 +34,8 @@ pub(super) fn method_members(
     }
 }
 
-/// Adds the constructors of a class-like declaration, with their kind, redirection and implicit flag.
+/// Adds the constructors of a class-like declaration, with their kind, redirection and implicit
+/// flag.
 pub(super) fn constructor_members(
     o: &Obj,
     owner: &str,

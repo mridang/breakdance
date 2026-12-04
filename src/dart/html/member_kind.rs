@@ -12,7 +12,8 @@ pub(super) enum Member {
     Constant,
 }
 
-/// The kind of a summary row in section `sec`. A property is read from its arrow mark (`→` read-only,
+/// The kind of a summary row in section `sec`. A property is read from its arrow mark (`→`
+/// read-only,
 /// `←` write-only, `↔` a getter and setter pair) and from what its member page declares: a field
 /// with the `final` badge stays a field, and a read-only row with no declared getter is a field.
 pub(super) fn member_kind(

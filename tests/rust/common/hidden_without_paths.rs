@@ -1,43 +1,9 @@
 //! Shared fixtures and helpers for the Rust adapter and rule tests.
 
-use serde_json::Value;
-use super_ast::model::{Snapshot, TypeRef};
+use super_ast::model::Snapshot;
 use super_ast::rust::adapt;
 
 use super::*;
-
-/// The sample with `private::Hidden` dropped from `paths` (and from `index` when asked),
-/// optionally with the path as written in the signature replaced.
-pub fn hidden_without_paths(also_index: bool, written: Option<&str>) -> Snapshot {
-    let mut raw: Value = serde_json::from_str(SAMPLE).unwrap();
-    let id = find_path_id(&raw, "private::Hidden").expect("sample names private::Hidden");
-    raw["paths"]
-        .as_object_mut()
-        .unwrap()
-        .remove(&id.to_string());
-    if also_index {
-        raw["index"]
-            .as_object_mut()
-            .unwrap()
-            .remove(&id.to_string());
-    }
-    if let Some(p) = written {
-        rename_path(&mut raw, id, p);
-    }
-    adapt(&raw.to_string()).expect("sample still adapts")
-}
-
-pub const LEAK: &str = include_str!("../../fixtures/rust/samples/leakdemo.json");
-
-pub fn leak_return(s: &Snapshot, id: &str) -> TypeRef {
-    get(s, id)
-        .signature
-        .as_ref()
-        .unwrap()
-        .returns
-        .clone()
-        .unwrap()
-}
 
 /// One rustdoc page: the skeleton `cargo doc` writes around `body`.
 pub fn rd_page(kind: &str, title: &str, body: &str) -> String {

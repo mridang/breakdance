@@ -1,4 +1,5 @@
-//! Rule tests for `enum_variant_marked_deprecated`: each case runs the rule on two snapshots and checks its findings.
+//! Rule tests for `enum_variant_marked_deprecated`: each case runs the rule on two snapshots and
+//! checks its findings.
 
 use crate::common::*;
 use super_ast::ir::rule::Severity;

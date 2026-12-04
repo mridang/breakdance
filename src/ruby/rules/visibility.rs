@@ -8,10 +8,13 @@ use rusqlite::Connection;
 
 /// Catches a public member that becomes protected or private.
 ///
-/// Example: old `def secret` (public), new `private def secret` reports `public Method Client#secret was narrowed from public to private`.
+/// Example: old `def secret` (public), new `private def secret` reports `public Method
+/// Client#secret was narrowed from public to private`.
 ///
-/// It breaks users because callers that use the member with an explicit receiver now raise `NoMethodError`. Exceptions: widening
-/// (private to public) is not reported, and a member whose visibility is unknown on either side is not compared.
+/// It breaks users because callers that use the member with an explicit receiver now raise
+/// `NoMethodError`. Exceptions: widening
+/// (private to public) is not reported, and a member whose visibility is unknown on either side is
+/// not compared.
 pub(crate) struct VisibilityNarrowed;
 
 impl Rule for VisibilityNarrowed {

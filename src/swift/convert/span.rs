@@ -1,4 +1,5 @@
-//! The span of a callable's parameter list in its declaration text, and the parsing of its parameters.
+//! The span of a callable's parameter list in its declaration text, and the parsing of its
+//! parameters.
 
 use super::params::parse_param;
 use super::text::{delta, split_top};

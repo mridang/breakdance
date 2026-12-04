@@ -1,4 +1,5 @@
-//! Helpers shared by the Rust breakage rules: the symbol views, the hit builder and the loaders of both snapshots.
+//! Helpers shared by the Rust breakage rules: the symbol views, the hit builder and the loaders of
+//! both snapshots.
 
 mod attribute_rows;
 mod breakage;

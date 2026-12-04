@@ -1,4 +1,5 @@
-//! Rules for parameters that keep their place but change their kind, their written type or their default.
+//! Rules for parameters that keep their place but change their kind, their written type or their
+//! default.
 
 use super::facts::Facts;
 use super::hit::{Hit, at_new};

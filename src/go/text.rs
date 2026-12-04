@@ -21,7 +21,8 @@ pub fn split_top(s: &str, sep: char) -> Vec<String> {
     out
 }
 
-/// Returns the index of the square bracket that closes the first one in the text, or none if it never closes.
+/// Returns the index of the square bracket that closes the first one in the text, or none if it
+/// never closes.
 pub fn matching_bracket(s: &str) -> Option<usize> {
     let mut depth = 0i32;
     for (i, c) in s.char_indices() {
@@ -39,7 +40,8 @@ pub fn matching_bracket(s: &str) -> Option<usize> {
     None
 }
 
-/// Returns the type parameter names declared on a receiver such as T[K, V], or none without a bracketed list.
+/// Returns the type parameter names declared on a receiver such as T[K, V], or none without a
+/// bracketed list.
 pub fn recv_tparams(recv: &str) -> Option<Vec<String>> {
     let open = recv.find('[')?;
     let close = matching_bracket(&recv[open..])?;

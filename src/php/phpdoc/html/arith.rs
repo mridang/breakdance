@@ -2,7 +2,8 @@
 //! the source text, so the value PHP computes is worked out here, with `*` binding tighter than
 //! `+` and `-`, which are left associative.
 
-/// The value of a chain of decimal integers joined by `+`, `-` and `*`, or `None` for anything else.
+/// The value of a chain of decimal integers joined by `+`, `-` and `*`, or `None` for anything
+/// else.
 pub(crate) fn int_expr(src: &str) -> Option<i64> {
     let (first, rest) = tokens(src)?;
     if rest.is_empty() {

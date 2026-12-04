@@ -11,7 +11,8 @@ use rusqlite::Connection;
 ///
 /// Example: old `class Client`, new `module Client` reports `public Class Client became a Mixin`.
 ///
-/// It breaks users because `Client.new` and subclassing stop working, and `include` stops working when a class is used as a module.
+/// It breaks users because `Client.new` and subclassing stop working, and `include` stops working
+/// when a class is used as a module.
 /// Exceptions: private namespaces are skipped, and only class and module kinds are compared.
 pub(crate) struct TypeKindChanged;
 

@@ -1,4 +1,5 @@
-//! The `UNCONDITIONALLY_SEALED_TRAIT_BECAME_UNSEALED` rule: the Rust breakage check for `unconditionally_sealed_trait_became_unsealed`.
+//! The `UNCONDITIONALLY_SEALED_TRAIT_BECAME_UNSEALED` rule: the Rust breakage check for
+//! `unconditionally_sealed_trait_became_unsealed`.
 
 use super::*;
 

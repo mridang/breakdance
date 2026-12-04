@@ -1,4 +1,5 @@
-//! The second half of the Dart rule table: the member, class, object kind, visibility and constant rules, in the order `ir check` runs them.
+//! The second half of the Dart rule table: the member, class, object kind, visibility and constant
+//! rules, in the order `ir check` runs them.
 
 use super::breakage::{DartRule, rule};
 use super::classes::{class_became_abstract, class_became_final};

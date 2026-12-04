@@ -1,9 +1,11 @@
-//! Builds the symbol of a function, method, constructor or property, with its decorators and modifiers.
+//! Builds the symbol of a function, method, constructor or property, with its decorators and
+//! modifiers.
 
 use super::*;
 
 impl<'a> Ctx<'a> {
-    /// Builds the symbol of one callable: its kind from its labels and decorators, its modifiers, its
+    /// Builds the symbol of one callable: its kind from its labels and decorators, its modifiers,
+    /// its
     /// type parameters, deprecation and, for a function, its signature.
     pub(super) fn function_symbol(
         &mut self,
@@ -61,7 +63,8 @@ impl<'a> Ctx<'a> {
         s
     }
 
-    /// The decorator names of a symbol: the last segment of each decorator, a call reduced to its callee.
+    /// The decorator names of a symbol: the last segment of each decorator, a call reduced to its
+    /// callee.
     pub(super) fn decorator_names(&mut self, decs: &[Value]) -> Vec<String> {
         decs.iter()
             .map(|d| {

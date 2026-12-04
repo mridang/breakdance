@@ -8,12 +8,15 @@ use crate::ir::schema;
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// Catches a method that no longer accepts a positional, keyword or catch-all parameter it used to take.
+/// Catches a method that no longer accepts a positional, keyword or catch-all parameter it used to
+/// take.
 ///
-/// Example: old `def run(a, b)`, new `def run(a)` reports `public Method Client#run lost parameter b`.
+/// Example: old `def run(a, b)`, new `def run(a)` reports `public Method Client#run lost parameter
+/// b`.
 ///
 /// It breaks users because a call that passes the removed parameter raises `ArgumentError`.
-/// Exceptions: a removed positional parameter is fine when the new side takes a rest parameter, and a removed keyword is fine
+/// Exceptions: a removed positional parameter is fine when the new side takes a rest parameter, and
+/// a removed keyword is fine
 /// when the new side takes `**opts`.
 pub(crate) struct ParameterRemoved;
 

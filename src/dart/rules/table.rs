@@ -1,4 +1,5 @@
-//! The first half of the Dart rule table: the object, parameter, return and field rules, in the order `ir check` runs them.
+//! The first half of the Dart rule table: the object, parameter, return and field rules, in the
+//! order `ir check` runs them.
 
 use super::breakage::{DartRule, rule};
 use super::fields::{field_became_final, field_changed_type};

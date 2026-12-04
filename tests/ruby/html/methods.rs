@@ -1,4 +1,5 @@
-//! HTML tests for methods: signatures from the heading, singleton and attribute members, and visibility and alias entries.
+//! HTML tests for methods: signatures from the heading, singleton and attribute members, and
+//! visibility and alias entries.
 
 use crate::common::{INNER, html_snap, sym};
 use serde_json::json;

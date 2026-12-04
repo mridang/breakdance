@@ -1,4 +1,5 @@
-//! Property rules: a property gains `readonly`, an optional interface member becomes required, or a type changes.
+//! Property rules: a property gains `readonly`, an optional interface member becomes required, or a
+//! type changes.
 
 use super::group::Group;
 use super::hit::{Hit, hit};
@@ -60,7 +61,8 @@ ts_rule!(
 ts_rule!(
     /// PROPERTY_OPTIONAL_TO_REQUIRED: an optional interface member becomes required.
     ///
-    /// Example: old `interface Opts { retries?: number }`, new `interface Opts { retries: number }`.
+    /// Example: old `interface Opts { retries?: number }`, new `interface Opts { retries: number
+    /// }`.
     /// Why: object literals that omit the member, and every implementer, stop compiling.
     /// Exceptions: optional members of classes, which the rule does not compare.
     PropertyOptionalToRequired,

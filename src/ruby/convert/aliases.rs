@@ -1,10 +1,12 @@
-//! Resolves the aliases: each alias copies its target's symbol, or is noted as unresolved when the target is missing.
+//! Resolves the aliases: each alias copies its target's symbol, or is noted as unresolved when the
+//! target is missing.
 
 use super::merge::Merge;
 use crate::model::{Kind, Symbol, Unresolved, Visibility};
 use serde_json::json;
 
-/// Adds every pending alias as a symbol that copies its target, keeping the method when one is already defined.
+/// Adds every pending alias as a symbol that copies its target, keeping the method when one is
+/// already defined.
 pub(crate) fn aliases(m: &mut Merge<'_>) {
     for (owner, new, old) in std::mem::take(&mut m.aliases) {
         let id = format!("{owner}#{new}");

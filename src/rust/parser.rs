@@ -1,4 +1,5 @@
-//! Public entry points of the Rust adapter: rustdoc JSON and the HTML pages that stable `cargo doc` writes.
+//! Public entry points of the Rust adapter: rustdoc JSON and the HTML pages that stable `cargo doc`
+//! writes.
 
 use super::{html, json};
 use crate::model::Snapshot;

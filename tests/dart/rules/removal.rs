@@ -1,4 +1,5 @@
-//! Rule order and object removal: the registry order, removed public objects and constructors, and removed supertypes.
+//! Rule order and object removal: the registry order, removed public objects and constructors, and
+//! removed supertypes.
 
 use super::*;
 use std::collections::BTreeSet;

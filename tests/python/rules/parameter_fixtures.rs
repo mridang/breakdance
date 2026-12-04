@@ -1,4 +1,5 @@
-//! Parameter fixtures for the PARAMETER_* rule tests: one function with two positional parameters, and one with a parameter list given by the test.
+//! Parameter fixtures for the PARAMETER_* rule tests: one function with two positional parameters,
+//! and one with a parameter list given by the test.
 
 use super::testing::{function, param};
 use super_ast::model::ParamKind as Model;

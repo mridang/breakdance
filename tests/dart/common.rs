@@ -3,12 +3,6 @@
 use super_ast::dart::parser::adapt_html;
 use super_ast::model::*;
 
-pub const CORE: &str = include_str!("../fixtures/dart/samples/testcontainers_core.api.json");
-
-pub const FIX: &str = include_str!("../fixtures/dart/samples/fixture-features.json");
-
-pub const LEAK: &str = include_str!("../fixtures/dart/samples/leakdemo.json");
-
 pub const LIB: &str = "package:demo_lib/demo_lib.dart";
 
 pub const H_INDEX: &str =

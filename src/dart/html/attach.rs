@@ -1,4 +1,5 @@
-//! Puts the annotations and the `factory` keyword that a member's own page declares onto the member.
+//! Puts the annotations and the `factory` keyword that a member's own page declares onto the
+//! member.
 
 use super::super::json::Obj;
 use serde_json::{Value, json};

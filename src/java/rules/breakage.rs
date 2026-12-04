@@ -1,4 +1,5 @@
-//! The shared check of the Java breakage rules: one comparison over both sides, reported as findings.
+//! The shared check of the Java breakage rules: one comparison over both sides, reported as
+//! findings.
 
 use super::facts::{Side, Sym};
 use crate::ir::rule::{Finding, Rule, SnapshotPair, render};

@@ -1,4 +1,5 @@
-//! The `ENUM_NO_LONGER_NON_EXHAUSTIVE` rule: the Rust breakage check for `enum_no_longer_non_exhaustive`.
+//! The `ENUM_NO_LONGER_NON_EXHAUSTIVE` rule: the Rust breakage check for
+//! `enum_no_longer_non_exhaustive`.
 
 use super::*;
 

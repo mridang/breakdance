@@ -37,8 +37,9 @@ use serde_json::json;
 
 /// phpDocumentor HTML: one page per class (`classes/Ns-Cls.html`, from `phpdoc -t out`). The page
 /// names its own class only through its `classes/<Ns-Cls>.html` heading anchors; PHP identifiers
-/// never contain `-`, so the dashed form maps back to `Ns\Cls` without loss. The pages are read into
-/// the BetterReflection-shaped input of `parser::adapt`, so the JSON and HTML paths share one builder.
+/// never contain `-`, so the dashed form maps back to `Ns\Cls` without loss. The pages are read
+/// into the BetterReflection-shaped input of `parser::adapt`, so the JSON and HTML paths share one
+/// builder.
 ///
 /// Gaps (not in the rendered page, so not invented): `@internal` classes are not generated at all,
 /// attributes and docblock `@param`/`@return` types are absent, `readonly` and promoted flags are

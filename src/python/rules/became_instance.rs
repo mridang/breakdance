@@ -5,10 +5,12 @@ use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// Catches a static method or a classmethod that becomes an instance method, so it now expects a receiver.
+/// Catches a static method or a classmethod that becomes an instance method, so it now expects a
+/// receiver.
 /// Old: `@staticmethod def m()`; new: `def m(self)`.
 /// Calls such as `Class.m()` that worked before fail because the receiver is missing.
-/// Exceptions: a member whose scope does not change, and an instance method that becomes static (see `MemberBecameStatic`).
+/// Exceptions: a member whose scope does not change, and an instance method that becomes static
+/// (see `MemberBecameStatic`).
 pub struct MemberBecameInstance;
 
 impl Rule for MemberBecameInstance {

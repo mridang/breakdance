@@ -1,4 +1,5 @@
-//! The shared rule shape: each breakage class is a `Spec` that finds its hits, and `Typed` adapts it to `Rule`.
+//! The shared rule shape: each breakage class is a `Spec` that finds its hits, and `Typed` adapts
+//! it to `Rule`.
 
 use super::hit::Hit;
 use super::load::load;

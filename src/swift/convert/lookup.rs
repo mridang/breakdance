@@ -1,4 +1,5 @@
-//! The names a declaration uses, each mapped to its USR or to the marker of a generic parameter in scope.
+//! The names a declaration uses, each mapped to its USR or to the marker of a generic parameter in
+//! scope.
 
 use super::types::TYPE_PARAM;
 use crate::swift::dump::Sym;

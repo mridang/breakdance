@@ -1,5 +1,5 @@
-//! The phpDocumentor callable builder: one method or namespace-level function, with its signature and
-//! docs.
+//! The phpDocumentor callable builder: one method or namespace-level function, with its signature
+//! and docs.
 
 use crate::model::*;
 use crate::php::json::attrs::*;

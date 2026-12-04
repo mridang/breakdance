@@ -1,7 +1,8 @@
-//! MEMBER_BECAME_STATIC and MEMBER_BECAME_INSTANCE: a method stops or starts taking its receiver.
-//! A method is instance-bound unless it is a `staticmethod` (modifier `static`) or a `classmethod`
+//! MEMBER_BECAME_STATIC and MEMBER_BECAME_INSTANCE: a method stops or starts taking its receiver. A
+//! method is instance-bound unless it is a `staticmethod` (modifier `static`) or a `classmethod`
 //! (the adapter keeps that word as a raw modifier). A change of scope is reported once, under the
-//! id of the scope the member moved to: a move to `static` or `classmethod` is MEMBER_BECAME_STATIC.
+//! id of the scope the member moved to: a move to `static` or `classmethod` is
+//! MEMBER_BECAME_STATIC.
 
 use super::view::{Comparison, finding};
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
@@ -69,10 +70,10 @@ pub(super) fn check_scope(
     Ok(out)
 }
 
-/// Catches an instance method that becomes a static method or a classmethod, so it no longer takes the receiver.
-/// Old: `def m(self)`; new: `@staticmethod def m()`.
-/// Calls through an instance, such as `obj.m()`, no longer bind the receiver as the first argument.
-/// Exceptions: a member whose scope does not change, and a move from static to classmethod is reported here too.
+/// Catches an instance method that becomes a static method or a classmethod, so it no longer takes
+/// the receiver. Old: `def m(self)`; new: `@staticmethod def m()`. Calls through an instance, such
+/// as `obj.m()`, no longer bind the receiver as the first argument. Exceptions: a member whose
+/// scope does not change, and a move from static to classmethod is reported here too.
 pub struct MemberBecameStatic;
 
 impl Rule for MemberBecameStatic {

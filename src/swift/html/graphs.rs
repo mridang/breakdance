@@ -8,7 +8,8 @@ use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The module graphs of the pages. Links between pages resolve to the page they name, and a module
-/// with no public API renders only its module page, which gives an empty graph rather than an error.
+/// with no public API renders only its module page, which gives an empty graph rather than an
+/// error.
 pub(crate) fn graphs(pages: &[&str]) -> Result<Vec<Value>> {
     let parsed: Vec<Page> = pages.iter().filter_map(|p| parse_page(p)).collect();
     let mut by_url: BTreeMap<String, String> = BTreeMap::new();

@@ -1,4 +1,5 @@
-//! Breaking-change rule tests for the Ruby adapter, one module per rule file, through the public rules API.
+//! Breaking-change rule tests for the Ruby adapter, one module per rule file, through the public
+//! rules API.
 
 mod constant_value;
 mod fixtures;

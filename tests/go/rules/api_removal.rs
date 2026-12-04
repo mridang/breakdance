@@ -1,4 +1,5 @@
-//! Removal rule: removing a public object is flagged, while methods of unexported types are not API.
+//! Removal rule: removing a public object is flagged, while methods of unexported types are not
+//! API.
 
 use super::*;
 

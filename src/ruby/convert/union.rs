@@ -1,10 +1,12 @@
-//! Builds the type reference of a union (`A | B`): its origin is the most specific origin of its members.
+//! Builds the type reference of a union (`A | B`): its origin is the most specific origin of its
+//! members.
 
 use super::context::Ctx;
 use crate::model::{Origin, TypeRef};
 
 impl Ctx {
-    /// Builds the reference for the union `text`, whose top-level members are `parts`, in the scope `scope`.
+    /// Builds the reference for the union `text`, whose top-level members are `parts`, in the scope
+    /// `scope`.
     pub(crate) fn union_type(
         &self,
         text: String,

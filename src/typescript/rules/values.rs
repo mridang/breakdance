@@ -22,7 +22,8 @@ ts_rule!(
     /// CONSTANT_VALUE_CHANGED: a constant or variable with a value has another value.
     ///
     /// Example: old `export const RETRIES = 3;`, new `export const RETRIES = 5;`.
-    /// Why: code that depends on the old value, such as a literal type or a switch, changes behaviour.
+    /// Why: code that depends on the old value, such as a literal type or a switch, changes
+    /// behaviour.
     /// Exceptions: a value that is not recorded on one side, and values of other groups.
     ConstantValueChanged,
     "CONSTANT_VALUE_CHANGED",

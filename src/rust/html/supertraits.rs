@@ -4,7 +4,8 @@ use super::*;
 use crate::model::Supertype;
 
 /// Adds the supertraits of a trait: the `: A + B` list after its name, and the bounds of a
-/// `where Self: C` clause. Rustdoc renders both, so either spelling gives the same `extends` entries.
+/// `where Self: C` clause. Rustdoc renders both, so either spelling gives the same `extends`
+/// entries.
 pub(crate) fn supertraits(after: &str, wheres: &str, sc: &Scope, out: &mut Vec<Supertype>) {
     let mut texts = match after.strip_prefix(':') {
         Some(body) => split_top(body.split('{').next().unwrap_or(""), '+'),

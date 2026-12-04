@@ -1,4 +1,5 @@
-//! Builders for the snapshots the Python rule tests compare, and the run that checks one rule over them.
+//! Builders for the snapshots the Python rule tests compare, and the run that checks one rule over
+//! them.
 
 use rusqlite::Connection;
 /// Builders for the snapshots the rule tests compare.

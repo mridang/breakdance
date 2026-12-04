@@ -1,4 +1,5 @@
-//! Reads the supertypes of a declaration: its superclass, implemented types, mixins and `on` constraints.
+//! Reads the supertypes of a declaration: its superclass, implemented types, mixins and `on`
+//! constraints.
 
 use super::ctx::Ctx;
 use super::helpers::{Obj, s, strs};

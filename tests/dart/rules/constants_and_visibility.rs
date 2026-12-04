@@ -1,4 +1,5 @@
-//! Constant and visibility rules: a changed constant value and a public symbol that becomes private.
+//! Constant and visibility rules: a changed constant value and a public symbol that becomes
+//! private.
 
 use super::*;
 use super_ast::model::{Kind, Visibility};

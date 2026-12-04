@@ -1,4 +1,5 @@
-//! The docstring of a YARD page as plain text, and the notes (deprecation, private API, `@note`) it carries.
+//! The docstring of a YARD page as plain text, and the notes (deprecation, private API, `@note`) it
+//! carries.
 
 use super::helpers::{sel, text};
 use crate::base::html::has_class;

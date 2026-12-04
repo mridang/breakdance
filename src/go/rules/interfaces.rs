@@ -1,4 +1,5 @@
-//! Interface rules: a type that stops implementing a public interface, and an interface that gains an exported method.
+//! Interface rules: a type that stops implementing a public interface, and an interface that gains
+//! an exported method.
 
 use super::hit::{Hit, hit, public_pairs};
 use super::side::Side;

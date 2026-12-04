@@ -1,4 +1,5 @@
-//! Builds the property symbols from the merged attributes: modifiers, visibility, type, docs and raw fields.
+//! Builds the property symbols from the merged attributes: modifiers, visibility, type, docs and
+//! raw fields.
 
 use super::docs::{clean_doc, deprecation, is_internal};
 use super::ext::{put, rbs_member_ext, yard_method_ext};

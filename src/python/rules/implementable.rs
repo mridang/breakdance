@@ -12,10 +12,13 @@ use anyhow::Result;
 use rusqlite::Connection;
 use std::collections::{HashMap, HashSet};
 
-/// Catches a public member added to a Protocol, or an abstract member added to an abstract base class.
+/// Catches a public member added to a Protocol, or an abstract member added to an abstract base
+/// class.
 /// Old: `class P(Protocol)` with `a`; new: the same class with `a` and `b`.
-/// Every class that implements the old protocol or abstract base class must now define `b`, or it can no longer be instantiated or checked.
-/// Exceptions: members that already existed, and containers that are neither Protocols nor abstract base classes.
+/// Every class that implements the old protocol or abstract base class must now define `b`, or it
+/// can no longer be instantiated or checked.
+/// Exceptions: members that already existed, and containers that are neither Protocols nor abstract
+/// base classes.
 pub struct MemberAddedToImplementable;
 
 const MESSAGE: &str = "{symbol} was added to {detail}";

@@ -1,4 +1,5 @@
-//! Merges one RBS declaration: a constant, a type alias, an interface, or a class or module with its members.
+//! Merges one RBS declaration: a constant, a type alias, an interface, or a class or module with
+//! its members.
 
 use super::merge::Merge;
 use super::namespace::ns_symbol;

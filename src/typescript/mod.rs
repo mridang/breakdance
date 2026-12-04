@@ -1,4 +1,5 @@
-//! The TypeScript language adapter: reads TypeDoc HTML pages into snapshots and exposes the TypeScript rules.
+//! The TypeScript language adapter: reads TypeDoc HTML pages into snapshots and exposes the
+//! TypeScript rules.
 
 mod html;
 pub mod parser;

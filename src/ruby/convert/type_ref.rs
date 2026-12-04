@@ -17,7 +17,8 @@ impl Ctx {
         self.build(s, scope, &tv)
     }
 
-    /// Builds the reference for `s`; a union is handed to [`Ctx::union_type`], a `(...)` group is unwrapped.
+    /// Builds the reference for `s`; a union is handed to [`Ctx::union_type`], a `(...)` group is
+    /// unwrapped.
     pub(crate) fn build(&self, s: &str, scope: &str, tv: &[String]) -> TypeRef {
         let text = norm(s);
         let parts = split_top(&text, '|');

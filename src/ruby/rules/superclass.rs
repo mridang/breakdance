@@ -10,10 +10,13 @@ use rusqlite::Connection;
 
 /// Catches a public class whose superclass changes or is removed.
 ///
-/// Example: old `class Client < Base`, new `class Client < Other` reports `changed its superclass from Base to Other`.
+/// Example: old `class Client < Base`, new `class Client < Other` reports `changed its superclass
+/// from Base to Other`.
 ///
-/// It breaks users because inherited methods, constants and `is_a?` checks now come from a different class.
-/// Exceptions: gaining a superclass where there was none, and an `Object` superclass, are not reported.
+/// It breaks users because inherited methods, constants and `is_a?` checks now come from a
+/// different class.
+/// Exceptions: gaining a superclass where there was none, and an `Object` superclass, are not
+/// reported.
 pub(crate) struct SuperclassChanged;
 
 impl Rule for SuperclassChanged {

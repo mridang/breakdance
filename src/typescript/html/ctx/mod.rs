@@ -1,4 +1,5 @@
-//! The HTML page builders: pages, classes, members, accessors, callables and signatures, all on the HTML context.
+//! The HTML page builders: pages, classes, members, accessors, callables and signatures, all on the
+//! HTML context.
 
 use super::*;
 

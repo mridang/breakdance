@@ -49,8 +49,9 @@ pub(crate) fn ty(text: &str) -> Option<Value> {
     Some(json!({ "type": text, "nullable": nullable }))
 }
 
-/// Literal default from the page: JSON for null, booleans, numbers and integer expressions, otherwise
-/// the source text. phpDocumentor writes the keywords with a leading namespace `\`, as `\null`.
+/// Literal default from the page: JSON for null, booleans, numbers and integer expressions,
+/// otherwise the source text. phpDocumentor writes the keywords with a leading namespace `\`, as
+/// `\null`.
 pub(crate) fn literal(src: &str) -> Value {
     match src.trim_start_matches('\\') {
         "null" => Value::Null,

@@ -1,4 +1,5 @@
-//! The visibility rule: a public symbol drops `open`, so it can no longer be overridden outside the module.
+//! The visibility rule: a public symbol drops `open`, so it can no longer be overridden outside the
+//! module.
 
 use super::helpers::{finding, pairs, sides};
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
@@ -7,9 +8,11 @@ use rusqlite::Connection;
 
 /// OBJECT_VISIBILITY_NARROWED catches a public symbol that drops `open` and stays public.
 ///
-/// Old: `open class Engine`. New: `public class Engine`. A subclass of `Engine` in another module stops compiling.
+/// Old: `open class Engine`. New: `public class Engine`. A subclass of `Engine` in another module
+/// stops compiling.
 ///
-/// It breaks users because clients outside the module can no longer subclass or override the symbol. Exceptions:
+/// It breaks users because clients outside the module can no longer subclass or override the
+/// symbol. Exceptions:
 /// dropping `open` to `internal` or lower is a removal, so OBJECT_REMOVED reports it instead.
 pub struct ObjectVisibilityNarrowed;
 

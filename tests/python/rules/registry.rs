@@ -1,4 +1,5 @@
-//! The registry: Python rule ids match `breaking/python.txt`, and every rule is breaking and names its symbol.
+//! The registry: Python rule ids match `breaking/python.txt`, and every rule is breaking and names
+//! its symbol.
 
 use super_ast::python::rules::rules;
 

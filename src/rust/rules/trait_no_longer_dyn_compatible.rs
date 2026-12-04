@@ -1,4 +1,5 @@
-//! The `TRAIT_NO_LONGER_DYN_COMPATIBLE` rule: the Rust breakage check for `trait_no_longer_dyn_compatible`.
+//! The `TRAIT_NO_LONGER_DYN_COMPATIBLE` rule: the Rust breakage check for
+//! `trait_no_longer_dyn_compatible`.
 
 use super::*;
 

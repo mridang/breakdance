@@ -11,7 +11,8 @@ use crate::ir::rule::Severity;
 /// Old: `class Client : Base`. New: `class Client : Base, IDisposable`.
 ///
 /// Why it needs review: a new interface may add members that implementers must provide (those are
-/// caught by `INTERFACE_MEMBER_ADDED`), and a removed one breaks code that relies on the conversion.
+/// caught by `INTERFACE_MEMBER_ADDED`), and a removed one breaks code that relies on the
+/// conversion.
 ///
 /// Exceptions: types whose base list is the same on both sides, including the order of the
 /// interfaces.

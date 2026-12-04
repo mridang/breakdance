@@ -1,4 +1,5 @@
-//! Builds a signature from YARD's parameter and return tags, for a method that RBS does not describe.
+//! Builds a signature from YARD's parameter and return tags, for a method that RBS does not
+//! describe.
 
 use super::context::Ctx;
 use super::yard::yard_type_of;
@@ -6,7 +7,8 @@ use super::yard_params::YardParam;
 use crate::model::{Param, ParamKind, Signature, TypeRef};
 use crate::ruby::dump::Tag;
 
-/// Builds the signature from YARD: parameter types from `@param`, the return type from `@return` (none for a constructor).
+/// Builds the signature from YARD: parameter types from `@param`, the return type from `@return`
+/// (none for a constructor).
 pub(crate) fn from_yard(
     ctx: &Ctx,
     owner: &str,

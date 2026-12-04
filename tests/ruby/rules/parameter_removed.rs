@@ -1,4 +1,5 @@
-//! The Ruby parameter removal rule tests: positional, keyword and catch-all parameters a caller can no longer pass.
+//! The Ruby parameter removal rule tests: positional, keyword and catch-all parameters a caller can
+//! no longer pass.
 
 use super::fixtures::*;
 

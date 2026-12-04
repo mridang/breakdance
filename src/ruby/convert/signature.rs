@@ -1,4 +1,5 @@
-//! Builds a method's signature from its RBS overloads and YARD tags, preferring RBS whenever it parses.
+//! Builds a method's signature from its RBS overloads and YARD tags, preferring RBS whenever it
+//! parses.
 
 use super::context::Ctx;
 use super::rbs_method::{Parsed, parse_method_type};
@@ -9,7 +10,8 @@ use super::yard_params::classify;
 use crate::model::{Signature, TypeParam, TypeRef, Unresolved};
 use crate::ruby::dump::{RMember, Tag, YMethod};
 
-/// Builds the signature and the method's own type parameters for `id`; YARD tags are the fallback to RBS.
+/// Builds the signature and the method's own type parameters for `id`; YARD tags are the fallback
+/// to RBS.
 pub(crate) fn build_signature(
     ctx: &Ctx,
     owner: &str,

@@ -1,4 +1,5 @@
-//! Small tests on symbols and parameters that the Swift rules share: modifiers, kinds and matched parameters.
+//! Small tests on symbols and parameters that the Swift rules share: modifiers, kinds and matched
+//! parameters.
 
 use super::public::{Public, PublicParam};
 use crate::ir::vocab::SymbolKind;

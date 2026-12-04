@@ -1,4 +1,5 @@
-//! Griffe JSON to snapshot conversion: the walk over the dump's modules, classes and functions, and the
+//! Griffe JSON to snapshot conversion: the walk over the dump's modules, classes and functions, and
+//! the
 //! names, types, visibility and inherited members each symbol carries.
 
 mod alias;
@@ -34,7 +35,8 @@ use signature::*;
 pub(super) use snapshot::adapt_value;
 use symbol::*;
 
-/// The state of one conversion: the dump's index, the symbols and problems found so far, and the type
+/// The state of one conversion: the dump's index, the symbols and problems found so far, and the
+/// type
 /// parameters in scope.
 pub(super) struct Ctx<'a> {
     pub(super) roots: Vec<String>,

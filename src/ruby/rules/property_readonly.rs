@@ -10,7 +10,8 @@ use rusqlite::Connection;
 
 /// Catches a public property that loses its writer and becomes read-only.
 ///
-/// Example: old `attr_accessor :name`, new `attr_reader :name` reports `public Property Client#name became read-only`.
+/// Example: old `attr_accessor :name`, new `attr_reader :name` reports `public Property Client#name
+/// became read-only`.
 ///
 /// It breaks users because assignments such as `client.name = value` raise `NoMethodError`.
 /// Exceptions: a property that was already read-only, or that gains a writer, is not reported.

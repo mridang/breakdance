@@ -1,4 +1,5 @@
-//! Reads one snapshot into the Dart facts: the written type texts, the snapshot's symbol subquery and the side loader that fills every table of a `Side`.
+//! Reads one snapshot into the Dart facts: the written type texts, the snapshot's symbol subquery
+//! and the side loader that fills every table of a `Side`.
 
 use super::side::Side;
 use crate::ir::schema::{IrSymbol, IrType, symbols_of};

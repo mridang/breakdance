@@ -1,4 +1,5 @@
-//! Resolves links on a page into qualified names, so type references can be linked to their symbols.
+//! Resolves links on a page into qualified names, so type references can be linked to their
+//! symbols.
 
 use crate::base::html::collapse_whitespace;
 use scraper::{ElementRef, node::Node};

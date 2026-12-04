@@ -1,4 +1,5 @@
-//! The member records the Java adapter builds from javadoc HTML: a method, field, constant or record
+//! The member records the Java adapter builds from javadoc HTML: a method, field, constant or
+//! record
 //! component, and a parameter.
 
 use super::types::JTypeParam;

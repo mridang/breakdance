@@ -1,4 +1,5 @@
-//! TypeDoc HTML reading: the page model, the DOM helpers, the signature text parser and the per-page builders.
+//! TypeDoc HTML reading: the page model, the DOM helpers, the signature text parser and the
+//! per-page builders.
 
 use super::*;
 

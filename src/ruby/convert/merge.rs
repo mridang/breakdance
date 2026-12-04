@@ -1,4 +1,5 @@
-//! The accumulator the merge fills: symbols by id, the pending method and attribute entries, and the aliases.
+//! The accumulator the merge fills: symbols by id, the pending method and attribute entries, and
+//! the aliases.
 
 use super::context::Ctx;
 use crate::model::{Symbol, Unresolved};
@@ -15,7 +16,8 @@ pub(crate) struct MAcc<'a> {
     pub(crate) rbs: Vec<&'a RMember>,
 }
 
-/// An attribute under construction: its reader and writer, the YARD methods behind them and the raw fields it keeps.
+/// An attribute under construction: its reader and writer, the YARD methods behind them and the raw
+/// fields it keeps.
 #[derive(Default)]
 pub(crate) struct AAcc<'a> {
     pub(crate) owner: String,
@@ -28,7 +30,8 @@ pub(crate) struct AAcc<'a> {
     pub(crate) extra: BTreeMap<String, Value>,
 }
 
-/// The state of one merge: the context, whether the input is HTML, the notes, and the symbols and pending entries.
+/// The state of one merge: the context, whether the input is HTML, the notes, and the symbols and
+/// pending entries.
 pub(crate) struct Merge<'a> {
     pub(crate) ctx: Ctx,
     pub(crate) html: bool,

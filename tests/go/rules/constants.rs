@@ -1,4 +1,5 @@
-//! Constant, parameter-type and result-type rules: changed values, changed parameter types and results.
+//! Constant, parameter-type and result-type rules: changed values, changed parameter types and
+//! results.
 
 use super::*;
 

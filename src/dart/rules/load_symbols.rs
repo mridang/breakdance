@@ -1,4 +1,5 @@
-//! Loads the symbols of one snapshot, their values, and the public set: a symbol is public when it and every ancestor are public.
+//! Loads the symbols of one snapshot, their values, and the public set: a symbol is public when it
+//! and every ancestor are public.
 
 use super::side::Side;
 use super::sym::Sym;

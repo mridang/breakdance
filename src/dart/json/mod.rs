@@ -1,4 +1,5 @@
-//! Converts the analyzer JSON dump (the same shape the HTML reader produces) into a snapshot: the ids, kinds, members, types and origins of each declaration.
+//! Converts the declaration dump that the HTML reader produces into a snapshot: the ids, kinds,
+//! members, types and origins of each declaration.
 
 mod accessors;
 mod adapt;

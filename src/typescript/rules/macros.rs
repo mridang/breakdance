@@ -1,4 +1,5 @@
-//! The `ts_rule!` macro that declares a TypeScript rule struct whose check is one search over the two loaded sides.
+//! The `ts_rule!` macro that declares a TypeScript rule struct whose check is one search over the
+//! two loaded sides.
 
 /// Declares a rule struct whose check loads both sides and renders the hits of one search function.
 macro_rules! ts_rule {

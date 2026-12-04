@@ -9,12 +9,12 @@ pub(crate) use yard::{YAttr, YConst, YMethod, YObj, YParam};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// The whole dump, or the objects read from YARD HTML pages (`html` is set there, since pages carry no RBS).
+/// The whole dump, or the objects read from YARD HTML pages (`html` is set there, since pages carry
+/// no RBS).
 #[derive(Deserialize, Default)]
 pub(crate) struct Input {
     pub(crate) format_version: Option<Value>,
     pub(crate) yard_version: Option<String>,
-    pub(crate) rbs_version: Option<String>,
     #[serde(default)]
     pub(crate) yard: Vec<YObj>,
     #[serde(default)]

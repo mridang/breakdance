@@ -1,5 +1,5 @@
-//! Visibility and annotation helpers: the model visibility of a member and the attribute strings of a
-//! declaration.
+//! Visibility and annotation helpers: the model visibility of a member and the attribute strings of
+//! a declaration.
 
 use crate::model::*;
 use crate::php::json::literal::*;

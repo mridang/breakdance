@@ -1,4 +1,5 @@
-//! The modifiers of a symbol: the keywords before its introducer, the access modifier and the implied `static`.
+//! The modifiers of a symbol: the keywords before its introducer, the access modifier and the
+//! implied `static`.
 
 use crate::model::{Kind, Symbol};
 use crate::swift::dump::Sym;

@@ -1,4 +1,5 @@
-//! Reads the members of a class-like declaration: its fields, enum constants, accessors, methods and constructors.
+//! Reads the members of a class-like declaration: its fields, enum constants, accessors, methods
+//! and constructors.
 
 use super::accessors::{getter_members, setter_members};
 use super::ctx::Ctx;

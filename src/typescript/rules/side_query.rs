@@ -1,4 +1,5 @@
-//! Queries over a loaded side: which containers exist, which ancestors are public, and the public members.
+//! Queries over a loaded side: which containers exist, which ancestors are public, and the public
+//! members.
 
 use super::side::Side;
 use crate::ir::schema::SymbolRow;

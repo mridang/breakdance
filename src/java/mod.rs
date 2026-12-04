@@ -1,4 +1,5 @@
-//! The Java language adapter: turns javadoc HTML into snapshots and exposes the Java breakage rules.
+//! The Java language adapter: turns javadoc HTML into snapshots and exposes the Java breakage
+//! rules.
 
 mod convert;
 mod dump;

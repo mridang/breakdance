@@ -1,4 +1,5 @@
-//! Reads a page's method and attribute entries, expanding each attribute into its reader and writer.
+//! Reads a page's method and attribute entries, expanding each attribute into its reader and
+//! writer.
 
 use super::entry::read_member;
 use super::heading::heading_params;

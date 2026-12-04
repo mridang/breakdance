@@ -7,7 +7,8 @@ use crate::php::rules::predicates::*;
 use crate::php::rules::sym::*;
 
 /// Each parameter whose type changed to something other than the old type or the old type with
-/// `null` added. A parameter with no type, or `mixed`, accepts every old value, so it is not a change.
+/// `null` added. A parameter with no type, or `mixed`, accepts every old value, so it is not a
+/// change.
 pub(crate) fn parameter_type_changed(qualified: &str, o: &Sym, n: &Sym) -> Vec<Hit> {
     if !is_callable(o) || !not_private(o) {
         return vec![];

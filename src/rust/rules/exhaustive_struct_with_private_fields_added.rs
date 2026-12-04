@@ -1,4 +1,5 @@
-//! The `EXHAUSTIVE_STRUCT_WITH_PRIVATE_FIELDS_ADDED` rule: the Rust breakage check for `exhaustive_struct_with_private_fields_added`.
+//! The `EXHAUSTIVE_STRUCT_WITH_PRIVATE_FIELDS_ADDED` rule: the Rust breakage check for
+//! `exhaustive_struct_with_private_fields_added`.
 
 use super::*;
 

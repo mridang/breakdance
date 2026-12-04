@@ -6,7 +6,8 @@ use super::*;
 
 impl Ctx<'_> {
     /// Walks the public names of `mid` and the modules they reach. A module already on the
-    /// `ancestors` chain is not entered again, so a re-export cycle (`pub mod a { pub use super::a; }`)
+    /// `ancestors` chain is not entered again, so a re-export cycle (`pub mod a { pub use super::a;
+    /// }`)
     /// ends after one extra level instead of recursing with a longer path each time.
     pub(crate) fn walk(
         &mut self,

@@ -1,4 +1,5 @@
-//! Builds the method and constructor symbols from the merged entries: signatures, visibility, docs and raw fields.
+//! Builds the method and constructor symbols from the merged entries: signatures, visibility, docs
+//! and raw fields.
 
 use super::docs::{clean_doc, deprecation, examples, is_internal, tag_annotations};
 use super::ext::{rbs_member_ext, yard_method_ext};

@@ -6,7 +6,8 @@ use crate::model::Origin;
 use crate::ruby::text::strip_abs;
 
 impl Ctx {
-    /// Classifies a base name (no brackets) written in the scope `scope`, with the type parameters `tv` in scope.
+    /// Classifies a base name (no brackets) written in the scope `scope`, with the type parameters
+    /// `tv` in scope.
     pub(crate) fn base_origin(
         &self,
         base: &str,

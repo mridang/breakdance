@@ -15,7 +15,7 @@ use std::collections::BTreeSet;
 
 /// Converts the emitter JSON into a PHP [`Snapshot`]. The classes are read first, then the
 /// namespace-level functions, and the result is sorted by symbol id.
-pub fn adapt(input: &str) -> Result<Snapshot> {
+pub(crate) fn adapt(input: &str) -> Result<Snapshot> {
     let parsed: Input =
         serde_json::from_str(input).context("php: input is not valid better-reflection JSON")?;
     let functions = parsed.functions;

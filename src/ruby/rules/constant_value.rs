@@ -9,10 +9,13 @@ use rusqlite::Connection;
 
 /// Catches a public constant whose assigned value changes.
 ///
-/// Example: old `MAX = 10`, new `MAX = 20` reports `public Constant Client::MAX changed value from 10 to 20`.
+/// Example: old `MAX = 10`, new `MAX = 20` reports `public Constant Client::MAX changed value from
+/// 10 to 20`.
 ///
-/// It breaks users because code that depends on the old value (limits, defaults, flags) now behaves differently.
-/// Exceptions: a constant without a value on either side is not compared, and a private constant is not considered.
+/// It breaks users because code that depends on the old value (limits, defaults, flags) now behaves
+/// differently.
+/// Exceptions: a constant without a value on either side is not compared, and a private constant is
+/// not considered.
 pub(crate) struct ConstantValueChanged;
 
 impl Rule for ConstantValueChanged {

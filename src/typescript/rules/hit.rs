@@ -1,4 +1,5 @@
-//! What a search returns before it is rendered, and the rendering of hits into findings of one rule.
+//! What a search returns before it is rendered, and the rendering of hits into findings of one
+//! rule.
 
 use super::facts::display;
 use super::member::Member;

@@ -1,4 +1,5 @@
-//! The SQL that selects the public API of a snapshot: public symbols whose every ancestor is public.
+//! The SQL that selects the public API of a snapshot: public symbols whose every ancestor is
+//! public.
 
 use crate::ir::schema::{IrSymbol, SYMBOL_COLUMNS};
 use crate::ir::vocab::Visibility;

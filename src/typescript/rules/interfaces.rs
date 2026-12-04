@@ -23,11 +23,14 @@ fn interface_member_added(old: &Side, new: &Side) -> Vec<Hit> {
 }
 
 ts_rule!(
-    /// INTERFACE_MEMBER_ADDED: a required member is added to an interface that exists on both sides.
+    /// INTERFACE_MEMBER_ADDED: a required member is added to an interface that exists on both
+    /// sides.
     ///
-    /// Example: old `interface Store { get(key: string): string }`, new adds `  delete(key: string): void`.
+    /// Example: old `interface Store { get(key: string): string }`, new adds `  delete(key:
+    /// string): void`.
     /// Why: every type that implements the interface must add the member, or stops compiling.
-    /// Exceptions: optional members, and members of a container that is not an interface on both sides.
+    /// Exceptions: optional members, and members of a container that is not an interface on both
+    /// sides.
     InterfaceMemberAdded,
     "INTERFACE_MEMBER_ADDED",
     "{symbol} was added as a required interface member",

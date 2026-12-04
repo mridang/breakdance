@@ -1,5 +1,6 @@
 //! The TypeScript breaking-change rules over the IR. Members are matched by path, `parent.name`
-//! with a root member written `.name`, not by qualified name, so a changed signature is not a removal.
+//! with a root member written `.name`, not by qualified name, so a changed signature is not a
+//! removal.
 
 pub mod abstracts;
 pub mod bases;

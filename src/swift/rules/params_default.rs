@@ -6,9 +6,11 @@ use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// PARAMETER_CHANGED_DEFAULT catches a parameter whose default expression changes between the snapshots.
+/// PARAMETER_CHANGED_DEFAULT catches a parameter whose default expression changes between the
+/// snapshots.
 ///
-/// Old: `func retry(times: Int = 3)`. New: `func retry(times: Int = 5)`. Callers that omitted the argument
+/// Old: `func retry(times: Int = 3)`. New: `func retry(times: Int = 5)`. Callers that omitted the
+/// argument
 /// get a different value without any change to their code.
 ///
 /// It breaks users because the behaviour of an omitted argument silently changes. Exceptions: a

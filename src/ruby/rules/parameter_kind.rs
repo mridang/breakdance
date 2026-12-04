@@ -10,7 +10,8 @@ use rusqlite::Connection;
 
 /// Catches a parameter whose kind changes, such as positional to keyword.
 ///
-/// Example: old `def run(retries)`, new `def run(retries:)` reports `public Method Client#run parameter retries changed from positional_or_keyword to keyword_only`.
+/// Example: old `def run(retries)`, new `def run(retries:)` reports `public Method Client#run
+/// parameter retries changed from positional_or_keyword to keyword_only`.
 ///
 /// It breaks users because positional calls no longer bind the parameter by position.
 /// Exceptions: parameters of the same kind are not reported, and a parameter is matched by name.

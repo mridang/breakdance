@@ -1,4 +1,5 @@
-//! The consumer-facing group of a TypeScript symbol kind, the same table the removed Cozo rules used.
+//! The consumer-facing group of a TypeScript symbol kind, the same table the removed Cozo rules
+//! used.
 
 use crate::ir::schema::SymbolRow;
 use crate::ir::vocab::SymbolKind;

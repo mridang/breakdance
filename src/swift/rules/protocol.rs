@@ -11,11 +11,14 @@ use std::collections::BTreeMap;
 
 /// PROTOCOL_REQUIREMENT_ADDED catches a new method or property requirement on a public protocol.
 ///
-/// Old: `public protocol Store { func load() }`. New: `public protocol Store { func load(); func save() }`.
+/// Old: `public protocol Store { func load() }`. New: `public protocol Store { func load(); func
+/// save() }`.
 /// Every type that conforms to `Store` must now implement `save()`.
 ///
-/// It breaks users because each conforming type that lacks the requirement no longer compiles. Exceptions:
-/// a requirement that a protocol extension supplies a default for is still reported, since the default is not
+/// It breaks users because each conforming type that lacks the requirement no longer compiles.
+/// Exceptions:
+/// a requirement that a protocol extension supplies a default for is still reported, since the
+/// default is not
 /// recorded in the IR; a requirement that already existed is not reported.
 pub struct ProtocolRequirementAdded;
 

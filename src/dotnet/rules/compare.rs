@@ -1,4 +1,5 @@
-//! Comparison helpers shared by the rules: pairing old and new symbols, removals and visibility ranks.
+//! Comparison helpers shared by the rules: pairing old and new symbols, removals and visibility
+//! ranks.
 
 use super::hit::Hit;
 use super::side::{Member, Side};

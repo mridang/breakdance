@@ -1,4 +1,5 @@
-//! Rules for members: a member that becomes static or instance, and a member added to a type that others can implement.
+//! Rules for members: a member that becomes static or instance, and a member added to a type that
+//! others can implement.
 
 use super::facts::Facts;
 use super::hit::{Hit, at_new, sym_hit};

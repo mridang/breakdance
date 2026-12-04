@@ -1,4 +1,5 @@
-//! The Dart rule wrapper: it loads the facts of both snapshots, runs one comparison and renders its hits as breaking findings.
+//! The Dart rule wrapper: it loads the facts of both snapshots, runs one comparison and renders its
+//! hits as breaking findings.
 
 use super::facts::Facts;
 use super::hit::Hit;

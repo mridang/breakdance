@@ -1,4 +1,5 @@
-//! What a rule found before it becomes a finding: the symbol, its kind word, its location and the placeholder values.
+//! What a rule found before it becomes a finding: the symbol, its kind word, its location and the
+//! placeholder values.
 
 /// What a rule found before it becomes a `Finding`.
 pub(crate) struct Hit {

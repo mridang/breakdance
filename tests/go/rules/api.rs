@@ -1,4 +1,5 @@
-//! Public API breakage rules: rule order, removed and added parameters, and added interface methods.
+//! Public API breakage rules: rule order, removed and added parameters, and added interface
+//! methods.
 
 use super::*;
 

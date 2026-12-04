@@ -1,11 +1,13 @@
-//! The type links and type text of a `dart doc` page: the type a link names and the names a type leaves unlinked.
+//! The type links and type text of a `dart doc` page: the type a link names and the names a type
+//! leaves unlinked.
 
 use super::context::Cx;
 use super::dom::{sel, text};
 use scraper::ElementRef;
 
 /// The type name and declaring library a link points to. Classes, mixins and extension types are
-/// `Name-kind.html`; enums, extensions and typedefs are a bare `Name.html`, which is a type only in a
+/// `Name-kind.html`; enums, extensions and typedefs are a bare `Name.html`, which is a type only in
+/// a
 /// library directory (or `dart:`), never in a member's directory (`Repo/find.html`).
 fn link_target(href: &str, cx: &Cx) -> Option<(String, String)> {
     let path = href.split(['#', '?']).next()?;
@@ -54,7 +56,8 @@ fn idents(s: &str) -> Vec<String> {
         .collect()
 }
 
-/// Text of a type, recording where its links lead and which names are not linked. Parameter names of
+/// Text of a type, recording where its links lead and which names are not linked. Parameter names
+/// of
 /// a function type are not types, so they are not recorded.
 pub(super) fn type_text(e: ElementRef, cx: &mut Cx) -> String {
     for a in e.select(&sel("a")) {

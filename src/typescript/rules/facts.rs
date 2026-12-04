@@ -1,4 +1,5 @@
-//! Path and type-text helpers over the loaded rows: a symbol's path, its display form, its type text and base names.
+//! Path and type-text helpers over the loaded rows: a symbol's path, its display form, its type
+//! text and base names.
 
 use crate::ir::schema::{self, SymbolRow};
 use anyhow::Result;

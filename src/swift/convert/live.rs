@@ -5,7 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// The symbols that take part in the snapshot, keyed by USR, with the skipped synthesized ones.
 pub(crate) struct Live {
-    /// Each live symbol with the module of the graph it came from. A repeated USR keeps its first copy.
+    /// Each live symbol with the module of the graph it came from. A repeated USR keeps its first
+    /// copy.
     pub(crate) by_usr: BTreeMap<String, (Sym, String)>,
     /// The USRs of the synthesized symbols that were skipped.
     pub(crate) synth_usrs: BTreeSet<String>,

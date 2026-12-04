@@ -1,4 +1,5 @@
-//! The Ruby required-parameter rule: a callable that gains a required positional or keyword parameter.
+//! The Ruby required-parameter rule: a callable that gains a required positional or keyword
+//! parameter.
 
 use super::finding::finding;
 use super::param_diff::added_required;
@@ -10,7 +11,8 @@ use rusqlite::Connection;
 
 /// Catches a method that gains a required positional or keyword parameter.
 ///
-/// Example: old `def run(a)`, new `def run(a, b)` reports `public Method Client#run gained required parameter b`.
+/// Example: old `def run(a)`, new `def run(a, b)` reports `public Method Client#run gained required
+/// parameter b`.
 ///
 /// It breaks users because every existing call that omits the new parameter raises `ArgumentError`.
 /// Exceptions: optional parameters are not reported.

@@ -1,4 +1,5 @@
-//! The `ENUM_VARIANT_MARKED_DEPRECATED` rule: the Rust breakage check for `enum_variant_marked_deprecated`.
+//! The `ENUM_VARIANT_MARKED_DEPRECATED` rule: the Rust breakage check for
+//! `enum_variant_marked_deprecated`.
 
 use super::*;
 

@@ -62,11 +62,11 @@ fn dotnet_html_goes_through_the_docfx_html_adapter() {
 #[test]
 fn json_still_goes_through_the_json_adapter() {
     let s = adapt(
-        "go",
-        include_str!("../../tests/fixtures/go/samples/leakdemo.json"),
+        "rust",
+        include_str!("../../tests/fixtures/rust/samples/leakdemo.json"),
     )
     .unwrap();
-    assert!(s.source.tool.contains("extractors/go"));
-    assert!(adapt("go", "{}").is_err());
+    assert_eq!(s.source.tool, "rustdoc-json");
+    assert!(adapt("rust", "{}").is_err());
     assert!(adapt("cobol", "{}").is_err());
 }

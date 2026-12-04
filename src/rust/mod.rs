@@ -12,7 +12,8 @@
 //! features beyond the rendered note, `as _` re-exports). Pages are read by their rustdoc
 //! `generator` meta tag, so `all.html`, `help.html` and the source pages are skipped.
 //!
-//! JSON input: only `format_version` 61 is accepted; any other value is rejected with an error naming it.
+//! JSON input: only `format_version` 61 is accepted; any other value is rejected with an error
+//! naming it.
 //! The input is read as `serde_json::Value`, so no `rustdoc-types` dependency is needed.
 //!
 //! # Ids
@@ -66,7 +67,8 @@
 //! Visibility: `public`, or `default` (inherited: variants, trait items) maps to `Public`;
 //! `crate` and `restricted` map to `Internal`. Non-public items in the dump (produced with
 //! `--document-private-items`) that no public path reaches are emitted under their definition
-//! path (`crate::module::Item`), so public signatures that name them resolve. `internal` is set for `__`-prefixed names and
+//! path (`crate::module::Item`), so public signatures that name them resolve. `internal` is set for
+//! `__`-prefixed names and
 //! unstable items. `doc(hidden)` items are not in the input at all. Public items that no public
 //! path reaches (private-in-public) are listed in `Snapshot::unresolved`, as is anything else
 //! the adapter cannot map. TypeRef origin is `TypeParam` for generic parameters in scope (lifetimes
@@ -74,7 +76,8 @@
 //! the dump leaves out of `paths`, with no `target`), `Builtin` for `std`/`core`/`alloc`,
 //! `External` for other crates; `target` is the public id for internal types and the full path
 //! (`core::option::Option`) otherwise. `target`, `paths` and
-//! `external_crates` are stored on the crate root (`ext["rustdoc_target"]` ...); every item is kept as
+//! `external_crates` are stored on the crate root (`ext["rustdoc_target"]` ...); every item is kept
+//! as
 //! written in `ext["rustdoc_item"]`, items no symbol stores in the root's
 //! `ext["rustdoc_index_unstored"]`. Output is sorted by id.
 

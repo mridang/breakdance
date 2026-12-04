@@ -1,41 +1,7 @@
-//! Checks that the pkg.go.dev HTML reading agrees with the JSON dump of the same package.
+//! Checks the leaked and hidden types that the pkg.go.dev HTML reading keeps visible.
 
 use crate::common::*;
-use super_ast::go::parser::adapt;
 use super_ast::model::*;
-
-#[test]
-fn html_exported_api_matches_the_json_dump() {
-    let (h, j) = (html_snap(), adapt(LEAK).unwrap());
-    assert_eq!(h.package, j.package);
-    assert!(h.source.tool.starts_with("godoc-html"));
-    for sym in &h.symbols {
-        let other = j
-            .symbols
-            .iter()
-            .find(|x| x.id == sym.id)
-            .unwrap_or_else(|| panic!("json lacks {}", sym.id));
-        assert_eq!(
-            (sym.kind, sym.visibility),
-            (other.kind, other.visibility),
-            "{}",
-            sym.id
-        );
-        assert_eq!(sym.parent, other.parent, "{}", sym.id);
-        if !sym.id.ends_with(".Peek") {
-            assert_eq!(sym.signature, other.signature, "{}", sym.id);
-        }
-    }
-    let json_ids: Vec<&str> = j
-        .symbols
-        .iter()
-        .filter(|s| s.visibility != Visibility::Private)
-        .map(|s| s.id.as_str())
-        .collect();
-    for id in json_ids {
-        assert!(h.symbols.iter().any(|s| s.id == id), "html lacks {id}");
-    }
-}
 
 #[test]
 fn html_leaks_survive() {

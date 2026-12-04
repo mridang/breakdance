@@ -1,4 +1,5 @@
-//! Parameter rules: removed, added, optional-to-required, positional-to-named and reordered parameters.
+//! Parameter rules: removed, added, optional-to-required, positional-to-named and reordered
+//! parameters.
 
 use super::*;
 use super_ast::model::ParamKind;

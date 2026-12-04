@@ -1,4 +1,5 @@
-//! The rustdoc HTML adapter: reads the pages `cargo doc` writes into a snapshot, one concept per file.
+//! The rustdoc HTML adapter: reads the pages `cargo doc` writes into a snapshot, one concept per
+//! file.
 
 mod adapt;
 mod apply_callable;

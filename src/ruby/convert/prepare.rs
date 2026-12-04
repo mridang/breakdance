@@ -1,4 +1,5 @@
-//! Prepares one conversion: keeps the YARD objects and RBS declarations that are not noise, notes RBS parse errors, and builds the type context.
+//! Prepares one conversion: keeps the YARD objects and RBS declarations that are not noise, notes
+//! RBS parse errors, and builds the type context.
 
 use super::context::Ctx;
 use super::filter::noisy;

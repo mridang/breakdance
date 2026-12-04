@@ -4,7 +4,8 @@ use super::facts::Facts;
 use super::hit::{Hit, at_new};
 use crate::ir::vocab::SymbolKind;
 
-/// A constant whose written value changes: code compiled against the old value now gets another one.
+/// A constant whose written value changes: code compiled against the old value now gets another
+/// one.
 pub(super) fn constant_value_changed(f: &Facts) -> Vec<Hit> {
     f.both()
         .into_iter()

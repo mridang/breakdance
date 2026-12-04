@@ -51,7 +51,8 @@ fn place_member(o: &mut Obj, m: Member, mo: Obj, n: &str, enum_value: bool) {
     }
 }
 
-/// Adds an enum constant to the `constants` list of `o`. The constant keeps its docs, deprecation and
+/// Adds an enum constant to the `constants` list of `o`. The constant keeps its docs, deprecation
+/// and
 /// annotations.
 fn enum_constant(o: &mut Obj, n: &str, mo: &Obj) {
     let mut c = Obj::new();

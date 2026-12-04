@@ -1,4 +1,5 @@
-//! Type references: the names a declaration uses, resolved to an origin and a target where possible.
+//! Type references: the names a declaration uses, resolved to an origin and a target where
+//! possible.
 
 use super::origin::classify;
 use super::text::{find_top, norm, split_top};

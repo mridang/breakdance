@@ -41,7 +41,8 @@ impl Comparison {
             .collect()
     }
 
-    /// The canonical name of a base written as `text` in `class` (`canon`, as the removed Cozo rules had it). An
+    /// The canonical name of a base written as `text` in `class` (`canon`, as the removed Cozo
+    /// rules had it). An
     /// import alias in the class's scope wins and names its resolved target. Otherwise a sibling
     /// symbol of that name in the same scope names itself. Otherwise the text stands.
     pub fn canonical_base(

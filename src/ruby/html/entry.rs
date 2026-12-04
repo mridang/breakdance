@@ -1,4 +1,5 @@
-//! Reads one method entry of a YARD page: its heading, visibility, docstring, tags and source location.
+//! Reads one method entry of a YARD page: its heading, visibility, docstring, tags and source
+//! location.
 
 use super::docs::{doc_text, notes};
 use super::heading::source_at;

@@ -1,4 +1,5 @@
-//! Parameter-type rule: the declared type text at a position changes, unless the change is a widening.
+//! Parameter-type rule: the declared type text at a position changes, unless the change is a
+//! widening.
 
 use super::hit::{Hit, hit};
 use super::macros::ts_rule;
@@ -6,7 +7,8 @@ use super::pairs::callable_pairs;
 use super::side::Side;
 use super::typing::assignable;
 
-/// True when a parameter typed `old` accepts every value of type `new`, so the change is a widening.
+/// True when a parameter typed `old` accepts every value of type `new`, so the change is a
+/// widening.
 fn widens(old: Option<&str>, new: Option<&str>) -> bool {
     match (old, new) {
         (Some(a), Some(b)) => assignable(a, b),

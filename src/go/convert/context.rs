@@ -1,9 +1,11 @@
-//! The conversion context that carries the module path, known types and type parameters through a dump.
+//! The conversion context that carries the module path, known types and type parameters through a
+//! dump.
 
 use crate::go::dump::NamedSpec;
 use std::collections::BTreeSet;
 
-/// Carries the module path, the known type names and the type parameters in scope during conversion.
+/// Carries the module path, the known type names and the type parameters in scope during
+/// conversion.
 pub struct ConvertContext<'a> {
     pub module: &'a str,
     pub known: &'a BTreeSet<String>,

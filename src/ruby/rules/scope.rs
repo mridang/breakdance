@@ -1,4 +1,5 @@
-//! Pairs a member with its twin in the other scope, so a method that changed between instance and singleton is not a removal.
+//! Pairs a member with its twin in the other scope, so a method that changed between instance and
+//! singleton is not a removal.
 
 use super::symbols::{Symbols, separator};
 use crate::ir::schema::SymbolRow;

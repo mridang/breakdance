@@ -1,4 +1,5 @@
-//! Parameter-list rules: a position removed, a new required position, or an optional one made required.
+//! Parameter-list rules: a position removed, a new required position, or an optional one made
+//! required.
 
 use super::hit::{Hit, hit};
 use super::macros::ts_rule;
@@ -80,7 +81,8 @@ ts_rule!(
 ts_rule!(
     /// PARAMETER_CHANGED_REQUIRED: an optional parameter at a position became required.
     ///
-    /// Example: old `greet(name: string, loud?: boolean)`, new `greet(name: string, loud: boolean)`.
+    /// Example: old `greet(name: string, loud?: boolean)`, new `greet(name: string, loud:
+    /// boolean)`.
     /// Why: calls that omit the argument stop compiling.
     /// Exceptions: a parameter that stays optional, and one that was already required.
     ParameterChangedRequired,

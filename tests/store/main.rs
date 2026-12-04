@@ -55,8 +55,8 @@ fn imported(name: &str) -> String {
     let db = scratch_db(name);
     let o = run(&[
         "import",
-        "dart",
-        &path("tests/fixtures/dart/samples/leakdemo.json"),
+        "rust",
+        &path("tests/fixtures/rust/samples/leakdemo.json"),
         "--db",
         &db,
     ]);

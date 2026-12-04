@@ -6,7 +6,7 @@ use crate::dotnet;
 use crate::go::parser::GoParser;
 use crate::java;
 use crate::model::Snapshot;
-use crate::php::{parser, phpdoc};
+use crate::php::phpdoc;
 use crate::python;
 use crate::ruby;
 use crate::rust;
@@ -53,17 +53,10 @@ fn adapt_xml(language: &str, inputs: &[&str]) -> Result<Snapshot> {
 
 fn adapt_json(language: &str, inputs: &[&str]) -> Result<Snapshot> {
     match language {
-        "go" => GoParser.parse(InputFormat::Json, inputs),
-        _ => {
-            let [input] = inputs else {
-                bail!("{language} takes exactly one input, got {}", inputs.len());
-            };
-            match language {
-                "php" => parser::adapt(input),
-                "rust" => rust::adapt(input),
-                "dart" => dart::parser::adapt(input),
-                other => bail!("{other} has no JSON input; HTML is supported for {HTML_LANGUAGES:?}"),
-            }
-        }
+        "rust" => match inputs {
+            [input] => rust::adapt(input),
+            _ => bail!("rust takes exactly one input, got {}", inputs.len()),
+        },
+        other => bail!("{other} has no JSON input; HTML is supported for {HTML_LANGUAGES:?}"),
     }
 }

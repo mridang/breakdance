@@ -1,4 +1,5 @@
-//! Library surface of super-ast: the shared base layer, the Go adapter, the IR and the commands the binary runs.
+//! Library surface of super-ast: the shared base layer, the Go adapter, the IR and the commands
+//! the binary runs.
 
 mod adapters;
 pub mod base;

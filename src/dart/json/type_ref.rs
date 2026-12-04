@@ -1,4 +1,5 @@
-//! Reads a type from its text and resolves its origin and target from the names the dump declares and references.
+//! Reads a type from its text and resolves its origin and target from the names the dump declares
+//! and references.
 
 use super::builtins::BUILTINS;
 use super::ctx::Ctx;

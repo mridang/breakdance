@@ -1,4 +1,5 @@
-//! What a member's declaration source says that its summary row does not: a getter, a setter's parameter and a pair's setter.
+//! What a member's declaration source says that its summary row does not: a getter, a setter's
+//! parameter and a pair's setter.
 
 use super::super::json::Obj;
 use serde_json::json;

@@ -21,8 +21,8 @@ fn import_prints_the_snapshot_id_and_writes_the_database() {
 fn import_reads_a_raw_extractor_sample_through_the_adapter() {
     let dir = scratch("raw-sample");
     let db = dir.join("store.db");
-    let sample = root().join("tests/fixtures/go/samples/leakdemo.json");
-    assert_eq!(import("go", &sample, &db), "1");
+    let sample = root().join("tests/fixtures/rust/samples/leakdemo.json");
+    assert_eq!(import("rust", &sample, &db), "1");
 }
 
 #[test]

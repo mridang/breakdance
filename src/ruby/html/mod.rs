@@ -19,7 +19,8 @@ use read_page::read_page;
 use scraper::Html;
 use serde_json::json;
 
-/// Reads the class and module pages among the inputs into one input, with the YARD version that wrote them.
+/// Reads the class and module pages among the inputs into one input, with the YARD version that
+/// wrote them.
 pub(crate) fn read(pages: &[&str]) -> Result<(Input, Option<String>)> {
     if pages.is_empty() {
         bail!("no YARD HTML pages given");
@@ -48,7 +49,6 @@ pub(crate) fn read(pages: &[&str]) -> Result<(Input, Option<String>)> {
     let input = Input {
         format_version: Some(json!(1)),
         yard_version: version.clone(),
-        rbs_version: None,
         yard: objs,
         rbs: vec![],
         html: true,

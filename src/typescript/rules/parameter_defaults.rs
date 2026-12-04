@@ -1,4 +1,5 @@
-//! Parameter default and kind rules: a default value changes, or a fixed parameter becomes a rest one.
+//! Parameter default and kind rules: a default value changes, or a fixed parameter becomes a rest
+//! one.
 
 use super::hit::{Hit, hit};
 use super::macros::ts_rule;
@@ -41,7 +42,8 @@ ts_rule!(
     /// PARAMETER_CHANGED_DEFAULT: a parameter's default value changed.
     ///
     /// Example: old `greet(name = "world")`, new `greet(name = "there")`.
-    /// Why: callers that relied on the old default now get different behaviour without a compile error.
+    /// Why: callers that relied on the old default now get different behaviour without a compile
+    /// error.
     /// Exceptions: a parameter that gains or loses its default is not compared here.
     ParameterChangedDefault,
     "PARAMETER_CHANGED_DEFAULT",

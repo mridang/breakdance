@@ -1,4 +1,5 @@
-//! Query-plan tests for the rule queries: each one reads a snapshot through an index, never a full scan.
+//! Query-plan tests for the rule queries: each one reads a snapshot through an index, never a full
+//! scan.
 
 use crate::common::*;
 use super_ast::rust::rules::{attribute_query, modifier_query, relation_query};

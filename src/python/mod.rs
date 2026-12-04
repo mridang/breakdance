@@ -1,5 +1,6 @@
 //! Python adapter: converts the mkdocstrings-python HTML page rendered for each module into a
-//! [`Snapshot`] ([`parser::adapt_html`]). The pages are read into the Griffe dump shape, then handled
+//! [`Snapshot`] ([`parser::adapt_html`]). The pages are read into the Griffe dump shape, then
+//! handled
 //! by the shared conversion in `json`.
 //!
 //! HTML input: what the page gives and what it does not.

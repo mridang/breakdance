@@ -1,4 +1,5 @@
-//! Reads the `dart doc` page layout into the dump format the JSON adapter reads: the library page, one page per declaration and the member pages.
+//! Reads the `dart doc` page layout into the dump format the JSON adapter reads: the library page,
+//! one page per declaration and the member pages.
 
 mod annotations;
 mod attach;

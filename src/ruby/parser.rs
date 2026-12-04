@@ -26,7 +26,8 @@ impl LanguageParser for RubyParser {
     }
 }
 
-/// Parses YARD's HTML pages (`yard doc`, default template) into a snapshot, noting what HTML cannot carry.
+/// Parses YARD's HTML pages (`yard doc`, default template) into a snapshot, noting what HTML cannot
+/// carry.
 pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
     let (inp, version) = read(pages)?;
     let tool = format!("yard html (yard {})", version.as_deref().unwrap_or("?"));

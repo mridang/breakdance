@@ -8,11 +8,14 @@ use crate::ir::schema;
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// Catches an optional parameter whose default value changes. It is a review finding, not a breaking one.
+/// Catches an optional parameter whose default value changes. It is a review finding, not a
+/// breaking one.
 ///
-/// Example: old `def run(retries: 3)`, new `def run(retries: 5)` reports `parameter retries default changed from 3 to 5`.
+/// Example: old `def run(retries: 3)`, new `def run(retries: 5)` reports `parameter retries default
+/// changed from 3 to 5`.
 ///
-/// It is reported for review because omitted arguments now mean something else, but every existing call still compiles and runs.
+/// It is reported for review because omitted arguments now mean something else, but every existing
+/// call still compiles and runs.
 /// Exceptions: required parameters, and defaults that are the same on both sides, are not reported.
 pub(crate) struct ParameterChangedDefault;
 

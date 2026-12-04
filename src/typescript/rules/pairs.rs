@@ -1,4 +1,5 @@
-//! Pairs of old and new members: by path, by group, callables, and the interface test the rules share.
+//! Pairs of old and new members: by path, by group, callables, and the interface test the rules
+//! share.
 
 use super::group::Group;
 use super::member::Member;

@@ -1,4 +1,5 @@
-//! The finding a Dart rule reports before it is rendered, and the helpers that build one from a symbol.
+//! The finding a Dart rule reports before it is rendered, and the helpers that build one from a
+//! symbol.
 
 use super::facts::Facts;
 use super::sym::Sym;

@@ -1,4 +1,5 @@
-//! The declarations the entry library of a `dart doc` package lists, with their library directories.
+//! The declarations the entry library of a `dart doc` package lists, with their library
+//! directories.
 
 use super::dom::sel;
 use super::page::Page;

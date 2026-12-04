@@ -6,13 +6,17 @@ use anyhow::Result;
 use rusqlite::Connection;
 use std::collections::BTreeSet;
 
-/// CONFORMANCE_REMOVED catches a public type that no longer lists a supertype or conformance it had.
+/// CONFORMANCE_REMOVED catches a public type that no longer lists a supertype or conformance it
+/// had.
 ///
-/// Old: `public struct Token: Codable, Hashable`. New: `public struct Token: Codable`. Code that passes a
+/// Old: `public struct Token: Codable, Hashable`. New: `public struct Token: Codable`. Code that
+/// passes a
 /// `Token` where a `Hashable` is needed, or that uses it as a dictionary key, stops compiling.
 ///
-/// It breaks users because every use that relied on the lost protocol no longer type-checks. Exceptions:
-/// a conformance that is gained is never reported, and a type that is not public on both sides is skipped.
+/// It breaks users because every use that relied on the lost protocol no longer type-checks.
+/// Exceptions:
+/// a conformance that is gained is never reported, and a type that is not public on both sides is
+/// skipped.
 pub struct ConformanceRemoved;
 
 impl Rule for ConformanceRemoved {

@@ -1,7 +1,8 @@
 //! The Python breakage rules: Griffe's breakage kinds (`griffe/_internal/diff.py`) read from the
 //! IR. Each rule keeps the id, severity and breaking set of `src/ir/rules/breaking/python.txt`.
 //! The two attribute kinds of the Cozo rules (ATTRIBUTE_CHANGED_TYPE, ATTRIBUTE_CHANGED_VALUE)
-//! are not here: Griffe never yields them and `Severity` has no non-breaking level to report them at.
+//! are not here: Griffe never yields them and `Severity` has no non-breaking level to report them
+//! at.
 
 /// The class base rule.
 pub mod bases;

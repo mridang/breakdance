@@ -1,5 +1,5 @@
-//! The judges of access: a visibility that was reduced, and a member that changed between static and
-//! instance.
+//! The judges of access: a visibility that was reduced, and a member that changed between static
+//! and instance.
 
 use crate::ir::vocab::{Modifier, SymbolKind};
 use crate::php::rules::helpers::*;

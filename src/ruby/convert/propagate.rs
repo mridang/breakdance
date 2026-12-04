@@ -1,10 +1,12 @@
-//! Gives nested symbols their closest enclosing namespace as parent, and marks everything under an internal namespace as internal.
+//! Gives nested symbols their closest enclosing namespace as parent, and marks everything under an
+//! internal namespace as internal.
 
 use super::merge::Merge;
 use crate::model::Kind;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Sets the parent of each nested symbol without one, then propagates the internal mark down the parent chain.
+/// Sets the parent of each nested symbol without one, then propagates the internal mark down the
+/// parent chain.
 pub(crate) fn propagate(m: &mut Merge<'_>) {
     let ns_ids: BTreeSet<String> = m
         .syms

@@ -4,7 +4,8 @@ use super::merge::Merge;
 use crate::model::{Kind, SCHEMA_VERSION, Snapshot, SourceInfo, Symbol};
 use serde_json::json;
 
-/// Assembles the snapshot from a finished merge: symbols sorted by id, HTML gaps noted, notes sorted.
+/// Assembles the snapshot from a finished merge: symbols sorted by id, HTML gaps noted, notes
+/// sorted.
 pub(crate) fn finish(
     m: Merge<'_>,
     root: Option<String>,

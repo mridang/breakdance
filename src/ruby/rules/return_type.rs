@@ -9,9 +9,11 @@ use rusqlite::Connection;
 
 /// Catches a method whose declared return type text changes.
 ///
-/// Example: RBS `() -> String` becoming `() -> Integer` reports `public Method Client#name changed return type from String to Integer`.
+/// Example: RBS `() -> String` becoming `() -> Integer` reports `public Method Client#name changed
+/// return type from String to Integer`.
 ///
-/// It breaks users because callers that rely on the old return type no longer type-check or behave the same.
+/// It breaks users because callers that rely on the old return type no longer type-check or behave
+/// the same.
 /// Exceptions: a method with no declared return type on either side is not compared.
 pub(crate) struct ReturnChangedType;
 

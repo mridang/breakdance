@@ -18,7 +18,8 @@ fn visibility_narrowed(old: &Side, new: &Side) -> Vec<Hit> {
 ts_rule!(
     /// OBJECT_VISIBILITY_NARROWED: a public member becomes protected or private.
     ///
-    /// Example: old `  greet(name: string): string` in a class, new `  private greet(name: string): string`.
+    /// Example: old `  greet(name: string): string` in a class, new `  private greet(name: string):
+    /// string`.
     /// Why: callers outside the class that used the member stop compiling.
     /// Exceptions: a member that stays public, and a member that is public only through an ancestor
     /// that is not public on both sides.

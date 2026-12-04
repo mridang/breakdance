@@ -5,12 +5,15 @@ use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// OBJECT_REMOVED catches a public symbol that is gone, or no longer public API, in the new snapshot.
+/// OBJECT_REMOVED catches a public symbol that is gone, or no longer public API, in the new
+/// snapshot.
 ///
-/// Old: `public func load()` in a public struct. New: the function is deleted, or its struct is `internal`.
+/// Old: `public func load()` in a public struct. New: the function is deleted, or its struct is
+/// `internal`.
 /// Callers that use `load()` from outside the module stop compiling.
 ///
-/// It breaks users because every reference from outside the module fails to resolve. Narrowing access
+/// It breaks users because every reference from outside the module fails to resolve. Narrowing
+/// access
 /// to `internal` or lower counts as a removal, since the public API loses the symbol. Exceptions: a
 /// symbol inside a type that is not public API was never public API, so it is never reported.
 pub struct PublicObjectRemoved;

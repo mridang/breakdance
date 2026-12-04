@@ -1,4 +1,5 @@
-//! The Ruby removal rule tests: inherited and moved members are not removals, and a removed class is.
+//! The Ruby removal rule tests: inherited and moved members are not removals, and a removed class
+//! is.
 
 use super::fixtures::*;
 

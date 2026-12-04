@@ -1,4 +1,5 @@
-//! The old-side container kinds of MEMBER_ADDED_TO_IMPLEMENTABLE: a Protocol, or an ABC with abstract members.
+//! The old-side container kinds of MEMBER_ADDED_TO_IMPLEMENTABLE: a Protocol, or an ABC with
+//! abstract members.
 
 use crate::ir::schema::{SymbolRow, modifiers_of, relations_of, type_row};
 use crate::ir::vocab::{Modifier, RelationKind, SymbolKind};

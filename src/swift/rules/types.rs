@@ -7,7 +7,8 @@ use rusqlite::Connection;
 
 /// TYPE_CHANGED catches a public symbol with no signature whose written type changes.
 ///
-/// Old: `public typealias Handler = (Int) -> Void`. New: `public typealias Handler = (String) -> Void`.
+/// Old: `public typealias Handler = (Int) -> Void`. New: `public typealias Handler = (String) ->
+/// Void`.
 /// Code that passes a value of the old type fails to compile against the new one.
 ///
 /// It breaks users because the type a property, alias or constant promises is part of its contract.

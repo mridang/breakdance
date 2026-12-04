@@ -1,4 +1,5 @@
-//! Abstract rules: a class or a method gains `abstract`, so `new` or an inherited implementation changes.
+//! Abstract rules: a class or a method gains `abstract`, so `new` or an inherited implementation
+//! changes.
 
 use super::group::Group;
 use super::hit::{Hit, hit};

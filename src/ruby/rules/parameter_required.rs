@@ -10,10 +10,12 @@ use rusqlite::Connection;
 
 /// Catches an optional parameter that becomes required.
 ///
-/// Example: old `def run(a = 1)`, new `def run(a)` reports `public Method Client#run parameter a became required`.
+/// Example: old `def run(a = 1)`, new `def run(a)` reports `public Method Client#run parameter a
+/// became required`.
 ///
 /// It breaks users because calls that omit the parameter raise `ArgumentError`.
-/// Exceptions: a parameter that is required on both sides, and a new optional parameter, are not reported.
+/// Exceptions: a parameter that is required on both sides, and a new optional parameter, are not
+/// reported.
 pub(crate) struct ParameterBecameRequired;
 
 impl Rule for ParameterBecameRequired {

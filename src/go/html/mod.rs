@@ -1,4 +1,4 @@
-//! Reads pkg.go.dev HTML pages into the same package specs that the JSON dump produces.
+//! Reads pkg.go.dev HTML pages into the package specs that the dump types describe.
 
 mod body;
 mod constants;

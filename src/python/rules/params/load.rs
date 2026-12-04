@@ -1,4 +1,5 @@
-//! The parameter list of one function, read from the IR with the kinds and defaults the rules compare.
+//! The parameter list of one function, read from the IR with the kinds and defaults the rules
+//! compare.
 
 use crate::ir::schema::{params_of, type_row};
 use crate::ir::vocab::ParamKind;

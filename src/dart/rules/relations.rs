@@ -1,4 +1,5 @@
-//! The type relations the rules grade changes with: the Cozo prelude (`tname`, `tnull`, `ok_in`, `ok_out`) and the former diff engine's decisions on top.
+//! The type relations the rules grade changes with: the Cozo prelude (`tname`, `tnull`, `ok_in`,
+//! `ok_out`) and the former diff engine's decisions on top.
 
 use super::facts::Facts;
 use super::hier::Hier;

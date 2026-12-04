@@ -1,4 +1,5 @@
-//! The reader for the pages `javadoc -d` writes. Class pages are recognised by their type signature.
+//! The reader for the pages `javadoc -d` writes. Class pages are recognised by their type
+//! signature.
 
 mod block;
 mod class;

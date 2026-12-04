@@ -7,7 +7,8 @@ use crate::ir::schema::{signature_of, type_row};
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// Catches a return annotation that disappears, which is the only return-type change Griffe reports as breaking.
+/// Catches a return annotation that disappears, which is the only return-type change Griffe reports
+/// as breaking.
 /// Old: `def f() -> int`; new: `def f()`.
 /// Code that uses the result as a typed value loses the type information it relied on.
 /// Exceptions: any other change of the return type counts as compatible.

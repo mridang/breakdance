@@ -9,11 +9,14 @@ use rusqlite::Connection;
 
 /// CONSTANT_VALUE_CHANGED catches an enum case whose raw value changes while its name stays.
 ///
-/// Old: `public enum Code: Int { case ok = 200 }`. New: `public enum Code: Int { case ok = 201 }`. Code that
+/// Old: `public enum Code: Int { case ok = 200 }`. New: `public enum Code: Int { case ok = 201 }`.
+/// Code that
 /// stores or sends the raw value gets a different number for the same case.
 ///
-/// It breaks users because the raw value is the persisted or wire representation of the case. Exceptions:
-/// only a case with a raw value on both sides is compared, so a case that gains or loses its value is not
+/// It breaks users because the raw value is the persisted or wire representation of the case.
+/// Exceptions:
+/// only a case with a raw value on both sides is compared, so a case that gains or loses its value
+/// is not
 /// reported.
 pub struct ConstantValueChanged;
 

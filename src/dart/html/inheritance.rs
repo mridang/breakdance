@@ -1,4 +1,5 @@
-//! The supertypes a declaration page lists: its superclass, implemented types, mixins and superclass constraints.
+//! The supertypes a declaration page lists: its superclass, implemented types, mixins and
+//! superclass constraints.
 
 use super::super::json::Obj;
 use super::context::Cx;

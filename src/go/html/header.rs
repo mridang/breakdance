@@ -3,7 +3,8 @@
 use crate::base::html::Page;
 use anyhow::{Result, anyhow};
 
-/// Returns the import path, package name and visibility of the page, or an error when no import path is present.
+/// Returns the import path, package name and visibility of the page, or an error when no import
+/// path is present.
 pub fn package_identity(page: &Page, title: &str) -> Result<(String, String, &'static str)> {
     let from_header = page
         .first_text("[data-test-id=\"UnitHeader-importPath\"]")?

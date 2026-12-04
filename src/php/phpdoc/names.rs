@@ -3,7 +3,8 @@
 use crate::model::*;
 use crate::php::phpdoc::tree::*;
 
-/// The fully qualified name of a node with its leading backslash dropped, built from its namespace and name when no full name is given.
+/// The fully qualified name of a node with its leading backslash dropped, built from its namespace
+/// and name when no full name is given.
 pub(crate) fn fqsen(node: &Node) -> String {
     let full = node.child_text("full_name");
     let full = if full.is_empty() {

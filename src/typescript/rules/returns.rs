@@ -26,7 +26,8 @@ ts_rule!(
     /// Example: old `load(): string`, new `load(): number`.
     /// Why: callers that use the result as the old type stop compiling.
     /// Exceptions: a narrowing, where the new type is assignable to the old one (for example
-    /// `"ok"` for `string`), breaks no caller, and a callable that declares no return type on one side.
+    /// `"ok"` for `string`), breaks no caller, and a callable that declares no return type on one
+    /// side.
     ReturnChangedType,
     "RETURN_CHANGED_TYPE",
     "{symbol} return type changed: {detail}",

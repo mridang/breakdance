@@ -1,4 +1,5 @@
-//! Rule tests for `trait_no_longer_dyn_compatible`: each case runs the rule on two snapshots and checks its findings.
+//! Rule tests for `trait_no_longer_dyn_compatible`: each case runs the rule on two snapshots and
+//! checks its findings.
 
 use crate::common::*;
 use serde_json::json;

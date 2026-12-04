@@ -9,9 +9,11 @@ use rusqlite::Connection;
 
 /// PROPERTY_BECAME_READONLY catches a public `var` that becomes `let`.
 ///
-/// Old: `public var count: Int`. New: `public let count: Int`. An assignment such as `obj.count = 1` stops compiling.
+/// Old: `public var count: Int`. New: `public let count: Int`. An assignment such as `obj.count =
+/// 1` stops compiling.
 ///
-/// It breaks users because the property can no longer be written to. Exceptions: the change is detected by the
+/// It breaks users because the property can no longer be written to. Exceptions: the change is
+/// detected by the
 /// gain of `let` on a property or variable, so a `var` that stays `var` is not reported.
 pub struct PropertyBecameReadonly;
 

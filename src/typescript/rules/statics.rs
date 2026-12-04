@@ -32,7 +32,8 @@ ts_rule!(
     ///
     /// Example: old `  greet(): string`, new `  static greet(): string`.
     /// Why: `obj.greet()` stops compiling.
-    /// Exceptions: members that are static on both sides, and kinds other than callables and properties.
+    /// Exceptions: members that are static on both sides, and kinds other than callables and
+    /// properties.
     MemberBecameStatic,
     "MEMBER_BECAME_STATIC",
     "{symbol} became static",
@@ -44,7 +45,8 @@ ts_rule!(
     ///
     /// Example: old `  static greet(): string`, new `  greet(): string`.
     /// Why: `Client.greet()` stops compiling.
-    /// Exceptions: members that are instance members on both sides, and kinds other than callables and properties.
+    /// Exceptions: members that are instance members on both sides, and kinds other than callables
+    /// and properties.
     MemberBecameInstance,
     "MEMBER_BECAME_INSTANCE",
     "{symbol} became an instance member",

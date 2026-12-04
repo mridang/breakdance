@@ -1,4 +1,5 @@
-//! html parser tests: html_struct_fields_methods_and_impls, html_reexports_of_external_items_are_other_symbols.
+//! html parser tests: html_struct_fields_methods_and_impls,
+//! html_reexports_of_external_items_are_other_symbols.
 
 use crate::common::*;
 use serde_json::json;

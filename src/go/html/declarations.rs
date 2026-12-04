@@ -6,7 +6,8 @@ use super::types::parse_type;
 use super::values::parse_values;
 use crate::go::dump::{FuncSpec, TypeSpec, ValueSpec};
 
-/// The declarations read from one page, together with the warnings for anything that could not be read.
+/// The declarations read from one page, together with the warnings for anything that could not be
+/// read.
 #[derive(Default)]
 pub struct Declared {
     pub types: Vec<TypeSpec>,
@@ -15,7 +16,8 @@ pub struct Declared {
     pub warnings: Vec<String>,
 }
 
-/// Parses every heading into types, functions and values, then attaches methods to their receiver types.
+/// Parses every heading into types, functions and values, then attaches methods to their receiver
+/// types.
 pub fn collect_declarations(headings: Vec<Heading>, path: &str, vis: &str) -> Declared {
     let mut declared = Declared::default();
     let mut methods: Vec<(String, FuncSpec)> = vec![];

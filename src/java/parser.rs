@@ -28,11 +28,13 @@ impl LanguageParser for JavaParser {
 }
 
 /// Converts the HTML `javadoc -d` writes (one page per class, interface, enum, record and
-/// annotation type, plus `constant-values.html`) into class records, then into a snapshot. Pages that are not class pages (package, index,
+/// annotation type, plus `constant-values.html`) into class records, then into a snapshot. Pages
+/// that are not class pages (package, index,
 /// search) are skipped. Decisions:
 /// - Qualified names come from the page: the package from the `description` meta tag, the name from
-///   the heading. A type link is qualified from its `title` (the package) and the file name it points
-///   at (`Map.Entry.html`), so `Map<String, Entry>` reads as the JSON dump's `java.util.Map<...>`.
+///   the heading. A type link is qualified from its `title` (the package) and the file name it
+///   points at (`Map.Entry.html`), so `Map<String, Entry>` reads as the JSON dump's
+///   `java.util.Map<...>`.
 ///   Anchors inside a page (member and type-parameter links) keep their text.
 /// - Implicit modifiers that javadoc does not print are added where javac's dump has them: an
 ///   interface's methods are `public` (and `abstract` unless default, static or private), its
@@ -40,7 +42,8 @@ impl LanguageParser for JavaParser {
 ///   `public static final`, record components `public`, a nested non-class type `static`, an
 ///   interface or annotation `abstract` and a record `final`. The sealed flag of an enum with
 ///   constant bodies is not shown, so it is not set.
-/// - Implicit supertypes match the dump: `java.lang.Object`, `java.lang.Enum<T>`, `java.lang.Record`
+/// - Implicit supertypes match the dump: `java.lang.Object`, `java.lang.Enum<T>`,
+/// `java.lang.Record`
 ///   and `java.lang.annotation.Annotation`.
 /// - Constant values come from `constant-values.html` when it is among the inputs, with the
 ///   literal's javadoc spelling undone (`"x"` to `x`, `10L` to `10`). Without that page a static

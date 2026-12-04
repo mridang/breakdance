@@ -1,4 +1,5 @@
-//! Reads the page-level fields of a YARD class or module page: inheritance, mixins, the file, and the summary entries.
+//! Reads the page-level fields of a YARD class or module page: inheritance, mixins, the file, and
+//! the summary entries.
 
 use super::helpers::{kids, sel, text, text_skipping};
 use crate::base::html::has_class;
@@ -6,7 +7,8 @@ use crate::base::html::has_class;
 use scraper::{ElementRef, Html};
 use std::collections::BTreeMap;
 
-/// The summary entries of a page, by heading anchor: the visibility each carries and whether it is deprecated.
+/// The summary entries of a page, by heading anchor: the visibility each carries and whether it is
+/// deprecated.
 pub(crate) type VisMap = BTreeMap<String, (Option<&'static str>, bool)>;
 
 /// The `dd` of a field in the box at the top of a page (`Inherits:`, `Defined in:`, ...).

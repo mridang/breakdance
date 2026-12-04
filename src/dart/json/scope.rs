@@ -1,4 +1,5 @@
-//! Marks the references to type parameters in scope, so that a name bound by an owner is not read as a type.
+//! Marks the references to type parameters in scope, so that a name bound by an owner is not read
+//! as a type.
 
 use crate::model::*;
 use std::collections::BTreeMap;

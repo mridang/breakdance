@@ -1,4 +1,5 @@
-//! Conversion from the Ruby dump into model snapshots: names, types, signatures and the merge of YARD with RBS.
+//! Conversion from the Ruby dump into model snapshots: names, types, signatures and the merge of
+//! YARD with RBS.
 
 mod aliases;
 mod attributes;

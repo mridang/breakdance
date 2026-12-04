@@ -1,4 +1,5 @@
-//! The Rust breakage rule set: the facts of both snapshots, the type relations they are graded with, and one file per concept of comparison.
+//! The Rust breakage rule set: the facts of both snapshots, the type relations they are graded
+//! with, and one file per concept of comparison.
 
 mod constant_value_changed;
 mod copy_impl_added;

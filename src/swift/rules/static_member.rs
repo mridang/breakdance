@@ -9,9 +9,11 @@ use rusqlite::Connection;
 
 /// MEMBER_BECAME_STATIC catches an instance method or property that gains `static`.
 ///
-/// Old: `public func make()`. New: `public static func make()`. A call such as `obj.make()` stops compiling.
+/// Old: `public func make()`. New: `public static func make()`. A call such as `obj.make()` stops
+/// compiling.
 ///
-/// It breaks users because the member is called on the type, not on an instance. Exceptions: `class` on a type
+/// It breaks users because the member is called on the type, not on an instance. Exceptions:
+/// `class` on a type
 /// member counts as static, and a member that was already static is not reported.
 pub struct MemberBecameStatic;
 
@@ -48,9 +50,11 @@ impl Rule for MemberBecameStatic {
 
 /// MEMBER_BECAME_INSTANCE catches a static method or property that loses `static`.
 ///
-/// Old: `public static func make()`. New: `public func make()`. A call such as `Type.make()` stops compiling.
+/// Old: `public static func make()`. New: `public func make()`. A call such as `Type.make()` stops
+/// compiling.
 ///
-/// It breaks users because the member is no longer reachable on the type. Exceptions: a member that was never
+/// It breaks users because the member is no longer reachable on the type. Exceptions: a member that
+/// was never
 /// static, and one that stays static, is not reported.
 pub struct MemberBecameInstance;
 

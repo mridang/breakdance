@@ -10,7 +10,8 @@ use rusqlite::Connection;
 
 /// Catches a property whose declared type text changes.
 ///
-/// Example: RBS `attr_accessor name: String` becoming `attr_accessor name: Integer` reports `public Property Client#name changed type from String to Integer`.
+/// Example: RBS `attr_accessor name: String` becoming `attr_accessor name: Integer` reports `public
+/// Property Client#name changed type from String to Integer`.
 ///
 /// It breaks users because readers and writers of the property see a different type.
 /// Exceptions: a property without a declared type on either side is not compared.

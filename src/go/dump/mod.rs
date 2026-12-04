@@ -1,4 +1,4 @@
-//! The JSON shape of extractor dumps, as read from the Go extractor and from pkg.go.dev pages.
+//! The shape of package dumps, as built from pkg.go.dev pages.
 
 mod declarations;
 mod members;

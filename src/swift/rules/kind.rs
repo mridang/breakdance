@@ -5,7 +5,8 @@ use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// OBJECT_CHANGED_KIND catches a public symbol whose declaration kind changes between the snapshots.
+/// OBJECT_CHANGED_KIND catches a public symbol whose declaration kind changes between the
+/// snapshots.
 ///
 /// Old: `public var limit: Int`. New: `public func limit() -> Int`. Code that reads `limit` as a
 /// property or assigns to it stops compiling.

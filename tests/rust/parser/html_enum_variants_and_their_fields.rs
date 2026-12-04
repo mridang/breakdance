@@ -1,4 +1,6 @@
-//! html parser tests: html_enum_variants_and_their_fields, html_hidden_tuple_variant_field_is_stripped_not_retyped, html_free_function_signature_and_bounds.
+//! html parser tests: html_enum_variants_and_their_fields,
+//! html_hidden_tuple_variant_field_is_stripped_not_retyped,
+//! html_free_function_signature_and_bounds.
 
 use crate::common::*;
 use serde_json::json;

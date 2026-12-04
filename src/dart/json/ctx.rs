@@ -1,4 +1,5 @@
-//! The name context of one conversion: the entry library's prefix, the ids of the declarations and the libraries the referenced types come from.
+//! The name context of one conversion: the entry library's prefix, the ids of the declarations and
+//! the libraries the referenced types come from.
 
 use super::helpers::{Obj, s};
 use std::collections::BTreeMap;

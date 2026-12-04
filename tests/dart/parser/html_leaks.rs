@@ -1,8 +1,7 @@
-//! HTML leak demo: the dartdoc pages agree with the JSON dump.
+//! HTML leak demo: the dartdoc pages expose the leaked types.
 
 use crate::common::*;
 use serde_json::json;
-use super_ast::dart::parser::adapt;
 use super_ast::model::*;
 
 #[test]
@@ -43,32 +42,4 @@ fn html_leaks_survive() {
         ("Future<Response>", Origin::Builtin)
     );
     assert_eq!(send.args[0].origin, Origin::Internal);
-}
-
-#[test]
-fn html_matches_the_json_dump_for_what_it_shows() {
-    let (h, j) = (html_snap(), adapt(LEAK).unwrap());
-    for sym in &h.symbols {
-        let other = get(&j, &sym.id);
-        assert_eq!(sym.kind, other.kind, "{}", sym.id);
-        assert_eq!(sym.visibility, other.visibility, "{}", sym.id);
-        if sym.ext.get("exported") != Some(&json!(false)) {
-            assert_eq!(sym.docs, other.docs, "{}", sym.id);
-        }
-        let (a, b) = (sym.signature.as_ref(), other.signature.as_ref());
-        assert_eq!(
-            a.map(|x| x
-                .params
-                .iter()
-                .map(|p| (&p.name, &p.kind))
-                .collect::<Vec<_>>()),
-            b.map(|x| x
-                .params
-                .iter()
-                .map(|p| (&p.name, &p.kind))
-                .collect::<Vec<_>>()),
-            "{}",
-            sym.id
-        );
-    }
 }

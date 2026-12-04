@@ -1,4 +1,5 @@
-//! The class-like sections of the dump (classes, mixins, enums, extensions, extension types, typedefs and hidden declarations), turned into symbols with their members.
+//! The class-like sections of the dump (classes, mixins, enums, extensions, extension types,
+//! typedefs and hidden declarations), turned into symbols with their members.
 
 use super::ctx::{Ctx, top_level_id};
 use super::helpers::{Obj, b, objs, s};

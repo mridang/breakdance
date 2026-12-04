@@ -29,7 +29,8 @@ pub(super) fn collect_member_decls(kinds: &[Option<Page>], cx: &mut Cx) {
 }
 
 /// Reads each page into `root`: the library page, the declaration pages and the member pages.
-/// A declaration belongs to the entry library through its `library` directive, or to the one library
+/// A declaration belongs to the entry library through its `library` directive, or to the one
+/// library
 /// page given, whatever the directive says. The member pages are returned by (owner, name) with
 /// their annotations and `factory` flag, and a typedef is read from the library page, so a sidebar,
 /// search or 404 page is ignored.

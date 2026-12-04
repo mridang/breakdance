@@ -1,4 +1,5 @@
-//! HTML tests for visibility: what a page states, what it leaves unknown, and which input formats are detected.
+//! HTML tests for visibility: what a page states, what it leaves unknown, and which input formats
+//! are detected.
 
 use crate::common::{RICH, sym};
 use super_ast::model::*;

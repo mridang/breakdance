@@ -1,4 +1,5 @@
-//! One loaded symbol of a snapshot and one parameter of it, with the facts the TypeScript rules read.
+//! One loaded symbol of a snapshot and one parameter of it, with the facts the TypeScript rules
+//! read.
 
 use super::group::Group;
 use crate::ir::schema::SymbolRow;

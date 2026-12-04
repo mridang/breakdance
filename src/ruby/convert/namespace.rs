@@ -1,4 +1,5 @@
-//! Turns a YARD class or module into its namespace symbol, with its docs, supertypes and raw fields.
+//! Turns a YARD class or module into its namespace symbol, with its docs, supertypes and raw
+//! fields.
 
 use super::docs::{clean_doc, deprecation, examples, is_internal, tag_annotations};
 use super::merge::Merge;
@@ -22,7 +23,8 @@ pub(crate) fn ns_symbol<'a>(
     s
 }
 
-/// Reads one YARD class or module, `o`, into its namespace symbol `id`: docs, tags, file, and supertypes.
+/// Reads one YARD class or module, `o`, into its namespace symbol `id`: docs, tags, file, and
+/// supertypes.
 pub(crate) fn namespace(m: &mut Merge<'_>, id: &str, o: &YObj) {
     let kind = if o.kind.as_deref() == Some("module") {
         Kind::Mixin

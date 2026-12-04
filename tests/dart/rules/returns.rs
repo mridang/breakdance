@@ -1,4 +1,5 @@
-//! Return and generic type rules: widened and narrowed results, record results and undecidable types.
+//! Return and generic type rules: widened and narrowed results, record results and undecidable
+//! types.
 
 use super::*;
 

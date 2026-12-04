@@ -6,10 +6,12 @@ use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// Catches a public member whose Griffe kind changes at the same path, such as a function that becomes an attribute.
+/// Catches a public member whose Griffe kind changes at the same path, such as a function that
+/// becomes an attribute.
 /// Old: `pkg.f` is a function; new: `pkg.f` is an attribute.
 /// Callers that use the member in its old shape, such as calling it, fail once it has the new kind.
-/// Exceptions: members whose kind has no Griffe equivalent are never paired, so they are never compared.
+/// Exceptions: members whose kind has no Griffe equivalent are never paired, so they are never
+/// compared.
 pub struct ObjectChangedKind;
 
 const MESSAGE: &str = "{symbol} changed kind ({detail})";

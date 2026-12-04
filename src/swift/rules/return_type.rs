@@ -7,7 +7,8 @@ use rusqlite::Connection;
 
 /// RETURN_CHANGED_TYPE catches a public callable whose return type changes or disappears.
 ///
-/// Old: `public func count() -> Int`. New: `public func count() -> Int64`, or no return type at all.
+/// Old: `public func count() -> Int`. New: `public func count() -> Int64`, or no return type at
+/// all.
 /// Code that uses the result as an `Int` stops compiling.
 ///
 /// It breaks users because callers depend on the type they receive. Exceptions: a callable that had

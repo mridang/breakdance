@@ -1,10 +1,12 @@
-//! Decides where a referenced type comes from: this module, an external module, the standard library or the predeclared set.
+//! Decides where a referenced type comes from: this module, an external module, the standard
+//! library or the predeclared set.
 
 use super::context::ConvertContext;
 use crate::go::predeclared::PREDECLARED;
 use crate::model::*;
 
-/// Sets the origin of a type reference and links it to a known symbol when it belongs to this module.
+/// Sets the origin of a type reference and links it to a known symbol when it belongs to this
+/// module.
 pub fn classify(cx: &ConvertContext<'_>, run: &str, t: &mut TypeRef) {
     let Some(i) = run.rfind('.') else {
         if PREDECLARED.contains(&run) {

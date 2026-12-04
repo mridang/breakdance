@@ -1,4 +1,5 @@
-//! Merges an RBS class or module: its supertypes, type parameters, and the members that become methods, attributes and aliases.
+//! Merges an RBS class or module: its supertypes, type parameters, and the members that become
+//! methods, attributes and aliases.
 
 use super::ext::rbs_member_ext;
 use super::merge::{MAcc, Merge, sep};

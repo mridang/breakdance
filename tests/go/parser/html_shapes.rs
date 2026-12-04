@@ -1,7 +1,7 @@
 //! Checks how the HTML reading shapes multi-line, constant, interface and malformed declarations.
 
 use crate::common::*;
-use super_ast::go::parser::{adapt, adapt_html};
+use super_ast::go::parser::adapt_html;
 
 #[test]
 fn html_multi_line_entries_stay_whole() {
@@ -70,11 +70,4 @@ fn html_interface_satisfaction_is_not_modelled() {
 fn html_without_an_import_path_errors() {
     assert!(adapt_html(&["<html><head><title>x</title></head></html>"]).is_err());
     assert!(adapt_html(&[]).is_err());
-}
-
-#[test]
-fn malformed_input_errors() {
-    assert!(adapt("not json").is_err());
-    assert!(adapt("{}").is_err());
-    assert!(adapt(r#"{"packages":[{"name":"x"}]}"#).is_err());
 }

@@ -1,4 +1,5 @@
-//! Picks out the positional, keyword and catch-all parameters of a callable, and pairs parameters by name.
+//! Picks out the positional, keyword and catch-all parameters of a callable, and pairs parameters
+//! by name.
 
 use crate::ir::schema::ParamRow;
 use crate::ir::vocab::ParamKind;

@@ -1,12 +1,13 @@
-//! Docblock reading for the phpDocumentor reader: the parsed docblock of a node and the symbol fields
-//! it sets.
+//! Docblock reading for the phpDocumentor reader: the parsed docblock of a node and the symbol
+//! fields it sets.
 
 use crate::model::*;
 use crate::php::json::deprecation::*;
 use crate::php::json::doc::*;
 use crate::php::phpdoc::tree::*;
 
-/// Rebuild one docblock tag as the `@name type $var description` body that `crate::php::json` parses.
+/// Rebuild one docblock tag as the `@name type $var description` body that `crate::php::json`
+/// parses.
 pub(crate) fn doc_tag(t: &Node) -> DocTag {
     let mut parts = vec![];
     for piece in [t.attr("type"), t.attr("variable"), t.attr("description")] {

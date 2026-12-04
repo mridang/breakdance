@@ -1,4 +1,5 @@
-//! Classifies YARD's parameter names by their prefix: block, keyword catch-all, catch-all, keyword, or positional.
+//! Classifies YARD's parameter names by their prefix: block, keyword catch-all, catch-all, keyword,
+//! or positional.
 
 use crate::model::ParamKind;
 use crate::ruby::dump::YParam;

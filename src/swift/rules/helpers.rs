@@ -1,4 +1,5 @@
-//! Shared comparisons for the Swift rules: loading both sides, pairing their symbols and building findings.
+//! Shared comparisons for the Swift rules: loading both sides, pairing their symbols and building
+//! findings.
 
 use super::facts::is_callable;
 use super::load::load;

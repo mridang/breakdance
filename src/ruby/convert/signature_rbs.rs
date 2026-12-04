@@ -1,11 +1,13 @@
-//! Builds a signature from a parsed RBS method type, taking each parameter's name and default from YARD where RBS leaves it out.
+//! Builds a signature from a parsed RBS method type, taking each parameter's name and default from
+//! YARD where RBS leaves it out.
 
 use super::context::Ctx;
 use super::rbs_method::Parsed;
 use super::yard_params::YardParam;
 use crate::model::{Param, ParamKind, Signature, TypeParam, TypeRef};
 
-/// Builds the signature of a parsed RBS method type, matching its positional parameters with the YARD ones.
+/// Builds the signature of a parsed RBS method type, matching its positional parameters with the
+/// YARD ones.
 pub(crate) fn from_rbs(
     ctx: &Ctx,
     owner: &str,

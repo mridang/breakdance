@@ -1,4 +1,5 @@
-//! Snapshot edits for the Python rule tests: an import alias, an `extends` base, and a snapshot with one symbol removed.
+//! Snapshot edits for the Python rule tests: an import alias, an `extends` base, and a snapshot
+//! with one symbol removed.
 
 use super::testing::public;
 use super_ast::model::*;

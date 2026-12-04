@@ -1,4 +1,5 @@
-//! Adds the attributes, documentation, visibility and extension fields that a member symbol carries.
+//! Adds the attributes, documentation, visibility and extension fields that a member symbol
+//! carries.
 
 use crate::dotnet::attrs::deprecation::{deprecation, hidden_from_editor};
 use crate::dotnet::attrs::nullable::{annotation, is_compiler_noise};

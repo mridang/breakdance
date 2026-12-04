@@ -10,11 +10,15 @@ use rusqlite::Connection;
 
 /// Catches a public method or property that disappears from its class and is not still reachable.
 ///
-/// Example: old `class Client; def run; end; end`, new `class Client; end` reports `public Method Client#run was removed`,
-/// but when `class Client < Base` and `Base` still defines `run` in the new snapshot, nothing is reported.
+/// Example: old `class Client; def run; end; end`, new `class Client; end` reports `public Method
+/// Client#run was removed`,
+/// but when `class Client < Base` and `Base` still defines `run` in the new snapshot, nothing is
+/// reported.
 ///
-/// It breaks users because every call to the removed member raises `NoMethodError`. Exceptions: a member that an ancestor still
-/// defines in the new snapshot, and a member that only moved to the other scope (`A#m` to `A.m`, see `MEMBER_BECAME_STATIC`).
+/// It breaks users because every call to the removed member raises `NoMethodError`. Exceptions: a
+/// member that an ancestor still
+/// defines in the new snapshot, and a member that only moved to the other scope (`A#m` to `A.m`,
+/// see `MEMBER_BECAME_STATIC`).
 pub(crate) struct RubyObjectRemoved;
 
 impl Rule for RubyObjectRemoved {

@@ -1,4 +1,5 @@
-//! Loads the return type of each callable of one snapshot, and the written type or value of each non-callable attribute.
+//! Loads the return type of each callable of one snapshot, and the written type or value of each
+//! non-callable attribute.
 
 use super::load::snapshot_symbol_ids;
 use super::side::Side;
