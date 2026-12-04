@@ -32,10 +32,7 @@ impl Index {
                 }
             }
         }
-        Index {
-            exact,
-            blob,
-        }
+        Index { exact, blob }
     }
 
     pub(super) fn has(&self, leaf: &Leaf) -> bool {

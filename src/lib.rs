@@ -3,20 +3,20 @@
 
 mod adapters;
 pub mod base;
-pub mod dart;
-pub mod dotnet;
 mod check;
 pub mod commands;
+pub mod dart;
+pub mod dotnet;
 pub mod go;
 pub mod ir;
 pub mod java;
-pub mod php;
-pub mod rust;
 pub mod model;
+pub mod php;
 pub mod python;
 pub mod ruby;
+pub mod rust;
+mod store;
 pub mod swift;
 pub mod typescript;
-mod store;
 
 pub use commands::convert;

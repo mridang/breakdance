@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::model::Deprecation;
-use scraper::{ElementRef, Html};
+use scraper::ElementRef;
 
 /// Elements that are page chrome inside a signature or heading: where-clauses, comments,
 /// anchors, the source link and stability badges.
@@ -48,7 +48,7 @@ pub(crate) fn in_member(e: ElementRef) -> bool {
 }
 
 /// The first match of `selector` that belongs to the item itself, not to a member.
-pub(crate) fn item_level<'a>(doc: &'a Html, selector: &str) -> Option<ElementRef<'a>> {
+pub(crate) fn item_level<'a>(doc: &ElementRef<'a>, selector: &str) -> Option<ElementRef<'a>> {
     doc.select(&sel(selector)).find(|e| !in_member(*e))
 }
 

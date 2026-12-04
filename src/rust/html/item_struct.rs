@@ -2,13 +2,13 @@
 
 use super::*;
 use crate::model::Symbol;
-use scraper::Html;
+use scraper::ElementRef;
 use serde_json::json;
 
 /// Fills the symbol of a `struct` item.
 pub(crate) fn item_struct(
     page: &Page,
-    doc: &Html,
+    doc: &ElementRef,
     decl: &str,
     wheres: &String,
     id: &String,

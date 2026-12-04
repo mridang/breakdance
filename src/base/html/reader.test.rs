@@ -13,7 +13,9 @@ impl Dialect for Empty {
 
 #[test]
 fn the_reader_returns_what_its_dialect_reads() {
-    let objects = Reader { dialect: Empty }.objects(&Page::parse("<p>x</p>")).unwrap();
+    let objects = Reader { dialect: Empty }
+        .objects(&Page::parse("<p>x</p>"))
+        .unwrap();
     assert_eq!(objects.len(), 1);
     assert_eq!(objects[0].name, "pkg");
 }

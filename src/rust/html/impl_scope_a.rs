@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::model::{Symbol, Unresolved};
-use scraper::Html;
+use scraper::ElementRef;
 
 impl<'a> Scope<'a> {
     pub(crate) fn with(&self, extra: &[String]) -> Scope<'a> {
@@ -31,11 +31,10 @@ impl Acc {
 }
 
 /// One parsed rustdoc page.
-pub(crate) struct Page {
-    pub(crate) doc: Html,
+pub(crate) struct Page<'a> {
+    pub(crate) doc: ElementRef<'a>,
     /// `mod` for modules and the crate root, else rustdoc's item kind (`struct`, `fn`, ...).
     pub(crate) kind: String,
-    pub(crate) is_crate: bool,
     /// The module path of a module page, or of the module that holds an item.
     pub(crate) module: String,
     /// The item's name (for a module page, its last path segment).

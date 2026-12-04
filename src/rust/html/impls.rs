@@ -2,13 +2,13 @@
 
 use super::*;
 use crate::model::Symbol;
-use scraper::{ElementRef, Html};
+use scraper::ElementRef;
 use serde_json::{Value, json};
 
 /// Inherent impls become members of the type; trait impls become supertypes (`implements`)
 /// and detail in `ext["trait_impls"]`. Auto-trait and blanket impls are listed by name in
 /// `ext["auto_traits"]` and `ext["blanket_impls"]`, the JSON path drops them.
-pub(crate) fn impls(doc: &Html, sc: &Scope, path: &str, sym: &mut Symbol, out: &mut Acc) {
+pub(crate) fn impls(doc: &ElementRef, sc: &Scope, path: &str, sym: &mut Symbol, out: &mut Acc) {
     for sec in doc.select(&sel("#implementations-list section.impl")) {
         inherent(sec, sc, path, out);
     }
