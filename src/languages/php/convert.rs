@@ -1,195 +1,450 @@
-//! Conversion of the language's model ([`crate::languages::php::model`]) into symbols. The
-//! decisions:
-//! - Ids are built from names only: `Ns\Cls`, `Ns\Cls::method()`, `Ns\Cls::$prop`,
-//!   `Ns\Cls::CONST` (PHP has no overloading, so no parameter list in the id).
-//! - A class is listed once per source location, so duplicate class names are collapsed (first
-//!   wins) and the drop is reported in `unresolved`.
-//! - Docblocks are parsed here: `@internal` sets `internal`, `@deprecated` (and the page's
-//!   deprecated label) sets `deprecated`, `@throws` fills `signature.throws`. Docblock
-//!   `@param`/`@return`/`@var` types (generics such as `array<string, string>`) go to `ext`
-//!   (`param_doc_types`, `return_doc_type`, `doc_type`) because the native type stays the
-//!   contract; docs text keeps the description only.
-//! - Constants and property defaults are kept as PHP source text in `value`.
-//! - `TypeRef.origin`: scalars and pseudo-types are Builtin; classes found in the input are
-//!   Internal (with `target`); names under the package root that the input lacks (the input may be
-//!   a subset) are Internal without `target`; global-namespace names and a list of well-known
-//!   stdlib classes are Builtin; short relative names the input cannot place (unresolved `use`
-//!   imports) stay Unknown; the rest are External. Relative docblock names are resolved against the
-//!   declaring namespace only.
-//! - Generic type parameters in scope (`@template` on the class or method, or on the enclosing
-//!   class of a member) are `TypeParam` with no `target`, including inside `args` and the docblock
-//!   `ext` types.
-//! - The package name is the longest common namespace prefix of all classes.
-//! - The `ext` values are built only through [`crate::languages::php::ext::Ext`].
+//! Builds the PHP snapshot from the HTML pages or the `structure.xml`. A class is kept once per
+//! name, the first one, and gives its own symbol and its members'; the namespace-level functions,
+//! and the XML's constants, follow. Ids are names only, as PHP has no overloading: `Ns\Cls`,
+//! `Ns\Cls::m()`, `Ns\Cls::$p` and `Ns\Cls::K`. A type naming a template parameter in reach (the
+//! member's own, then its class's) is marked as one, and the HTML symbols keep in `ext` what the
+//! page shows beyond the model.
 
-use crate::languages::php::doc::{Doc, MethodDocs};
-use crate::languages::php::ext::{Ext, Field};
-use crate::languages::php::model::{
-    Class, ClassConst, ClassKind, Input, Literal, Method, Parameter, Prop, Ty,
+use super::doc::Doc;
+use super::page::{Argument, Article, Page};
+use super::types::Types;
+use super::xml::{Declaration, Xml};
+use crate::base::convert::{Ext, Scope, SnapshotBuilder};
+use crate::model::{
+    Kind, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype, Symbol, TypeRef,
+    Unresolved, Visibility,
 };
-use crate::languages::php::types::{Ctx, Namespace, Scope};
-use crate::model::*;
-use anyhow::Result;
+use serde_json::{Map, Value};
 use std::collections::BTreeMap;
+use std::iter::once;
 
-impl Input {
-    /// Converts the input into a PHP [`Snapshot`]. A class is listed once per name: a repeated name
-    /// is dropped and reported, so the first entry wins.
-    pub(crate) fn snapshot(self) -> Result<Snapshot> {
-        let (classes, dropped) = unique_classes(&self.classes);
-        let names: Vec<&str> = classes.iter().map(|c| c.name.as_str()).collect();
-        let ctx = Ctx::new(&names);
-        let class_symbols = classes.iter().flat_map(|c| c.symbols(&ctx));
-        let function_symbols = self.functions.iter().map(|f| {
-            let ns = Namespace::of(&f.name).as_str();
-            f.symbol(&ctx, None, ns, &Scope::default())
+/// One conversion: the type reader the kept classes' names make.
+pub(crate) struct Conversion {
+    /// Reads type text against the kept classes.
+    types: Types,
+}
+
+impl Conversion {
+    /// What the HTML pages leave out, noted after every other note.
+    const HTML_NOTE: &str = "phpDocumentor HTML omits @internal classes, attributes, docblock \
+        types, readonly and promoted flags; extends, implements, traits and enum cases are not \
+        read from HTML; a function's `mixed` return is read as undeclared";
+
+    /// What the `structure.xml` cannot carry.
+    const XML_NOTE: &str = "phpDocumentor XML has no native types: returns come from @return \
+        only, and property static/readonly flags are not in the file";
+
+    /// The snapshot of the HTML pages: their classes, then the functions of their file pages.
+    pub(crate) fn pages(pages: &[Page]) -> Snapshot {
+        let (classes, files): (Vec<&Page>, Vec<&Page>) =
+            pages.iter().partition(|page| page.kind().is_some());
+        let (kept, repeated) = Self::unique(classes, |page| page.name().unwrap_or_default());
+        let conversion = Self::new(kept.iter().filter_map(|page| page.name()).collect());
+        let functions = files.iter().flat_map(|page| page.functions());
+        let symbols = kept.iter().flat_map(|page| conversion.class(page));
+        let symbols = symbols.chain(functions.map(|f| conversion.callable(f, &Scope::default())));
+        let dropped = repeated.into_iter().map(|page| Unresolved {
+            symbol: page.name(),
+            reason: "duplicate class entry in the dump ignored".into(),
         });
-        let symbols = sort_symbols(Scope::mark_all(
-            class_symbols.chain(function_symbols).collect(),
-        ));
-        let unresolved = sort_unresolved(
-            dropped
-                .into_iter()
-                .chain([Unresolved {
-                    symbol: None,
-                    reason: "the emitter does not dump namespace-level constants".into(),
-                }])
-                .collect(),
-        );
-        Ok(Snapshot {
-            schema_version: SCHEMA_VERSION,
-            language: "php".into(),
-            package: ctx.package,
-            source: SourceInfo {
-                tool: "phpDocumentor".into(),
-                tool_version: None,
-                format_version: None,
-            },
-            symbols,
-            unresolved,
-        })
-    }
-}
-
-/// The classes that are kept, in input order, and the notes for those that are dropped. An unnamed
-/// entry and a repeated name (a class is listed once per source location) are dropped and recorded.
-fn unique_classes(classes: &[Class]) -> (Vec<&Class>, Vec<Unresolved>) {
-    let key = |c: &Class| c.name.to_ascii_lowercase();
-    // Collected in reverse, so the earliest index of each name is the one that stays.
-    let first: BTreeMap<String, usize> = classes
-        .iter()
-        .enumerate()
-        .rev()
-        .filter(|(_, c)| !c.name.is_empty())
-        .map(|(i, c)| (key(c), i))
-        .collect();
-    let kept = classes
-        .iter()
-        .enumerate()
-        .filter(|(i, c)| !c.name.is_empty() && first[&key(c)] == *i)
-        .map(|(_, c)| c)
-        .collect();
-    let notes = classes
-        .iter()
-        .enumerate()
-        .filter_map(|(i, c)| {
-            if c.name.is_empty() {
-                Some(Unresolved {
-                    symbol: None,
-                    reason: "class entry without a name skipped".into(),
-                })
-            } else if first[&key(c)] != i {
-                Some(Unresolved {
-                    symbol: Some(c.name.clone()),
-                    reason: "duplicate class entry in the dump ignored".into(),
-                })
-            } else {
-                None
-            }
-        })
-        .collect();
-    (kept, notes)
-}
-
-/// The symbols sorted by id. Symbols with the same id keep their order.
-pub(crate) fn sort_symbols(symbols: Vec<Symbol>) -> Vec<Symbol> {
-    symbols
-        .into_iter()
-        .enumerate()
-        .map(|(i, s)| ((s.id.clone(), i), s))
-        .collect::<BTreeMap<_, _>>()
-        .into_values()
-        .collect()
-}
-
-/// The notes sorted by symbol and then by reason. Equal notes keep their order.
-pub(crate) fn sort_unresolved(notes: Vec<Unresolved>) -> Vec<Unresolved> {
-    notes
-        .into_iter()
-        .enumerate()
-        .map(|(i, u)| ((u.symbol.clone(), u.reason.clone(), i), u))
-        .collect::<BTreeMap<_, _>>()
-        .into_values()
-        .collect()
-}
-
-/// The symbol every declaration starts from: its id, kind, name and parent, its docs, deprecation
-/// and internal flag read from the raw docblock, and the parsed docblock for the fields the caller
-/// still reads.
-fn declaration(
-    id: String,
-    kind: Kind,
-    name: &str,
-    parent: Option<&str>,
-    raw_doc: Option<&str>,
-    flag: bool,
-) -> (Symbol, Option<Doc>) {
-    let doc = raw_doc.map(Doc::parse);
-    let symbol = Symbol {
-        parent: parent.map(String::from),
-        deprecated: Deprecation::read(doc.as_ref(), flag),
-        internal: doc.as_ref().is_some_and(|d| d.has_tag("internal")),
-        docs: doc
-            .as_ref()
-            .map(|d| d.description.clone())
-            .filter(|d| !d.is_empty()),
-        ..Symbol::new(id, kind, name)
-    };
-    (symbol, doc)
-}
-
-/// The docblock type of a property or constant, from its `@var` tag, when it has one.
-fn var_doc_type(doc: Option<&Doc>, ctx: &Ctx, ns: &str, scope: &Scope) -> Option<Field> {
-    doc.and_then(|d| d.tag("var"))
-        .and_then(|t| t.doc_type(ctx, ns, scope))
-        .map(Field::Type)
-}
-
-/// The modifier words that hold, in the order given.
-fn modifier_words(words: &[(&str, bool)]) -> Vec<String> {
-    words
-        .into_iter()
-        .filter(|(_, on)| *on)
-        .map(|(word, _)| word.to_string())
-        .collect()
-}
-
-impl ClassKind {
-    /// The model kind of the entry.
-    fn model_kind(self) -> Kind {
-        match self {
-            ClassKind::Class => Kind::Class,
-            ClassKind::Interface => Kind::Interface,
-            ClassKind::Trait => Kind::Trait,
-            ClassKind::Enum => Kind::Enum,
+        let note = Self::note("the emitter does not dump namespace-level constants");
+        let format = Some("phpdocumentor-html");
+        let snapshot = conversion.snapshot(format, symbols, dropped.chain(note));
+        let notes = snapshot.unresolved.into_iter();
+        Snapshot {
+            unresolved: notes.chain(Self::note(Self::HTML_NOTE)).collect(),
+            ..snapshot
         }
     }
-}
 
-impl Visibility {
-    /// Maps a PHP visibility word to the model visibility; an unknown word (such as the empty word
-    /// of a namespace-level function) is unknown.
-    pub(crate) fn from_php(word: &str) -> Visibility {
+    /// The snapshot of a `structure.xml`: its classes with their members, then its functions and
+    /// its constants.
+    pub(crate) fn structure(root: &Xml) -> Snapshot {
+        let all = Declaration::all(root);
+        let kinds = ["class", "interface", "trait", "enum"];
+        let classes = all.iter().copied().filter(|d| kinds.contains(&d.kind()));
+        let (unnamed, named): (Vec<Declaration>, Vec<Declaration>) =
+            classes.partition(|d| d.full_name().is_empty());
+        let (kept, repeated) = Self::unique(named, Declaration::full_name);
+        let conversion = Self::new(kept.iter().map(Declaration::full_name).collect());
+        let symbols = all.iter().flat_map(|d| match d.kind() {
+            "function" => vec![conversion.signed(*d, d.node, None)],
+            "constant" => vec![conversion.valued(*d, d.node, None)],
+            _ => vec![],
+        });
+        let symbols = kept
+            .iter()
+            .flat_map(|d| conversion.declared(*d))
+            .chain(symbols);
+        let unnamed = unnamed.into_iter().map(|d| Unresolved {
+            symbol: None,
+            reason: format!("unnamed <{}> in {} skipped", d.kind(), d.file),
+        });
+        let repeated = repeated.into_iter().map(|d| Unresolved {
+            symbol: Some(d.full_name()),
+            reason: "declared more than once in the input; first declaration kept".into(),
+        });
+        let notes = unnamed.chain(repeated).chain(Self::note(Self::XML_NOTE));
+        conversion.snapshot(None, symbols, notes)
+    }
+
+    /// The conversion of the kept classes, by their fully qualified names.
+    fn new(classes: Vec<String>) -> Self {
+        Self {
+            types: Types::new(&classes),
+        }
+    }
+
+    /// The items with each name kept once, the first one in any case, and the later ones.
+    fn unique<T>(items: Vec<T>, name: impl Fn(&T) -> String) -> (Vec<T>, Vec<T>) {
+        let key = |item: &T| name(item).to_ascii_lowercase();
+        let keys = items
+            .iter()
+            .enumerate()
+            .rev()
+            .map(|(at, item)| (key(item), at));
+        let first: BTreeMap<String, usize> = keys.collect();
+        let (kept, later): (Vec<(usize, T)>, Vec<(usize, T)>) = (items.into_iter().enumerate())
+            .partition(|(at, item)| first.get(&key(item)) == Some(at));
+        let items = |pairs: Vec<(usize, T)>| pairs.into_iter().map(|(_, item)| item).collect();
+        (items(kept), items(later))
+    }
+
+    /// The note of a reason that names no symbol.
+    fn note(reason: &str) -> [Unresolved; 1] {
+        [Unresolved {
+            symbol: None,
+            reason: reason.into(),
+        }]
+    }
+
+    /// The phpDocumentor snapshot of the symbols and notes, in the given input format, sorted by
+    /// id and by note, with every note kept.
+    fn snapshot(
+        &self,
+        format: Option<&str>,
+        symbols: impl IntoIterator<Item = Symbol>,
+        notes: impl IntoIterator<Item = Unresolved>,
+    ) -> Snapshot {
+        let source = SourceInfo {
+            tool: "phpDocumentor".into(),
+            tool_version: None,
+            format_version: format.map(String::from),
+        };
+        SnapshotBuilder::new("php", self.types.package())
+            .source(source)
+            .symbols(symbols)
+            .notes(notes)
+            .keep_duplicate_notes()
+            .build()
+    }
+
+    /// The symbols of a class page: the class, then its constants, properties and methods.
+    fn class(&self, page: &Page) -> Vec<Symbol> {
+        let name = page.name().unwrap_or_default();
+        let kind = page.kind().unwrap_or("class");
+        let doc = Doc::summary(page.summary());
+        let type_params = doc.type_params(&self.types, Types::namespace(&name));
+        let scope = Scope::of(&type_params);
+        let model = Self::kind(kind);
+        let flags = ["abstract", "final"].map(|word| (page.labelled(word), word));
+        let abstracted = (flags[0].0 && model == Kind::Class, "abstract");
+        let class = Symbol {
+            visibility: Visibility::Public,
+            modifiers: Self::modifiers(&[abstracted, flags[1]]),
+            type_params,
+            ..doc.apply(false, Symbol::new(&name, model, Types::short(&name)))
+        };
+        let ext = Ext::new()
+            .text_opt("file", page.file())
+            .text_opt("docComment", Self::comment(page.summary()))
+            .text("kind", kind);
+        let members = page.members().into_iter();
+        let members = members.map(|member| match member.member_kind() {
+            Some("method") => self.callable(member, &scope),
+            _ => self.field(member, &name, &scope),
+        });
+        let class = Self::flagged(ext, &flags).apply(class);
+        once(class).chain(members).collect()
+    }
+
+    /// The `ext` entries of a member article: its visibility, its summary as a docblock and its
+    /// deprecated flag.
+    fn member_ext(article: Article<'_>, visibility: Option<&str>) -> Ext {
+        Ext::new()
+            .text_opt("visibility", visibility)
+            .text_opt("docComment", Self::comment(article.summary()))
+            .flag("deprecated", article.deprecated())
+    }
+
+    /// A constant or property of a class page: a constant with its native type and its value,
+    /// a property with its default when it has one.
+    fn field(&self, article: Article<'_>, class: &str, scope: &Scope) -> Symbol {
+        let constant = article.member_kind() == Some("constant");
+        let name = article.name().unwrap_or("");
+        let (id, kind, name) = match constant {
+            true => (format!("{class}::{name}"), Kind::Constant, name),
+            false => {
+                let name = name.trim_start_matches('$');
+                (format!("{class}::${name}"), Kind::Property, name)
+            }
+        };
+        let words: &[&str] = if constant {
+            &["final"]
+        } else {
+            &["static", "readonly"]
+        };
+        let flags: Vec<(bool, &str)> = words.iter().map(|w| (article.has_word(w), *w)).collect();
+        let default = article.signature("default");
+        let ty = self.native(article.signature("type").filter(|_| constant), scope);
+        let doc = Doc::summary(article.summary());
+        let symbol = Symbol {
+            parent: Some(class.to_string()),
+            visibility: Self::visibility(article.visibility()),
+            modifiers: Self::modifiers(&flags),
+            value: default.or(constant.then_some("")).map(Self::literal),
+            ty: ty.clone(),
+            ..doc.apply(article.deprecated(), Symbol::new(id, kind, name))
+        };
+        let ext = Self::member_ext(article, Some(article.visibility()));
+        Self::flagged(ext, &flags)
+            .flag("type_nullable", Self::nullable(&ty))
+            .flag("has_default", !constant && default.is_some())
+            .opt_value("doc_type", self.doc_type(&doc, "var", class, scope))
+            .apply(symbol)
+    }
+
+    /// A method of a class page, or a function of a file page, with `outer` the type parameters
+    /// of its class. An interface's methods are abstract.
+    fn callable(&self, article: Article<'_>, outer: &Scope) -> Symbol {
+        let owner = article.owner();
+        let name = article.qualified().unwrap_or_default();
+        let ns = Types::namespace(owner.as_deref().unwrap_or(&name));
+        let doc = Doc::summary(article.summary());
+        let type_params = doc.type_params(&self.types, ns);
+        let scope = Scope::of(&type_params).joined(outer);
+        let interface = article.in_interface();
+        let words = ["static", "abstract", "final"];
+        let flags = words.map(|w| (owner.is_some() && article.has_word(w), w));
+        let shown = flags.map(|(on, w)| (on || interface && w == "abstract", w));
+        let held = flags.map(|(on, w)| (on && !(interface && w == "abstract"), w));
+        let returns = self.native(article.returns(), &scope);
+        let arguments = article.arguments();
+        let kind = match owner {
+            None => Kind::Function,
+            Some(_) if name.eq_ignore_ascii_case("__construct") => Kind::Constructor,
+            Some(_) => Kind::Method,
+        };
+        let at = owner.as_deref().unwrap_or(&name);
+        let id = owner.as_ref().map(|c| format!("{c}::{name}()"));
+        let visibility = owner.as_ref().map(|_| article.visibility());
+        let base = Symbol::new(id.unwrap_or(name.clone()), kind, Types::short(&name));
+        let symbol = Symbol {
+            parent: owner.clone(),
+            visibility: Self::visibility(visibility.unwrap_or("")),
+            modifiers: Self::modifiers(&held),
+            signature: Some(Signature {
+                params: arguments.iter().map(|a| self.param(*a, &scope)).collect(),
+                returns: returns.clone(),
+                throws: doc.throws(&self.types, ns, &scope),
+            }),
+            type_params,
+            ..doc.apply(article.deprecated(), base)
+        };
+        let parse = |ty| self.json(self.types.parse(ty, Some(ns), None, &scope));
+        let documented = doc
+            .params()
+            .into_iter()
+            .map(|(param, ty)| (param.into(), parse(ty)));
+        let documented: Map<String, Value> = documented.collect();
+        let typed = !documented.is_empty();
+        let listed = arguments.iter().map(|a| self.argument(*a)).collect();
+        Self::flagged(Self::member_ext(article, visibility), &shown)
+            .flag("returnType_nullable", Self::nullable(&returns))
+            .when(!arguments.is_empty(), "parameters", Value::Array(listed))
+            .when(typed, "param_doc_types", Value::Object(documented))
+            .opt_value("return_doc_type", self.doc_type(&doc, "return", at, &scope))
+            .opt_value("line", article.line().map(Value::from))
+            .apply(symbol)
+    }
+
+    /// The parameter an argument gives: variadic, else by reference, else positional.
+    fn param(&self, argument: Argument<'_>, scope: &Scope) -> Param {
+        let variadic = argument.shows("...");
+        Param {
+            name: argument.name().to_string(),
+            kind: match (variadic, argument.shows("&")) {
+                (true, _) => ParamKind::Variadic,
+                (_, true) => ParamKind::ByRef,
+                _ => ParamKind::Positional,
+            },
+            ty: self.native(argument.ty(), scope),
+            optional: argument.optional() || variadic,
+            default: argument.default(),
+        }
+    }
+
+    /// An argument as a callable's `parameters` entry: its name, its position, and each of its
+    /// flags that holds.
+    fn argument(&self, argument: Argument<'_>) -> Value {
+        let nullable = Self::nullable(&self.native(argument.ty(), &Scope::default()));
+        let flags = [
+            ("type_nullable", nullable),
+            ("optional", argument.optional()),
+            ("variadic", argument.shows("...")),
+            ("byRef", argument.shows("&")),
+        ];
+        let held = flags.into_iter().filter(|(_, on)| *on);
+        let held = held.map(|(key, _)| (key.to_string(), Value::Bool(true)));
+        let name = ("name".to_string(), Value::from(argument.name()));
+        let position = ("position".to_string(), Value::from(argument.at));
+        Value::Object([name, position].into_iter().chain(held).collect())
+    }
+
+    /// The native type a page shows, fully qualified, nullable when it is `?` marked or has a
+    /// `null` member. An empty type is none.
+    fn native(&self, text: Option<&str>, scope: &Scope) -> Option<TypeRef> {
+        let text = text.filter(|t| !t.is_empty())?;
+        let null = text.split('|').any(|p| p.eq_ignore_ascii_case("null"));
+        let nullable = text.starts_with('?') || null;
+        Some(self.types.parse(text, None, Some(nullable), scope))
+    }
+
+    /// The type a summary's tag gives, written in the namespace of `owner`, as `ext` holds it. A
+    /// `$variable` in place of a type gives none.
+    fn doc_type(&self, doc: &Doc, tag: &str, owner: &str, scope: &Scope) -> Option<Value> {
+        let ty = doc.first(tag).filter(|ty| !ty.starts_with('$'))?;
+        let ns = Some(Types::namespace(owner));
+        Some(self.json(self.types.parse(ty, ns, None, scope)))
+    }
+
+    /// A type as `ext` holds it.
+    fn json(&self, ty: TypeRef) -> Value {
+        serde_json::to_value(ty).unwrap_or(Value::Null)
+    }
+
+    /// The symbols of a class of the XML: the class, then each member it declares itself.
+    fn declared(&self, class: Declaration<'_>) -> Vec<Symbol> {
+        let (fq, node) = (class.full_name(), class.node);
+        let ns = Types::namespace(&fq);
+        let doc = node.doc();
+        let type_params = doc.type_params(&self.types, ns);
+        let scope = Scope::of(&type_params);
+        let model = Self::kind(class.kind());
+        let parents = ["extends", "implements"].into_iter();
+        let parents = parents.flat_map(|relation| node.all(relation).map(move |e| (relation, e)));
+        let parse = |text| self.types.parse(text, Some(ns), Some(false), &scope);
+        let supertypes = parents.map(|(relation, parent)| Supertype {
+            relation: relation.into(),
+            ty: parse(parent.text()),
+        });
+        let abstracted = model == Kind::Class && node.flag("abstract");
+        let symbol = Symbol {
+            visibility: Visibility::Public,
+            modifiers: Self::modifiers(&[(abstracted, "abstract"), (node.flag("final"), "final")]),
+            location: class.location(node),
+            type_params,
+            supertypes: supertypes.collect(),
+            ..doc.apply(false, Symbol::new(&fq, model, class.short()))
+        };
+        let own = node.children().iter();
+        let own = own.filter(|member| member.child("inherited_from").is_none());
+        let members = own.filter_map(|member| match member.name() {
+            "method" => Some(self.signed(class, member, Some((&fq, &scope)))),
+            "property" | "constant" => Some(self.valued(class, member, Some((&fq, &scope)))),
+            _ => None,
+        });
+        once(symbol).chain(members).collect()
+    }
+
+    /// A method of the class `owner` of the XML, with the type parameters of the class, or else
+    /// a public namespace-level function with the id `name()`. Its return is its `@return` type.
+    fn signed(&self, decl: Declaration<'_>, node: &Xml, owner: Option<(&str, &Scope)>) -> Symbol {
+        let full = decl.full_name();
+        let (id, kind, name) = match owner {
+            Some((fq, _)) => {
+                let name = node.child_text("name");
+                let constructor = name == "__construct";
+                let kind = [Kind::Method, Kind::Constructor][usize::from(constructor)];
+                (format!("{fq}::{name}()"), kind, name.to_string())
+            }
+            None => (format!("{full}()"), Kind::Function, decl.short()),
+        };
+        let ns = Types::namespace(owner.map_or(full.as_str(), |(fq, _)| fq));
+        let doc = node.doc();
+        let type_params = doc.type_params(&self.types, ns);
+        let outer = owner.map(|(_, scope)| scope.clone()).unwrap_or_default();
+        let scope = Scope::of(&type_params).joined(&outer);
+        let parse = |text: &str| self.types.parse(text, Some(ns), None, &scope);
+        let params = node.all("argument").map(|arg| Param {
+            name: arg.child_text("name").to_string(),
+            kind: match arg.flag("by_reference") {
+                true => ParamKind::ByRef,
+                false => ParamKind::Positional,
+            },
+            ty: arg.child("type").map(|ty| parse(ty.text())),
+            optional: arg.value("default").is_some(),
+            default: arg.value("default"),
+        });
+        let visibility = owner.map_or("public", |_| node.attr("visibility"));
+        Symbol {
+            parent: owner.map(|(fq, _)| fq.to_string()),
+            visibility: Self::visibility(visibility),
+            modifiers: Self::modifiers(&["static", "abstract", "final"].map(|w| (node.flag(w), w))),
+            location: decl.location(node),
+            signature: Some(Signature {
+                params: params.collect(),
+                returns: doc.any("return").map(parse),
+                throws: doc.throws(&self.types, ns, &scope),
+            }),
+            type_params,
+            ..doc.apply(false, Symbol::new(id, kind, name))
+        }
+    }
+
+    /// A property, typed by its `@var` tag, or a constant of the class `owner` of the XML, or
+    /// else a public namespace-level constant.
+    fn valued(&self, decl: Declaration<'_>, node: &Xml, owner: Option<(&str, &Scope)>) -> Symbol {
+        let property = node.name() == "property";
+        let name = node.child_text("name");
+        let sigil = if property { "$" } else { "" };
+        let (id, short, visibility) = match owner {
+            Some((fq, _)) => (
+                format!("{fq}::{sigil}{name}"),
+                name.into(),
+                node.attr("visibility"),
+            ),
+            None => (decl.full_name(), decl.short(), "public"),
+        };
+        let doc = node.doc();
+        let ty = owner.filter(|_| property).and_then(|(fq, scope)| {
+            let ns = Some(Types::namespace(fq));
+            let parse = |t| self.types.parse(t, ns, None, scope);
+            doc.first("var").map(parse)
+        });
+        let kind = [Kind::Constant, Kind::Property][usize::from(property)];
+        Symbol {
+            parent: owner.map(|(fq, _)| fq.to_string()),
+            visibility: Self::visibility(visibility),
+            location: decl.location(node),
+            ty,
+            value: node.value(if property { "default" } else { "value" }),
+            ..doc.apply(false, Symbol::new(id, kind, short))
+        }
+    }
+
+    /// The model kind of a class-like word.
+    fn kind(word: &str) -> Kind {
+        match word {
+            "interface" => Kind::Interface,
+            "trait" => Kind::Trait,
+            "enum" => Kind::Enum,
+            _ => Kind::Class,
+        }
+    }
+
+    /// The model visibility of a PHP word; unknown for any other word.
+    fn visibility(word: &str) -> Visibility {
         match word {
             "public" => Visibility::Public,
             "protected" => Visibility::Protected,
@@ -197,284 +452,72 @@ impl Visibility {
             _ => Visibility::Unknown,
         }
     }
-}
 
-impl Class {
-    /// Every symbol of the class: the class itself, then its constants, properties and methods.
-    pub(crate) fn symbols(&self, ctx: &Ctx) -> Vec<Symbol> {
-        let ns = Namespace::of(&self.name).as_str();
-        let class = self.symbol(ctx, ns);
-        let scope = Scope::of(&class.type_params);
-        [
-            vec![class],
-            self.constants
-                .iter()
-                .map(|k| k.symbol(ctx, self, ns, &scope))
-                .collect(),
-            self.properties
-                .iter()
-                .map(|p| p.symbol(ctx, self, ns, &scope))
-                .collect(),
-            self.methods
-                .iter()
-                .map(|m| m.symbol(ctx, Some(self), ns, &scope))
-                .collect(),
-        ]
-        .concat()
+    /// The modifiers whose condition holds, in order.
+    fn modifiers(conditions: &[(bool, &str)]) -> Vec<String> {
+        let held = conditions.iter().filter(|(on, _)| *on);
+        held.map(|(_, word)| word.to_string()).collect()
     }
 
-    /// The class-level symbol: kind, modifiers, docs and template parameters, with the input fields
-    /// kept in `ext`. `ns` is the namespace the class is declared in.
-    fn symbol(&self, ctx: &Ctx, ns: &str) -> Symbol {
-        let short = self.name.rsplit('\\').next().unwrap_or(&self.name);
-        let kind = self.kind.model_kind();
-        let (symbol, doc) = declaration(
-            self.name.clone(),
-            kind,
-            short,
-            None,
-            self.doc_comment.as_deref(),
-            false,
-        );
-        let ext = Ext::default()
-            .set_some("file", self.file.as_ref().map(|f| Field::Text(f.clone())))
-            .raw("", self.doc_comment.as_deref(), false, false)
-            .set("kind", Field::Text(self.kind.as_str().into()))
-            .flag("abstract", self.is_abstract)
-            .flag("final", self.is_final);
-        Symbol {
-            visibility: Visibility::Public,
-            modifiers: modifier_words(&[
-                ("abstract", self.is_abstract && kind == Kind::Class),
-                ("final", self.is_final),
-            ]),
-            ext: ext.into_values(),
-            type_params: TypeParam::from_doc(ctx, doc.as_ref(), ns),
-            ..symbol
-        }
+    /// The entries with each flag that holds set under its word.
+    fn flagged(ext: Ext, flags: &[(bool, &str)]) -> Ext {
+        let flags = flags.iter();
+        flags.fold(ext, |ext, (on, word)| ext.flag(word, *on))
     }
-}
 
-impl ClassConst {
-    /// Builds the symbol of this constant of `class`. `scope` holds the class's type parameters.
-    fn symbol(&self, ctx: &Ctx, class: &Class, ns: &str, scope: &Scope) -> Symbol {
-        let (symbol, doc) = declaration(
-            format!("{}::{}", class.name, self.name),
-            Kind::Constant,
-            &self.name,
-            Some(&class.name),
-            self.doc_comment.as_deref(),
-            self.deprecated,
-        );
-        let ext = Ext::default()
-            .raw(
-                &self.visibility,
-                self.doc_comment.as_deref(),
-                self.ty.as_ref().is_some_and(|t| t.nullable),
-                false,
-            )
-            .flag("final", self.is_final)
-            .flag("deprecated", self.deprecated)
-            .set_some("doc_type", var_doc_type(doc.as_ref(), ctx, ns, scope));
-        Symbol {
-            visibility: Visibility::from_php(&self.visibility),
-            modifiers: modifier_words(&[("final", self.is_final)]),
-            ty: self.ty.as_ref().map(|t| t.native(ctx, ns)),
-            value: Some(self.value.render()),
-            ext: ext.into_values(),
-            ..symbol
-        }
+    /// Whether a type is nullable.
+    fn nullable(ty: &Option<TypeRef>) -> bool {
+        ty.as_ref().is_some_and(|t| t.nullable == Some(true))
     }
-}
 
-impl Prop {
-    /// Builds the symbol of this property of `class`, keyed by its `$name`. `scope` holds the
-    /// class's type parameters.
-    fn symbol(&self, ctx: &Ctx, class: &Class, ns: &str, scope: &Scope) -> Symbol {
-        let (symbol, doc) = declaration(
-            format!("{}::${}", class.name, self.name),
-            Kind::Property,
-            &self.name,
-            Some(&class.name),
-            self.doc_comment.as_deref(),
-            self.deprecated,
-        );
-        let ext = Ext::default()
-            .raw(&self.visibility, self.doc_comment.as_deref(), false, false)
-            .flag("static", self.is_static)
-            .flag("readonly", self.readonly)
-            .flag("has_default", self.has_default)
-            .flag("deprecated", self.deprecated)
-            .set_some("doc_type", var_doc_type(doc.as_ref(), ctx, ns, scope));
-        Symbol {
-            visibility: Visibility::from_php(&self.visibility),
-            modifiers: modifier_words(&[("static", self.is_static), ("readonly", self.readonly)]),
-            value: self.has_default.then(|| self.default.render()),
-            ext: ext.into_values(),
-            ..symbol
-        }
+    /// A summary as a docblock, as `ext` keeps it.
+    fn comment(summary: Option<&str>) -> Option<String> {
+        summary.map(|s| format!("/** {s} */"))
     }
-}
 
-impl Method {
-    /// Builds the symbol of this callable: a method of `owner`, or a namespace-level function when
-    /// `owner` is `None`. `class_scope` holds the type parameters of the declaring class. The id is
-    /// `Class::name()`, and a `__construct` is a constructor.
-    fn symbol(&self, ctx: &Ctx, owner: Option<&Class>, ns: &str, class_scope: &Scope) -> Symbol {
-        let kind = match owner {
-            None => Kind::Function,
-            Some(_) if self.name.eq_ignore_ascii_case("__construct") => Kind::Constructor,
-            Some(_) => Kind::Method,
-        };
-        let owner_name = owner.map(|c| c.name.as_str());
-        let id = match owner_name {
-            Some(name) => format!("{name}::{}()", self.name),
-            None => self.name.clone(),
-        };
-        let short = self.name.rsplit('\\').next().unwrap_or(&self.name);
-        let (symbol, doc) = declaration(
-            id,
-            kind,
-            short,
-            owner_name,
-            self.doc_comment.as_deref(),
-            self.deprecated,
-        );
-        let type_params = TypeParam::from_doc(ctx, doc.as_ref(), ns);
-        let scope = Scope::of(&type_params).with(class_scope);
-        let in_interface = owner.is_some_and(|c| c.kind == ClassKind::Interface);
-        let MethodDocs {
-            param_types,
-            return_type,
-            throws,
-        } = MethodDocs::read(ctx, doc.as_ref(), ns, &scope);
-
-        let ext = Ext::default()
-            .raw(
-                &self.visibility,
-                self.doc_comment.as_deref(),
-                false,
-                self.return_type.as_ref().is_some_and(|t| t.nullable),
-            )
-            .flag("static", self.is_static)
-            .flag("abstract", self.is_abstract)
-            .flag("final", self.is_final)
-            .flag("deprecated", self.deprecated)
-            .set_some(
-                "parameters",
-                (!self.parameters.is_empty()).then(|| {
-                    Field::Array(self.parameters.iter().map(Parameter::input_field).collect())
-                }),
-            )
-            .set_some(
-                "param_doc_types",
-                (!param_types.is_empty()).then(|| {
-                    Field::Object(
-                        param_types
-                            .into_iter()
-                            .map(|(name, t)| (name, Field::Type(t)))
-                            .collect(),
-                    )
-                }),
-            )
-            .set_some("return_doc_type", return_type.map(Field::Type))
-            .set_some("line", self.line.map(Field::Number));
-
-        Symbol {
-            visibility: Visibility::from_php(&self.visibility),
-            type_params,
-            modifiers: modifier_words(&[
-                ("static", self.is_static),
-                ("abstract", self.is_abstract && !in_interface),
-                ("final", self.is_final),
-            ]),
-            ext: ext.into_values(),
-            signature: Some(Signature {
-                params: self.parameters.iter().map(|p| p.native(ctx, ns)).collect(),
-                returns: self.return_type.as_ref().map(|t| t.native(ctx, ns)),
-                throws,
-            }),
-            ..symbol
-        }
-    }
-}
-
-impl Parameter {
-    /// The native parameter: its kind from the variadic and by-reference flags.
-    fn native(&self, ctx: &Ctx, ns: &str) -> Param {
-        let kind = if self.variadic {
-            ParamKind::Variadic
-        } else if self.by_ref {
-            ParamKind::ByRef
-        } else {
-            ParamKind::Positional
-        };
-        Param {
-            name: self.name.clone(),
-            kind,
-            ty: self.ty.as_ref().map(|t| t.native(ctx, ns)),
-            optional: self.optional || self.variadic,
-            default: self.default.clone(),
+    /// A default or constant value as PHP source text: `null` and the booleans (which
+    /// phpDocumentor writes as `\null`), a number, the value of an integer expression such as
+    /// `101 + 5`, or else the text quoted. A float JSON cannot hold is `null`.
+    fn literal(src: &str) -> String {
+        let keyword = src.trim_start_matches('\\');
+        let float = src.parse::<f64>().map(serde_json::Number::from_f64);
+        match (keyword, src.parse::<i64>(), float, Self::sum(src)) {
+            ("null" | "true" | "false", ..) => keyword.to_string(),
+            (_, Ok(n), ..) => n.to_string(),
+            (_, _, Ok(f), _) => f.map_or("null".into(), |n| n.to_string()),
+            (.., Some(n)) => n.to_string(),
+            _ => format!("'{}'", src.replace('\\', "\\\\").replace('\'', "\\'")),
         }
     }
 
-    /// The parameter as the input holds it, one object of the callable's `parameters` in `ext`. Its
-    /// flags are kept only when they are true.
-    fn input_field(&self) -> Field {
-        let flags = [
-            (
-                "type_nullable",
-                self.ty.as_ref().is_some_and(|t| t.nullable),
-            ),
-            ("optional", self.optional),
-            ("variadic", self.variadic),
-            ("byRef", self.by_ref),
-        ];
-        Field::Object(
-            [("name".to_string(), Field::Text(self.name.clone()))]
-                .into_iter()
-                .chain(
-                    self.position
-                        .map(|n| ("position".to_string(), Field::Number(n))),
-                )
-                .chain(
-                    flags
-                        .into_iter()
-                        .filter(|(_, on)| *on)
-                        .map(|(key, _)| (key.to_string(), Field::Flag(true))),
-                )
-                .collect(),
-        )
+    /// The value of an integer expression of `+`, `-` and `*`, with `*` binding tighter and the
+    /// rest left associative. A bare number, any other character, or an overflow gives none.
+    fn sum(src: &str) -> Option<i64> {
+        let spaced = src.chars().map(|c| match c {
+            '+' | '-' | '*' => format!(" {c} "),
+            c => c.to_string(),
+        });
+        let spaced: String = spaced.collect();
+        let tokens: Vec<&str> = spaced.split_whitespace().collect();
+        let (first, rest) = tokens.split_first().filter(|(_, rest)| !rest.is_empty())?;
+        let start: (i64, i64, i64) = (0, 1, first.parse().ok()?);
+        let terms = rest.chunks(2).try_fold(start, |(total, sign, term), pair| {
+            let n: i64 = pair.get(1)?.parse().ok()?;
+            match pair[0] {
+                "*" => Some((total, sign, term.checked_mul(n)?)),
+                op @ ("+" | "-") => {
+                    let total = total.checked_add(sign.checked_mul(term)?)?;
+                    Some((total, if op == "+" { 1 } else { -1 }, n))
+                }
+                _ => None,
+            }
+        });
+        let (total, sign, term) = terms?;
+        total.checked_add(sign.checked_mul(term)?)
     }
 }
 
-impl Ty {
-    /// The native type, resolved in the namespace `ns` it is declared in.
-    fn native(&self, ctx: &Ctx, ns: &str) -> TypeRef {
-        ctx.type_ref(&self.text, true, ns, Some(self.nullable))
-    }
-}
-
-impl Literal {
-    /// The value as PHP source text, as a default or a constant value is shown.
-    pub(crate) fn render(&self) -> String {
-        match self {
-            Literal::Null => "null".into(),
-            Literal::Bool(b) => b.to_string(),
-            Literal::Int(n) => n.to_string(),
-            Literal::Float(f) => float_text(*f),
-            Literal::Str(s) => format!("'{}'", s.replace('\\', "\\\\").replace('\'', "\\'")),
-        }
-    }
-}
-
-/// A finite float as serde_json writes it (`1.0`, `1e+16`, `1000000000000000.0`). The text is taken
-/// from serde_json's number writer so it stays byte-identical: a hand-written shortest-digits
-/// layout differs from it on some 17-digit values.
-fn float_text(f: f64) -> String {
-    serde_json::Number::from_f64(f).map_or_else(|| "null".into(), |n| n.to_string())
-}
-
+/// The unit tests of this module.
 #[cfg(test)]
 #[path = "convert.test.rs"]
 mod tests;

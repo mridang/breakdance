@@ -1,219 +1,108 @@
-//! Type names: the naming context of one parse (the classes it knows and the package root), the
-//! parse of one type expression into a `TypeRef`, the namespaces of class names, the depth-aware
-//! split of a type text, the scope of type parameters, and the tables of pseudo-types and
-//! standard library classes.
+//! PHP type text read into type references. A union, an intersection, a `?` marker, a `(...)`
+//! group, a `[]` array and a `Name<...>` generic are read in turn; a name then resolves against
+//! the classes the input declares, in any case, and is otherwise a pseudo-type, a standard
+//! library class, a name of the package or of another one, or unknown.
 
-use crate::base::html::Brackets;
-use crate::model::*;
+use crate::base::convert::{Names, Scope};
+use crate::base::html::{Brackets, collapse_whitespace};
+use crate::model::{Origin, TypeRef};
 use std::collections::BTreeMap;
 
-/// Names that PHP docblocks and types use as pseudo-types; they are builtin and never resolved.
-const PSEUDO: &[&str] = &[
-    "int",
-    "integer",
-    "string",
-    "bool",
-    "boolean",
-    "float",
-    "double",
-    "array",
-    "mixed",
-    "void",
-    "null",
-    "never",
-    "object",
-    "callable",
-    "iterable",
-    "self",
-    "static",
-    "parent",
-    "false",
-    "true",
-    "resource",
-    "scalar",
-    "numeric",
-    "list",
-    "non-empty-array",
-    "non-empty-list",
-    "class-string",
-    "callable-string",
-    "positive-int",
-    "negative-int",
-    "non-empty-string",
-    "numeric-string",
-    "array-key",
-    "int-mask",
-    "key-of",
-    "value-of",
-    "literal-string",
-    "truthy-string",
-    "$this",
-];
-
-/// Well-known standard library class names, read as builtin when no class in the input claims them.
-const STDLIB: &[&str] = &[
-    "ArrayAccess",
-    "ArrayIterator",
-    "ArrayObject",
-    "BackedEnum",
-    "Closure",
-    "Countable",
-    "DateInterval",
-    "DateTime",
-    "DateTimeImmutable",
-    "DateTimeInterface",
-    "DateTimeZone",
-    "Error",
-    "Exception",
-    "Generator",
-    "InvalidArgumentException",
-    "Iterator",
-    "IteratorAggregate",
-    "JsonException",
-    "JsonSerializable",
-    "LengthException",
-    "LogicException",
-    "OutOfBoundsException",
-    "OutOfRangeException",
-    "OverflowException",
-    "RangeException",
-    "RuntimeException",
-    "SplFileObject",
-    "SplObjectStorage",
-    "Stringable",
-    "Throwable",
-    "Traversable",
-    "TypeError",
-    "UnderflowException",
-    "UnexpectedValueException",
-    "UnitEnum",
-    "ValueError",
-    "WeakMap",
-    "BadFunctionCallException",
-    "BadMethodCallException",
-    "DomainException",
-    "stdClass",
-];
-
-/// The naming context of one parse: the known classes and the package root used to resolve type
-/// names.
-pub(crate) struct Ctx {
-    /// Lowercase fully qualified name to the canonical fully qualified name.
-    pub(crate) classes: BTreeMap<String, String>,
-    /// The longest namespace prefix shared by every class name.
-    pub(crate) package: String,
+/// Reads type text against the classes the input declares and the package they share.
+pub(crate) struct Types {
+    /// The declared class names by their lower-case form, since PHP names ignore case.
+    classes: BTreeMap<String, String>,
+    /// The package: the longest namespace every declared class shares.
+    names: Names,
 }
 
-impl Ctx {
-    /// The context of a set of class names: each class is known by its name, and the package is the
-    /// longest namespace prefix the names share.
-    pub(crate) fn new(names: &[&str]) -> Self {
-        Self {
-            classes: names
-                .iter()
-                .map(|n| (n.to_ascii_lowercase(), n.to_string()))
-                .collect(),
-            package: Namespace::common(names),
-        }
+impl Types {
+    /// Every bracket nests and no quote opens a literal, since a type text holds no strings.
+    pub(crate) const BRACKETS: Brackets = Brackets {
+        pairs: &[('(', ')'), ('[', ']'), ('{', '}'), ('<', '>')],
+        quotes: &[],
+        arrows: &[],
+    };
+
+    /// The pseudo-types of PHP types and docblocks, read as builtin in any case.
+    const PSEUDO: &str = "int integer string bool boolean float double array mixed void null \
+        never object callable iterable self static parent false true resource scalar numeric list \
+        non-empty-array non-empty-list class-string callable-string positive-int negative-int \
+        non-empty-string numeric-string array-key int-mask key-of value-of literal-string \
+        truthy-string $this";
+
+    /// Standard library classes, read as builtin when the input declares none of the name.
+    const STDLIB: &str = "ArrayAccess ArrayIterator ArrayObject BackedEnum Closure Countable \
+        DateInterval DateTime DateTimeImmutable DateTimeInterface DateTimeZone Error Exception \
+        Generator InvalidArgumentException Iterator IteratorAggregate JsonException \
+        JsonSerializable LengthException LogicException OutOfBoundsException OutOfRangeException \
+        OverflowException RangeException RuntimeException SplFileObject SplObjectStorage \
+        Stringable Throwable Traversable TypeError UnderflowException UnexpectedValueException \
+        UnitEnum ValueError WeakMap BadFunctionCallException BadMethodCallException \
+        DomainException stdClass";
+
+    /// The type reader of the declared class names. The package is the longest run of leading
+    /// namespace parts that every name shares.
+    pub(crate) fn new(classes: &[String]) -> Self {
+        let spaces = classes
+            .iter()
+            .map(|name| Self::namespace(name).split('\\').collect());
+        let shared = spaces.reduce(|common: Vec<&str>, parts: Vec<&str>| {
+            let pairs = common.into_iter().zip(parts).take_while(|(a, b)| a == b);
+            pairs.map(|(a, _)| a).collect()
+        });
+        let names = Names::new(&shared.unwrap_or_default().join("\\"));
+        let lower = classes.iter().map(|n| (n.to_ascii_lowercase(), n.clone()));
+        let classes = lower.collect();
+        Self { classes, names }
     }
 
-    /// Parses a native or docblock type into a [`TypeRef`]. `fq` marks a name already fully
-    /// qualified, `ns` is the namespace the type is written in, and `nullable` overrides the
-    /// nullable flag read from the text.
-    pub(crate) fn type_ref(
+    /// The package, empty when the classes share no namespace.
+    pub(crate) fn package(&self) -> &str {
+        self.names.package()
+    }
+
+    /// The namespace of a qualified name, empty at the top level.
+    pub(crate) fn namespace(name: &str) -> &str {
+        name.rsplit_once('\\').map_or("", |(ns, _)| ns)
+    }
+
+    /// The last part of a qualified name.
+    pub(crate) fn short(name: &str) -> &str {
+        name.rsplit('\\').next().unwrap_or(name)
+    }
+
+    /// The parts of a text split at each top-level `sep`, trimmed, with empty parts kept.
+    pub(crate) fn split(text: &str, sep: char) -> Vec<String> {
+        Self::BRACKETS.split_trimmed(text, sep, true)
+    }
+
+    /// The reference of a type text written in the namespace `ns`, or fully qualified when `ns`
+    /// is none, with each reference to a type parameter in `scope` marked. `nullable` overrides
+    /// the flag the text gives: a `?` marker or a `null` member of a union.
+    pub(crate) fn parse(
         &self,
         text: &str,
-        fq: bool,
-        ns: &str,
+        ns: Option<&str>,
         nullable: Option<bool>,
+        scope: &Scope,
     ) -> TypeRef {
-        TypeExpr::new(self, fq, ns).resolve(text, nullable)
+        let parsed = self.expr(&collapse_whitespace(text), ns);
+        let null = |part: &String| part.eq_ignore_ascii_case("null");
+        let marked =
+            || parsed.text.starts_with('?') || Self::split(&parsed.text, '|').iter().any(null);
+        let nullable = nullable.or(parsed.nullable).or_else(|| Some(marked()));
+        scope.mark(TypeRef { nullable, ..parsed })
     }
 
-    /// Where a type name comes from: a builtin, a class in the input, a name under the package,
-    /// external, or unknown when a short name cannot be placed.
-    pub(crate) fn origin(&self, name: &str, fq: bool, ns: &str) -> (Origin, Option<String>) {
-        let bare = name.trim_start_matches('\\');
-        let lower = bare.to_ascii_lowercase();
-        if PSEUDO.contains(&lower.as_str()) {
-            return (Origin::Builtin, None);
-        }
-        let global = fq || name.starts_with('\\');
-        let candidates: Vec<String> = if global || ns.is_empty() {
-            vec![bare.to_string()]
-        } else {
-            vec![format!("{ns}\\{bare}"), bare.to_string()]
-        };
-        let known = candidates
-            .iter()
-            .find_map(|c| self.classes.get(&c.to_ascii_lowercase()));
-        if let Some(target) = known {
-            return (Origin::Internal, Some(target.clone()));
-        }
-        if STDLIB.iter().any(|s| s.eq_ignore_ascii_case(bare)) && (global || !bare.contains('\\')) {
-            return (Origin::Builtin, None);
-        }
-        if !bare.contains('\\') {
-            return if global {
-                (Origin::Builtin, None)
-            } else {
-                (Origin::Unknown, None)
-            };
-        }
-        if !self.package.is_empty() && bare.starts_with(&format!("{}\\", self.package)) {
-            return (Origin::Internal, None);
-        }
-        (Origin::External, None)
-    }
-}
-
-/// One type expression to resolve, with the naming it is written in.
-pub(crate) struct TypeExpr<'a> {
-    /// The naming context.
-    ctx: &'a Ctx,
-    /// Whether the names are already fully qualified.
-    fq: bool,
-    /// The namespace the type is written in.
-    ns: &'a str,
-}
-
-impl<'a> TypeExpr<'a> {
-    /// Wraps one type expression with its naming.
-    pub(crate) fn new(ctx: &'a Ctx, fq: bool, ns: &'a str) -> Self {
-        Self { ctx, fq, ns }
-    }
-
-    /// The type with its nullable flag: the given one, or one read from the text (a `?` prefix or a
-    /// `null` member of a union).
-    pub(crate) fn resolve(&self, text: &str, nullable: Option<bool>) -> TypeRef {
-        let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
-        let parsed = self.parse(&text);
-        let computed = || {
-            parsed.text.starts_with('?')
-                || depth_parts(&parsed.text, '|')
-                    .iter()
-                    .any(|p| p.eq_ignore_ascii_case("null"))
-        };
-        TypeRef {
-            nullable: nullable.or(parsed.nullable).or_else(|| Some(computed())),
-            ..parsed
-        }
-    }
-
-    /// Parses one type expression, splitting unions, intersections, nullable and generic forms.
-    fn parse(&self, text: &str) -> TypeRef {
+    /// The reference of one type expression: a union or an intersection of its members, a `?`
+    /// marked type, a group, an array of its element, or a name with its generic arguments.
+    fn expr(&self, text: &str, ns: Option<&str>) -> TypeRef {
         let text = text.trim();
-        let unions = depth_parts(text, '|');
-        if unions.len() > 1 {
+        let composite = ['|', '&'].map(|sep| Self::split(text, sep));
+        if let Some(parts) = composite.into_iter().find(|parts| parts.len() > 1) {
             return TypeRef {
-                args: unions.iter().map(|p| self.parse(p)).collect(),
-                ..TypeRef::text(text)
-            };
-        }
-        let inters = depth_parts(text, '&');
-        if inters.len() > 1 {
-            return TypeRef {
-                args: inters.iter().map(|p| self.parse(p)).collect(),
+                args: parts.iter().map(|p| self.expr(p, ns)).collect(),
                 ..TypeRef::text(text)
             };
         }
@@ -221,188 +110,68 @@ impl<'a> TypeExpr<'a> {
             return TypeRef {
                 text: text.to_string(),
                 nullable: Some(true),
-                ..self.parse(rest)
+                ..self.expr(rest, ns)
             };
         }
         if text.starts_with('(') && text.ends_with(')') {
-            return self.parse(&text[1..text.len() - 1]);
+            return self.expr(&text[1..text.len() - 1], ns);
         }
-        if let Some(inner) = text.strip_suffix("[]") {
+        if let Some(element) = text.strip_suffix("[]") {
             return TypeRef {
                 origin: Origin::Builtin,
-                args: vec![self.parse(inner)],
+                args: vec![self.expr(element, ns)],
                 ..TypeRef::text(text)
             };
         }
         let (base, args) = match text.find('<') {
-            Some(i) if text.ends_with('>') => (&text[..i], Some(&text[i + 1..text.len() - 1])),
-            _ => (text, None),
+            Some(at) if text.ends_with('>') => {
+                (&text[..at], Self::split(&text[at + 1..text.len() - 1], ','))
+            }
+            _ => (text, vec![]),
         };
-        let (origin, target) = self.ctx.origin(base, self.fq, self.ns);
+        let (origin, target) = self.origin(base, ns);
         TypeRef {
             origin,
             target,
-            args: args.map_or_else(Vec::new, |a| {
-                depth_parts(a, ',').iter().map(|p| self.parse(p)).collect()
-            }),
+            args: args.iter().map(|arg| self.expr(arg, ns)).collect(),
             ..TypeRef::text(text)
         }
     }
-}
 
-/// The namespace part of a fully qualified name, borrowed from the name.
-pub(crate) struct Namespace<'a>(&'a str);
-
-impl<'a> Namespace<'a> {
-    /// The namespace of a fully qualified class name, or the empty string at the top level.
-    pub(crate) fn of(fqcn: &'a str) -> Self {
-        Self(fqcn.rsplit_once('\\').map_or("", |(n, _)| n))
-    }
-
-    /// The namespace as text.
-    pub(crate) fn as_str(&self) -> &'a str {
-        self.0
-    }
-
-    /// The longest namespace prefix shared by all the given class names, used as the package name.
-    pub(crate) fn common(names: &[&str]) -> String {
-        names
-            .iter()
-            .map(|n| {
-                Namespace::of(n)
-                    .as_str()
-                    .split('\\')
-                    .filter(|s| !s.is_empty())
-                    .collect::<Vec<_>>()
-            })
-            .reduce(|prefix, segs| {
-                prefix
-                    .iter()
-                    .zip(segs.iter())
-                    .take_while(|(a, b)| a == b)
-                    .map(|(a, _)| *a)
-                    .collect()
-            })
-            .unwrap_or_default()
-            .join("\\")
-    }
-}
-
-/// The parts of a type text split on `sep` outside every bracket, each trimmed. Brackets `<>`,
-/// `()`, `{}` and `[]` nest, and the separator counts only at depth 0. Empty parts are kept, so
-/// `int||string` has three parts. A type text has no string literals, so quotes are not scanned
-/// as literals; the shared bracket scanner's default does scan them, so its quotes are off here.
-fn depth_parts(text: &str, sep: char) -> Vec<String> {
-    Brackets {
-        quotes: &[],
-        ..Brackets::with_angles(&[])
-    }
-    .split_top(text, sep)
-    .into_iter()
-    .map(|part| part.trim().to_string())
-    .collect()
-}
-
-/// The type parameters in scope of a symbol, and the marking of each reference to one as a
-/// `TypeParam` with no target.
-#[derive(Default)]
-pub(crate) struct Scope(Vec<String>);
-
-impl Scope {
-    /// The scope of a declaration with the given type parameters.
-    pub(crate) fn of(own: &[TypeParam]) -> Scope {
-        Scope(own.iter().map(|t| t.name.clone()).collect())
-    }
-
-    /// This scope followed by the outer scope (a class's, for a member of it).
-    pub(crate) fn with(self, outer: &Scope) -> Scope {
-        Scope(self.0.into_iter().chain(outer.0.iter().cloned()).collect())
-    }
-
-    /// Whether the scope holds no type parameter.
-    fn is_empty(&self) -> bool {
-        self.0.is_empty()
-    }
-
-    /// Whether `name` is a type parameter in scope.
-    fn contains(&self, name: &str) -> bool {
-        self.0.iter().any(|n| n == name)
-    }
-
-    /// The type with `TypeParam` (no target) on every reference to a type parameter in scope,
-    /// nested arguments included.
-    pub(crate) fn mark(&self, t: TypeRef) -> TypeRef {
-        let in_scope = self.contains(t.text.trim_start_matches('?'));
-        let args = t.args.into_iter().map(|a| self.mark(a)).collect();
-        TypeRef {
-            origin: if in_scope {
-                Origin::TypeParam
-            } else {
-                t.origin
-            },
-            target: if in_scope { None } else { t.target },
-            args,
-            ..t
+    /// Where a name comes from: a pseudo-type, a declared class (written relative to `ns` or
+    /// absolute), a standard library class, a name of the package, another package, or unknown
+    /// when a relative short name cannot be placed. A name with no `ns` is fully qualified.
+    fn origin(&self, name: &str, ns: Option<&str>) -> (Origin, Option<String>) {
+        let bare = name.trim_start_matches('\\');
+        let global = ns.is_none() || name.starts_with('\\');
+        let relative = ns.filter(|ns| !global && !ns.is_empty());
+        let candidates = relative.map(|ns| format!("{ns}\\{bare}")).into_iter();
+        let candidates = candidates.chain([bare.to_string()]);
+        let declared = candidates
+            .into_iter()
+            .find_map(|c| self.classes.get(&c.to_ascii_lowercase()));
+        let listed = |list: &str| {
+            list.split_whitespace()
+                .any(|w| w.eq_ignore_ascii_case(bare))
+        };
+        let qualified = bare.contains('\\');
+        if listed(Self::PSEUDO) {
+            (Origin::Builtin, None)
+        } else if let Some(target) = declared {
+            (Origin::Internal, Some(target.clone()))
+        } else if listed(Self::STDLIB) && (global || !qualified) || !qualified && global {
+            (Origin::Builtin, None)
+        } else if !qualified {
+            (Origin::Unknown, None)
+        } else if self.names.is_own(bare, "\\") {
+            (Origin::Internal, None)
+        } else {
+            (Origin::External, None)
         }
     }
-
-    /// Applies [`Scope::mark`] to every typed field of a symbol.
-    fn mark_symbol(&self, s: Symbol) -> Symbol {
-        let ty = s.ty.map(|t| self.mark(t));
-        let supertypes = s
-            .supertypes
-            .into_iter()
-            .map(|sup| Supertype {
-                ty: self.mark(sup.ty),
-                ..sup
-            })
-            .collect();
-        let signature = s.signature.map(|sig| Signature {
-            params: sig
-                .params
-                .into_iter()
-                .map(|p| Param {
-                    ty: p.ty.map(|t| self.mark(t)),
-                    ..p
-                })
-                .collect(),
-            returns: sig.returns.map(|t| self.mark(t)),
-            throws: sig.throws.into_iter().map(|t| self.mark(t)).collect(),
-        });
-        Symbol {
-            ty,
-            supertypes,
-            signature,
-            ..s
-        }
-    }
-
-    /// Marks every symbol with the type parameters in scope of it: its own, then those of the class
-    /// that declares it. A class's own type parameters are scoped over its members.
-    pub(crate) fn mark_all(symbols: Vec<Symbol>) -> Vec<Symbol> {
-        let class_scopes: BTreeMap<String, Scope> = symbols
-            .iter()
-            .filter(|s| !s.type_params.is_empty())
-            .map(|s| (s.id.clone(), Scope::of(&s.type_params)))
-            .collect();
-        symbols
-            .into_iter()
-            .map(|s| {
-                let own = Scope::of(&s.type_params);
-                let scope = match s.parent.as_ref().and_then(|p| class_scopes.get(p)) {
-                    Some(outer) => own.with(outer),
-                    None => own,
-                };
-                if scope.is_empty() {
-                    s
-                } else {
-                    scope.mark_symbol(s)
-                }
-            })
-            .collect()
-    }
 }
 
+/// The unit tests of this module.
 #[cfg(test)]
 #[path = "types.test.rs"]
 mod tests;

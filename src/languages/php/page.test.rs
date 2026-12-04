@@ -1,0 +1,80 @@
+use super::*;
+
+/// A class page of `Demo\Lib\C` holding the given labels and members.
+fn page(labels: &str, members: &str) -> Page {
+    Page::read(&format!(
+        r#"<html><body><article class="phpdocumentor-element -class">{labels}
+<p class="phpdocumentor-summary">The class.</p>
+<a href="classes/.html" class="headerlink"></a>
+<a href="classes/Demo-Lib-C.html#toc" class="headerlink"></a></article>{members}</body></html>"#
+    ))
+}
+
+/// A method article with the given signature body.
+fn method(signature: &str) -> String {
+    format!(
+        r#"<article class="phpdocumentor-element -method -protected deprecated">
+<h4 class="phpdocumentor-element__name">m()</h4>
+<code class="phpdocumentor-code phpdocumentor-signature">{signature}</code></article>"#
+    )
+}
+
+#[test]
+fn the_class_is_named_by_its_first_classes_link_with_a_stem() {
+    let page = page("", "");
+    assert_eq!(page.kind(), Some("class"));
+    assert_eq!(page.name().as_deref(), Some("Demo\\Lib\\C"));
+    assert_eq!(page.summary(), Some("The class."));
+}
+
+#[test]
+fn labels_before_the_first_member_mark_the_class() {
+    let labels = r#"<div class="phpdocumentor-label">Final <span>Yes</span></div>"#;
+    let member = r#"<article class="phpdocumentor-element -method">
+<div class="phpdocumentor-label">Abstract Yes</div></article>"#;
+    let page = page(labels, member);
+    assert!(page.labelled("final"));
+    assert!(!page.labelled("abstract"));
+}
+
+#[test]
+fn a_signature_gives_its_words_types_and_arguments() {
+    let signature = r#"<span>protected static</span> <span
+class="phpdocumentor-signature__name">m</span>(<span
+class="phpdocumentor-signature__argument">[<span class="phpdocumentor-signature__argument__type">? <abbr title="\N\T">T</abbr> | \Q</span>
+&amp;<span class="phpdocumentor-signature__argument__name">$x</span> = 5 ]</span>)"#;
+    let page = page("", &method(signature));
+    let member = page.members()[0];
+    assert_eq!(member.name(), Some("m"));
+    assert!(member.has_word("static") && member.deprecated());
+    assert_eq!(member.visibility(), "protected");
+    let argument = member.arguments()[0];
+    assert_eq!(argument.name(), "x");
+    assert_eq!(argument.ty(), Some("?N\\T|Q"));
+    assert_eq!(argument.default().as_deref(), Some("5"));
+    assert!(argument.optional() && argument.shows("&") && !argument.shows("..."));
+}
+
+#[test]
+fn a_page_without_a_class_or_function_is_refused() {
+    let page = Page::read("<html><body><p>x</p></body></html>");
+    let error = page.check(2).unwrap_err().to_string();
+    assert_eq!(
+        error,
+        "php HTML page 2 has neither a class nor a function article"
+    );
+}
+
+#[test]
+fn a_function_is_named_with_the_namespace_its_link_gives() {
+    let page = Page::read(
+        r#"<article class="phpdocumentor-element -function"><h4
+class="phpdocumentor-element__name">f()<a href="namespaces/demo-lib.html#f" class="headerlink"
+></a></h4><code class="phpdocumentor-signature"><span
+class="phpdocumentor-signature__name">f</span></code></article>"#,
+    );
+    assert_eq!(
+        page.functions()[0].qualified().as_deref(),
+        Some("demo\\lib\\f")
+    );
+}
