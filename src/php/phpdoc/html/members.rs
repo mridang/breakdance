@@ -1,12 +1,12 @@
 //! The members of a phpDocumentor class page: the name and the leading words of each member
-//! declaration, and the JSON of each constant.
+//! declaration, and the typed constant of each constant member.
 
 use super::anchors::*;
 use super::select::*;
 use super::types::*;
+use crate::php::input::Const;
 use anyhow::{Context, Result};
 use scraper::ElementRef;
-use serde_json::{Value, json};
 
 /// One member declaration: its signature element, its name and the words before the name.
 pub(crate) struct Head<'a> {
@@ -62,8 +62,8 @@ pub(crate) fn deprecated_member(m: &ElementRef) -> bool {
             .any(|l| norm_text(l).to_lowercase().contains("deprecated"))
 }
 
-/// One constant member as the reader's JSON: visibility, final flag, type, value and docblock.
-pub(crate) fn constant_value(m: &ElementRef) -> Result<Value> {
+/// One constant member: visibility, final flag, type, value and docblock.
+pub(crate) fn constant_value(m: &ElementRef) -> Result<Const> {
     let h = member_head(m)?;
     let sig = h.sig;
     let sum = m.select(&sel("p.phpdocumentor-summary")).next();
@@ -78,14 +78,13 @@ pub(crate) fn constant_value(m: &ElementRef) -> Result<Value> {
         })
         .map(norm_text)
         .unwrap_or_default();
-    Ok(json!({
-        "name": h.name,
-        "visibility": visibility(m),
-        "final": flag(&h.words, "final"),
-        "type": ty(&cty),
-        "value": literal(&cval),
-        "docComment": doc_comment(sum),
-        "deprecated": deprecated_member(m),
-        "attributes": [],
-    }))
+    Ok(Const {
+        name: h.name,
+        visibility: visibility(m).into(),
+        is_final: flag(&h.words, "final"),
+        ty: ty(&cty),
+        value: literal(&cval),
+        doc_comment: doc_comment(sum),
+        deprecated: deprecated_member(m),
+    })
 }

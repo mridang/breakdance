@@ -2,7 +2,7 @@
 //! comes from.
 
 use crate::model::*;
-use crate::php::json::names::*;
+use crate::php::convert::names::*;
 use std::collections::BTreeMap;
 
 /// The naming context of one parse: the known classes and the package root used to resolve type
@@ -14,7 +14,7 @@ pub(crate) struct Ctx {
 }
 
 impl Ctx {
-    /// Where a type name comes from: a builtin, a class in the dump, a name under the package,
+    /// Where a type name comes from: a builtin, a class in the input, a name under the package,
     /// external, or unknown when a short name cannot be placed.
     pub(crate) fn origin(&self, name: &str, fq: bool, ns: &str) -> (Origin, Option<String>) {
         let bare = name.trim_start_matches('\\');

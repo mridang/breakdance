@@ -1,9 +1,8 @@
-//! Type expressions of the BetterReflection reader: parses one native or docblock type into a
-//! `TypeRef`.
+//! Type expressions: parses one native or docblock type into a `TypeRef`.
 
 use crate::model::*;
-use crate::php::json::ctx::*;
-use crate::php::json::text::*;
+use crate::php::convert::ctx::*;
+use crate::php::convert::text::*;
 
 impl Ctx {
     /// Parse a type string (native or docblock) into a [`TypeRef`].

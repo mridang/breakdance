@@ -1,5 +1,4 @@
-//! Text helpers for the BetterReflection reader: whitespace, splitting of type lists and the
-//! leading type token.
+//! Text helpers: whitespace, splitting of type lists and the leading type token.
 
 /// Collapses every run of whitespace in a string to one space.
 pub(crate) fn norm_ws(s: &str) -> String {

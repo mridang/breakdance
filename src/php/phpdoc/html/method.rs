@@ -6,13 +6,13 @@ use super::members::*;
 use super::params::*;
 use super::select::*;
 use super::types::*;
+use crate::php::input::{ClassKind, Method};
 use anyhow::Result;
 use scraper::ElementRef;
-use serde_json::{Value, json};
 
-/// One method member as the reader's JSON. An interface method is abstract, and a constructor has
-/// no declared return type.
-pub(crate) fn method_value(m: &ElementRef, kind: &str) -> Result<Value> {
+/// One method member. An interface method is abstract, and a constructor has no declared return
+/// type.
+pub(crate) fn method_value(m: &ElementRef, kind: ClassKind) -> Result<Method> {
     let h = member_head(m)?;
     let sig = h.sig;
     let sum = m.select(&sel("p.phpdocumentor-summary")).next();
@@ -29,20 +29,16 @@ pub(crate) fn method_value(m: &ElementRef, kind: &str) -> Result<Value> {
     } else {
         sig_ret.and_then(|r| ty(&type_text(r)))
     };
-    let params = params_of(sig);
-    Ok(json!({
-        "name": h.name.clone(),
-        "visibility": visibility(m),
-        "static": flag(&h.words, "static"),
-        "abstract": flag(&h.words, "abstract") || kind == "interface",
-        "final": flag(&h.words, "final"),
-        "returnByRef": false,
-        "returnType": ret,
-        "parameters": params,
-        "docComment": doc_comment(sum),
-        "deprecated": deprecated_member(m),
-        "attributes": [],
-        "line": line,
-        "synthetic": false,
-    }))
+    Ok(Method {
+        visibility: visibility(m).into(),
+        is_static: flag(&h.words, "static"),
+        is_abstract: flag(&h.words, "abstract") || kind == ClassKind::Interface,
+        is_final: flag(&h.words, "final"),
+        return_type: ret,
+        parameters: params_of(sig),
+        doc_comment: doc_comment(sum),
+        deprecated: deprecated_member(m),
+        line,
+        name: h.name,
+    })
 }

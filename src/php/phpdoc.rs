@@ -2,7 +2,7 @@
 //! (`php phpDocumentor.phar -d lib -t out --template=xml`, phpDocumentor 3.10.0). This is the
 //! default PHP input: the file is the tool's own output and is read as written.
 //!
-//! Decisions (id and origin rules follow the BetterReflection adapter in `crate::php::json`):
+//! Decisions (id and origin rules follow the shared converter in `crate::php::convert`):
 //! - Ids come from `full_name` with the leading backslash dropped: `Ns\Cls`, `Ns\Cls::m()`,
 //!   `Ns\Cls::$p`, `Ns\Cls::C`, `Ns\fn()`. `name` is the short name. Two classes named `C` in
 //!   `N1` and `N4` therefore keep distinct ids.
@@ -12,8 +12,8 @@
 //!   variadics are not in the file and are not invented.
 //! - A member with `<inherited_from>` belongs to the class that declares it and is skipped here.
 //! - Docblock tags arrive as attributes (`type`, `variable`, `description`); they are rebuilt into
-//!   the `@tag type $var description` text that `crate::php::json` already parses, so `@throws`,
-//!   `@internal`, `@deprecated` and `@template` behave the same in both adapters.
+//!   the `@tag type $var description` text that `crate::php::convert` already parses, so `@throws`,
+//!   `@internal`, `@deprecated` and `@template` behave the same in both readers.
 //!
 //! JSON: phpDocumentor has no JSON writer. A custom Twig template
 //! is the only JSON route; its adapter is not written yet because that template has not been run.
@@ -31,15 +31,15 @@ mod xml;
 pub use xml::adapt_xml;
 
 use crate::model::*;
+use crate::php::input::Input;
 use anyhow::Context;
 use anyhow::{Result, bail};
-use serde_json::json;
 
 /// phpDocumentor HTML: one page per class (`classes/Ns-Cls.html`, from `phpdoc -t out`). The page
 /// names its own class only through its `classes/<Ns-Cls>.html` heading anchors; PHP identifiers
 /// never contain `-`, so the dashed form maps back to `Ns\Cls` without loss. The pages are read
-/// into the BetterReflection-shaped input of `parser::adapt`, so the JSON and HTML paths share one
-/// builder.
+/// into the typed input of `parser::adapt`, which the converter in `crate::php::convert` turns into
+/// symbols.
 ///
 /// Gaps (not in the rendered page, so not invented): `@internal` classes are not generated at all,
 /// attributes and docblock `@param`/`@return` types are absent, `readonly` and promoted flags are
@@ -66,8 +66,7 @@ pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
             functions.extend(found);
         }
     }
-    let input = json!({ "tool": "phpDocumentor", "classes": classes, "functions": functions });
-    let mut snap = crate::php::parser::adapt(&input.to_string())?;
+    let mut snap = crate::php::parser::adapt(Input { classes, functions })?;
     snap.source = SourceInfo {
         tool: "phpDocumentor".into(),
         tool_version: None,

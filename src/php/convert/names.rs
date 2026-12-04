@@ -1,5 +1,4 @@
-//! Name tables of the BetterReflection reader: PHP pseudo-types and well-known standard library
-//! classes.
+//! Name tables: PHP pseudo-types and well-known standard library classes.
 
 /// Names that PHP docblocks and types use as pseudo-types; they are builtin and never resolved.
 pub(crate) const PSEUDO: &[&str] = &[
@@ -44,7 +43,7 @@ pub(crate) const PSEUDO: &[&str] = &[
     "$this",
 ];
 
-/// Well-known standard library class names, read as builtin when no class in the dump claims them.
+/// Well-known standard library class names, read as builtin when no class in the input claims them.
 pub(crate) const STDLIB: &[&str] = &[
     "ArrayAccess",
     "ArrayIterator",

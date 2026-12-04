@@ -2,9 +2,9 @@
 //! member inherited from another class is skipped, because the declaring class carries it.
 
 use crate::model::*;
-use crate::php::json::attrs::*;
-use crate::php::json::ctx::*;
-use crate::php::json::text::*;
+use crate::php::convert::ctx::*;
+use crate::php::convert::text::*;
+use crate::php::convert::visibility::*;
 use crate::php::phpdoc::callable::*;
 use crate::php::phpdoc::docs::*;
 use crate::php::phpdoc::names::*;

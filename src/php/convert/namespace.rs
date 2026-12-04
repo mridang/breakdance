@@ -1,4 +1,4 @@
-//! Namespace helpers: the namespace of one class name and the common namespace of the whole dump.
+//! Namespace helpers: the namespace of one class name and the common namespace of the whole input.
 
 /// The namespace part of a fully qualified class name, or the empty string at the top level.
 pub(crate) fn ns_of(fqcn: &str) -> &str {

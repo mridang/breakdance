@@ -1,29 +1,23 @@
-//! Entry point that reads the roave/better-reflection emitter JSON into a [`Snapshot`]. The
-//! decisions the reader makes are recorded in [`crate::php::json`].
+//! Entry point that converts the typed PHP input ([`crate::php::input`]) into a [`Snapshot`]. The
+//! decisions the conversion makes are recorded in [`crate::php::convert`].
 
 use crate::model::*;
-use crate::php::json::callable::*;
-use crate::php::json::class::*;
-use crate::php::json::class_members::*;
-use crate::php::json::ctx::*;
-use crate::php::json::input::*;
-use crate::php::json::namespace::*;
-use crate::php::json::properties::*;
-use crate::php::json::templates::*;
-use anyhow::{Context, Result, bail};
+use crate::php::convert::callable::*;
+use crate::php::convert::class::*;
+use crate::php::convert::constants::*;
+use crate::php::convert::ctx::*;
+use crate::php::convert::namespace::*;
+use crate::php::convert::properties::*;
+use crate::php::convert::templates::*;
+use crate::php::input::{Class, Input};
+use anyhow::Result;
 use std::collections::BTreeSet;
 
-/// Converts the emitter JSON into a PHP [`Snapshot`]. The classes are read first, then the
+/// Converts the input into a PHP [`Snapshot`]. The classes are converted first, then the
 /// namespace-level functions, and the result is sorted by symbol id.
-pub(crate) fn adapt(input: &str) -> Result<Snapshot> {
-    let parsed: Input =
-        serde_json::from_str(input).context("php: input is not valid better-reflection JSON")?;
-    let functions = parsed.functions;
-    let Some(classes) = parsed.classes else {
-        bail!("php: input has no `classes` array");
-    };
+pub(crate) fn adapt(input: Input) -> Result<Snapshot> {
     let mut unresolved: Vec<Unresolved> = vec![];
-    let uniq = unique_classes(&classes, &mut unresolved);
+    let uniq = unique_classes(&input.classes, &mut unresolved);
     let names: Vec<&str> = uniq.iter().map(|c| c.name.as_str()).collect();
     let ctx = Ctx {
         classes: uniq
@@ -40,17 +34,18 @@ pub(crate) fn adapt(input: &str) -> Result<Snapshot> {
     let mut symbols: Vec<Symbol> = vec![];
     for c in uniq {
         let ns = ns_of(&c.name);
-        symbols.push(class_symbol(&ctx, c, ns, &mut unresolved));
-        symbols.extend(enum_cases(c));
-        symbols.extend(constants(&ctx, c, ns));
-        symbols.extend(properties(&ctx, c, ns));
+        let cs = class_symbol(&ctx, c, ns);
+        let scope: Vec<String> = cs.type_params.iter().map(|t| t.name.clone()).collect();
+        symbols.push(cs);
+        symbols.extend(constants(&ctx, c, ns, &scope));
+        symbols.extend(properties(&ctx, c, ns, &scope));
         for m in &c.methods {
-            symbols.push(callable(&ctx, Some(c), m, ns));
+            symbols.push(callable(&ctx, Some(c), m, ns, &scope));
         }
     }
-    for f in &functions {
+    for f in &input.functions {
         let ns = ns_of(&f.name);
-        symbols.push(callable(&ctx, None, f, ns));
+        symbols.push(callable(&ctx, None, f, ns, &[]));
     }
     mark_type_params(&mut symbols);
     symbols.sort_by(|a, b| a.id.cmp(&b.id));
@@ -60,9 +55,7 @@ pub(crate) fn adapt(input: &str) -> Result<Snapshot> {
         language: "php".into(),
         package: ctx.package,
         source: SourceInfo {
-            tool: parsed
-                .tool
-                .unwrap_or_else(|| "roave/better-reflection".into()),
+            tool: "phpDocumentor".into(),
             tool_version: None,
             format_version: None,
         },
@@ -71,8 +64,8 @@ pub(crate) fn adapt(input: &str) -> Result<Snapshot> {
     })
 }
 
-/// The classes that are kept: an unnamed entry and a repeated name (the emitter lists a class once
-/// per source location) are dropped and recorded as unresolved, so the first entry wins.
+/// The classes that are kept: an unnamed entry and a repeated name (a class is listed once per
+/// source location) are dropped and recorded as unresolved, so the first entry wins.
 fn unique_classes<'a>(classes: &'a [Class], unresolved: &mut Vec<Unresolved>) -> Vec<&'a Class> {
     let mut seen = BTreeSet::new();
     let mut uniq: Vec<&Class> = vec![];
