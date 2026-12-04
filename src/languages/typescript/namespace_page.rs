@@ -2,10 +2,9 @@
 
 use super::declaration::Declaration;
 use super::model::{PageHeader, TsSig};
-use super::node::Element;
-use crate::base::html::Entry;
+use crate::base::html::{Entry, Node};
 
 /// The entry of a namespace or module page, named `kind` (`namespace` or `module`).
-pub(crate) fn entries(root: Element, p: &PageHeader, kind: &'static str) -> Vec<Entry<TsSig>> {
+pub(crate) fn entries(root: Node, p: &PageHeader, kind: &'static str) -> Vec<Entry<TsSig>> {
     vec![Declaration(root).page_entry(p, kind)]
 }

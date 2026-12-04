@@ -2,11 +2,37 @@
 //! comments printed with a declaration, relation notes and supertypes, and the TypeScript data that
 //! every object entry carries. The entry constructors that build those objects live here too.
 
-use super::node::Element;
+use super::declaration::direct_children;
 use super::signature::SigText;
-use crate::base::html::Entry;
+use crate::base::html::{Entry, Node, collapse_whitespace};
 use crate::model::{Deprecation, Location, Visibility};
+use scraper::ElementRef;
 use std::iter::once;
+
+/// The text of an element without the text of the children named in `skip`, whitespace collapsed.
+/// Text directly inside the element counts, and so does the text of any other child element.
+/// `Node::own_text` leaves child elements out entirely, which a title and a list item both need
+/// the other way round.
+fn text_outside(node: Node<'_>, skip: &[&str]) -> String {
+    let out: String = node
+        .0
+        .children()
+        .map(|child| match child.value().as_text() {
+            Some(t) => t.to_string(),
+            None => match ElementRef::wrap(child) {
+                Some(c) if !skip.contains(&c.value().name()) => c.text().collect::<String>(),
+                _ => String::new(),
+            },
+        })
+        .collect();
+    collapse_whitespace(&out)
+}
+
+/// Whether any class of the element starts with `prefix`. `Node::has_class` needs a whole class
+/// name, and TypeDoc's tag classes are matched by their prefix.
+fn has_class_prefix(node: Node<'_>, prefix: &str) -> bool {
+    node.0.value().classes().any(|c| c.starts_with(prefix))
+}
 
 /// The declaration kinds a page title can announce.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -65,13 +91,13 @@ impl PageHeader {
     const CRUMBS: &'static str = "div.tsd-page-title ul.tsd-breadcrumb li";
 
     /// Reads the header from the page root; none when the title announces no declaration.
-    pub(crate) fn read(root: Element) -> Option<Self> {
-        let h1 = root.one(Self::TITLE)?;
-        let title = h1.own_text(&["code"]);
+    pub(crate) fn read(root: Node<'_>) -> Option<Self> {
+        let h1 = root.first(Self::TITLE)?;
+        let title = text_outside(h1, &["code"]);
         let (kind, rest) = PageKind::split(&title)?;
         let labels = Labels::of(h1);
         let crumbs: Vec<String> = root
-            .select(Self::CRUMBS)
+            .all(Self::CRUMBS)
             .into_iter()
             .map(|e| e.text())
             .collect();
@@ -137,12 +163,10 @@ impl Labels {
     ];
 
     /// The label tags (`code.tsd-tag`) directly inside the element, in order.
-    pub(crate) fn of(element: Element) -> Self {
+    pub(crate) fn of(element: Node<'_>) -> Self {
         Self(
-            element
-                .children_named("code")
+            direct_children(element, "code.tsd-tag")
                 .into_iter()
-                .filter(|c| c.has_class("tsd-tag"))
                 .map(|c| c.text())
                 .collect(),
         )
@@ -169,7 +193,7 @@ impl Labels {
             .filter_map(|l| {
                 Self::ANNOTATIONS
                     .iter()
-                    .find(|(tag, _)| *tag == l.as_str())
+                    .find(|&&(tag, _)| tag == l.as_str())
                     .map(|(_, a)| a.to_string())
             })
             .collect()
@@ -190,20 +214,20 @@ impl DocText {
     /// Reads comment blocks. `labels` are the modifier labels printed with the declaration: next to
     /// a member's description, or in a page title. Every block is read, since TypeDoc puts
     /// `@deprecated` in a block of its own; a tag block (`tsd-tag*`) is never text.
-    pub(crate) fn read(blocks: &[Element], labels: &Labels) -> Self {
-        let children: Vec<Element> = blocks.iter().flat_map(|b| b.children()).collect();
+    pub(crate) fn read(blocks: &[Node<'_>], labels: &Labels) -> Self {
+        let children: Vec<Node> = blocks.iter().flat_map(|b| b.children()).collect();
         let deprecated = children
             .iter()
             .filter(|c| c.has_class("tsd-tag-deprecated"))
             .last()
             .map(|c| Deprecation {
-                message: c.one("p").map(|e| e.text()).filter(|m| !m.is_empty()),
+                message: c.first("p").map(|e| e.text()).filter(|m| !m.is_empty()),
                 since: None,
                 for_removal: false,
             });
         let parts: Vec<String> = children
             .iter()
-            .filter(|c| !c.has_class_prefix("tsd-tag"))
+            .filter(|c| !has_class_prefix(**c, "tsd-tag"))
             .map(|c| c.text())
             .filter(|t| !t.is_empty())
             .collect();
@@ -272,11 +296,11 @@ pub(crate) struct SuperRef {
 
 impl SuperRef {
     /// Reads one list item. A link's target is the page name in its `.html` address.
-    pub(crate) fn read(relation: &str, li: Element) -> Self {
+    pub(crate) fn read(relation: &str, li: Node<'_>) -> Self {
         let targets = li
-            .select("a")
+            .all("a")
             .into_iter()
-            .filter_map(|a| a.node().value().attr("href").map(str::to_string))
+            .filter_map(|a| a.attr("href").map(str::to_string))
             .filter_map(|h| {
                 h.rsplit('/')
                     .next()?
@@ -286,7 +310,7 @@ impl SuperRef {
             .collect();
         Self {
             relation: relation.into(),
-            text: li.own_text(&["ul"]),
+            text: text_outside(li, &["ul"]),
             targets,
         }
     }

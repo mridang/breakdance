@@ -3,12 +3,11 @@
 
 use super::declaration::Declaration;
 use super::model::{PageHeader, TsSig, place, signature_entry};
-use super::node::Element;
-use crate::base::html::Entry;
+use crate::base::html::{Entry, Node};
 use crate::model::Visibility;
 
 /// The entries of a function page.
-pub(crate) fn entries(root: Element, p: &PageHeader) -> Vec<Entry<TsSig>> {
+pub(crate) fn entries(root: Node, p: &PageHeader) -> Vec<Entry<TsSig>> {
     let decl = Declaration(root);
     let overloads: Vec<Entry<TsSig>> = decl
         .overloads()

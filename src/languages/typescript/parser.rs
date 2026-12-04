@@ -8,9 +8,8 @@ use super::declaration::Declaration;
 use super::function_page;
 use super::model::{PageHeader, PageKind, TsSig};
 use super::namespace_page;
-use super::node::Element;
 use super::value_page;
-use crate::base::html::{Dialect, Entry, Page, Reader};
+use crate::base::html::{Dialect, Entry, Node, Page, Reader};
 use crate::model::Snapshot;
 use anyhow::{Result, bail};
 
@@ -23,7 +22,7 @@ impl Dialect for TypeScriptDialect {
 
     /// The objects of one TypeDoc page, each carrying the page's package title.
     fn objects(&self, page: &Page) -> Result<Vec<Entry<TsSig>>> {
-        let root = Element::new(page.root());
+        let root = Node(page.root());
         let Some(header) = PageHeader::read(root) else {
             return Ok(vec![]);
         };

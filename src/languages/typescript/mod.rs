@@ -1,5 +1,5 @@
 //! The TypeScript language adapter: reads TypeDoc HTML pages into snapshots and exposes the
-//! TypeScript rules. The pages are read through the element wrapper `node`, the signature text
+//! TypeScript rules. The pages are read through the shared core `Node`, the signature text
 //! readers in `signature` and the page readers (`class_page`, `function_page`, `value_page`,
 //! `namespace_page`), which share `declaration` and build the typed `model`. `convert` builds the
 //! snapshot and `ext` is the one place a symbol's `ext` map is written.
@@ -18,8 +18,6 @@ mod function_page;
 mod model;
 /// The namespace and module page reader.
 mod namespace_page;
-/// The element wrapper the page readers query.
-mod node;
 /// The TypeDoc HTML parser and the `LanguageParser` it implements.
 pub mod parser;
 /// The TypeScript breakage rules.

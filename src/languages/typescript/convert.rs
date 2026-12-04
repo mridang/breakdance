@@ -328,7 +328,7 @@ fn param(q: &ParamText, e: &Entry<TsSig>, scope: &Scope) -> Param {
         .sig
         .defaults
         .iter()
-        .find(|(n, _)| *n == q.name)
+        .find(|(n, _)| n == &q.name)
         .map(|(_, d)| d.clone());
     Param {
         name: q.name.clone(),

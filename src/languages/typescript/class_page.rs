@@ -2,20 +2,30 @@
 //! interface's call signatures, and each member section's signatures, accessors and index
 //! signatures.
 
-use super::declaration::{Declaration, SignatureSlot};
+use super::declaration::{Declaration, SignatureSlot, direct_child, direct_children};
 use super::model::{
     Labels, PageHeader, PageKind, SignatureEntry, TsSig, named, place, signature_entry, unresolved,
 };
-use super::node::Element;
 use super::signature::SigText;
-use crate::base::html::{Entry, collapse_whitespace};
+use crate::base::html::{Entry, Node, collapse_whitespace};
 use crate::model::Visibility;
 use scraper::ElementRef;
 use std::iter::once;
 
+/// The heading that names a member section, with its label tags.
+const HEADING: &str = "h3";
+/// The name of a member inside its heading.
+const NAME: &str = "span";
+/// The list of a member's signatures, one item per signature.
+const SIGNATURE_LIST: &str = "ul.tsd-signatures";
+/// One item of a signature list.
+const ITEM: &str = "li";
+/// The block that prints one signature.
+const SIGNATURE: &str = "div.tsd-signature";
+
 /// The entries of a class or interface page: its own entry, with its supertypes and members, and
 /// for an interface its call signatures.
-pub(crate) fn class(root: Element, p: &PageHeader) -> Vec<Entry<TsSig>> {
+pub(crate) fn class(root: Node, p: &PageHeader) -> Vec<Entry<TsSig>> {
     let interface = p.kind == PageKind::Interface;
     let decl = Declaration(root);
     let page = decl.page_entry(p, if interface { "interface" } else { "class" });
@@ -47,7 +57,7 @@ pub(crate) fn class(root: Element, p: &PageHeader) -> Vec<Entry<TsSig>> {
 }
 
 /// The entry of an enum page: its own entry, with its members.
-pub(crate) fn enumeration(root: Element, p: &PageHeader) -> Vec<Entry<TsSig>> {
+pub(crate) fn enumeration(root: Node, p: &PageHeader) -> Vec<Entry<TsSig>> {
     let page = Declaration(root).page_entry(p, "enum");
     let members = members(root, p);
     vec![Entry { members, ..page }]
@@ -55,7 +65,7 @@ pub(crate) fn enumeration(root: Element, p: &PageHeader) -> Vec<Entry<TsSig>> {
 
 /// The member sections of the page in page order, then the index signatures of the page. A class
 /// and an interface name their members with `#`, an enum with `.`.
-fn members(root: Element, p: &PageHeader) -> Vec<Entry<TsSig>> {
+fn members(root: Node, p: &PageHeader) -> Vec<Entry<TsSig>> {
     let instance = matches!(p.kind, PageKind::Class | PageKind::Interface);
     let decl = Declaration(root);
     decl.members()
@@ -71,26 +81,17 @@ fn members(root: Element, p: &PageHeader) -> Vec<Entry<TsSig>> {
 }
 
 /// One `section.tsd-member`: one member of a class, interface or enum page, with its signatures.
-struct MemberSection<'a>(Element<'a>);
+struct MemberSection<'a>(Node<'a>);
 
 impl<'a> MemberSection<'a> {
-    /// The heading that names the member.
-    const HEADING: &'static str = "h3";
-
     /// Every signature of the member: one per list item, else the section's own signature.
     fn slots(&self) -> Vec<SignatureSlot<'a>> {
-        match self.0.child("ul", Some("tsd-signatures")) {
-            Some(ul) => ul
-                .children_named("li")
+        match direct_child(self.0, SIGNATURE_LIST) {
+            Some(ul) => direct_children(ul, ITEM)
                 .into_iter()
-                .filter_map(|li| {
-                    li.child("div", Some("tsd-signature"))
-                        .map(|sig| SignatureSlot::new(li, sig))
-                })
+                .filter_map(|li| direct_child(li, SIGNATURE).map(|sig| SignatureSlot::new(li, sig)))
                 .collect(),
-            None => self
-                .0
-                .child("div", Some("tsd-signature"))
+            None => direct_child(self.0, SIGNATURE)
                 .map(|sig| SignatureSlot::new(self.0, sig))
                 .into_iter()
                 .collect(),
@@ -111,11 +112,10 @@ impl<'a> MemberSection<'a> {
     /// The entries of this member: one per signature, then the merged accessor. `instance` is
     /// whether the owning page is a class or interface, whose members are named with `#`.
     fn entries(&self, owner: &PageHeader, instance: bool) -> Vec<Entry<TsSig>> {
-        let Some(heading) = self.0.one(Self::HEADING) else {
+        let Some(heading) = self.0.first(HEADING) else {
             return vec![];
         };
-        let name = heading
-            .child("span", None)
+        let name = direct_child(heading, NAME)
             .map(|e| e.text())
             .unwrap_or_default();
         if name.is_empty() {
@@ -218,7 +218,7 @@ impl AccessorPair {
 
 /// The call signatures of an interface, read from its declaration signature: the lines of its
 /// header block that start with `(` or `<`, and parse to a parameter list.
-fn call_signatures(root: Element, p: &PageHeader) -> Vec<Entry<TsSig>> {
+fn call_signatures(root: Node, p: &PageHeader) -> Vec<Entry<TsSig>> {
     let Some(header) = Declaration(root).signature() else {
         return vec![];
     };
@@ -249,9 +249,9 @@ fn call_signatures(root: Element, p: &PageHeader) -> Vec<Entry<TsSig>> {
 }
 
 /// The lines of a header block: its text split at `<br>` elements, whitespace collapsed.
-fn header_lines(header: Element) -> Vec<String> {
+fn header_lines(header: Node) -> Vec<String> {
     header
-        .node()
+        .0
         .children()
         .fold(vec![String::new()], |lines, child| {
             match (child.value().as_text(), ElementRef::wrap(child)) {
@@ -286,8 +286,8 @@ fn append_text(lines: Vec<String>, piece: &str) -> Vec<String> {
 
 /// An index signature such as `[key: string]: T` that the page lists, or a note when it has no
 /// key. Nothing when it has no signature text.
-fn index_signature(item: Element, p: &PageHeader) -> Option<Entry<TsSig>> {
-    let sig_el = item.child("div", Some("tsd-signature"))?;
+fn index_signature(item: Node, p: &PageHeader) -> Option<Entry<TsSig>> {
+    let sig_el = direct_child(item, SIGNATURE)?;
     let sig = SigText::parse(&sig_el.text());
     let Some(key) = sig.index_key.clone() else {
         return Some(unresolved(&p.id, "index signature without a key"));
