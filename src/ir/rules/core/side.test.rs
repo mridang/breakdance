@@ -88,3 +88,56 @@ fn a_side_finds_its_symbols_by_qualified_name() {
     assert!(side.is_public("c::Shape"));
     assert_eq!(side.get("c::Shape").map(Symbol::name), Some("Shape"));
 }
+
+/// A symbol named `qualified` inside `parent`, with the given visibility.
+fn nested(qualified: &str, parent: Option<&str>, visibility: &str) -> Symbol {
+    let row = SymbolRow {
+        id: 1,
+        qualified: qualified.into(),
+        name: qualified.into(),
+        kind: None,
+        source_kind: "class".into(),
+        visibility: Some(visibility.into()),
+        internal: false,
+        deprecated: false,
+        parent_id: None,
+        parent_name: parent.map(String::from),
+        value: None,
+        type_text: None,
+        file: None,
+        line: None,
+    };
+    Symbol::new(row, None, false, Vec::new())
+}
+
+/// A side of these symbols, none of them in the public set.
+fn side_of(symbols: Vec<Symbol>) -> Side {
+    Side::new(symbols, HashSet::new(), HashMap::new())
+}
+
+#[test]
+fn a_public_chain_needs_every_declared_parent_to_be_public() {
+    let side = side_of(vec![
+        nested("a", None, "public"),
+        nested("a.b", Some("a"), "public"),
+        nested("h", None, "private"),
+        nested("h.b", Some("h"), "public"),
+    ]);
+    assert!(side.is_public_chain(side.get("a.b").unwrap()));
+    assert!(!side.is_public_chain(side.get("h.b").unwrap()));
+}
+
+#[test]
+fn a_parent_the_side_does_not_declare_counts_as_top_level() {
+    let side = side_of(vec![nested("x.b", Some("x"), "public")]);
+    assert!(side.is_public_chain(side.get("x.b").unwrap()));
+}
+
+#[test]
+fn a_cycle_of_parents_is_not_public() {
+    let side = side_of(vec![
+        nested("p", Some("q"), "public"),
+        nested("q", Some("p"), "public"),
+    ]);
+    assert!(!side.is_public_chain(side.get("p").unwrap()));
+}

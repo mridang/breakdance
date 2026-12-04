@@ -105,3 +105,15 @@ fn a_symbol_reads_its_name_and_deprecation_from_the_row() {
     assert!(symbol.is_deprecated());
     assert!(!Symbol::new(row("function", None), None, false, Vec::new()).is_deprecated());
 }
+
+#[test]
+fn kind_reads_the_mapped_kind_and_nothing_for_an_unmapped_one() {
+    let mapped = SymbolRow {
+        kind: Some("Class".into()),
+        ..row("class", None)
+    };
+    let symbol = Symbol::new(mapped, None, false, Vec::new());
+    let other = Symbol::new(row("other", None), None, false, Vec::new());
+    assert_eq!(symbol.kind(), Some(SymbolKind::Class));
+    assert_eq!(other.kind(), None);
+}
