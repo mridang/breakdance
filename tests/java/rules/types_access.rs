@@ -3,15 +3,18 @@
 use super::builders::*;
 use super::support::*;
 use super_ast::ir::rules::object_removed::ObjectRemoved;
-use super_ast::languages::java::rules::class_less_accessible::ClassLessAccessible;
-use super_ast::languages::java::rules::class_type_changed::ClassTypeChanged;
-use super_ast::languages::java::rules::supertype_removed::SupertypeRemoved;
+use super_ast::languages::java::rules::class_kind_changed::ClassKindChanged;
+use super_ast::languages::java::rules::class_visibility_narrowed::ClassVisibilityNarrowed;
+use super_ast::languages::java::rules::type_supertype_removed::TypeSupertypeRemoved;
 
 #[test]
 fn a_public_class_that_becomes_package_private_is_reported() {
     let old = snapshot(vec![class("p.A", "public", &[])]);
     let new = snapshot(vec![class("p.A", "internal", &[])]);
-    assert_eq!(reported(&run(&ClassLessAccessible, &old, &new)), ["p.A"]);
+    assert_eq!(
+        reported(&run(&ClassVisibilityNarrowed, &old, &new)),
+        ["p.A"]
+    );
 }
 
 #[test]
@@ -24,7 +27,7 @@ fn a_class_nested_in_a_non_public_container_is_not_checked() {
         class("p.Outer", "internal", &[]),
         sym("p.Outer.A", "class", "private", Some("p.Outer"), &[]),
     ]);
-    assert!(run(&ClassLessAccessible, &old, &new).is_empty());
+    assert!(run(&ClassVisibilityNarrowed, &old, &new).is_empty());
 }
 
 #[test]
@@ -35,7 +38,7 @@ fn a_removed_supertype_is_reported() {
         &["p.Base"],
     )]);
     let new = snapshot(vec![class("p.A", "public", &[])]);
-    assert_eq!(reported(&run(&SupertypeRemoved, &old, &new)), ["p.A"]);
+    assert_eq!(reported(&run(&TypeSupertypeRemoved, &old, &new)), ["p.A"]);
 }
 
 #[test]
@@ -49,14 +52,14 @@ fn a_supertype_still_reached_through_a_new_supertype_is_not_reported() {
         with_supers(class("p.Mid", "public", &[]), "extends", &["p.Base"]),
         class("p.Base", "public", &[]),
     ]);
-    assert!(run(&SupertypeRemoved, &old, &new).is_empty());
+    assert!(run(&TypeSupertypeRemoved, &old, &new).is_empty());
 }
 
 #[test]
 fn a_type_removed_from_the_new_side_is_left_to_object_removed() {
     let old = snapshot(vec![class("p.A", "public", &[])]);
     let new = snapshot(vec![]);
-    assert!(run(&ClassTypeChanged, &old, &new).is_empty());
-    assert!(run(&SupertypeRemoved, &old, &new).is_empty());
+    assert!(run(&ClassKindChanged, &old, &new).is_empty());
+    assert!(run(&TypeSupertypeRemoved, &old, &new).is_empty());
     assert_eq!(reported(&run(&ObjectRemoved, &old, &new)), ["p.A"]);
 }

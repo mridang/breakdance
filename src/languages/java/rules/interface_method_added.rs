@@ -1,4 +1,4 @@
-//! The METHOD_ADDED_TO_INTERFACE breakage rule, one of the Java rules over the IR.
+//! The INTERFACE_METHOD_ADDED breakage rule, one of the Java rules over the IR.
 
 use super::abstract_added::abstract_method_added;
 use super::breakage::run;
@@ -18,15 +18,15 @@ fn interface_method_added(old: &Side, new: &Side) -> Vec<String> {
 /// define the method, so it is reported for review.
 /// Exceptions: default, static and private methods, which need no implementer, and interfaces that
 /// were not public before.
-pub struct MethodAddedToInterface;
+pub struct InterfaceMethodAdded;
 
-impl Rule for MethodAddedToInterface {
+impl Rule for InterfaceMethodAdded {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Added
     }
 
     fn id(&self) -> &'static str {
-        "METHOD_ADDED_TO_INTERFACE"
+        "INTERFACE_METHOD_ADDED"
     }
 
     fn severity(&self) -> Severity {

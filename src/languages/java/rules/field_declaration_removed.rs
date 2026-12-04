@@ -1,4 +1,4 @@
-//! The FIELD_REMOVED breakage rule, one of the Java rules over the IR.
+//! The FIELD_DECLARATION_REMOVED breakage rule, one of the Java rules over the IR.
 
 use super::breakage::run;
 use super::common::public_or_protected;
@@ -26,15 +26,15 @@ fn field_removed(old: &Side, new: &Side) -> Vec<String> {
 /// Example: `public static final int MAX = 3;` is deleted.
 /// It breaks users because every read of the field stops compiling.
 /// Exceptions: fields the class inherits (see FIELD_REMOVED_IN_SUPERCLASS), and private fields.
-pub struct FieldRemoved;
+pub struct FieldDeclarationRemoved;
 
-impl Rule for FieldRemoved {
+impl Rule for FieldDeclarationRemoved {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Removed
     }
 
     fn id(&self) -> &'static str {
-        "FIELD_REMOVED"
+        "FIELD_DECLARATION_REMOVED"
     }
 
     fn severity(&self) -> Severity {

@@ -1,4 +1,4 @@
-//! The METHOD_REMOVED_IN_SUPERCLASS breakage rule, one of the Java rules over the IR.
+//! The SUPERCLASS_METHOD_REMOVED breakage rule, one of the Java rules over the IR.
 
 use super::breakage::run;
 use super::common::public_or_protected;
@@ -22,15 +22,15 @@ fn method_removed_in_superclass(old: &Side, new: &Side) -> Vec<String> {
 /// Example: `class Child extends Base` loses `public void run()` when `Base` drops it.
 /// It breaks users because calls to the inherited method through the child stop compiling.
 /// Exceptions: a method the class declares itself, and a method its superclass still has.
-pub struct MethodRemovedInSuperclass;
+pub struct SuperclassMethodRemoved;
 
-impl Rule for MethodRemovedInSuperclass {
+impl Rule for SuperclassMethodRemoved {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Removed
     }
 
     fn id(&self) -> &'static str {
-        "METHOD_REMOVED_IN_SUPERCLASS"
+        "SUPERCLASS_METHOD_REMOVED"
     }
 
     fn severity(&self) -> Severity {

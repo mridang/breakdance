@@ -1,4 +1,4 @@
-//! The FIELD_NOW_FINAL breakage rule, one of the Java rules over the IR.
+//! The FIELD_FINAL_ADDED breakage rule, one of the Java rules over the IR.
 
 use super::breakage::run;
 use super::common::modifier_changed;
@@ -18,15 +18,15 @@ fn field_now_final(old: &Side, new: &Side) -> Vec<String> {
 /// Example: `public int count;` becomes `public final int count;`.
 /// It breaks users because assignments to the field outside its initialiser stop compiling.
 /// Exceptions: fields that were already final, and fields of a non-public container.
-pub struct FieldNowFinal;
+pub struct FieldFinalAdded;
 
-impl Rule for FieldNowFinal {
+impl Rule for FieldFinalAdded {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Modifier
     }
 
     fn id(&self) -> &'static str {
-        "FIELD_NOW_FINAL"
+        "FIELD_FINAL_ADDED"
     }
 
     fn severity(&self) -> Severity {

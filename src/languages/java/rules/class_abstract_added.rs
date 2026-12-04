@@ -1,4 +1,4 @@
-//! The CLASS_NOW_ABSTRACT breakage rule, one of the Java rules over the IR.
+//! The CLASS_ABSTRACT_ADDED breakage rule, one of the Java rules over the IR.
 
 use super::breakage::run;
 use super::common::gains;
@@ -18,15 +18,15 @@ fn class_now_abstract(old: &Side, new: &Side) -> Vec<String> {
 /// It breaks users because every `new Shape()` in their code stops compiling.
 /// Exceptions: a class that was already abstract, and interfaces and enums, which are not classes
 /// here.
-pub struct ClassNowAbstract;
+pub struct ClassAbstractAdded;
 
-impl Rule for ClassNowAbstract {
+impl Rule for ClassAbstractAdded {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Modifier
     }
 
     fn id(&self) -> &'static str {
-        "CLASS_NOW_ABSTRACT"
+        "CLASS_ABSTRACT_ADDED"
     }
 
     fn severity(&self) -> Severity {

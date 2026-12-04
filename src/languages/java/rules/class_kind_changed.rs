@@ -1,4 +1,4 @@
-//! The CLASS_TYPE_CHANGED breakage rule, one of the Java rules over the IR.
+//! The CLASS_KIND_CHANGED breakage rule, one of the Java rules over the IR.
 
 use super::breakage::run;
 use super::common::{is_type, public_pairs};
@@ -20,16 +20,16 @@ fn class_type_changed(old: &Side, new: &Side) -> Vec<String> {
 /// It breaks users because code that extends, implements or instantiates the type no longer
 /// compiles.
 /// Exceptions: a type that keeps its kind, and a type missing from the new side, which
-/// OBJECT_REMOVED reports.
-pub struct ClassTypeChanged;
+/// OBJECT_DECLARATION_REMOVED reports.
+pub struct ClassKindChanged;
 
-impl Rule for ClassTypeChanged {
+impl Rule for ClassKindChanged {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Kind
     }
 
     fn id(&self) -> &'static str {
-        "CLASS_TYPE_CHANGED"
+        "CLASS_KIND_CHANGED"
     }
 
     fn severity(&self) -> Severity {

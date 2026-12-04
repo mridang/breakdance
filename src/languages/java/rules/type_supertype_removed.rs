@@ -1,4 +1,4 @@
-//! The SUPERTYPE_REMOVED breakage rule, one of the Java rules over the IR.
+//! The TYPE_SUPERTYPE_REMOVED breakage rule, one of the Java rules over the IR.
 
 use super::breakage::run;
 use super::common::public_pairs;
@@ -25,15 +25,15 @@ fn supertype_removed(old: &Side, new: &Side) -> Vec<String> {
 /// Example: `class Circle extends Shape` becomes `class Circle {}`.
 /// It breaks users because code that assigns the type to the old supertype stops compiling.
 /// Exceptions: a supertype still reached through a new supertype, and a type removed entirely.
-pub struct SupertypeRemoved;
+pub struct TypeSupertypeRemoved;
 
-impl Rule for SupertypeRemoved {
+impl Rule for TypeSupertypeRemoved {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Supertype
     }
 
     fn id(&self) -> &'static str {
-        "SUPERTYPE_REMOVED"
+        "TYPE_SUPERTYPE_REMOVED"
     }
 
     fn severity(&self) -> Severity {

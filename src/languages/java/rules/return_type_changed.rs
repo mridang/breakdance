@@ -39,7 +39,7 @@ pub struct ReturnTypeChanged;
 
 impl Rule for ReturnTypeChanged {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Type
     }
 
     fn id(&self) -> &'static str {

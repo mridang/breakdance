@@ -21,12 +21,12 @@ fn enum_constant_removed(old: &Side, new: &Side) -> Vec<String> {
 /// Catches an enum constant of a public enum, whatever its access, that the new side no longer has.
 /// Example: `enum Color { RED, GREEN }` becomes `enum Color { RED }`.
 /// It breaks users because references to `Color.GREEN` stop compiling and switches lose a case.
-/// Exceptions: constants of an enum that is itself removed, which OBJECT_REMOVED reports.
+/// Exceptions: constants of an enum that is itself removed, which OBJECT_DECLARATION_REMOVED reports.
 pub struct EnumConstantRemoved;
 
 impl Rule for EnumConstantRemoved {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Removed
     }
 
     fn id(&self) -> &'static str {

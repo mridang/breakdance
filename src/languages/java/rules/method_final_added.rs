@@ -1,4 +1,4 @@
-//! The METHOD_NOW_FINAL breakage rule, one of the Java rules over the IR.
+//! The METHOD_FINAL_ADDED breakage rule, one of the Java rules over the IR.
 
 use super::breakage::run;
 use super::common::public_or_protected;
@@ -50,15 +50,15 @@ fn method_now_final(old: &Side, new: &Side) -> Vec<String> {
 /// Example: `public void run()` becomes `public final void run()`.
 /// It breaks users because every subclass that overrides the method stops compiling.
 /// Exceptions: methods that were already final, and private or package-private methods.
-pub struct MethodNowFinal;
+pub struct MethodFinalAdded;
 
-impl Rule for MethodNowFinal {
+impl Rule for MethodFinalAdded {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Modifier
     }
 
     fn id(&self) -> &'static str {
-        "METHOD_NOW_FINAL"
+        "METHOD_FINAL_ADDED"
     }
 
     fn severity(&self) -> Severity {

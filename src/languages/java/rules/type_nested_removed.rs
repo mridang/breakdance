@@ -1,4 +1,4 @@
-//! The NESTED_TYPE_REMOVED breakage rule, one of the Java rules over the IR.
+//! The TYPE_NESTED_REMOVED breakage rule, one of the Java rules over the IR.
 
 use super::breakage::run;
 use super::common::{is_type, public_or_protected};
@@ -21,15 +21,15 @@ fn nested_type_removed(old: &Side, new: &Side) -> Vec<String> {
 /// Example: `public static class Inner {}` inside `Outer` is deleted.
 /// It breaks users because references to `Outer.Inner` stop compiling.
 /// Exceptions: nested types of a non-public container, and private nested types.
-pub struct NestedTypeRemoved;
+pub struct TypeNestedRemoved;
 
-impl Rule for NestedTypeRemoved {
+impl Rule for TypeNestedRemoved {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Removed
     }
 
     fn id(&self) -> &'static str {
-        "NESTED_TYPE_REMOVED"
+        "TYPE_NESTED_REMOVED"
     }
 
     fn severity(&self) -> Severity {

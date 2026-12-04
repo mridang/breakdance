@@ -1,4 +1,4 @@
-//! The METHOD_REMOVED breakage rule, one of the Java rules over the IR.
+//! The METHOD_DECLARATION_REMOVED breakage rule, one of the Java rules over the IR.
 
 use super::breakage::run;
 use super::common::public_or_protected;
@@ -24,15 +24,15 @@ fn method_removed(old: &Side, new: &Side) -> Vec<String> {
 /// It breaks users because every call to the method stops compiling.
 /// Exceptions: methods the class still inherits (see METHOD_REMOVED_IN_SUPERCLASS), and private
 /// methods.
-pub struct MethodRemoved;
+pub struct MethodDeclarationRemoved;
 
-impl Rule for MethodRemoved {
+impl Rule for MethodDeclarationRemoved {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Removed
     }
 
     fn id(&self) -> &'static str {
-        "METHOD_REMOVED"
+        "METHOD_DECLARATION_REMOVED"
     }
 
     fn severity(&self) -> Severity {

@@ -1,4 +1,4 @@
-//! The METHOD_NOW_STATIC breakage rule, one of the Java rules over the IR.
+//! The METHOD_STATIC_ADDED breakage rule, one of the Java rules over the IR.
 
 use super::breakage::run;
 use super::common::modifier_changed;
@@ -16,15 +16,15 @@ fn method_now_static(old: &Side, new: &Side) -> Vec<String> {
 /// Example: `public void run()` becomes `public static void run()`.
 /// It breaks users because instance calls such as `obj.run()` stop compiling.
 /// Exceptions: methods that were already static, and members of a non-public container.
-pub struct MethodNowStatic;
+pub struct MethodStaticAdded;
 
-impl Rule for MethodNowStatic {
+impl Rule for MethodStaticAdded {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Modifier
     }
 
     fn id(&self) -> &'static str {
-        "METHOD_NOW_STATIC"
+        "METHOD_STATIC_ADDED"
     }
 
     fn severity(&self) -> Severity {

@@ -1,4 +1,4 @@
-//! The METHOD_NOW_INSTANCE breakage rule, one of the Java rules over the IR.
+//! The METHOD_STATIC_REMOVED breakage rule, one of the Java rules over the IR.
 
 use super::breakage::run;
 use super::common::modifier_changed;
@@ -16,15 +16,15 @@ fn method_now_instance(old: &Side, new: &Side) -> Vec<String> {
 /// Example: `public static int size()` becomes `public int size()`.
 /// It breaks users because calls such as `Type.size()` stop compiling.
 /// Exceptions: methods that stay static, and members of a non-public container.
-pub struct MethodNowInstance;
+pub struct MethodStaticRemoved;
 
-impl Rule for MethodNowInstance {
+impl Rule for MethodStaticRemoved {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Modifier
     }
 
     fn id(&self) -> &'static str {
-        "METHOD_NOW_INSTANCE"
+        "METHOD_STATIC_REMOVED"
     }
 
     fn severity(&self) -> Severity {

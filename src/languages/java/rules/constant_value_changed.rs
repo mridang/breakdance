@@ -36,7 +36,7 @@ pub struct ConstantValueChanged;
 
 impl Rule for ConstantValueChanged {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Value
     }
 
     fn id(&self) -> &'static str {

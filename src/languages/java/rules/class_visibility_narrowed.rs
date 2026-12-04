@@ -1,4 +1,4 @@
-//! The CLASS_LESS_ACCESSIBLE breakage rule, one of the Java rules over the IR.
+//! The CLASS_VISIBILITY_NARROWED breakage rule, one of the Java rules over the IR.
 
 use super::breakage::run;
 use super::common::is_type;
@@ -31,15 +31,15 @@ fn class_less_accessible(old: &Side, new: &Side) -> Vec<String> {
 /// It breaks users because code outside the package that names the type no longer compiles.
 /// Exceptions: types inside a non-public container, and types that were already package-private or
 /// private.
-pub struct ClassLessAccessible;
+pub struct ClassVisibilityNarrowed;
 
-impl Rule for ClassLessAccessible {
+impl Rule for ClassVisibilityNarrowed {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Narrowed
     }
 
     fn id(&self) -> &'static str {
-        "CLASS_LESS_ACCESSIBLE"
+        "CLASS_VISIBILITY_NARROWED"
     }
 
     fn severity(&self) -> Severity {

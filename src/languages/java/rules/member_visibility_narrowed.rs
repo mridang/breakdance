@@ -1,4 +1,4 @@
-//! The MEMBER_LESS_ACCESSIBLE breakage rule, one of the Java rules over the IR.
+//! The MEMBER_VISIBILITY_NARROWED breakage rule, one of the Java rules over the IR.
 
 use super::breakage::run;
 use super::facts::{Side, rank};
@@ -50,15 +50,15 @@ fn member_less_accessible(old: &Side, new: &Side) -> Vec<String> {
 /// Example: `public void run()` becomes `private void run()`.
 /// It breaks users because callers outside the class can no longer reach the member.
 /// Exceptions: members of a non-public container, and members whose kind changed on the same id.
-pub struct MemberLessAccessible;
+pub struct MemberVisibilityNarrowed;
 
-impl Rule for MemberLessAccessible {
+impl Rule for MemberVisibilityNarrowed {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Narrowed
     }
 
     fn id(&self) -> &'static str {
-        "MEMBER_LESS_ACCESSIBLE"
+        "MEMBER_VISIBILITY_NARROWED"
     }
 
     fn severity(&self) -> Severity {
