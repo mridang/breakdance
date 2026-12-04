@@ -1,0 +1,25 @@
+//! Rule tests for `trait_added_supertrait`: each case runs the rule on two snapshots and checks its
+//! findings.
+
+use crate::common::*;
+use super_ast::ir::rule::Severity;
+
+#[test]
+fn a_trait_gaining_a_supertrait_is_breaking() {
+    let old = sample();
+    let mut new = old.clone();
+    symbol_mut(&mut new, "sample_api::Shape")
+        .supertypes
+        .push(extends("Clone"));
+    let found = run("TRAIT_SUPERTRAIT_ADDED", &old, &new);
+    assert_one(
+        &found,
+        "TRAIT_SUPERTRAIT_ADDED",
+        "sample_api::Shape",
+        Severity::Breaking,
+    );
+    assert_eq!(
+        found[0].message,
+        "public trait sample_api::Shape gained supertrait Clone"
+    );
+}
