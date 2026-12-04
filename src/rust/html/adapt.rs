@@ -21,7 +21,7 @@ pub fn adapt(pages: &[&str]) -> Result<Snapshot> {
     }
     let root = parsed
         .iter()
-        .find(|p| p.extra.get("rust_kind").is_some_and(|k| k == "crate"))
+        .find(|p| p.sig.crate_root)
         .context("rust: no crate root page (index.html) among the pages")?;
     let krate = root.path.clone();
     let version = root.sig.version.clone();

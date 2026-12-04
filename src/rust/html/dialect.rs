@@ -17,6 +17,8 @@ pub(crate) struct RustSig {
     pub(crate) reexports: Vec<(String, String)>,
     /// The rustdoc version of the page's `rustdoc-vars` meta tag.
     pub(crate) version: Option<String>,
+    /// Whether the page is the crate root; set on the page's entry only.
+    pub(crate) crate_root: bool,
 }
 
 /// The rustdoc HTML dialect.

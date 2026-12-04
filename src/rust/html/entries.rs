@@ -31,6 +31,7 @@ pub(crate) fn entry_of(head: &Page, mut acc: Acc) -> Entry<RustSig> {
     top.sig.unresolved = acc.unresolved;
     top.sig.reexports = acc.reexports;
     top.sig.version = head.version.clone();
+    top.sig.crate_root = kind == "mod" && !head.module.contains("::");
     top.members = symbols.into_iter().map(|s| member("member", s)).collect();
     top
 }
@@ -40,7 +41,6 @@ fn member(kind: &'static str, mut s: Symbol) -> Entry<RustSig> {
     let mut e = Entry::new(kind, s.id.clone(), labels, RustSig::default());
     e.name = s.name.clone();
     e.docs = s.docs.take();
-    e.extra = std::mem::take(&mut s.ext);
     e.sig.symbol = Some(s);
     e
 }
@@ -51,7 +51,6 @@ pub(crate) fn symbols_of(mut e: Entry<RustSig>) -> Vec<Symbol> {
     let own = e.sig.symbol.take().map(|mut s| {
         s.modifiers = e.labels;
         s.docs = e.docs;
-        s.ext = e.extra;
         s
     });
     let rest = members.into_iter().flat_map(symbols_of);
