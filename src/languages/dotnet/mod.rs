@@ -27,19 +27,22 @@
 //! - HTML has no enum member values (`ext.value_unrendered`), no assembly version, and no typed
 //!   attribute arguments: `Obsolete("m", error: true)` is read from its text.
 //! - A delegate's `Invoke` signature goes on the delegate symbol.
-//! //! - The HTML carries no assembly version, target framework or reference list; this is
+//! - The HTML carries no assembly version, target framework or reference list; this is
 //!   recorded as one informational `unresolved` entry.
 
-pub mod parser;
-pub mod rules;
-
-mod attrs;
-mod build;
-mod clr;
-mod ctx;
+/// Converts the page items into raw nodes, then the raw nodes into the snapshot.
+mod convert;
+/// The single place that writes a symbol's `ext` JSON.
 mod ext;
-mod html;
-mod member;
-mod raw;
-mod symbol;
-mod text;
+/// The .NET page model: the page items and the raw node records.
+mod model;
+/// An element of a DocFX page, with the reads the page readers need.
+mod node;
+/// The DocFX HTML parser, and the `LanguageParser` it implements.
+pub mod parser;
+/// The .NET breakage rules, one module per rule family.
+pub mod rules;
+/// Reads C# declaration text and DocFX signatures.
+mod signature;
+/// Reads one DocFX type page into its type item.
+mod type_page;

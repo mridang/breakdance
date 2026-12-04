@@ -1,14 +1,13 @@
 //! Entry points that read DocFX HTML input into a snapshot.
 
 use crate::adapters::InputFormat;
-use crate::base::html::{Page, Reader};
 use crate::base::parser::LanguageParser;
-use crate::languages::dotnet::build::build;
-use crate::languages::dotnet::html::dialect::Docfx;
-use crate::languages::dotnet::html::sig::Item;
-use crate::languages::dotnet::html::type_nodes::TypeNodes;
-use crate::model::*;
+use crate::languages::dotnet::convert::{snapshot, type_nodes};
+use crate::languages::dotnet::model::Item;
+use crate::languages::dotnet::type_page;
+use crate::model::{Snapshot, Unresolved};
 use anyhow::{Result, bail, ensure};
+use scraper::Html;
 
 /// The DotnetParser struct implements the shared parser contract for DocFX HTML input.
 pub struct DotnetParser;
@@ -36,26 +35,26 @@ pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
     if pages.is_empty() {
         bail!("no DocFX HTML input given");
     }
-    let reader = Reader { dialect: Docfx };
-    let mut parsed: Vec<Item> = vec![];
-    for p in pages {
-        parsed.extend(reader.objects(&Page::parse(p))?);
-    }
+    let documents: Vec<Html> = pages.iter().map(|p| Html::parse_document(p)).collect();
+    let parsed: Vec<Item> = documents.iter().filter_map(type_page::read).collect();
     if parsed.is_empty() {
         bail!("no DocFX type page in the HTML input; pass the api/*.html pages of docfx build");
     }
-    let (types, mut unresolved) = TypeNodes::new(&parsed).convert();
-    unresolved.push(Unresolved {
-        symbol: None,
-        reason: "DocFX HTML has no assembly version, target framework or reference list; enum \
-                 member values are not rendered (ext.value_unrendered); attribute arguments \
-                 are read untyped from the declaration text"
-            .into(),
-    });
-    build(
+    let (types, type_unresolved) = type_nodes(&parsed);
+    let unresolved: Vec<Unresolved> = type_unresolved
+        .into_iter()
+        .chain([Unresolved {
+            symbol: None,
+            reason: "DocFX HTML has no assembly version, target framework or reference list; enum \
+                     member values are not rendered (ext.value_unrendered); attribute arguments \
+                     are read untyped from the declaration text"
+                .into(),
+        }])
+        .collect();
+    Ok(snapshot(
         types,
         unresolved,
         ("docfx build (HTML)", "docfx-html"),
         true,
-    )
+    ))
 }
