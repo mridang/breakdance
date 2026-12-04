@@ -2,11 +2,11 @@
 
 use super::public_api::PublicApi;
 use super::symbol::Symbol;
-use crate::languages::go::rules::query::aliases::AliasQuery;
-use crate::languages::go::rules::query::params::ParamQuery;
-use crate::languages::go::rules::query::signatures::SignatureQuery;
-use crate::languages::go::rules::query::symbol_row::SymbolRow;
-use crate::languages::go::rules::query::symbols::SymbolQuery;
+use crate::ir::rules::core::query::aliases::AliasQuery;
+use crate::ir::rules::core::query::params::ParamQuery;
+use crate::ir::rules::core::query::signatures::SignatureQuery;
+use crate::ir::rules::core::query::symbol_row::SymbolRow;
+use crate::ir::rules::core::query::symbols::SymbolQuery;
 use anyhow::Result;
 use rusqlite::Connection;
 use std::collections::{BTreeSet, HashMap, HashSet};

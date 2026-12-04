@@ -1,7 +1,8 @@
-//! One breaking-change hit: the symbol that changed, what changed, and where it is declared.
+//! One hit a comparison rule finds: the symbol it is about, what changed, and where it is declared.
 
+use super::spec::RuleSpec;
 use super::symbol::Symbol;
-use crate::ir::rule::{Finding, Rule, render};
+use crate::ir::rule::{Finding, render};
 
 /// A symbol a comparison rule reports, with the detail that the finding's message shows.
 pub(crate) struct Hit {
@@ -25,13 +26,14 @@ impl Hit {
         }
     }
 
-    /// Turns the hit into a finding of `rule`, filling the rule's message with the hit's values.
-    pub(crate) fn into_finding(self, rule: &dyn Rule) -> Finding {
+    /// Turns the hit into a finding of the rule that declares `spec`, filling the message template
+    /// with the hit's values.
+    pub(crate) fn into_finding(self, spec: &RuleSpec) -> Finding {
         Finding {
-            rule: rule.id(),
-            severity: rule.severity(),
+            rule: spec.id,
+            severity: spec.severity,
             message: render(
-                rule.message(),
+                spec.message,
                 &[
                     ("kind", &self.kind),
                     ("symbol", &self.symbol),

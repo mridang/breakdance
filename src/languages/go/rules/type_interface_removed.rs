@@ -1,10 +1,10 @@
 //! The TYPE_INTERFACE_REMOVED rule: a public type stopped implementing a public Go interface.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Breaking rule: a public struct or type alias that satisfied a public interface in the old
 /// snapshot no longer satisfies it in the new one.
@@ -23,32 +23,22 @@ use rusqlite::Connection;
 /// lost, and a type that still has every required method is not reported.
 pub struct TypeInterfaceRemoved;
 
-impl Rule for TypeInterfaceRemoved {
-    fn id(&self) -> &'static str {
-        "TYPE_INTERFACE_REMOVED"
-    }
+impl Compare for TypeInterfaceRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "TYPE_INTERFACE_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Supertype,
+        message: "public {symbol} no longer implements {detail}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Supertype
-    }
-
-    fn message(&self) -> &'static str {
-        "public {symbol} no longer implements {detail}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
+    fn hits(change: &Change) -> Vec<Hit> {
         let pairs = change.public_pairs();
         let interfaces: Vec<_> = pairs
             .iter()
             .filter(|pair| pair.old.is_interface())
             .map(|pair| pair.old)
             .collect();
-        let hits: Vec<Hit> = pairs
+        pairs
             .iter()
             .filter(|pair| pair.old.is_type_definition())
             .flat_map(|pair| {
@@ -61,7 +51,6 @@ impl Rule for TypeInterfaceRemoved {
                     .map(|interface| Hit::about(pair.old, interface.qualified().to_string()))
                     .collect::<Vec<_>>()
             })
-            .collect();
-        Ok(hits.into_iter().map(|hit| hit.into_finding(self)).collect())
+            .collect()
     }
 }

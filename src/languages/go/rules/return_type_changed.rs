@@ -1,10 +1,10 @@
 //! The RETURN_TYPE_CHANGED rule: a public Go function or method changed its result type.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Breaking rule: a public function or method has a different result type, or no longer has one.
 ///
@@ -19,29 +19,22 @@ use rusqlite::Connection;
 /// Exceptions: a return type that is unchanged is not reported.
 pub struct ReturnTypeChanged;
 
-impl Rule for ReturnTypeChanged {
-    fn id(&self) -> &'static str {
-        "RETURN_TYPE_CHANGED"
-    }
+impl Compare for ReturnTypeChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "RETURN_TYPE_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Type,
+        message: "public {symbol} changed result type: {detail}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Type
-    }
-
-    fn message(&self) -> &'static str {
-        "public {symbol} changed result type: {detail}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change.public_pairs().into_iter().filter_map(|pair| {
-            pair.return_change()
-                .map(|detail| Hit::about(pair.new, detail))
-        });
-        Ok(hits.map(|hit| hit.into_finding(self)).collect())
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
+            .public_pairs()
+            .into_iter()
+            .filter_map(|pair| {
+                pair.return_change()
+                    .map(|detail| Hit::about(pair.new, detail))
+            })
+            .collect()
     }
 }

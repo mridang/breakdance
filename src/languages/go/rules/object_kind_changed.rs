@@ -1,10 +1,10 @@
 //! The OBJECT_KIND_CHANGED rule: a public Go symbol changed what kind of declaration it is.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Breaking rule: a public symbol that both snapshots declare now has a different source kind.
 ///
@@ -21,30 +21,20 @@ use rusqlite::Connection;
 /// public in both snapshots is ignored.
 pub struct ObjectKindChanged;
 
-impl Rule for ObjectKindChanged {
-    fn id(&self) -> &'static str {
-        "OBJECT_KIND_CHANGED"
-    }
+impl Compare for ObjectKindChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "OBJECT_KIND_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Kind,
+        message: "public {symbol} changed kind: {detail}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Kind
-    }
-
-    fn message(&self) -> &'static str {
-        "public {symbol} changed kind: {detail}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
             .public_pairs()
             .into_iter()
             .filter(|pair| pair.source_kind_changed())
-            .map(|pair| Hit::about(pair.new, pair.kind_transition()));
-        Ok(hits.map(|hit| hit.into_finding(self)).collect())
+            .map(|pair| Hit::about(pair.new, pair.kind_transition()))
+            .collect()
     }
 }

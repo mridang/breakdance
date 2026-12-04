@@ -1,10 +1,10 @@
 //! The INTERFACE_METHOD_ADDED rule: a public Go interface gained an exported method.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Breaking rule: a public interface has an exported method in the new snapshot that it did not
 /// have before.
@@ -23,26 +23,16 @@ use rusqlite::Connection;
 /// never reported.
 pub struct InterfaceMethodAdded;
 
-impl Rule for InterfaceMethodAdded {
-    fn id(&self) -> &'static str {
-        "INTERFACE_METHOD_ADDED"
-    }
+impl Compare for InterfaceMethodAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "INTERFACE_METHOD_ADDED",
+        severity: Severity::Breaking,
+        category: Category::Added,
+        message: "public {symbol} gained method {detail}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Added
-    }
-
-    fn message(&self) -> &'static str {
-        "public {symbol} gained method {detail}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits: Vec<Hit> = change
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
             .public_pairs()
             .into_iter()
             .filter(|pair| pair.old.is_interface() && pair.new.is_interface())
@@ -62,7 +52,6 @@ impl Rule for InterfaceMethodAdded {
                     .map(|name| Hit::about(pair.new, name.clone()))
                     .collect::<Vec<_>>()
             })
-            .collect();
-        Ok(hits.into_iter().map(|hit| hit.into_finding(self)).collect())
+            .collect()
     }
 }

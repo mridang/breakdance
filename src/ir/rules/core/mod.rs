@@ -1,0 +1,12 @@
+//! The shared core of the declarative rules. A rule states its spec and what it compares; the core
+//! loads both snapshots from the IR tables, pairs their symbols, and turns hits into findings.
+
+pub(crate) mod change;
+pub(crate) mod compare;
+pub(crate) mod hit;
+pub(crate) mod param;
+pub(crate) mod public_api;
+pub mod query;
+pub(crate) mod side;
+pub(crate) mod spec;
+pub(crate) mod symbol;

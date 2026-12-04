@@ -119,3 +119,7 @@ impl<'a> SymbolPair<'a> {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "change.test.rs"]
+mod tests;
