@@ -18,15 +18,7 @@
 //! JSON: phpDocumentor has no JSON writer. A custom Twig template
 //! is the only JSON route; its adapter is not written yet because that template has not been run.
 
-mod callable;
-mod class;
-mod decls;
-mod docs;
 mod html;
-mod members;
-mod names;
-mod parse;
-mod tree;
 mod xml;
 pub use xml::adapt_xml;
 
