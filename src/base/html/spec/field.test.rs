@@ -158,3 +158,50 @@ fn split_with_many_splits_every_match_in_order() {
         ]))
     );
 }
+
+#[test]
+fn after_reads_the_following_elements_while_they_match() {
+    let doc = Html::parse_fragment("<div><h3>t</h3><p>a</p><pre>b</pre><hr><p>c</p></div>");
+    let h3 = Node(doc.root_element()).first("h3").unwrap();
+    let field = Field::after("blocks", "p, pre", Read::Text).many();
+    assert_eq!(
+        field.value(h3, None),
+        Some(Value::List(vec!["a".to_string(), "b".to_string()]))
+    );
+}
+
+#[test]
+fn after_read_once_takes_the_next_element_when_it_matches() {
+    let doc = Html::parse_fragment("<div><h3>t</h3><p>a</p><p>b</p></div>");
+    let h3 = Node(doc.root_element()).first("h3").unwrap();
+    let field = Field::after("first", "p", Read::Text);
+    assert_eq!(field.value(h3, None), Some(Value::Text("a".to_string())));
+}
+
+#[test]
+fn after_has_no_value_when_the_next_element_does_not_match() {
+    let doc = Html::parse_fragment("<div><h3>t</h3><hr><p>a</p></div>");
+    let h3 = Node(doc.root_element()).first("h3").unwrap();
+    assert_eq!(Field::after("first", "p", Read::Text).value(h3, None), None);
+    assert_eq!(
+        Field::after("all", "p", Read::Text).many().value(h3, None),
+        Some(Value::List(vec![]))
+    );
+}
+
+#[test]
+fn many_takes_every_value_an_each_read_gives() {
+    let words: fn(Node<'_>) -> Vec<String> =
+        |node| node.text().split(' ').map(String::from).collect();
+    let doc = Html::parse_fragment("<div><b>a b</b><b>c</b></div>");
+    let div = Node(doc.root_element()).first("div").unwrap();
+    let field = Field::within("words", "b", Read::Each(words)).many();
+    assert_eq!(
+        field.value(div, None),
+        Some(Value::List(vec![
+            "a".to_string(),
+            "b".to_string(),
+            "c".to_string()
+        ]))
+    );
+}
