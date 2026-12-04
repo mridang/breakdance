@@ -1,97 +1,84 @@
-//! Reads one member row of a declaration page: its kind and its entry.
+//! Reads one member row of a declaration or library page: its kind and its entry.
 
-use super::context::Cx;
-use super::declared::declares;
-use super::dom::sel;
-use super::entries::entry;
-use super::member_fill::{fill_common, fill_field, fill_setter};
-use super::member_kind::{Member, member_kind};
-use super::member_routine::fill_routine;
-use super::sig::Sig;
-use super::summary::features;
-use super::types::type_text;
-use crate::base::html::{Entry, Source, has_class};
-use scraper::ElementRef;
+use super::context::Context;
+use super::member_kind::MemberKind;
+use super::member_routine::{Routine, fill_field};
+use super::row::Row;
+use super::source_text::SourceText;
+use super::type_text::TypeText;
+use crate::base::html::Entry;
+use crate::dart::package::{Kind, Sig};
 
-/// Reads one member row, the `dt` and its `dd`, of the section `sec` of the declaration `owner`.
-/// A row that is inherited, or that an extension provides, belongs to another declaration and gives
-/// nothing.
-pub(super) fn member(
-    sec: &str,
-    dt: ElementRef,
-    dd: Option<ElementRef>,
-    owner: &str,
-    cx: &mut Cx,
-) -> Option<(Member, Entry<Sig>)> {
-    let borrowed = dd.is_some_and(|d| {
-        has_class(&d, "inherited") || d.select(&sel(".from-extension")).next().is_some()
-    });
-    if has_class(&dt, "inherited") || borrowed {
-        return None;
-    }
-    let feats = features(dt, dd);
-    let id = dt.value().attr("id").unwrap_or("");
-    let name_el = dt.select(&sel(".name")).next()?;
-    let shown = Source::Text.read(name_el);
-    let (sig, generic) = member_signatures(dt);
-    let ret = dt
-        .select(&sel(".returntype"))
-        .next()
-        .map(|r| type_text(r, cx));
-    let is_static = sec.starts_with("static") || feats.iter().any(|f| f == "static");
-    let arrow_mark = sig.and_then(|s| Source::Text.read(s).chars().next());
-    let decl = cx
-        .member_decl
-        .get(&(owner.to_string(), shown.clone()))
-        .cloned();
-    let declares_get = decl.as_deref().is_some_and(|d| declares(d, "get", &shown));
-    let kind = member_kind(sec, &feats, arrow_mark, decl.is_some(), declares_get);
-    let name = match kind {
-        Member::Constructor => id.rsplit('.').next().unwrap_or("new").to_string(),
-        _ => shown.trim_start_matches("operator ").trim().to_string(),
-    };
-    let mut e = entry("member", &name);
-    let arrow = sig
-        .filter(|_| {
-            matches!(
-                kind,
-                Member::Getter | Member::Setter | Member::Pair | Member::Field | Member::Constant
-            )
-        })
-        .map(|s| type_text(s, cx))
-        .filter(|t| !t.is_empty());
-    fill_common(&mut e, dt, dd, &feats, generic, is_static);
-    match kind {
-        Member::Setter => fill_setter(&mut e, decl.as_deref(), &name, arrow.as_deref()),
-        Member::Constructor | Member::Method | Member::Getter | Member::Pair => {
-            fill_routine(&mut e, kind, owner, sig, ret, arrow, &feats, cx)
+impl<'a> Row<'a> {
+    const RETURN_TYPE: &'static str = ".returntype";
+
+    /// Reads the row as a member of `owner` in the section `sec`. A row that is inherited, or that
+    /// an extension provides, belongs to another declaration and gives nothing.
+    pub(crate) fn member(
+        &self,
+        sec: &str,
+        owner: &str,
+        cx: &mut Context,
+    ) -> Option<(MemberKind, Entry<Sig>)> {
+        if self.is_borrowed() {
+            return None;
         }
-        Member::Field | Member::Constant => fill_field(&mut e, kind, &feats, arrow),
+        let feats = self.features();
+        let shown = self.name()?.read();
+        let (sig, generic) = self.signatures();
+        let ret = self
+            .dt
+            .first(Self::RETURN_TYPE)
+            .map(|r| TypeText::new(r).read(cx));
+        let is_static = sec.starts_with("static") || feats.iter().any(|f| f == "static");
+        let arrow_mark = sig.and_then(|s| s.text().chars().next());
+        let decl = cx
+            .member_decl
+            .get(&(owner.to_string(), shown.clone()))
+            .cloned();
+        let declares_get = decl
+            .as_deref()
+            .is_some_and(|d| SourceText::new(d).declares("get", &shown));
+        let kind = MemberKind::of(sec, &feats, arrow_mark, decl.is_some(), declares_get);
+        let name = match kind {
+            MemberKind::Constructor => self.id().rsplit('.').next().unwrap_or("new").to_string(),
+            _ => shown.trim_start_matches("operator ").trim().to_string(),
+        };
+        let arrow = sig
+            .filter(|_| {
+                matches!(
+                    kind,
+                    MemberKind::Getter
+                        | MemberKind::Setter
+                        | MemberKind::Pair
+                        | MemberKind::Field
+                        | MemberKind::Constant
+                )
+            })
+            .map(|s| TypeText::new(s.node()).read(cx))
+            .filter(|t| !t.is_empty());
+        let mut e = Kind::Member.entry(&name);
+        self.fill_common(&mut e, &feats, generic, is_static);
+        match kind {
+            MemberKind::Setter => {
+                self.fill_setter(&mut e, decl.as_deref(), &name, arrow.as_deref());
+            }
+            MemberKind::Constructor
+            | MemberKind::Method
+            | MemberKind::Getter
+            | MemberKind::Pair => {
+                let routine = Routine {
+                    kind,
+                    owner,
+                    sig,
+                    ret,
+                    arrow,
+                    feats: &feats,
+                };
+                routine.fill(&mut e, cx);
+            }
+            MemberKind::Field | MemberKind::Constant => fill_field(&mut e, kind, &feats, arrow),
+        }
+        Some((kind, e))
     }
-    Some((kind, e))
-}
-
-/// The member's own signature, and its generic signature (`<R extends Object>`) when it has one.
-/// Signatures nested in a type (`Map<K, T>`) are not the member's own.
-fn member_signatures(dt: ElementRef) -> (Option<ElementRef>, Option<ElementRef>) {
-    let sigs: Vec<ElementRef> = dt
-        .select(&sel(".signature"))
-        .filter(|s| {
-            !s.ancestors()
-                .filter_map(ElementRef::wrap)
-                .any(|a| has_class(&a, "signature"))
-        })
-        .collect();
-    let sig = sigs
-        .iter()
-        .copied()
-        .find(|s| {
-            Source::Text.read(*s).starts_with('(') || s.select(&sel(".parameter")).next().is_some()
-        })
-        .or_else(|| sigs.last().copied());
-    let generic = sigs
-        .iter()
-        .copied()
-        .find(|s| Source::Text.read(*s).starts_with('<'));
-    (sig, generic)
 }
