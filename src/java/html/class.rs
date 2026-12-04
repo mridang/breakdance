@@ -12,11 +12,14 @@ use super::split::split_annotations;
 use super::text::{qtext, sel, words};
 use crate::base::html::{Source, collapse_whitespace};
 use crate::java::dump::{JMember, JType};
-use scraper::Html;
+use scraper::ElementRef;
 use std::collections::BTreeMap;
 
 /// One class page, or None when the page is not a class page.
-pub(crate) fn class_page(doc: &Html, consts: &BTreeMap<String, (String, String)>) -> Option<JType> {
+pub(crate) fn class_page(
+    doc: ElementRef,
+    consts: &BTreeMap<String, (String, String)>,
+) -> Option<JType> {
     let sig = doc.select(&sel("div.type-signature")).next()?;
     let title = doc
         .select(&sel("div.header h1"))
@@ -34,7 +37,7 @@ pub(crate) fn class_page(doc: &Html, consts: &BTreeMap<String, (String, String)>
     let scope = doc
         .select(&sel("section.class-description"))
         .next()
-        .unwrap_or_else(|| doc.root_element());
+        .unwrap_or_else(|| doc);
     let nested = scope
         .select(&sel("dl.notes dt"))
         .any(|dt| Source::Text.read(dt).starts_with("Enclosing"));
