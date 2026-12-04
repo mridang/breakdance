@@ -69,5 +69,9 @@ fn html_member_flags_survive_a_name_that_appears_in_the_flag_words() {
         .iter()
         .find(|x| x.id == "Demo\\Lib\\Client::a()")
         .expect("method a");
-    assert!(a.modifiers.iter().any(|m| m == "static"), "{:?}", a.modifiers);
+    assert!(
+        a.modifiers.iter().any(|m| m == "static"),
+        "{:?}",
+        a.modifiers
+    );
 }

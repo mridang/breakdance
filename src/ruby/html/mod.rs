@@ -26,7 +26,9 @@ pub(crate) fn read(pages: &[&str]) -> Result<(Input, Option<String>)> {
     }
     let mut objs = vec![];
     let mut version = None;
-    let reader = Reader { dialect: RubyDialect };
+    let reader = Reader {
+        dialect: RubyDialect,
+    };
     for p in pages {
         let doc = Page::parse(p);
         if version.is_none() {

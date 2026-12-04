@@ -28,6 +28,7 @@ pub fn constant_values(page: &Page, path: &str) -> anyhow::Result<Vec<Entry<GoSi
                 .collect::<Vec<_>>()
                 .join("\n\n");
             let sig = GoSig {
+                data_kind: String::new(),
                 decl: Some(text),
                 extra: vec![],
                 links,

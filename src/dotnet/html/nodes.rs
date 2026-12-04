@@ -20,7 +20,9 @@ pub(crate) fn nodes(pages: &[Item]) -> (Vec<Node>, Vec<Unresolved>) {
             .iter()
             .copied()
             .filter(|u: &&str| {
-                p.path.len() > u.len() && p.path.starts_with(*u) && p.path[u.len()..].starts_with('.')
+                p.path.len() > u.len()
+                    && p.path.starts_with(*u)
+                    && p.path[u.len()..].starts_with('.')
             })
             .max_by_key(|u| u.len());
         let mut children = vec![];
@@ -60,7 +62,12 @@ pub(crate) fn nodes(pages: &[Item]) -> (Vec<Node>, Vec<Unresolved>) {
                 content: vec![lang(&p.sig.decl)],
                 parameters: vec![],
                 ret: None,
-                type_params: p.sig.tparams.iter().map(|t| TpId { id: t.clone() }).collect(),
+                type_params: p
+                    .sig
+                    .tparams
+                    .iter()
+                    .map(|t| TpId { id: t.clone() })
+                    .collect(),
             }),
             children,
             attributes: leading_attrs(&p.sig.decl),

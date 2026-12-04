@@ -8,7 +8,7 @@ use scraper::ElementRef;
 
 /// Reads a heading element and gathers the blocks that follow it into one entry. The entry's path
 /// is the heading id; a data-kind that is not function, method or type becomes `unknown`, with the
-/// original under the `dataKind` extra.
+/// original kept on the signature.
 pub fn read_heading(element: ElementRef<'_>, own: &str) -> Entry<GoSig> {
     let mut links = Links::new();
     let (decl, docs, extra) = following(element, own, &mut links);
@@ -19,9 +19,13 @@ pub fn read_heading(element: ElementRef<'_>, own: &str) -> Entry<GoSig> {
         "type" => "type",
         _ => "unknown",
     };
-    let sig = GoSig { decl, extra, links };
+    let sig = GoSig {
+        data_kind,
+        decl,
+        extra,
+        links,
+    };
     let mut entry = Entry::new(kind, Source::Attr("id").read(element), vec![], sig);
     entry.docs = Some(docs);
-    entry.extra.insert("dataKind".into(), data_kind.into());
     entry
 }

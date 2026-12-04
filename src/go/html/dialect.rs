@@ -8,9 +8,10 @@ use crate::base::html::{Dialect, Entry, Extract, Page};
 use scraper::ElementRef;
 
 /// What a Go object keeps of its page blocks: its declaration, any further declaration blocks and
-/// the links resolved while reading them.
+/// the links resolved while reading them. `data_kind` is the heading's original data-kind.
 #[derive(Default)]
 pub struct GoSig {
+    pub data_kind: String,
     pub decl: Option<String>,
     pub extra: Vec<String>,
     pub links: Links,
