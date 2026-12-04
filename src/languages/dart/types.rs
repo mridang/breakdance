@@ -4,7 +4,7 @@
 
 use super::builtins::BUILTINS;
 use super::model::Package;
-use super::node::collapse;
+use crate::base::html::{Brackets, collapse_whitespace};
 use crate::model::{Origin, Symbol, TypeRef};
 use std::collections::BTreeMap;
 
@@ -62,7 +62,7 @@ impl Names {
     /// Reads a type from its text. An external type takes its own id as its target, the id its
     /// own extraction would name it.
     pub(crate) fn type_ref(&self, text: &str, nullable: Option<bool>) -> TypeRef {
-        let text = collapse(text);
+        let text = collapse_whitespace(text);
         let (base, q) = match text.strip_suffix('?') {
             Some(x) => (x.trim_end().to_string(), true),
             None => (text.clone(), false),
@@ -125,24 +125,18 @@ fn origin_of(libs: &[String], package: &str) -> Option<Origin> {
     }
 }
 
-/// The comma-separated parts of a type argument list, at the top level of its brackets. An empty
-/// part before a comma is kept; a trailing blank part is not.
+/// The brackets of a type argument list: angle, round, square and curly, with no string literals.
+const TYPE_BRACKETS: Brackets = Brackets {
+    pairs: &[('<', '>'), ('(', ')'), ('[', ']'), ('{', '}')],
+    quotes: &[],
+    arrows: false,
+};
+
+/// The comma-separated parts of a type argument list, at the top level of its brackets, each
+/// trimmed. An empty part before a comma is kept, unlike the shared parameter reader, which drops
+/// empty parts; a trailing blank part is not.
 fn split_top(inner: &str) -> Vec<String> {
-    let depths = inner.char_indices().scan(0i32, |depth, (i, c)| {
-        match c {
-            '<' | '(' | '{' | '[' => *depth += 1,
-            '>' | ')' | '}' | ']' => *depth -= 1,
-            _ => {}
-        }
-        Some((i, c, *depth))
-    });
-    let cuts: Vec<usize> = depths
-        .filter(|(_, c, depth)| *c == ',' && *depth == 0)
-        .map(|(i, _, _)| i)
-        .collect();
-    let starts = std::iter::once(0).chain(cuts.iter().map(|i| i + 1));
-    let ends = cuts.iter().copied().chain(std::iter::once(inner.len()));
-    let parts: Vec<&str> = starts.zip(ends).map(|(s, e)| &inner[s..e]).collect();
+    let parts = TYPE_BRACKETS.split_top(inner, ',');
     let count = parts.len();
     parts
         .into_iter()

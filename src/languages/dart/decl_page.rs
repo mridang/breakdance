@@ -1,13 +1,13 @@
 //! Reads one declaration page (a class, mixin, enum, extension or extension type) into an entry:
 //! its docs, modifiers, type parameters, supertypes and the members its summary sections list.
 
-use super::docs::DocLines;
+use super::docs::{DocLines, raw_text};
 use super::link::{Read, Seen, TypeText};
 use super::member::MemberKind;
 use super::model::{Entry, Kind, Sig, Supertypes, TypeParam};
-use super::node::Node;
-use super::row::Summary;
+use super::row::{Summary, next_dd};
 use super::site::Ctx;
+use crate::base::html::Node;
 use std::iter::once;
 
 /// A declaration's page: its main content, its kind, its name, the library it belongs to and the
@@ -34,6 +34,10 @@ impl<'a> DeclPage<'a> {
     const PARAGRAPHS: &'static str = "p, pre";
     /// The modifier badges of the heading.
     const FEATURE: &'static str = "h1 a.feature";
+    /// The term of a label row of the description: the supertypes and the keyword-named labels.
+    const TERM: &'static str = "dt";
+    /// The items of a supertype list.
+    const ITEM: &'static str = "li";
 
     /// The page of a declaration of `kind` named `name` in `library`, under the directory `dir`.
     pub(crate) fn new(
@@ -94,9 +98,9 @@ impl<'a> DeclPage<'a> {
     fn docs(&self) -> Option<String> {
         let docs: Vec<String> = self
             .node()
-            .select(Self::DESCRIPTION)
+            .all(Self::DESCRIPTION)
             .iter()
-            .flat_map(|d| d.select(Self::PARAGRAPHS).into_iter().map(|p| p.text()))
+            .flat_map(|d| d.all(Self::PARAGRAPHS).into_iter().map(raw_text))
             .map(|p| p.trim().to_string())
             .collect();
         (!docs.is_empty()).then(|| docs.join("\n\n"))
@@ -105,10 +109,10 @@ impl<'a> DeclPage<'a> {
     /// The modifier badges of the heading, named as the entry reads them.
     fn modifiers(&self) -> Vec<String> {
         self.node()
-            .select(Self::FEATURE)
+            .all(Self::FEATURE)
             .into_iter()
-            .filter_map(|f| match f.read().as_str() {
-                "abstract" | "interface" | "base" | "final" | "sealed" => Some(f.read()),
+            .filter_map(|f| match f.text().as_str() {
+                "abstract" | "interface" | "base" | "final" | "sealed" => Some(f.text()),
                 "mixin" => Some("mixinClass".to_string()),
                 _ => None,
             })
@@ -136,10 +140,10 @@ impl<'a> DeclPage<'a> {
     /// the superclass.
     fn inherit(&self, cx: &Ctx) -> (Supertypes, Seen) {
         self.node()
-            .select("dt")
+            .all(Self::TERM)
             .into_iter()
             .filter(|dt| dt.attr("id").is_none())
-            .filter_map(|dt| dt.next_sibling_named("dd").map(|dd| (dt.read(), dd)))
+            .filter_map(|dt| next_dd(dt).map(|dd| (dt.text(), dd)))
             .fold(
                 (Supertypes::default(), Seen::default()),
                 |(supers, seen), (label, dd)| match label.as_str() {
@@ -195,7 +199,7 @@ fn place(m: MemberKind, e: Entry, seen: Seen, is_enum: bool, owner: &str) -> Vec
 /// The types a description list names, one per item, with what their links say.
 fn list(dd: Node<'_>, cx: &Ctx) -> (Vec<String>, Seen) {
     let (items, found): (Vec<String>, Vec<Seen>) = dd
-        .select("li")
+        .all(DeclPage::ITEM)
         .into_iter()
         .map(|l| TypeText::new(l).read(cx))
         .unzip();

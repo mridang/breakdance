@@ -1,6 +1,6 @@
 //! The Dart language adapter: turns `dart doc` HTML pages into snapshots, and exposes the Dart
-//! rules. `site` reads the pages of a package into the typed `model`, through the `node` element
-//! wrapper and the page readers (`library_page`, `decl_page`, `member_page`), with `member`, `row`,
+//! rules. `site` reads the pages of a package into the typed `model`, through the shared HTML
+//! `Node` and the page readers (`library_page`, `decl_page`, `member_page`), with `member`, `row`,
 //! `signature` and `link` for the rows, signatures and type text they read. `convert` builds the
 //! snapshot and `ext` writes the JSON the symbols carry.
 
@@ -24,8 +24,6 @@ mod member;
 mod member_page;
 /// The typed package model: entries, signatures, parameters and the member sources.
 mod model;
-/// An element of a dartdoc page, with the reads the page readers need.
-mod node;
 /// Parses a page's heading and kind, and the page-level facts every page states.
 mod page_kind;
 /// The Dart adapter's entry point: parses `dart doc` HTML and reports the snapshot.

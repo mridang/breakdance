@@ -5,8 +5,8 @@
 use super::builtins::BUILTINS;
 use super::link::Seen;
 use super::model::{Entry, MemberSources, Package, Sig, Stub, prefix_of};
-use super::node::{Node, Page};
 use super::page_kind::{Doc, PageKind};
+use crate::base::html::{Node, Page};
 use crate::model::Unresolved;
 use anyhow::{Result, anyhow, bail};
 use std::collections::{BTreeMap, BTreeSet};
@@ -82,10 +82,7 @@ pub(crate) fn read(pages: &[&str]) -> Result<(Package, Vec<Unresolved>)> {
         bail!("no dart HTML pages given");
     }
     let parsed: Vec<Page> = pages.iter().map(|p| Page::parse(p)).collect();
-    let docs: Vec<Doc> = parsed
-        .iter()
-        .map(|p| Doc::new(Node::wrap(p.root())))
-        .collect();
+    let docs: Vec<Doc> = parsed.iter().map(|p| Doc::new(Node(p.root()))).collect();
     let package = docs
         .iter()
         .find_map(Doc::package_name)

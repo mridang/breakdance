@@ -2,8 +2,8 @@
 //! the package refers to.
 
 use super::model::Entry;
-use super::node::Node;
 use super::site::Ctx;
+use crate::base::html::Node;
 use scraper::node::Node as DomNode;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -124,6 +124,8 @@ pub(crate) struct TypeText<'a>(Node<'a>);
 impl<'a> TypeText<'a> {
     /// The arrows a property's type text may start with, which the type does not include.
     const ARROWS: [char; 3] = ['\u{2190}', '\u{2192}', '\u{2194}'];
+    /// The links a type's text holds, each naming the type it points at.
+    const LINK: &'static str = "a";
 
     /// Wraps the element that holds a type.
     pub(crate) fn new(node: Node<'a>) -> Self {
@@ -135,14 +137,14 @@ impl<'a> TypeText<'a> {
     pub(crate) fn read(&self, cx: &Ctx) -> (String, Seen) {
         let links = self
             .0
-            .select("a")
+            .all(Self::LINK)
             .into_iter()
             .filter_map(|a| a.attr("href").and_then(|h| Link::parse(h, &cx.libs)))
             .map(|link| (link.name, link.lib))
             .collect();
         let unlinked = self
             .0
-            .element()
+            .0
             .descendants()
             .filter_map(|node| {
                 let DomNode::Text(t) = node.value() else {
@@ -163,7 +165,7 @@ impl<'a> TypeText<'a> {
             .collect();
         let text = self
             .0
-            .read()
+            .text()
             .trim_start_matches(Self::ARROWS)
             .trim()
             .to_string();

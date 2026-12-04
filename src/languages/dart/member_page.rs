@@ -1,9 +1,10 @@
 //! A member's own page: it names the owner the member belongs to, and declares the member's source.
 
+use super::docs::raw_text;
 use super::model::{DeclSource, Entry, Kind, Sig};
-use super::node::Node;
 use super::page_kind::Heading;
 use super::signature::SourceText;
+use crate::base::html::Node;
 
 /// The page of one member. `owner` is the class, mixin, enum or extension the member belongs to,
 /// or the library for a top-level member.
@@ -17,6 +18,9 @@ pub(crate) struct MemberPage {
 }
 
 impl MemberPage {
+    /// The code block that holds the member's declaration.
+    const SOURCE: &'static str = "pre";
+
     /// Reads the member page of a heading: its owner is named in the description, its name is the
     /// heading without its owner, and its source is the first code block of the page.
     pub(crate) fn read(main: Node<'_>, desc: &str, library: &str, heading: &Heading<'_>) -> Self {
@@ -32,7 +36,7 @@ impl MemberPage {
             .strip_prefix("operator ")
             .map(str::to_string)
             .unwrap_or_else(|| heading_name.rsplit('.').next().unwrap_or("").to_string());
-        let source = main.first("pre").map(|p| p.text()).unwrap_or_default();
+        let source = main.first(Self::SOURCE).map(raw_text).unwrap_or_default();
         Self {
             owner,
             name,
