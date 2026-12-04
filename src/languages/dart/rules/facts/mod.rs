@@ -1,15 +1,10 @@
-//! The fact classes the Dart rules read: both snapshots, their symbols and parameters, the class
-//! hierarchy, and the grading of a written type change.
+//! The facts that only the Dart rules read: which symbols Dart treats as public, the class
+//! hierarchy both snapshots span, the grading of a written type change, and how a parameter is
+//! passed. Everything else comes from the shared rules core.
 
-mod facts;
-mod hier;
-mod hit;
-mod param;
-mod scope;
-mod side;
-mod sym;
-mod type_change;
+pub(crate) mod dart_change;
+pub(crate) mod hierarchy;
+pub(crate) mod param;
+pub(crate) mod type_change;
 
-pub use facts::Facts;
-pub use hit::Hits;
-pub use type_change::{TypeChange, TypeText};
+pub use type_change::TypeText;

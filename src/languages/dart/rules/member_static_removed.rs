@@ -1,9 +1,6 @@
 //! The Dart rule that a static member of a shared type became an instance member.
 
-use super::facts::{Facts, Hits};
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// A shared static member that is an instance member in the new snapshot, so `Type.member` stops
 /// compiling.
@@ -12,36 +9,18 @@ use rusqlite::Connection;
 /// compiling.
 pub struct MemberStaticRemoved;
 
-impl Rule for MemberStaticRemoved {
-    /// The stable id of the rule.
-    fn id(&self) -> &'static str {
-        "MEMBER_STATIC_REMOVED"
-    }
+impl Compare for MemberStaticRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "MEMBER_STATIC_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Modifier,
+        message: "public {symbol} became an instance member ({detail})",
+    };
 
-    /// Every hit is breaking.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The category of a modifier change.
-    fn category(&self) -> Category {
-        Category::Modifier
-    }
-
-    /// The message template.
-    fn message(&self) -> &'static str {
-        "public {symbol} became an instance member ({detail})"
-    }
-
-    /// Reports every shared member that is static in the old snapshot only.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let facts = Facts::load(conn, pair)?;
-        let hits = facts
-            .shared_public()
-            .into_iter()
-            .filter(|q| facts.old.has_mod(q, "static") && !facts.new.has_mod(q, "static"))
-            .map(|q| facts.hit_at_new(q, "static -> instance"))
-            .collect();
-        Ok(Hits::new(hits).into_findings(self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        DartChange::of(change).hits(|pair| {
+            let dropped = pair.old.has_modifier("static") && !pair.new.has_modifier("static");
+            dropped.then(|| "static -> instance".to_string())
+        })
     }
 }

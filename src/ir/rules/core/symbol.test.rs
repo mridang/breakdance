@@ -89,6 +89,12 @@ fn param_named_finds_a_parameter_by_name() {
 }
 
 #[test]
+fn name_is_the_simple_name_of_the_row() {
+    let symbol = Symbol::new(row("class", None), None, false, Vec::new());
+    assert_eq!(symbol.name(), "Name");
+}
+
+#[test]
 fn a_symbol_reads_its_name_and_deprecation_from_the_row() {
     let deprecated = SymbolRow {
         deprecated: true,

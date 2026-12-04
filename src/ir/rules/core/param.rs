@@ -71,6 +71,11 @@ impl Param {
         &self.kind
     }
 
+    /// The written default value, exactly as recorded, an empty one included.
+    pub(crate) fn default_text(&self) -> Option<&str> {
+        self.default.as_deref()
+    }
+
     /// Whether the written type differs from the written type of `other`.
     pub(crate) fn type_differs_from(&self, other: &Param) -> bool {
         self.type_text != other.type_text

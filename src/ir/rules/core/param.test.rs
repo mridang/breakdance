@@ -32,3 +32,9 @@ fn only_two_different_written_defaults_differ() {
     assert!(!with_default(Some("3")).default_differs_from(&with_default(Some("3"))));
     assert!(!with_default(None).default_differs_from(&with_default(Some("5"))));
 }
+
+#[test]
+fn default_text_keeps_an_empty_default_as_written() {
+    assert_eq!(with_default(Some("")).default_text(), Some(""));
+    assert_eq!(with_default(None).default_text(), None);
+}

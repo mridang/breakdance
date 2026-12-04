@@ -1,10 +1,6 @@
 //! The Dart rule that a public member was added to a type that others can implement.
 
-use super::facts::{Facts, Hits};
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::ir::vocab::{SymbolKind, Visibility};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// A public instance member added to an abstract class or an interface that others can implement,
 /// meaning it is not final, sealed or base. Every implementer must now provide the member.
@@ -13,62 +9,58 @@ use rusqlite::Connection;
 /// `Store` stops compiling until it adds `clear`.
 pub struct InterfaceMemberAdded;
 
-impl Rule for InterfaceMemberAdded {
-    /// The stable id of the rule.
-    fn id(&self) -> &'static str {
-        "INTERFACE_MEMBER_ADDED"
+impl InterfaceMemberAdded {
+    /// The kinds of type that others can implement.
+    const IMPLEMENTABLE: [SymbolKind; 3] =
+        [SymbolKind::Class, SymbolKind::Interface, SymbolKind::Mixin];
+
+    /// The kinds of member that an implementer must provide.
+    const MEMBERS: [SymbolKind; 3] = [SymbolKind::Method, SymbolKind::Property, SymbolKind::Field];
+
+    /// Whether the symbol is public and not hidden.
+    fn is_visible(symbol: &Symbol) -> bool {
+        symbol.visibility() == Some(Visibility::Public) && !symbol.is_internal()
     }
 
-    /// Every hit is breaking.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
+    /// Whether others can implement the type: a visible abstract class, interface or mixin that
+    /// is not final, sealed or base.
+    fn is_implementable(parent: &Symbol) -> bool {
+        let is_abstract = parent.is_kind(SymbolKind::Interface)
+            || parent.has_modifier("abstract")
+            || parent.has_modifier("interface");
+        Self::IMPLEMENTABLE.iter().any(|&kind| parent.is_kind(kind))
+            && is_abstract
+            && !["final", "sealed", "base"]
+                .iter()
+                .any(|word| parent.has_modifier(word))
+            && Self::is_visible(parent)
     }
 
-    /// The category of an addition.
-    fn category(&self) -> Category {
-        Category::Added
+    /// Whether an implementer must provide the member: a visible instance method, property or
+    /// field.
+    fn is_obligation(member: &Symbol) -> bool {
+        Self::is_visible(member)
+            && !["static", "const"]
+                .iter()
+                .any(|word| member.has_modifier(word))
+            && Self::MEMBERS.iter().any(|&kind| member.is_kind(kind))
     }
+}
 
-    /// The message template.
-    fn message(&self) -> &'static str {
-        "public {symbol} was added to a type that others can implement"
-    }
+impl Compare for InterfaceMemberAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "INTERFACE_MEMBER_ADDED",
+        severity: Severity::Breaking,
+        category: Category::Added,
+        message: "public {symbol} was added to a type that others can implement",
+    };
 
-    /// Reports every member new to the snapshot whose parent others can implement.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let facts = Facts::load(conn, pair)?;
-        let new = &facts.new;
-        let hits = new
-            .syms
-            .iter()
-            .filter_map(|(q, n)| {
-                if facts.old.syms.contains_key(q) {
-                    return None;
-                }
-                let parent_q = n.parent.as_ref()?;
-                let parent = new.syms.get(parent_q)?;
-                let parent_is_abstract = parent.is_kind(SymbolKind::Interface)
-                    || new.has_mod(parent_q, "abstract")
-                    || new.has_mod(parent_q, "interface");
-                let implementable = matches!(
-                    parent.kind,
-                    Some(SymbolKind::Class | SymbolKind::Interface | SymbolKind::Mixin)
-                ) && parent_is_abstract
-                    && !["final", "sealed", "base"]
-                        .iter()
-                        .any(|m| new.has_mod(parent_q, m))
-                    && parent.visibility == Some(Visibility::Public)
-                    && !parent.internal
-                    && n.visibility == Some(Visibility::Public)
-                    && !n.internal
-                    && !["static", "const"].iter().any(|m| new.has_mod(q, m))
-                    && matches!(
-                        n.kind,
-                        Some(SymbolKind::Method | SymbolKind::Property | SymbolKind::Field)
-                    );
-                implementable.then(|| n.hit(q, ""))
-            })
-            .collect();
-        Ok(Hits::new(hits).into_findings(self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        let new = change.new();
+        let added = change.added_by_name().into_iter().filter(|member| {
+            new.parent_of(member)
+                .is_some_and(|parent| Self::is_implementable(parent) && Self::is_obligation(member))
+        });
+        Hit::distinct(added.map(Hit::at).collect())
     }
 }

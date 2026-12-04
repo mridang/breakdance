@@ -1,9 +1,6 @@
 //! The Dart rule that the written type of a shared field or attribute changed incompatibly.
 
-use super::facts::{Facts, Hits, TypeChange};
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// A field or attribute whose written type changes so that existing code no longer fits. A
 /// writable field is read and written, so both directions must hold. A read-only property only
@@ -13,47 +10,26 @@ use rusqlite::Connection;
 /// stops compiling.
 pub struct FieldTypeChanged;
 
-impl Rule for FieldTypeChanged {
-    /// The stable id of the rule.
-    fn id(&self) -> &'static str {
-        "FIELD_TYPE_CHANGED"
-    }
+impl Compare for FieldTypeChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "FIELD_TYPE_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Type,
+        message: "public {symbol} changed its type {detail}",
+    };
 
-    /// Every hit is breaking.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The category of a type change.
-    fn category(&self) -> Category {
-        Category::Type
-    }
-
-    /// The message template.
-    fn message(&self) -> &'static str {
-        "public {symbol} changed its type {detail}"
-    }
-
-    /// Reports every shared attribute whose type change breaks its readers or its writers.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let facts = Facts::load(conn, pair)?;
-        let hits = facts
-            .shared_public()
-            .into_iter()
-            .filter_map(|q| {
-                let (ot, nt) = (facts.old.attrs.get(q)?, facts.new.attrs.get(q)?);
-                if ot == nt {
-                    return None;
-                }
-                let change = TypeChange::new(ot, nt);
-                let breaks = if facts.new.is_read_only(q) {
-                    change.breaks_readers(&facts.hier)
-                } else {
-                    change.breaks_field(&facts.hier)
-                };
-                breaks.then(|| facts.hit_at_new(q, format!("{ot} -> {nt}")))
-            })
-            .collect();
-        Ok(Hits::new(hits).into_findings(self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        let dart = DartChange::of(change);
+        dart.hits(|pair| {
+            let old = DartChange::attribute_type(pair.old)?;
+            let new = DartChange::attribute_type(pair.new)?;
+            let type_change = TypeChange::new(old, new, dart.hierarchy());
+            let breaks = if DartChange::is_read_only(pair.new) {
+                type_change.breaks_readers()
+            } else {
+                type_change.breaks_field()
+            };
+            (old != new && breaks).then(|| format!("{old} -> {new}"))
+        })
     }
 }
