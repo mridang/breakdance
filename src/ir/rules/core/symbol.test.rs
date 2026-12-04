@@ -86,3 +86,9 @@ fn param_named_finds_a_parameter_by_name() {
     assert_eq!(symbol.param_named("a").map(Param::position), Some(0));
     assert!(symbol.param_named("b").is_none());
 }
+
+#[test]
+fn name_is_the_simple_name_of_the_row() {
+    let symbol = Symbol::new(row("class", None), None, false, Vec::new());
+    assert_eq!(symbol.name(), "Name");
+}

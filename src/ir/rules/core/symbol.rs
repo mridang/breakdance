@@ -9,6 +9,7 @@ use crate::ir::vocab::{SymbolKind, Visibility};
 /// parameters and shape.
 pub(crate) struct Symbol {
     qualified: String,
+    name: String,
     kind: Option<String>,
     source_kind: String,
     visibility: Option<String>,
@@ -38,6 +39,7 @@ impl Symbol {
             has_signature: signature.is_some(),
             returns: signature.flatten(),
             qualified: row.qualified,
+            name: row.name,
             kind: row.kind,
             source_kind: row.source_kind,
             visibility: row.visibility,
@@ -61,6 +63,11 @@ impl Symbol {
     /// The fully qualified name of the symbol.
     pub(crate) fn qualified(&self) -> &str {
         &self.qualified
+    }
+
+    /// The simple name of the symbol, without the names of its enclosing scopes.
+    pub(crate) fn name(&self) -> &str {
+        &self.name
     }
 
     /// The kind shown in findings: the recorded kind, or the source kind when none is recorded.

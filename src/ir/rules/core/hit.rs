@@ -3,9 +3,12 @@
 use super::spec::RuleSpec;
 use super::symbol::Symbol;
 use crate::ir::rule::{Finding, render};
+use std::collections::BTreeSet;
 
 /// A symbol a comparison rule reports, with the detail that the finding's message shows and any
-/// further placeholder values the rule's message names.
+/// further placeholder values the rule's message names. Hits order by symbol, kind, detail,
+/// location and then the extra values.
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct Hit {
     symbol: String,
     kind: String,
@@ -32,6 +35,14 @@ impl Hit {
     /// A hit about `symbol` with no detail, for a message that names only its own placeholders.
     pub(crate) fn at(symbol: &Symbol) -> Hit {
         Hit::about(symbol, String::new())
+    }
+
+    /// The hits in order, each once, for a rule whose findings are sorted and never repeat.
+    pub(crate) fn distinct(hits: Vec<Hit>) -> Vec<Hit> {
+        hits.into_iter()
+            .collect::<BTreeSet<Hit>>()
+            .into_iter()
+            .collect()
     }
 
     /// The same hit with one more placeholder value, which fills `{key}` in the message.

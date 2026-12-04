@@ -58,3 +58,23 @@ fn a_hit_without_extras_fills_only_kind_symbol_and_detail() {
         "Class pkg.Client changed kind to {new_kind}!"
     );
 }
+
+#[test]
+fn distinct_hits_are_sorted_by_detail_and_kept_once() {
+    let hits = Hit::distinct(vec![
+        Hit::about(&symbol(), "b".into()),
+        Hit::about(&symbol(), "a".into()),
+        Hit::about(&symbol(), "b".into()),
+    ]);
+    let messages: Vec<String> = hits
+        .into_iter()
+        .map(|hit| hit.into_finding(&SPEC).message)
+        .collect();
+    assert_eq!(
+        messages,
+        [
+            "Class pkg.Client changed kind to {new_kind}a",
+            "Class pkg.Client changed kind to {new_kind}b",
+        ]
+    );
+}
