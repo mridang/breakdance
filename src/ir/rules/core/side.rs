@@ -46,17 +46,27 @@ impl Side {
                 Symbol::new(row, signature, is_alias, parameters).with_shape(shape)
             })
             .collect();
+        Ok(Side::new(symbols, public, methods))
+    }
+
+    /// A side made of these symbols, the qualified names of the public ones, and the method
+    /// names of each container.
+    pub(crate) fn new(
+        symbols: Vec<Symbol>,
+        public: HashSet<String>,
+        methods: HashMap<String, BTreeSet<String>>,
+    ) -> Side {
         let index = symbols
             .iter()
             .enumerate()
             .map(|(position, symbol)| (symbol.qualified().to_string(), position))
             .collect();
-        Ok(Side {
+        Side {
             symbols,
             index,
             public,
             methods,
-        })
+        }
     }
 
     /// Groups the method names of every container, keyed by the container's name.
@@ -131,6 +141,11 @@ impl Side {
     /// The symbol with this qualified name, when the snapshot declares one.
     pub(crate) fn get(&self, qualified: &str) -> Option<&Symbol> {
         self.index.get(qualified).map(|&i| &self.symbols[i])
+    }
+
+    /// Whether any symbol of the snapshot has this unqualified name.
+    pub(crate) fn has_name(&self, name: &str) -> bool {
+        self.symbols.iter().any(|symbol| symbol.name() == name)
     }
 
     /// Whether the snapshot declares a symbol with this qualified name.

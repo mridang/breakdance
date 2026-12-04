@@ -1,10 +1,8 @@
 //! Breakage rule `PARAMETER_TYPE_CHANGED`.
 
-use anyhow::Result;
-use rusqlite::Connection;
-
-use super::facts::Change;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
+use super::facts::Transition;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 
 /// A parameter at the same position of a public function or method changed its written type.
 ///
@@ -15,38 +13,28 @@ use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 /// Exceptions: changes where either snapshot records no written type.
 pub struct ParameterTypeChanged;
 
-impl Rule for ParameterTypeChanged {
-    /// The stable rule id.
-    fn id(&self) -> &'static str {
-        "PARAMETER_TYPE_CHANGED"
-    }
+impl Compare for ParameterTypeChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_TYPE_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Type,
+        message: "public {symbol} changed parameter {detail}",
+    };
 
-    /// How serious a finding of this rule is.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The generic category the rule's findings belong to.
-    fn category(&self) -> Category {
-        Category::Type
-    }
-
-    /// The message template; `{symbol}` and `{detail}` are filled in per finding.
-    fn message(&self) -> &'static str {
-        "public {symbol} changed parameter {detail}"
-    }
-
-    /// Compares the two snapshots and returns one finding per change the rule catches.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
             .pairs(&["function", "method"])
             .into_iter()
             .flat_map(|p| {
-                p.retyped_parameters()
-                    .into_iter()
-                    .map(move |t| p.hit(t.describe()))
-            });
-        Ok(hits.map(|hit| hit.finding(self)).collect())
+                p.old
+                    .params()
+                    .iter()
+                    .zip(p.new.params())
+                    .filter_map(move |(from, to)| {
+                        Transition::between(Some(from.name()), from.type_text(), to.type_text())
+                            .map(|t| Hit::about(p.new, t.describe()))
+                    })
+            })
+            .collect()
     }
 }

@@ -14,6 +14,7 @@ pub(crate) struct Symbol {
     source_kind: String,
     visibility: Option<String>,
     internal: bool,
+    deprecated: bool,
     parent: Option<String>,
     value: Option<String>,
     type_text: Option<String>,
@@ -44,6 +45,7 @@ impl Symbol {
             source_kind: row.source_kind,
             visibility: row.visibility,
             internal: row.internal,
+            deprecated: row.deprecated,
             parent: row.parent_name,
             value: row.value,
             type_text: row.type_text,
@@ -65,7 +67,7 @@ impl Symbol {
         &self.qualified
     }
 
-    /// The simple name of the symbol, without the names of its enclosing scopes.
+    /// The unqualified name of the symbol.
     pub(crate) fn name(&self) -> &str {
         &self.name
     }
@@ -100,6 +102,11 @@ impl Symbol {
     /// Whether the symbol is hidden from consumers even though its visibility shows it.
     pub(crate) fn is_internal(&self) -> bool {
         self.internal
+    }
+
+    /// Whether the symbol is marked deprecated.
+    pub(crate) fn is_deprecated(&self) -> bool {
+        self.deprecated
     }
 
     /// The qualified name of the enclosing symbol, when there is one.

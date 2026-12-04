@@ -1,10 +1,7 @@
 //! Breakage rule `VARIANT_DEPRECATION_ADDED`.
 
-use anyhow::Result;
-use rusqlite::Connection;
-
-use super::facts::Change;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 
 /// An enum variant was newly marked `#[deprecated]`. Reported for review.
 ///
@@ -15,34 +12,20 @@ use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 /// Exceptions: variants that were already deprecated.
 pub struct VariantDeprecationAdded;
 
-impl Rule for VariantDeprecationAdded {
-    /// The stable rule id.
-    fn id(&self) -> &'static str {
-        "VARIANT_DEPRECATION_ADDED"
-    }
+impl Compare for VariantDeprecationAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "VARIANT_DEPRECATION_ADDED",
+        severity: Severity::Review,
+        category: Category::Deprecated,
+        message: "public enum variant {symbol} was marked deprecated",
+    };
 
-    /// How serious a finding of this rule is.
-    fn severity(&self) -> Severity {
-        Severity::Review
-    }
-
-    /// The generic category the rule's findings belong to.
-    fn category(&self) -> Category {
-        Category::Deprecated
-    }
-
-    /// The message template; `{symbol}` and `{detail}` are filled in per finding.
-    fn message(&self) -> &'static str {
-        "public enum variant {symbol} was marked deprecated"
-    }
-
-    /// Compares the two snapshots and returns one finding per change the rule catches.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
-            .newly_deprecated(&["enum_case"])
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
+            .pairs(&["enum_case"])
             .into_iter()
-            .map(|s| s.named_hit());
-        Ok(hits.map(|hit| hit.finding(self)).collect())
+            .filter(|p| p.newly_deprecated())
+            .map(|p| Hit::named(p.new))
+            .collect()
     }
 }

@@ -20,6 +20,7 @@ fn symbol() -> Symbol {
         source_kind: "class".into(),
         visibility: Some("public".into()),
         internal: false,
+        deprecated: false,
         parent_id: None,
         parent_name: None,
         value: None,
@@ -77,4 +78,44 @@ fn distinct_hits_are_sorted_by_detail_and_kept_once() {
             "Class pkg.Client changed kind to {new_kind}b",
         ]
     );
+}
+
+#[test]
+fn a_named_hit_carries_the_symbol_name_as_its_detail() {
+    let finding = Hit::named(&symbol()).into_finding(&SPEC);
+    assert_eq!(
+        finding.message,
+        "Class pkg.Client changed kind to {new_kind}Client"
+    );
+}
+
+#[test]
+fn a_hit_located_elsewhere_keeps_its_symbol_and_takes_the_other_location() {
+    let member = Symbol::new(
+        SymbolRow {
+            id: 2,
+            qualified: "pkg.Client.Send".into(),
+            name: "Send".into(),
+            kind: None,
+            source_kind: "method".into(),
+            visibility: Some("public".into()),
+            internal: false,
+            deprecated: false,
+            parent_id: Some(1),
+            parent_name: Some("pkg.Client".into()),
+            value: None,
+            type_text: None,
+            file: Some("Send.cs".into()),
+            line: Some(9),
+        },
+        None,
+        false,
+        Vec::new(),
+    );
+    let finding = Hit::about(&symbol(), String::new())
+        .located_at(&member)
+        .into_finding(&SPEC);
+    assert_eq!(finding.symbol, "pkg.Client");
+    assert_eq!(finding.file.as_deref(), Some("Send.cs"));
+    assert_eq!(finding.line, Some(9));
 }

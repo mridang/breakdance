@@ -1,5 +1,5 @@
-//! The Rust breakage rules: one struct per rule, in a file named after its id. The facts both
-//! snapshots expose to the rules live in `facts`.
+//! The Rust breakage rules: one struct per rule, in a file named after its id, each comparing the
+//! two snapshots through the shared rules core. The few facts only Rust reads live in `facts`.
 
 mod constant_value_changed;
 mod enum_exhaustive_added;
@@ -35,7 +35,7 @@ mod type_derive_removed;
 mod union_declaration_added;
 mod variant_deprecation_added;
 
-pub use facts::{AttributeQuery, ModifierQuery, RelationQuery};
+pub use crate::ir::rules::core::query::shapes::{AttributeQuery, ModifierQuery, RelationQuery};
 
 use crate::ir::rule::Rule;
 use constant_value_changed::ConstantValueChanged;

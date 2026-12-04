@@ -1,10 +1,8 @@
 //! Breakage rule `TYPE_COPY_ADDED`.
 
-use anyhow::Result;
-use rusqlite::Connection;
-
-use super::facts::Change;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
+use super::facts::WrittenType;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 
 /// A public struct, enum or union started implementing `Copy`.
 ///
@@ -16,39 +14,24 @@ use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 /// Exceptions: types that already implemented Copy.
 pub struct TypeCopyAdded;
 
-impl Rule for TypeCopyAdded {
-    /// The stable rule id.
-    fn id(&self) -> &'static str {
-        "TYPE_COPY_ADDED"
-    }
+impl Compare for TypeCopyAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "TYPE_COPY_ADDED",
+        severity: Severity::Breaking,
+        category: Category::Added,
+        message: "public type {symbol} now implements Copy: {detail}",
+    };
 
-    /// How serious a finding of this rule is.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The generic category the rule's findings belong to.
-    fn category(&self) -> Category {
-        Category::Added
-    }
-
-    /// The message template; `{symbol}` and `{detail}` are filled in per finding.
-    fn message(&self) -> &'static str {
-        "public type {symbol} now implements Copy: {detail}"
-    }
-
-    /// Compares the two snapshots and returns one finding per change the rule catches.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
             .pairs(&["struct", "enum", "union"])
             .into_iter()
             .flat_map(|p| {
-                p.added_relations("implements")
+                p.gained_relations("implements", WrittenType::key)
                     .into_iter()
-                    .filter(|t| t.name() == "Copy")
-                    .map(move |t| p.hit(t.text()))
-            });
-        Ok(hits.map(|hit| hit.finding(self)).collect())
+                    .filter(|text| WrittenType::key(text) == "Copy")
+                    .map(move |text| Hit::about(p.new, text.to_string()))
+            })
+            .collect()
     }
 }

@@ -1,10 +1,7 @@
 //! Breakage rule `TYPE_DEPRECATION_ADDED`.
 
-use anyhow::Result;
-use rusqlite::Connection;
-
-use super::facts::Change;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 
 /// A public struct, enum, union or type alias was newly marked `#[deprecated]`.
 /// Reported for review.
@@ -17,34 +14,20 @@ use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 /// Exceptions: types that were already deprecated.
 pub struct TypeDeprecationAdded;
 
-impl Rule for TypeDeprecationAdded {
-    /// The stable rule id.
-    fn id(&self) -> &'static str {
-        "TYPE_DEPRECATION_ADDED"
-    }
+impl Compare for TypeDeprecationAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "TYPE_DEPRECATION_ADDED",
+        severity: Severity::Review,
+        category: Category::Deprecated,
+        message: "public type {symbol} was marked deprecated",
+    };
 
-    /// How serious a finding of this rule is.
-    fn severity(&self) -> Severity {
-        Severity::Review
-    }
-
-    /// The generic category the rule's findings belong to.
-    fn category(&self) -> Category {
-        Category::Deprecated
-    }
-
-    /// The message template; `{symbol}` and `{detail}` are filled in per finding.
-    fn message(&self) -> &'static str {
-        "public type {symbol} was marked deprecated"
-    }
-
-    /// Compares the two snapshots and returns one finding per change the rule catches.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
-            .newly_deprecated(&["struct", "enum", "union", "type_alias"])
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
+            .pairs(&["struct", "enum", "union", "type_alias"])
             .into_iter()
-            .map(|s| s.named_hit());
-        Ok(hits.map(|hit| hit.finding(self)).collect())
+            .filter(|p| p.newly_deprecated())
+            .map(|p| Hit::named(p.new))
+            .collect()
     }
 }

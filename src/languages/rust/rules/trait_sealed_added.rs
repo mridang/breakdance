@@ -1,10 +1,8 @@
 //! Breakage rule `TRAIT_SEALED_ADDED`.
 
-use anyhow::Result;
-use rusqlite::Connection;
-
-use super::facts::Change;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
+use super::facts::WrittenType;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 
 /// A public trait gained a supertrait written as a crate path whose name the new snapshot does not
 /// define, so only the crate itself can implement the trait.
@@ -17,37 +15,25 @@ use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 /// snapshot defines. Private-in-public traits such as `Sealed` are not emitted by the adapter.
 pub struct TraitSealedAdded;
 
-impl Rule for TraitSealedAdded {
-    /// The stable rule id.
-    fn id(&self) -> &'static str {
-        "TRAIT_SEALED_ADDED"
-    }
+impl Compare for TraitSealedAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "TRAIT_SEALED_ADDED",
+        severity: Severity::Breaking,
+        category: Category::Modifier,
+        message: "public trait {symbol} became sealed by supertrait {detail}",
+    };
 
-    /// How serious a finding of this rule is.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The generic category the rule's findings belong to.
-    fn category(&self) -> Category {
-        Category::Modifier
-    }
-
-    /// The message template; `{symbol}` and `{detail}` are filled in per finding.
-    fn message(&self) -> &'static str {
-        "public trait {symbol} became sealed by supertrait {detail}"
-    }
-
-    /// Compares the two snapshots and returns one finding per change the rule catches.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let new = change.new();
-        let hits = change.pairs(&["trait"]).into_iter().flat_map(|p| {
-            p.added_relations("extends")
-                .into_iter()
-                .filter(move |t| t.is_crate_path() && !new.has_name(t.name()))
-                .map(move |t| p.hit(t.text()))
-        });
-        Ok(hits.map(|hit| hit.finding(self)).collect())
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
+            .pairs(&["trait"])
+            .into_iter()
+            .flat_map(|p| {
+                p.gained_relations("extends", WrittenType::key)
+                    .into_iter()
+                    .map(WrittenType::new)
+                    .filter(move |t| t.is_crate_path() && !change.new().has_name(t.name()))
+                    .map(move |t| Hit::about(p.new, t.text().to_string()))
+            })
+            .collect()
     }
 }
