@@ -295,7 +295,7 @@ impl<'a> Namespace<'a> {
 fn depth_parts(text: &str, sep: char) -> Vec<String> {
     Brackets {
         quotes: &[],
-        ..Brackets::with_angles(false)
+        ..Brackets::with_angles(&[])
     }
     .split_top(text, sep)
     .into_iter()

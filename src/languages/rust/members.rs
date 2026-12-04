@@ -2,7 +2,7 @@
 //! the associated items of a trait or impl, and the impl blocks a type's page lists.
 
 use super::model::{Draft, Extras, Found, ImplScope, Stripped, TraitImpl};
-use super::read::{Skip, deprecated_of, docblock_of, text_of, where_of};
+use super::read::{Skip, deprecated_of, docblock_of, where_of};
 use super::signature::{Callable, Declared, Generic, ImplHeader, Scope, Text, WhereClause};
 use crate::base::html::Node;
 use crate::model::{Kind, Supertype, Symbol, Visibility};
@@ -29,7 +29,7 @@ impl FieldList<'_> {
                     .unwrap_or("")
                     .to_string();
                 let code = s.first(Self::CODE)?;
-                let text = text_of(code, Skip::Chrome);
+                let text = code.text_without(Skip::Chrome.selectors());
                 let ty = Text(&text).split_colon().map_or(text.clone(), |(_, t)| t);
                 let symbol = Symbol {
                     parent: Some(path.to_string()),
@@ -93,7 +93,7 @@ impl VariantList<'_> {
                     .all(Self::SUB_FIELD)
                     .into_iter()
                     .filter_map(|code| {
-                        let text = text_of(code, Skip::Chrome);
+                        let text = code.text_without(Skip::Chrome.selectors());
                         let (name, ty) = Text(&text).split_colon()?;
                         let symbol = Symbol {
                             parent: Some(id.clone()),
@@ -119,7 +119,7 @@ fn variant(v: Node<'_>, sc: &Scope<'_>, path: &str) -> Vec<Draft> {
         .to_string();
     let head = v
         .first(VariantList::HEAD)
-        .map(|h| text_of(h, Skip::Chrome))
+        .map(|h| h.text_without(Skip::Chrome.selectors()))
         .unwrap_or_default();
     let id = format!("{path}::{vname}");
     let symbol = Symbol {
@@ -192,7 +192,7 @@ impl AssocItem<'_> {
         let Some(h4) = self.0.first(Self::HEADING) else {
             return Found::default();
         };
-        let text = text_of(h4, Skip::Where);
+        let text = h4.text_without(Skip::Where.selectors());
         let owner = format!("{path}::{name_part}");
         let draft = if mid.starts_with("associatedtype.") {
             AssocType(&text).draft(path, sc)
@@ -332,7 +332,8 @@ impl<'a> ImplBlock<'a> {
 
     /// The header as written, without its where-clause; none when the block has no heading.
     pub(crate) fn header(&self) -> Option<String> {
-        self.heading().map(|h| text_of(h, Skip::Where))
+        self.heading()
+            .map(|h| h.text_without(Skip::Where.selectors()))
     }
 
     /// The member sections of the block. rustdoc wraps each impl in a `details` whose
@@ -360,7 +361,7 @@ impl<'a> ImplBlock<'a> {
         let Some(h3) = self.heading() else {
             return Found::default();
         };
-        let hdr = ImplHeader::parse(&text_of(h3, Skip::Where));
+        let hdr = ImplHeader::parse(&h3.text_without(Skip::Where.selectors()));
         let isc = sc.with(&Generic::names(&Generic::list(&hdr.generics)));
         let scope = ImplScope {
             ty: hdr.rest,
@@ -379,7 +380,7 @@ impl<'a> ImplBlock<'a> {
     /// none when the header names no trait.
     fn trait_impl(&self, sc: &Scope<'_>) -> Option<(Supertype, TraitImpl)> {
         let h3 = self.heading()?;
-        let hdr = ImplHeader::parse(&text_of(h3, Skip::Where));
+        let hdr = ImplHeader::parse(&h3.text_without(Skip::Where.selectors()));
         let negative = hdr.rest.starts_with('!');
         let rest = hdr.rest.trim_start_matches('!').trim_start();
         let i = Text(rest).find_top(" for ")?;

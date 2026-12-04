@@ -9,21 +9,21 @@ use crate::base::html::Brackets;
 pub const PARENS: Brackets = Brackets {
     pairs: &[('(', ')')],
     quotes: &[],
-    arrows: false,
+    arrows: &[],
 };
 
 /// Square brackets alone, with no string literals: the scan of type parameters and type arguments.
 pub const SQUARE: Brackets = Brackets {
     pairs: &[('[', ']')],
     quotes: &[],
-    arrows: false,
+    arrows: &[],
 };
 
 /// Curly braces alone, with no string literals: the scan of a struct or interface body.
 pub const CURLY: Brackets = Brackets {
     pairs: &[('{', '}')],
     quotes: &[],
-    arrows: false,
+    arrows: &[],
 };
 
 /// Round, square and curly brackets together, with no string literals: the top-level scan of type
@@ -31,7 +31,7 @@ pub const CURLY: Brackets = Brackets {
 const ALL: Brackets = Brackets {
     pairs: &[('(', ')'), ('[', ']'), ('{', '}')],
     quotes: &[],
-    arrows: false,
+    arrows: &[],
 };
 
 /// The predeclared identifiers that a type reference may use without qualification.
@@ -93,12 +93,7 @@ impl<'a> Code<'a> {
 /// Splits text on a separator that sits outside any brackets. Each piece is trimmed and empty
 /// pieces are dropped, so a trailing separator adds nothing.
 pub fn split_top(s: &str, sep: char) -> Vec<String> {
-    ALL.split_top(s, sep)
-        .into_iter()
-        .map(str::trim)
-        .filter(|x| !x.is_empty())
-        .map(String::from)
-        .collect()
+    ALL.split_trimmed(s, sep, false)
 }
 
 /// Returns the type parameter names declared on a receiver such as `T[K, V]`, or none without a

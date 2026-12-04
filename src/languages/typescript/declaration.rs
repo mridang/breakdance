@@ -8,43 +8,10 @@ use super::model::{
 use super::signature::SigText;
 use crate::base::html::{Entry, Node};
 use crate::model::Location;
-use scraper::Selector;
 use std::iter::once;
 
-/// Containers whose content is a member of the page, not the page itself.
-const MEMBER_SCOPES: &[&str] = &[
-    "tsd-member",
-    "tsd-member-group",
-    "tsd-description",
-    "tsd-signatures",
-    "tsd-index-group",
-    "tsd-hierarchy",
-];
-
-/// The first direct child element of `node` that matches the CSS selector. Only the children of
-/// `node` are tried, not its deeper descendants.
-pub(crate) fn direct_child<'a>(node: Node<'a>, css: &str) -> Option<Node<'a>> {
-    let selector = Selector::parse(css).expect("static selector");
-    node.children()
-        .into_iter()
-        .find(|child| selector.matches(&child.0))
-}
-
-/// The direct child elements of `node` that match the CSS selector, in document order.
-pub(crate) fn direct_children<'a>(node: Node<'a>, css: &str) -> Vec<Node<'a>> {
-    let selector = Selector::parse(css).expect("static selector");
-    node.children()
-        .into_iter()
-        .filter(|child| selector.matches(&child.0))
-        .collect()
-}
-
-/// Whether the element sits inside a member container rather than the page itself.
-fn in_member(node: Node<'_>) -> bool {
-    node.ancestors()
-        .into_iter()
-        .any(|ancestor| MEMBER_SCOPES.iter().any(|c| ancestor.has_class(c)))
-}
+/// Containers whose content is a member of the page, not the page itself, as a selector list.
+const MEMBER_SCOPES: &str = ".tsd-member, .tsd-member-group, .tsd-description, .tsd-signatures, .tsd-index-group, .tsd-hierarchy";
 
 /// The page's root element, read for what every declaration page lists.
 #[derive(Clone, Copy)]
@@ -97,7 +64,7 @@ impl<'a> Declaration<'a> {
         self.0
             .all(css)
             .into_iter()
-            .filter(|c| !in_member(*c))
+            .filter(|c| !c.within(MEMBER_SCOPES))
             .collect()
     }
 
@@ -112,7 +79,8 @@ impl<'a> Declaration<'a> {
             .all(Self::OVERLOADS)
             .into_iter()
             .filter_map(|li| {
-                direct_child(li, "div.tsd-signature").map(|sig| SignatureSlot::new(li, sig))
+                li.child("div.tsd-signature")
+                    .map(|sig| SignatureSlot::new(li, sig))
             })
             .collect()
     }
@@ -196,9 +164,10 @@ pub(crate) struct SourcesAside<'a>(pub(crate) Node<'a>);
 impl<'a> SourcesAside<'a> {
     /// `Defined in index.ts:9` from the items of the aside's lists.
     pub(crate) fn location(&self) -> Option<Location> {
-        direct_children(self.0, "ul")
+        self.0
+            .children_matching("ul")
             .into_iter()
-            .flat_map(|ul| direct_children(ul, "li"))
+            .flat_map(|ul| ul.children_matching("li"))
             .find_map(|li| {
                 let text = li.text();
                 let rest = text.strip_prefix("Defined in ")?;
@@ -212,7 +181,8 @@ impl<'a> SourcesAside<'a> {
 
     /// The relation notes the aside's paragraphs state.
     pub(crate) fn relations(&self) -> Vec<RelationNote> {
-        direct_children(self.0, "p")
+        self.0
+            .children_matching("p")
             .into_iter()
             .filter_map(|p| RelationNote::parse(&p.text()))
             .collect()
@@ -232,7 +202,7 @@ impl<'a> Description<'a> {
     /// Direct `div.tsd-comment` blocks. TypeDoc puts `@deprecated` in a block of its own, after
     /// the Returns heading, so every block is read.
     pub(crate) fn comments(&self) -> Vec<Node<'a>> {
-        direct_children(self.0, "div.tsd-comment")
+        self.0.children_matching("div.tsd-comment")
     }
 
     /// The label tags directly inside the description.
@@ -242,17 +212,19 @@ impl<'a> Description<'a> {
 
     /// The sources aside of the description, when it has one.
     pub(crate) fn aside(&self) -> Option<SourcesAside<'a>> {
-        direct_child(self.0, "aside.tsd-sources").map(SourcesAside)
+        self.0.child("aside.tsd-sources").map(SourcesAside)
     }
 
     /// `name = value` defaults from the signature's parameter list.
     pub(crate) fn param_defaults(&self) -> Vec<(String, String)> {
-        let Some(list) = direct_child(self.0, "div.tsd-parameters")
-            .and_then(|d| direct_child(d, "ul.tsd-parameter-list"))
+        let Some(list) = self
+            .0
+            .child("div.tsd-parameters")
+            .and_then(|d| d.child("ul.tsd-parameter-list"))
         else {
             return vec![];
         };
-        direct_children(list, "li")
+        list.children_matching("li")
             .into_iter()
             .filter_map(|li| {
                 let name = li.first("span.tsd-kind-parameter")?.text();
@@ -290,7 +262,10 @@ impl<'a> SignatureSlot<'a> {
 
     /// Reads the signature; its description is the scope's `div.tsd-description`, else the scope.
     pub(crate) fn read(&self) -> SignatureEntry {
-        let block = direct_child(self.scope, "div.tsd-description").unwrap_or(self.scope);
+        let block = self
+            .scope
+            .child("div.tsd-description")
+            .unwrap_or(self.scope);
         let desc = Description::new(block);
         let text = self.sig.text();
         let by_keyword = match text.split_once(' ').map(|(k, _)| k) {

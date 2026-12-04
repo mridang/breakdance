@@ -122,7 +122,7 @@ impl TypeSyntax {
     pub fn split_top<'a>(&self, text: &'a str, sep: char) -> Vec<&'a str> {
         Brackets {
             quotes: &[],
-            ..Brackets::with_angles(false)
+            ..Brackets::with_angles(&[])
         }
         .split_top(text, sep)
         .into_iter()

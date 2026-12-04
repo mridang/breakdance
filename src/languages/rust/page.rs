@@ -5,7 +5,7 @@
 use super::item_page::ItemPage;
 use super::model::{ItemKind, RustSig};
 use super::module_page::ModulePage;
-use super::read::{Skip, in_member, raw_text_of, text_of};
+use super::read::{Skip, in_member};
 use crate::base::html::{Entry, Node, Page as Doc, collapse_whitespace};
 use crate::model::Origin;
 use std::collections::HashMap;
@@ -65,7 +65,9 @@ impl<'a> Head<'a> {
             .split_whitespace()
             .find(|c| *c != "rustdoc" && *c != "crate")?
             .to_string();
-        let title = text_of(node.first(Self::TITLE)?, Skip::Nothing);
+        let title = node
+            .first(Self::TITLE)?
+            .text_without(Skip::Nothing.selectors());
         let title = title.strip_suffix(" - Rust").unwrap_or(&title).to_string();
         let version = node
             .first(Self::VARS)
@@ -129,7 +131,7 @@ impl<'a> Head<'a> {
     pub(crate) fn docs(&self) -> Option<String> {
         self.node
             .first(Self::DOCS)
-            .map(|d| text_of(d, Skip::Nothing))
+            .map(|d| d.text_without(Skip::Nothing.selectors()))
     }
 
     /// The text of the item-level element that the selector names, whitespace collapsed.
@@ -138,7 +140,7 @@ impl<'a> Head<'a> {
             .all(css)
             .into_iter()
             .find(|e| !in_member(*e))
-            .map(|e| collapse_whitespace(&raw_text_of(e, Skip::Nothing)))
+            .map(|e| collapse_whitespace(&e.raw_text_without(Skip::Nothing.selectors())))
     }
 
     /// The entry of a page the reader has no object for: it names the page and carries its
@@ -223,7 +225,7 @@ impl Names {
                 if !Self::LINK_KINDS.contains(&kind) {
                     return None;
                 }
-                let text = text_of(a, Skip::Nothing);
+                let text = a.text_without(Skip::Nothing.selectors());
                 (!text.is_empty()).then(|| (text, Resolved::of_path(path, krate)))
             })
             .collect();

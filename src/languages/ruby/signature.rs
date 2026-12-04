@@ -14,7 +14,7 @@ pub(crate) type YardParam = (String, ParamKind, Option<String>);
 const YARD_BRACKETS: Brackets = Brackets {
     pairs: &[('(', ')'), ('[', ']'), ('{', '}')],
     quotes: &[],
-    arrows: false,
+    arrows: &[],
 };
 
 /// Removes surrounding whitespace and a leading `::` from a constant path.

@@ -1,7 +1,5 @@
 //! The summary tables of a dartdoc page: a section lists its members as rows, each a `dt` that
 //! names the member and the `dd` that describes it.
-
-use super::docs::raw_text;
 use crate::base::html::{Node, collapse_whitespace};
 use scraper::ElementRef;
 use scraper::node::Node as DomNode;
@@ -129,7 +127,7 @@ impl<'a> Row<'a> {
                                 || c.has_class("from-extension")
                                 || c.first(Self::SIGNATURE).is_some())
                         })
-                        .map(raw_text),
+                        .map(Node::raw_text),
                     _ => None,
                 })
                 .collect();

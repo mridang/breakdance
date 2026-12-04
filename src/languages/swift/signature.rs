@@ -3,6 +3,7 @@
 //! property or case type. Everything here works on the token list and the text it spells.
 
 use super::model::{Frag, GConstraint, GParam, Generics, Sym};
+use crate::base::html::Brackets;
 use crate::model::{Origin, Param, ParamKind, TypeRef};
 use std::collections::{BTreeMap, BTreeSet};
 use std::iter::{once, repeat_n};
@@ -34,6 +35,14 @@ pub(crate) fn norm(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// The brackets Swift declarations are scanned with: round, square, curly and angle brackets, with
+/// only `->` an arrow (so the `>` of `<=>` closes) and no string literals.
+const SWIFT: Brackets = Brackets {
+    pairs: &[('(', ')'), ('[', ']'), ('{', '}'), ('<', '>')],
+    quotes: &[],
+    arrows: &["->"],
+};
+
 /// The change in bracket depth that a character causes. A `>` right after `-` is an arrow, not a
 /// closing bracket. This scanner stays local rather than using the core `Brackets`: Swift's `<=>`
 /// operator needs its `>` to close, which the core arrow rule (`->` and `=>`) would not allow, and
@@ -57,43 +66,14 @@ fn stopped_at(flow: ControlFlow<usize, Scan>) -> Option<usize> {
 
 /// The byte index of the first occurrence of `pat` that is outside every bracket.
 pub(crate) fn find_top(s: &str, pat: &str) -> Option<usize> {
-    stopped_at(
-        s.char_indices()
-            .try_fold((0, None), |(depth, prev): Scan, (i, c)| {
-                match depth == 0 && s[i..].starts_with(pat) {
-                    true => Break(i),
-                    false => Continue((depth + delta(prev, c), Some(c))),
-                }
-            }),
-    )
+    SWIFT.find_top(s, pat)
 }
 
-/// Splits on `sep` where it is outside every bracket, trimming each piece. The last piece is kept
-/// when it is non-empty or follows a separator, so empty text gives no pieces. The core
-/// `parameter_parts` drops empty pieces; this keeps them, because a parameter's position counts
-/// them, and it trims each piece, which the core `Brackets::split_top` does not.
+/// Splits on `sep` where it is outside every bracket, trimming each piece. Empty pieces are kept,
+/// because a parameter's position counts them, and empty text gives no pieces.
 pub(crate) fn split_top(s: &str, sep: char) -> Vec<String> {
-    let (_, _, start, pieces) = s.char_indices().fold(
-        (0i32, None::<char>, 0usize, Vec::<String>::new()),
-        |(depth, prev, start, pieces), (i, c)| {
-            let cut = depth == 0 && c == sep;
-            let pieces = match cut {
-                true => pieces
-                    .into_iter()
-                    .chain(once(s[start..i].trim().to_string()))
-                    .collect(),
-                false => pieces,
-            };
-            let start = if cut { i + c.len_utf8() } else { start };
-            (depth + delta(prev, c), Some(c), start, pieces)
-        },
-    );
-    let last = s[start..].trim().to_string();
-    let keep_last = !last.is_empty() || !pieces.is_empty();
-    pieces
-        .into_iter()
-        .chain(keep_last.then_some(last))
-        .collect()
+    let pieces = SWIFT.split_trimmed(s, sep, true);
+    if pieces == [""] { vec![] } else { pieces }
 }
 
 /// The keywords that introduce a declaration of the given `swift.*` kind.

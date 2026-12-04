@@ -49,22 +49,32 @@ fn annotation_end(text: &str, prefixes: &[&str]) -> Option<usize> {
     }
 }
 
+/// The brackets the helpers read with when they are given no rules: angle brackets count, and the
+/// `>` of a `->` or `=>` arrow closes nothing.
+const ANGLES: Brackets = Brackets::with_angles(&["->", "=>"]);
+
 /// The parameters of a parameter list: its top-level comma-separated parts, each trimmed, with the
 /// empty parts dropped. Angle brackets nest, and an arrow's `>` closes nothing.
 pub fn parameter_parts(inner: &str) -> Vec<String> {
-    Brackets::with_angles(true)
-        .split_top(inner, ',')
-        .into_iter()
-        .map(str::trim)
-        .filter(|part| !part.is_empty())
-        .map(String::from)
-        .collect()
+    parameter_parts_with(inner, ANGLES)
+}
+
+/// The parameters of a parameter list, split by `rules`: its top-level comma-separated parts, each
+/// trimmed, with the empty parts dropped.
+pub fn parameter_parts_with(inner: &str, rules: Brackets) -> Vec<String> {
+    rules.split_trimmed(inner, ',', false)
 }
 
 /// The text inside the first `<...>` of the text, or none when there is no closed angle group.
 pub fn angle_contents(name: &str) -> Option<&str> {
+    angle_contents_with(name, ANGLES)
+}
+
+/// The text inside the first `<...>` of the text, with the angle group found by `rules`, or none
+/// when there is no closed angle group.
+pub fn angle_contents_with(name: &str, rules: Brackets) -> Option<&str> {
     let open = name.find('<')?;
-    let close = Brackets::with_angles(true).matching_close(name, open)?;
+    let close = rules.matching_close(name, open)?;
     Some(&name[open + 1..close])
 }
 
@@ -76,24 +86,45 @@ pub fn type_parameters(
     bound_keyword: &str,
     bound_separator: char,
 ) -> Vec<(String, Vec<String>)> {
-    let scan = Brackets::with_angles(true);
-    parameter_parts(inner)
+    type_parameters_with(inner, bound_keyword, bound_separator, ANGLES)
+}
+
+/// The type parameters of a generic list, read with `rules`. Each parameter's bounds follow its
+/// first top-level `bound_keyword` and are split at `bound_separator`; a parameter without the
+/// keyword has no bounds.
+pub fn type_parameters_with(
+    inner: &str,
+    bound_keyword: &str,
+    bound_separator: char,
+    rules: Brackets,
+) -> Vec<(String, Vec<String>)> {
+    parameter_parts_with(inner, rules)
         .iter()
-        .map(|part| match scan.find_top(part, bound_keyword) {
+        .map(|part| match rules.find_top(part, bound_keyword) {
             Some(at) => {
                 let bounds = &part[at + bound_keyword.len()..];
-                let bounds = scan
-                    .split_top(bounds, bound_separator)
-                    .into_iter()
-                    .map(str::trim)
-                    .filter(|bound| !bound.is_empty())
-                    .map(String::from)
-                    .collect();
+                let bounds = rules.split_trimmed(bounds, bound_separator, false);
                 (part[..at].trim().to_string(), bounds)
             }
             None => (part.clone(), vec![]),
         })
         .collect()
+}
+
+/// The text with every top-level `<...>` group removed, with the groups found by `rules`. An
+/// angle bracket that is never closed removes nothing, and the text from it on is kept.
+pub fn strip_angles(text: &str, rules: Brackets) -> String {
+    match rules.find_top(text, "<") {
+        Some(open) => match rules.matching_close(text, open) {
+            Some(close) => format!(
+                "{}{}",
+                &text[..open],
+                strip_angles(&text[close + 1..], rules)
+            ),
+            None => text.to_string(),
+        },
+        None => text.to_string(),
+    }
 }
 
 #[cfg(test)]

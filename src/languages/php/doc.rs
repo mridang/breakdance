@@ -137,7 +137,7 @@ impl DocTag {
 fn type_end(text: &str) -> usize {
     Brackets {
         quotes: &[],
-        ..Brackets::with_angles(false)
+        ..Brackets::with_angles(&[])
     }
     .top_starts(text)
     .into_iter()

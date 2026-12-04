@@ -1,7 +1,7 @@
 //! Reads one declaration page (a class, mixin, enum, extension or extension type) into an entry:
 //! its docs, modifiers, type parameters, supertypes and the members its summary sections list.
 
-use super::docs::{DocLines, raw_text};
+use super::docs::DocLines;
 use super::link::{Read, Seen, TypeText};
 use super::member::MemberKind;
 use super::model::{Entry, Kind, Sig, Supertypes, TypeParam};
@@ -100,7 +100,7 @@ impl<'a> DeclPage<'a> {
             .node()
             .all(Self::DESCRIPTION)
             .iter()
-            .flat_map(|d| d.all(Self::PARAGRAPHS).into_iter().map(raw_text))
+            .flat_map(|d| d.all(Self::PARAGRAPHS).into_iter().map(Node::raw_text))
             .map(|p| p.trim().to_string())
             .collect();
         (!docs.is_empty()).then(|| docs.join("\n\n"))

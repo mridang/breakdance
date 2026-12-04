@@ -162,3 +162,54 @@ fn type_parameters_keep_commas_inside_angle_bounds() {
 fn type_parameters_of_nothing_are_empty() {
     assert!(type_parameters("", "extends", '&').is_empty());
 }
+
+#[test]
+fn parameter_parts_with_splits_by_the_given_rules() {
+    assert_eq!(
+        parameter_parts_with("a<b, c>, d", Brackets::default()),
+        vec!["a<b", "c>", "d"]
+    );
+    assert_eq!(
+        parameter_parts_with("a<b, c>, d", Brackets::with_angles(&[])),
+        vec!["a<b, c>", "d"]
+    );
+}
+
+#[test]
+fn angle_contents_with_uses_the_given_rules() {
+    assert_eq!(
+        angle_contents_with("A<B, C>", Brackets::with_angles(&[])),
+        Some("B, C")
+    );
+    assert_eq!(angle_contents_with("A<B", Brackets::with_angles(&[])), None);
+}
+
+#[test]
+fn type_parameters_with_reads_bounds_by_the_given_rules() {
+    assert_eq!(
+        type_parameters_with("K: Map<A, B> + Clone", ":", '+', Brackets::with_angles(&[])),
+        vec![(
+            "K".to_string(),
+            vec!["Map<A, B>".to_string(), "Clone".to_string()]
+        )]
+    );
+}
+
+#[test]
+fn strip_angles_removes_every_top_level_group() {
+    assert_eq!(
+        strip_angles("Map<K, V> + Vec<T>::Item", Brackets::with_angles(&[])),
+        "Map + Vec::Item"
+    );
+}
+
+#[test]
+fn strip_angles_keeps_nested_groups_out_of_the_top_level_count() {
+    assert_eq!(strip_angles("A<B<C>> D", Brackets::with_angles(&[])), "A D");
+}
+
+#[test]
+fn strip_angles_keeps_text_from_an_unclosed_angle_on() {
+    assert_eq!(strip_angles("a<b", Brackets::with_angles(&[])), "a<b");
+    assert_eq!(strip_angles("plain", Brackets::with_angles(&[])), "plain");
+}

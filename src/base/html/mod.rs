@@ -21,11 +21,14 @@ pub use docs::Docs;
 pub use entry::Entry;
 pub use layout::Layout;
 pub use layout_dialect::LayoutDialect;
-pub use node::{Links, Node};
+pub use node::{Child, Links, Node};
 pub use page::Page;
 pub use reader::{Dialect, Reader};
 pub use scan::Brackets;
-pub use signature::{angle_contents, leading_annotations, parameter_parts, type_parameters};
+pub use signature::{
+    angle_contents, angle_contents_with, leading_annotations, parameter_parts,
+    parameter_parts_with, strip_angles, type_parameters, type_parameters_with,
+};
 pub use source::Source;
 pub use table::rows;
 pub use text::{collapse_whitespace, has_class};

@@ -15,7 +15,7 @@ use crate::model::{
 const RUST: Brackets = Brackets {
     pairs: &[('(', ')'), ('[', ']'), ('<', '>')],
     quotes: &[],
-    arrows: true,
+    arrows: &["->", "=>"],
 };
 
 /// A rendered Rust signature as text, scanned at its top level with `RUST`.
@@ -32,15 +32,9 @@ impl Text<'_> {
         RUST.find_top(self.0, pat)
     }
 
-    /// Splits at `sep` where no bracket is open; the trimmed, non-empty pieces. The shared
-    /// scanner keeps empty pieces, so they are dropped here.
+    /// Splits at `sep` where no bracket is open; the trimmed, non-empty pieces.
     pub(crate) fn split_top(&self, sep: char) -> Vec<String> {
-        RUST.split_top(self.0, sep)
-            .into_iter()
-            .map(str::trim)
-            .filter(|x| !x.is_empty())
-            .map(String::from)
-            .collect()
+        RUST.split_trimmed(self.0, sep, false)
     }
 
     /// `pat: Type` split at the first single colon that no bracket encloses. A `::` is not a

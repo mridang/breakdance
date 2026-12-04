@@ -6,9 +6,8 @@ use super::decl::{func_spec, type_spec, value_specs};
 use super::model::{
     Context, FuncSpec, LinkMap, Object, PackageSpec, TypeSpec, ValueSpec, Visibility,
 };
-use crate::base::html::{Node, Page};
+use crate::base::html::{Child, Node, Page};
 use anyhow::{Result, anyhow};
-use scraper::{ElementRef, node::Node as DomNode};
 
 /// The page title, which names the package and carries its import path.
 const TITLE: &str = "title";
@@ -323,15 +322,11 @@ fn paragraph(p: Node<'_>, own: &str) -> Rendered {
 /// under both.
 fn read(node: Node<'_>, own: &str) -> Rendered {
     let walk = node
-        .0
-        .children()
-        .fold(Walk::default(), |walk, child| match child.value() {
-            DomNode::Text(t) => text_step(walk, &**t),
-            DomNode::Element(_) => match ElementRef::wrap(child) {
-                Some(el) => element_step(walk, Node(el), own),
-                None => walk,
-            },
-            _ => walk,
+        .nodes()
+        .into_iter()
+        .fold(Walk::default(), |walk, child| match child {
+            Child::Text(t) => text_step(walk, t),
+            Child::Element(el) => element_step(walk, el, own),
         });
     Rendered {
         text: walk.out,

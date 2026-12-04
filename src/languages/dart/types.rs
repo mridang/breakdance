@@ -129,7 +129,7 @@ fn origin_of(libs: &[String], package: &str) -> Option<Origin> {
 const TYPE_BRACKETS: Brackets = Brackets {
     pairs: &[('<', '>'), ('(', ')'), ('[', ']'), ('{', '}')],
     quotes: &[],
-    arrows: false,
+    arrows: &[],
 };
 
 /// The comma-separated parts of a type argument list, at the top level of its brackets, each

@@ -9,8 +9,9 @@ pub struct Brackets {
     /// Characters that open a string literal; the same character closes it. Inside a literal a
     /// backslash escapes the character after it.
     pub quotes: &'static [char],
-    /// When on, a `>` that is the head of an arrow (`->` or `=>`) closes nothing.
-    pub arrows: bool,
+    /// Arrow heads, such as `->` or `=>`. The `>` of one of them closes nothing. Empty when the
+    /// language has no arrows.
+    pub arrows: &'static [&'static str],
 }
 
 /// Round, square and curly brackets.
@@ -28,14 +29,15 @@ impl Default for Brackets {
         Self {
             pairs: ROUND_SQUARE_CURLY,
             quotes: QUOTES,
-            arrows: false,
+            arrows: &[],
         }
     }
 }
 
 impl Brackets {
-    /// The default brackets with angle brackets added. With `arrows`, a `->` or `=>` closes nothing.
-    pub fn with_angles(arrows: bool) -> Self {
+    /// The default brackets with angle brackets added. A `>` that heads one of `arrows` closes
+    /// nothing.
+    pub const fn with_angles(arrows: &'static [&'static str]) -> Self {
         Self {
             pairs: WITH_ANGLES,
             quotes: QUOTES,
@@ -78,7 +80,11 @@ impl State {
 
     /// The state after one character outside every literal.
     fn code(self, c: char, rules: Brackets) -> Self {
-        let arrow = rules.arrows && c == '>' && matches!(self.prev, Some('-' | '='));
+        let arrow = c == '>'
+            && rules
+                .arrows
+                .iter()
+                .any(|arrow| arrow.ends_with(c) && arrow.chars().rev().nth(1) == self.prev);
         let depth = if rules.pairs.iter().any(|&(open, _)| open == c) {
             self.depth + 1
         } else if !arrow && rules.pairs.iter().any(|&(_, close)| close == c) {
@@ -157,6 +163,17 @@ impl Brackets {
         let starts = std::iter::once(0).chain(cuts.iter().map(|at| at + width));
         let ends = cuts.iter().copied().chain(std::iter::once(s.len()));
         starts.zip(ends).map(|(from, to)| &s[from..to]).collect()
+    }
+
+    /// The pieces of `s` between its top-level occurrences of `sep`, each trimmed. Empty pieces
+    /// are kept when `keep_empty` is set and dropped otherwise.
+    pub fn split_trimmed(self, s: &str, sep: char, keep_empty: bool) -> Vec<String> {
+        self.split_top(s, sep)
+            .into_iter()
+            .map(str::trim)
+            .filter(|part| keep_empty || !part.is_empty())
+            .map(String::from)
+            .collect()
     }
 
     /// The byte offset of the bracket that closes the one at `open`, or none when it never does.

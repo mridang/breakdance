@@ -3,7 +3,6 @@
 //! reads every kind shares: the package name, the entry file, the description and the links.
 
 use super::decl_page::DeclPage;
-use super::docs::raw_text;
 use super::library_page::LibraryPage;
 use super::member_page::MemberPage;
 use super::model::Kind;
@@ -111,13 +110,14 @@ impl<'a> Heading<'a> {
 
     /// The name of the object, with its type arguments and bounds dropped.
     pub(crate) fn name(&self) -> String {
-        strip_generics(&raw_text(self.span))
+        strip_generics(&self.span.raw_text())
     }
 
     /// The heading text after the name: a declaration's word (`class`, `mixin`, ...).
     pub(crate) fn after_name(&self) -> String {
-        let span = raw_text(self.span);
-        raw_text(self.h1)
+        let span = self.span.raw_text();
+        self.h1
+            .raw_text()
             .split_once(span.as_str())
             .map(|(_, after)| after.to_string())
             .unwrap_or_default()

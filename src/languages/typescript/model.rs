@@ -2,7 +2,6 @@
 //! comments printed with a declaration, relation notes and supertypes, and the TypeScript data that
 //! every object entry carries. The entry constructors that build those objects live here too.
 
-use super::declaration::direct_children;
 use super::signature::SigText;
 use crate::base::html::{Entry, Node, collapse_whitespace};
 use crate::model::{Deprecation, Location, Visibility};
@@ -26,12 +25,6 @@ fn text_outside(node: Node<'_>, skip: &[&str]) -> String {
         })
         .collect();
     collapse_whitespace(&out)
-}
-
-/// Whether any class of the element starts with `prefix`. `Node::has_class` needs a whole class
-/// name, and TypeDoc's tag classes are matched by their prefix.
-fn has_class_prefix(node: Node<'_>, prefix: &str) -> bool {
-    node.0.value().classes().any(|c| c.starts_with(prefix))
 }
 
 /// The declaration kinds a page title can announce.
@@ -165,7 +158,8 @@ impl Labels {
     /// The label tags (`code.tsd-tag`) directly inside the element, in order.
     pub(crate) fn of(element: Node<'_>) -> Self {
         Self(
-            direct_children(element, "code.tsd-tag")
+            element
+                .children_matching("code.tsd-tag")
                 .into_iter()
                 .map(|c| c.text())
                 .collect(),
@@ -227,7 +221,7 @@ impl DocText {
             });
         let parts: Vec<String> = children
             .iter()
-            .filter(|c| !has_class_prefix(**c, "tsd-tag"))
+            .filter(|c| !c.has_class_prefix("tsd-tag"))
             .map(|c| c.text())
             .filter(|t| !t.is_empty())
             .collect();

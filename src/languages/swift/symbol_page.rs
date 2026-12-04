@@ -6,8 +6,7 @@
 
 use super::model::{Availability, DocPage, DocPath, Frag, Requirement, Supertype, UrlKey, Version};
 use super::signature::{generics_of, has_word};
-use crate::base::html::Node;
-use scraper::ElementRef;
+use crate::base::html::{Child, Node};
 
 /// The eyebrow above the title, which names the kind of page.
 const EYEBROW: &str = ".topictitle .eyebrow";
@@ -112,29 +111,16 @@ fn declaration(root: Node) -> Vec<Frag> {
 /// The tokens under an element. Text outside any token class is plain text, and wrapping elements
 /// are walked through.
 fn gather(node: Node) -> Vec<Frag> {
-    node.0
-        .children()
-        .flat_map(|child| match ElementRef::wrap(child) {
-            Some(el) => {
-                let el = Node(el);
-                match token_kind(el.attr("class").unwrap_or("")) {
-                    Some(kind) => token(kind, raw_text(el)),
-                    None => gather(el),
-                }
-            }
-            None => child
-                .value()
-                .as_text()
-                .map(|text| token("text", text.to_string()))
-                .unwrap_or_default(),
+    node.nodes()
+        .into_iter()
+        .flat_map(|child| match child {
+            Child::Element(el) => match token_kind(el.attr("class").unwrap_or("")) {
+                Some(kind) => token(kind, el.raw_text()),
+                None => gather(el),
+            },
+            Child::Text(text) => token("text", text.to_string()),
         })
         .collect()
-}
-
-/// The text of an element exactly as the page wrote it, with no whitespace collapsed. The shared
-/// `Node::text` collapses whitespace, which a declaration must keep.
-fn raw_text(node: Node) -> String {
-    node.0.text().collect()
 }
 
 /// The declaration token of the kind with the spelling, or nothing for an empty spelling.
