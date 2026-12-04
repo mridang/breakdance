@@ -1,0 +1,129 @@
+//! Unit tests for `item`, kept beside the code they check.
+
+use super::*;
+
+/// A dartdoc page of the `demo` package.
+fn page(desc: &str, sidebar: &str, body: &str) -> String {
+    format!(
+        "<html><head><meta name=\"description\" content=\"{desc}\"></head><body>\
+         <div class=\"package-name\">demo</div><ol><li class=\"self-crumb\">demo.dart</li></ol>\
+         <div id=\"dartdoc-main-content\" data-below-sidebar=\"{sidebar}\">{body}</div>\
+         </body></html>"
+    )
+}
+
+/// A property row shown with an arrow and badges.
+fn property(name: &str, arrow: &str, badges: &[&str]) -> String {
+    let badges = badges
+        .iter()
+        .map(|b| format!("<span class=\"feature\">{b}</span>"));
+    format!(
+        "<dt id=\"{name}\" class=\"property\"><span class=\"name\">{name}</span>\
+         <span class=\"signature\">{arrow} int</span></dt>\
+         <dd>Doc.<div class=\"features\">{}</div></dd>",
+        badges.collect::<String>()
+    )
+}
+
+/// The page of a member of `Api` that shows the source.
+fn member(name: &str, source: &str) -> String {
+    page(
+        &format!("API docs for the {name} property from Class Api from the demo library."),
+        "demo/Api-class-sidebar.html",
+        &format!(
+            "<h1><span class=\"kind-property\">{name}</span> property</h1>\
+             <section class=\"multi-line-signature\"><pre>{source}</pre></section>"
+        ),
+    )
+}
+
+/// A package of a library and the class `Api`, with the pages of two of its properties.
+fn site() -> Site {
+    let library = page(
+        "API docs for the demo library.",
+        "demo/",
+        "<h1><span class=\"kind-library\">demo</span> library</h1>",
+    );
+    let rows = [
+        property("size", "&#8594;", &["final"]),
+        property("count", "&#8594;", &[]),
+        property("sink", "&#8592;", &[]),
+        property("mode", "&#8596;", &[]),
+    ];
+    let class = page(
+        "API docs for the Api class from the demo library.",
+        "demo/Api-class-sidebar.html",
+        &format!(
+            "<h1><span class=\"kind-class\">Api</span> class</h1>\
+             <section class=\"summary\" id=\"instance-properties\"><dl>{}</dl></section>",
+            rows.concat()
+        ),
+    );
+    let mode = member("mode", "int get mode =&gt; 1;\nset mode(int v) {}");
+    let sink = member("sink", "set sink(int items) {}");
+    Site::read(&[&library, &class, &mode, &sink]).expect("the pages name a library")
+}
+
+#[test]
+fn an_arrow_marks_a_property_as_a_getter_or_a_setter() {
+    let site = site();
+    let pages = site.declarations();
+    let items = site.members(pages[0]);
+    let roles = items.iter().map(|i| (i.name(), i.role));
+    assert_eq!(
+        roles.collect::<Vec<_>>(),
+        vec![
+            ("size", Role::Field),
+            ("count", Role::Getter),
+            ("sink", Role::Setter),
+            ("mode", Role::Setter),
+            ("mode", Role::Getter),
+        ]
+    );
+}
+
+#[test]
+fn a_setter_takes_the_parameter_its_page_names() {
+    let site = site();
+    let pages = site.declarations();
+    let items = site.members(pages[0]);
+    let types = Types::new("demo", [], Default::default());
+    let params = items[2].params(&types);
+    assert_eq!(params[0].name, "items");
+}
+
+#[test]
+fn a_pair_setter_keeps_the_getter_type() {
+    let site = site();
+    let pages = site.declarations();
+    let items = site.members(pages[0]);
+    let types = Types::new("demo", [], Default::default());
+    let params = items[3].params(&types);
+    assert_eq!(params[0].name, "value");
+    assert_eq!(params[0].ty.as_ref().map(|t| t.text.as_str()), Some("int"));
+    assert_eq!((items[3].docs(), items[4].docs().is_some()), (None, true));
+}
+
+#[test]
+fn a_source_declares_a_keyword_before_a_name() {
+    assert!(Source("int get size => 1;").declares("get", "size"));
+    assert!(!Source("set size(int v) {}").declares("get", "size"));
+}
+
+#[test]
+fn a_setter_parameter_is_the_last_word_of_its_list() {
+    let source = Source("set store(Map<String, int>  items) {}");
+    assert_eq!(source.setter_param("store").as_deref(), Some("items"));
+}
+
+#[test]
+fn leading_annotations_are_read_with_their_arguments() {
+    let source = Source("@Deprecated('use new')\n@internal\nfactory Api.named()");
+    assert_eq!(
+        source.annotations(),
+        (
+            vec!["Deprecated('use new')".into(), "internal".into()],
+            true
+        )
+    );
+}

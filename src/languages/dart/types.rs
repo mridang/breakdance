@@ -1,240 +1,123 @@
-//! Reads a type from its text and resolves its origin and target from the names the package
-//! declares and references. Also marks the type parameters in scope, so a name a symbol's owner
-//! binds is not read as a type.
+//! Dart type text read into type references. A name resolves to a declaration of the package by
+//! its bare name, else takes the origin the libraries its links name give it, else is a builtin of
+//! the SDK or unknown. A function or record type has no origin.
 
-use super::builtins::BUILTINS;
-use super::model::Package;
+use crate::base::convert::Names;
 use crate::base::html::{Brackets, collapse_whitespace};
-use crate::model::{Origin, Symbol, TypeRef};
+use crate::model::{Origin, TypeRef};
 use std::collections::BTreeMap;
 
-/// What the converter knows about the names of the package.
-pub(crate) struct Names {
-    /// The package being converted.
-    package: String,
-    /// The id prefix of the entry library, `package:<pkg>/<entry>`.
-    prefix: String,
-    /// Declared name to the id it resolves to.
-    names: BTreeMap<String, String>,
-    /// Every type the public API names, with the libraries that declare a type of that name.
-    libs: BTreeMap<String, Vec<String>>,
+/// Reads type text against the declarations of a package and the libraries its links name.
+pub(crate) struct Types {
+    /// The ids the package declares, matched by bare name, with the package's name.
+    names: Names,
+    /// The libraries each type name the pages link is declared in.
+    libraries: BTreeMap<String, Vec<String>>,
 }
 
-impl Names {
-    /// The names of a package: each declaration's id, and each stub's id in the library declaring
-    /// it. A name declared twice keeps its first id.
-    pub(crate) fn new(pkg: &Package) -> Self {
-        let prefix = pkg.prefix();
-        let declared = [
-            &pkg.classes,
-            &pkg.mixins,
-            &pkg.enums,
-            &pkg.extensions,
-            &pkg.extension_types,
-            &pkg.typedefs,
-        ]
-        .into_iter()
-        .flatten()
-        .map(|e| (e.name.clone(), format!("{prefix}#{}", e.name)));
-        let stubs = pkg
-            .hidden
-            .iter()
-            .map(|s| (s.name.clone(), format!("{}#{}", s.declared_in, s.name)));
-        let names = declared
-            .chain(stubs)
-            .collect::<Vec<_>>()
-            .into_iter()
-            .rev()
-            .collect();
+impl Types {
+    /// Angle, round, square and curly brackets, with no string literals.
+    const BRACKETS: Brackets = Brackets {
+        pairs: &[('<', '>'), ('(', ')'), ('[', ']'), ('{', '}')],
+        quotes: &[],
+        arrows: &[],
+    };
+
+    /// The names of the Dart SDK and its common libraries, trusted as builtins.
+    const BUILTINS: &'static str = "int double num String bool void dynamic Object Null Never \
+        List Map Set Future Stream Iterable Iterator Function Type Enum Record Duration DateTime \
+        Uri Comparable Exception Error Symbol BigInt RegExp StackTrace Sink Stopwatch FutureOr \
+        StringBuffer Pattern Match Uint8List ByteData ByteBuffer Int32List Uint16List \
+        Float64List StreamController StreamSubscription Completer Timer Zone Stdout File \
+        Directory FileSystemEntity Process Socket HttpClient Platform Link FormatException \
+        ArgumentError StateError UnsupportedError Codec Encoding Converter Utf8Codec JsonCodec \
+        AsyncError RangeError UnimplementedError IOException FileMode ProcessResult Stdin \
+        InternetAddress Deprecated";
+
+    /// The type reader of a package: the ids it declares, and the libraries of its linked names.
+    pub(crate) fn new(
+        package: &str,
+        ids: impl IntoIterator<Item = String>,
+        libraries: BTreeMap<String, Vec<String>>,
+    ) -> Self {
         Self {
-            package: pkg.name.clone(),
-            prefix,
-            names,
-            libs: pkg.referenced.clone(),
+            names: Names::new(package).with_declared(ids).with_bare_names(),
+            libraries,
         }
     }
 
-    /// The id of a top-level declaration named `name` in the entry library.
-    pub(crate) fn top_id(&self, name: &str) -> String {
-        format!("{}#{}", self.prefix, name)
+    /// True for a name of the SDK.
+    pub(crate) fn builtin(name: &str) -> bool {
+        Self::BUILTINS.split_whitespace().any(|b| b == name)
     }
 
-    /// Reads a type from its text. An external type takes its own id as its target, the id its
-    /// own extraction would name it.
-    pub(crate) fn type_ref(&self, text: &str, nullable: Option<bool>) -> TypeRef {
+    /// The reference of a type text. `dynamic` and `Null` are nullable, `void` and `Never` have no
+    /// nullability, and any other type is nullable when it ends with `?`.
+    pub(crate) fn parse(&self, text: &str) -> TypeRef {
         let text = collapse_whitespace(text);
-        let (base, q) = match text.strip_suffix('?') {
-            Some(x) => (x.trim_end().to_string(), true),
-            None => (text.clone(), false),
-        };
-        let nullable = nullable.or(match base.as_str() {
+        let stripped = text.strip_suffix('?').map(str::trim_end);
+        let core = stripped.unwrap_or(&text);
+        let nullable = match core {
             "dynamic" | "Null" => Some(true),
             "void" | "Never" => None,
-            _ => Some(q),
-        });
-        let is_function =
-            base.starts_with('(') || base.contains(" Function") || base.starts_with("Function(");
-        if is_function {
-            return TypeRef {
-                text,
-                origin: Origin::Unknown,
-                target: None,
-                args: vec![],
-                nullable,
-            };
-        }
-        let (name, args) = match (base.find('<'), base.ends_with('>')) {
-            (Some(i), true) => (&base[..i], split_top(&base[i + 1..base.len() - 1])),
-            _ => (base.as_str(), vec![]),
+            _ => Some(stripped.is_some()),
         };
-        let (origin, target) = if let Some(id) = self.names.get(name) {
-            (Origin::Internal, Some(id.clone()))
-        } else if let Some(libs) = self.libs.get(name)
-            && let Some(origin) = origin_of(libs, &self.package)
-        {
-            let target = (origin == Origin::External).then(|| format!("{}#{}", libs[0], name));
-            (origin, target)
-        } else if BUILTINS.contains(&name) {
-            (Origin::Builtin, None)
-        } else {
-            (Origin::Unknown, None)
+        let function =
+            core.starts_with('(') || core.contains(" Function") || core.starts_with("Function(");
+        let (base, args) = match (core.find('<'), core.ends_with('>')) {
+            (Some(at), true) if !function => {
+                (&core[..at], Self::split(&core[at + 1..core.len() - 1]))
+            }
+            _ => (core, vec![]),
+        };
+        let (origin, target) = match function {
+            true => (Origin::Unknown, None),
+            false => self.origin(base),
         };
         TypeRef {
-            text,
             origin,
             target,
-            args: args.iter().map(|a| self.type_ref(a, None)).collect(),
+            args: args.iter().map(|arg| self.parse(arg)).collect(),
             nullable,
+            text,
+        }
+    }
+
+    /// The top-level parts of a type argument list, trimmed. A final part with no text is dropped;
+    /// the others are kept even when empty.
+    fn split(text: &str) -> Vec<String> {
+        let parts = Self::BRACKETS.split_trimmed(text, ',', true);
+        match parts.split_last() {
+            Some((last, rest)) if last.is_empty() => rest.to_vec(),
+            _ => parts,
+        }
+    }
+
+    /// The origin of a base name, and its target. A declared name is internal. A name linked to
+    /// one library is a builtin in `dart:`, internal in the package and external in another
+    /// package, where it targets the id its own extraction gives it. Otherwise an SDK name is a
+    /// builtin and any other name is unknown.
+    fn origin(&self, name: &str) -> (Origin, Option<String>) {
+        let own = format!("package:{}/", self.names.package());
+        let linked = match self.libraries.get(name).map(Vec::as_slice) {
+            Some([lib]) if lib.starts_with("dart:") => Some((Origin::Builtin, None)),
+            Some([lib]) if lib.starts_with(&own) => Some((Origin::Internal, None)),
+            Some([lib]) if lib.starts_with("package:") => {
+                Some((Origin::External, Some(format!("{lib}#{name}"))))
+            }
+            _ => None,
+        };
+        match self.names.declared_id(name, "#") {
+            Some(id) => (Origin::Internal, Some(id)),
+            None => linked.unwrap_or(match Self::builtin(name) {
+                true => (Origin::Builtin, None),
+                false => (Origin::Unknown, None),
+            }),
         }
     }
 }
 
-/// Origin of a type from the libraries that declare it: `dart:` is a builtin, the package's own
-/// libraries are internal, any other package is a dependency. A name declared by more than one
-/// library is not classified.
-fn origin_of(libs: &[String], package: &str) -> Option<Origin> {
-    let [lib] = libs else { return None };
-    if lib.starts_with("dart:") {
-        Some(Origin::Builtin)
-    } else if lib.starts_with(&format!("package:{package}/")) {
-        Some(Origin::Internal)
-    } else if lib.starts_with("package:") {
-        Some(Origin::External)
-    } else {
-        None
-    }
-}
-
-/// The brackets of a type argument list: angle, round, square and curly, with no string literals.
-const TYPE_BRACKETS: Brackets = Brackets {
-    pairs: &[('<', '>'), ('(', ')'), ('[', ']'), ('{', '}')],
-    quotes: &[],
-    arrows: &[],
-};
-
-/// The comma-separated parts of a type argument list, at the top level of its brackets, each
-/// trimmed. An empty part before a comma is kept, unlike the shared parameter reader, which drops
-/// empty parts; a trailing blank part is not.
-fn split_top(inner: &str) -> Vec<String> {
-    let parts = TYPE_BRACKETS.split_top(inner, ',');
-    let count = parts.len();
-    parts
-        .into_iter()
-        .enumerate()
-        .filter_map(|(k, part)| {
-            let t = part.trim();
-            (k + 1 < count || !t.is_empty()).then(|| t.to_string())
-        })
-        .collect()
-}
-
-/// Marks each reference to a type parameter in scope (the `T` of `Future<T>`) as
-/// [`Origin::TypeParam`] with no target, recursing into the arguments.
-fn mark_type_params(t: TypeRef, scope: &[String]) -> TypeRef {
-    let base = t.text.trim_end_matches('?').trim_end();
-    let in_scope = t.args.is_empty() && scope.iter().any(|p| p == base);
-    let args = t
-        .args
-        .into_iter()
-        .map(|a| mark_type_params(a, scope))
-        .collect();
-    TypeRef {
-        origin: if in_scope {
-            Origin::TypeParam
-        } else {
-            t.origin
-        },
-        target: if in_scope { None } else { t.target },
-        args,
-        ..t
-    }
-}
-
-/// Marks the type parameters in scope in one symbol. A symbol's own type parameters are in scope,
-/// and so are its owner's.
-fn scope_symbol(sym: Symbol, declared: &BTreeMap<String, Vec<String>>) -> Symbol {
-    let own = sym.type_params.iter().map(|p| p.name.clone());
-    let outer = sym
-        .parent
-        .as_ref()
-        .and_then(|p| declared.get(p))
-        .into_iter()
-        .flatten()
-        .cloned();
-    let scope: Vec<String> = own.chain(outer).collect();
-    if scope.is_empty() {
-        return sym;
-    }
-    let mark = |t: TypeRef| mark_type_params(t, &scope);
-    Symbol {
-        ty: sym.ty.map(mark),
-        signature: sym.signature.map(|sig| crate::model::Signature {
-            params: sig
-                .params
-                .into_iter()
-                .map(|p| crate::model::Param {
-                    ty: p.ty.map(mark),
-                    ..p
-                })
-                .collect(),
-            returns: sig.returns.map(mark),
-            throws: sig.throws.into_iter().map(mark).collect(),
-        }),
-        supertypes: sym
-            .supertypes
-            .into_iter()
-            .map(|s| crate::model::Supertype {
-                ty: mark(s.ty),
-                ..s
-            })
-            .collect(),
-        type_params: sym
-            .type_params
-            .into_iter()
-            .map(|tp| crate::model::TypeParam {
-                bounds: tp.bounds.into_iter().map(mark).collect(),
-                default: tp.default.map(mark),
-                ..tp
-            })
-            .collect(),
-        ..sym
-    }
-}
-
-/// Marks the type parameters in scope across every symbol. Runs after all symbols exist, so that
-/// an owner's parameters are known: a type parameter is in scope in its owner and in every member
-/// of that owner, so a method sees both its own parameters and its class's.
-pub(crate) fn mark_scoped(syms: Vec<Symbol>) -> Vec<Symbol> {
-    let declared: BTreeMap<String, Vec<String>> = syms
-        .iter()
-        .map(|s| {
-            (
-                s.id.clone(),
-                s.type_params.iter().map(|p| p.name.clone()).collect(),
-            )
-        })
-        .collect();
-    syms.into_iter()
-        .map(|sym| scope_symbol(sym, &declared))
-        .collect()
-}
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "types.test.rs"]
+mod tests;
