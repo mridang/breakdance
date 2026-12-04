@@ -21,7 +21,7 @@ const USAGE: &str = "usage:
     (reads the inputs as `import` does, or a single snapshot JSON as `import -o` writes it, and
      writes the snapshot into the IR tables of <file.db>; prints the snapshot id)
   super-ast ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> \
-  [--reporter <name>[:<path>]]...
+  [--reporter <name>[:<path>]]... [--source-root <dir>]
     (runs every rule registered for the language and reports the findings with the
      selected reporters; names: console, sarif, github, json; exit 1 when a finding is breaking)
   super-ast ir rules --language <language>

@@ -443,3 +443,115 @@ fn unpublished_symbols_are_gone_or_no_longer_public_in_name_order() {
         .collect();
     assert_eq!(names, ["c::closed", "c::gone"]);
 }
+
+/// A method inside `parent`, declared at `file` and `line` when they are given.
+fn placed(qualified: &str, parent: Option<&str>, file: Option<&str>, line: Option<i64>) -> Symbol {
+    let row = SymbolRow {
+        id: 1,
+        qualified: qualified.into(),
+        name: qualified.into(),
+        kind: None,
+        source_kind: "method".into(),
+        visibility: Some("public".into()),
+        internal: false,
+        deprecated: false,
+        parent_id: None,
+        parent_name: parent.map(String::from),
+        value: None,
+        type_text: None,
+        file: file.map(String::from),
+        line,
+    };
+    Symbol::new(row, None, false, Vec::new())
+}
+
+/// The change from `old` to `new`.
+fn moved(old: Vec<Symbol>, new: Vec<Symbol>) -> Change {
+    Change {
+        old: side(old),
+        new: side(new),
+    }
+}
+
+#[test]
+fn a_symbol_the_new_snapshot_declares_with_a_location_is_placed_there() {
+    let change = moved(
+        vec![placed("m", None, Some("old.rs"), Some(1))],
+        vec![placed("m", None, Some("new.rs"), Some(2))],
+    );
+    assert_eq!(
+        change.nearest_location("m"),
+        Some(("new.rs".to_string(), Some(2)))
+    );
+}
+
+#[test]
+fn a_removed_method_is_placed_at_its_class_in_the_new_snapshot() {
+    let change = moved(
+        vec![
+            placed("C", None, Some("c.rs"), Some(1)),
+            placed("C::m", Some("C"), Some("c.rs"), Some(5)),
+        ],
+        vec![placed("C", None, Some("c2.rs"), Some(3))],
+    );
+    assert_eq!(
+        change.nearest_location("C::m"),
+        Some(("c2.rs".to_string(), Some(3)))
+    );
+}
+
+#[test]
+fn an_ancestor_without_a_location_is_climbed_past_to_a_file_only_module() {
+    let change = moved(
+        vec![
+            placed("mod", None, Some("mod.rs"), None),
+            placed("mod::T", Some("mod"), None, None),
+            placed("mod::T::m", Some("mod::T"), Some("t.rs"), Some(4)),
+        ],
+        vec![
+            placed("mod", None, Some("mod.rs"), None),
+            placed("mod::T", Some("mod"), None, None),
+        ],
+    );
+    assert_eq!(
+        change.nearest_location("mod::T::m"),
+        Some(("mod.rs".to_string(), None))
+    );
+}
+
+#[test]
+fn a_symbol_with_no_located_ancestor_is_placed_where_the_old_snapshot_declared_it() {
+    let change = moved(
+        vec![
+            placed("C", None, None, None),
+            placed("C::m", Some("C"), Some("c.rs"), Some(5)),
+        ],
+        vec![placed("C", None, None, None)],
+    );
+    assert_eq!(
+        change.nearest_location("C::m"),
+        Some(("c.rs".to_string(), Some(5)))
+    );
+}
+
+#[test]
+fn a_symbol_located_nowhere_has_no_location() {
+    let change = moved(
+        vec![placed("C::m", Some("C"), None, None)],
+        vec![placed("C", None, None, None)],
+    );
+    assert_eq!(change.nearest_location("C::m"), None);
+    assert_eq!(change.nearest_location("unknown"), None);
+}
+
+#[test]
+fn a_cycle_of_parents_ends_the_ancestor_walk() {
+    let change = moved(
+        vec![placed("p", Some("q"), None, None)],
+        vec![
+            placed("p", Some("q"), None, None),
+            placed("q", Some("p"), None, None),
+        ],
+    );
+    assert_eq!(change.nearest_location("p"), None);
+}

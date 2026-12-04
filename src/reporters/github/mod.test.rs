@@ -83,3 +83,25 @@ fn a_note_is_a_warning_annotation() {
     };
     assert_eq!(Annotation(&issue).to_string(), "::warning title=r::m");
 }
+
+#[test]
+fn a_file_without_a_line_is_annotated_on_the_file_only() {
+    let report = Report::ir(vec![Fixture::breaking(Some("client.go"), None)]);
+    assert_eq!(
+        Capture::render(&Github, &report),
+        "::error file=client.go,title=OBJECT_DECLARATION_REMOVED::public Function p.f was \
+        removed\n"
+    );
+}
+
+#[test]
+fn a_located_leak_is_annotated_at_its_file_and_line() {
+    let report = Report::check(vec![(
+        "a.json".to_string(),
+        vec![Fixture::located_leak("lib/client.go", Some(4))],
+    )]);
+    assert!(
+        Capture::render(&Github, &report)
+            .starts_with("::error file=lib/client.go,line=4,title=internal_leak::")
+    );
+}

@@ -52,5 +52,5 @@ fn a_declaration_without_a_full_name_joins_its_namespace_and_name() {
     let class = Declaration::all(&root)[0];
     assert_eq!(class.full_name(), "N\\C");
     assert_eq!(class.short(), "C");
-    assert_eq!(class.location(class.node).map(|l| l.line), Some(0));
+    assert_eq!(class.location(class.node).and_then(|l| l.line), Some(0));
 }

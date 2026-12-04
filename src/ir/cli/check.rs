@@ -6,7 +6,7 @@ use crate::ir::read;
 use crate::ir::rule::{Severity, SnapshotPair};
 use crate::ir::rules;
 use crate::model::Snapshot;
-use crate::reporters::{Report, Reporters};
+use crate::reporters::{Report, Reporters, SourceRoot};
 use anyhow::{Context, Result, bail};
 use rusqlite::Connection;
 use std::path::Path;
@@ -37,6 +37,9 @@ pub(super) fn check(args: &[String]) -> Result<bool> {
             }
             "--reporter" => {
                 reporter_specs.push(it.next().context("--reporter needs a name")?.clone());
+            }
+            "--source-root" => {
+                it.next().context("--source-root needs a directory")?;
             }
             flag if flag.starts_with("--") => bail!("unknown option {flag}\n{USAGE}"),
             _ => positional.push(a.clone()),
@@ -71,6 +74,7 @@ pub(super) fn check(args: &[String]) -> Result<bool> {
     }
 
     let breaking = findings.iter().any(|f| f.severity == Severity::Breaking);
-    reporters.run(&Report::ir(findings))?;
+    let root = SourceRoot::from_args(args);
+    reporters.run(&Report::ir(findings).rooted(&root))?;
     Ok(breaking)
 }

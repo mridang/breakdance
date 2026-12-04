@@ -33,7 +33,7 @@ pub fn make_symbol(id: &str, kind: Kind, parent: Option<&str>) -> ModelSymbol {
         annotations: vec![],
         location: Some(Location {
             file: "lib.go".into(),
-            line: 7,
+            line: Some(7),
         }),
         ext: BTreeMap::new(),
     }

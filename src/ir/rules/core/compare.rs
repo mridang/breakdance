@@ -8,8 +8,8 @@ use anyhow::Result;
 use rusqlite::Connection;
 
 /// A rule that compares the two snapshots of a pair. It declares its spec and the hits it finds;
-/// every `Compare` is a `Rule`, which loads the change, runs the comparison and builds the
-/// findings.
+/// every `Compare` is a `Rule`, which loads the change, runs the comparison, places each hit at
+/// the nearest location that still exists and builds the findings.
 pub(crate) trait Compare {
     /// The id, severity, category and message template the rule reports under.
     const SPEC: RuleSpec;
@@ -39,7 +39,7 @@ impl<C: Compare> Rule for C {
         let change = Change::load(conn, pair)?;
         Ok(C::hits(&change)
             .into_iter()
-            .map(|hit| hit.into_finding(&C::SPEC))
+            .map(|hit| hit.placed(&change).into_finding(&C::SPEC))
             .collect())
     }
 }

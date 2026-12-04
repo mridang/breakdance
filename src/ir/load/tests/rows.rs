@@ -29,7 +29,7 @@ fn location_becomes_file_and_line_columns() {
         .unwrap();
     snap.symbols[target].location = Some(model::Location {
         file: "client.go".into(),
-        line: 12,
+        line: Some(12),
     });
     let (conn, id) = loaded(&snap);
     let row = row_by_name(&conn, id, "example.com/lib.NewClient");

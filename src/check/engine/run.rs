@@ -2,7 +2,7 @@
 
 use super::load::load;
 use crate::check::policy::Policy;
-use crate::check::report::{Finding, RULE_DEPENDENCY, RULE_INTERNAL};
+use crate::check::report::{Finding, Locator, RULE_DEPENDENCY, RULE_INTERNAL};
 use crate::check::schema;
 use crate::model::Snapshot;
 use crate::store::db;
@@ -10,7 +10,8 @@ use anyhow::Result;
 
 const PATH_SEPARATOR: char = '\u{1f}';
 
-/// Findings for one snapshot under a policy; `all_reaching` gives the raw closure.
+/// Findings for one snapshot under a policy; `all_reaching` gives the raw closure. Each finding
+/// is placed where its public symbol, or that symbol's nearest located ancestor, is declared.
 pub fn check(snapshot: &Snapshot, policy: &Policy, all_reaching: bool) -> Result<Vec<Finding>> {
     let conn = load(snapshot, policy)?;
     let rows = db::fetch(&conn, &schema::paths(all_reaching), |r| {
@@ -23,6 +24,7 @@ pub fn check(snapshot: &Snapshot, policy: &Policy, all_reaching: bool) -> Result
             r.get::<_, Option<String>>(5)?,
         ))
     })?;
+    let locator = Locator::new(snapshot);
     let mut findings = Vec::new();
     for (seed, node, rule, path, text, origin) in rows {
         let path: Vec<String> = path
@@ -39,6 +41,8 @@ pub fn check(snapshot: &Snapshot, policy: &Policy, all_reaching: bool) -> Result
                 exposed,
                 origin: origin.unwrap_or_else(|| "external".into()),
                 path,
+                file: None,
+                line: None,
             }
         } else {
             Finding {
@@ -48,9 +52,11 @@ pub fn check(snapshot: &Snapshot, policy: &Policy, all_reaching: bool) -> Result
                 origin: "internal".into(),
                 path,
                 hint: None,
+                file: None,
+                line: None,
             }
         };
-        findings.push(finding);
+        findings.push(finding.located_by(&locator));
     }
     Ok(findings)
 }

@@ -41,7 +41,7 @@ class="tsd-tag-deprecated"><h4>Deprecated</h4><p>use fetch</p></div></div>
     assert_eq!((ty.text.as_str(), ty.origin), ("T", Origin::TypeParam));
     assert_eq!(value.docs.as_deref(), Some("the value"));
     let l = value.location.as_ref().unwrap();
-    assert_eq!((l.file.as_str(), l.line), ("index.ts", 7));
+    assert_eq!((l.file.as_str(), l.line), ("index.ts", Some(7)));
 
     let get = sym(&s, "Store#get(string)");
     assert_eq!(get.kind, Kind::Method);

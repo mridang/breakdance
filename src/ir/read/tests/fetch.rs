@@ -11,7 +11,7 @@ pub(super) fn fetch_edits(mut snap: Snapshot, response: &TypeRef, generic: &Type
     snap.symbols[fetch].annotations = vec!["@Cached(ttl=5)".into(), "@Audit".into()];
     snap.symbols[fetch].location = Some(Location {
         file: "client.go".into(),
-        line: 7,
+        line: Some(7),
     });
     snap.symbols[fetch].modifiers = vec!["static".into(), "pointer-receiver".into()];
     snap.symbols[fetch].ty = Some(generic.clone());

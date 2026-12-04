@@ -25,6 +25,12 @@ impl Change {
         })
     }
 
+    /// The change from the `old` side to the `new` one, for tests that build their sides.
+    #[cfg(test)]
+    pub(crate) fn of(old: Side, new: Side) -> Change {
+        Change { old, new }
+    }
+
     /// The snapshot before the change.
     pub(crate) fn old(&self) -> &Side {
         &self.old
@@ -126,6 +132,39 @@ impl Change {
             .into_iter()
             .filter(|o| !self.new.declares(o.qualified()))
             .collect()
+    }
+
+    /// The nearest location that still exists for the named symbol, as a file and an optional
+    /// line: the symbol in the new snapshot, then its nearest ancestor in the new snapshot that
+    /// has a location, then the symbol in the old snapshot. None when none of them has one.
+    pub(crate) fn nearest_location(&self, qualified: &str) -> Option<(String, Option<i64>)> {
+        self.new
+            .located(qualified)
+            .or_else(|| self.ancestor_location(qualified, self.depth_limit()))
+            .or_else(|| self.old.located(qualified))
+    }
+
+    /// The location of the nearest ancestor of the named symbol that the new snapshot declares
+    /// with a location, climbing at most `steps` parents. Parents are read from the new snapshot
+    /// first and from the old one for a symbol it no longer declares.
+    fn ancestor_location(&self, qualified: &str, steps: usize) -> Option<(String, Option<i64>)> {
+        let parent = self
+            .new
+            .get(qualified)
+            .or_else(|| self.old.get(qualified))?
+            .parent()?;
+        if steps == 0 {
+            return None;
+        }
+        self.new
+            .located(parent)
+            .or_else(|| self.ancestor_location(parent, steps - 1))
+    }
+
+    /// The most parents an ancestor walk climbs: one per symbol of both snapshots, so a cycle of
+    /// parents ends the walk.
+    fn depth_limit(&self) -> usize {
+        self.old.symbols().len() + self.new.symbols().len()
     }
 
     /// Every new symbol that the old snapshot did not declare, in qualified-name order.
