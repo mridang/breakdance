@@ -1,14 +1,15 @@
 //! The pages of one package, and what they say together: the entry library, the libraries and
-//! declarations it exports, the source each member's page declares, and the types the read pages
-//! name, linked or not. A snapshot holds the entry library; a declaration of another library it
-//! does not export is noted as skipped.
+//! declarations it exports, the source each member's page declares and where its source link
+//! points, and the types the read pages name, linked or not. A snapshot holds the entry library;
+//! a declaration of another library it does not export is noted as skipped.
 
 use super::item::{Item, Place};
 use super::page::{DartPage, PageKind, Row, TypeText};
 use super::types::Types;
-use crate::model::Unresolved;
+use crate::model::{Location, Unresolved};
 use anyhow::{Result, anyhow, bail};
 use std::collections::{BTreeMap, BTreeSet};
+use std::iter::once;
 
 /// The pages of one package, with the facts every page is read against.
 pub(crate) struct Site {
@@ -26,6 +27,11 @@ pub(crate) struct Site {
     exported: BTreeSet<(String, String)>,
     /// The source each member's page shows, by (owner, name); the first page of a member wins.
     sources: BTreeMap<(String, String), String>,
+    /// Where the source link of each member's or typedef's page points, by (owner, name); the
+    /// first page wins.
+    locations: BTreeMap<(String, String), Location>,
+    /// Where the source link of the entry library's page points.
+    located: Option<Location>,
 }
 
 impl Site {
@@ -60,7 +66,18 @@ impl Site {
             .flat_map(|page| page.hrefs())
             .filter_map(|href| Self::declaration_link(href, &dir))
             .collect();
+        let located = entry.location();
         let members = pages.iter().filter(|page| page.kind() == PageKind::Member);
+        let owned = pages
+            .iter()
+            .filter(|page| matches!(page.kind(), PageKind::Member | PageKind::Other));
+        let locations = owned
+            .rev()
+            .filter_map(|page| {
+                let key = (page.owner().to_string(), page.member_name().to_string());
+                Some((key, page.location()?))
+            })
+            .collect();
         let sources = members
             .rev()
             .map(|page| {
@@ -77,6 +94,8 @@ impl Site {
             file,
             exported,
             sources,
+            locations,
+            located,
             pages,
         })
     }
@@ -117,6 +136,35 @@ impl Site {
     pub(crate) fn source(&self, owner: &str, name: &str) -> Option<&str> {
         let key = (owner.to_string(), name.to_string());
         self.sources.get(&key).map(String::as_str)
+    }
+
+    /// Where the source link of the page of the member `name` of `owner` points. An unnamed
+    /// constructor's page is named like its class.
+    pub(crate) fn location(&self, owner: &str, name: &str) -> Option<Location> {
+        let named = (owner.to_string(), name.to_string());
+        let unnamed = (name == "new").then(|| (owner.to_string(), owner.to_string()));
+        let found = once(named)
+            .chain(unnamed)
+            .find_map(|key| self.locations.get(&key));
+        found.cloned()
+    }
+
+    /// Where the source link of the page of the entry library's member `name` points.
+    pub(crate) fn top_location(&self, name: &str) -> Option<Location> {
+        self.location(&self.lib, name)
+    }
+
+    /// Where the entry library is, and whether that is derived rather than linked: its page's
+    /// source link, else the file its breadcrumb names under `lib/`, with no line.
+    pub(crate) fn library_location(&self) -> (Location, bool) {
+        let derived = || Location {
+            file: format!("lib/{}", self.file),
+            line: None,
+        };
+        match &self.located {
+            Some(location) => (location.clone(), false),
+            None => (derived(), true),
+        }
     }
 
     /// The id prefix of each library directory: the entry library's, for it and for a library

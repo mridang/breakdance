@@ -1,11 +1,13 @@
 //! One rendered DocC page. The page spec names every element the reader takes: the eyebrow, title,
-//! canonical URL, breadcrumb, platforms, badges and prose of the whole page, the tokens of the
+//! canonical URL, breadcrumb, platforms, badges, source link and prose of the whole page, the
+//! tokens of the
 //! declaration's code, and the relationship sections with their entries. `DocPage` and `Token` are
 //! views that give those values their Swift meaning.
 
 use super::decl::Decl;
 use crate::base::html::spec::{Field, Member, PageSpec, PageValues, Read, Record, Section};
 use crate::base::html::{Child, Node, Page};
+use crate::model::Location;
 use serde_json::{Value, json};
 use std::iter::once;
 
@@ -21,6 +23,7 @@ const PAGE: PageSpec = PageSpec::new(
         Field::within("platforms", ".availability .platform", Read::Text).many(),
         Field::within("deprecated", ".current ~ .badge-deprecated", Read::Exists),
         Field::within("requirement", ".requirement-metadata strong", Read::Text),
+        Field::within("source", "a.declaration-source-link", Read::Attr("href")),
         Field::within("abstract", ".abstract", Read::Text),
         Field::within(
             "paragraphs",
@@ -233,6 +236,24 @@ impl DocPage {
             "Optional" => Some("optionalRequirementOf"),
             _ => None,
         }
+    }
+
+    /// Where the declaration's source link points: the file from the package's first `Sources`
+    /// directory on, and the first number its fragment holds, if any. DocC writes the link only
+    /// when the documentation is built with `--source-service`, as the base URL followed by the
+    /// file's path in the checkout and `#L<line>`.
+    pub(crate) fn location(&self) -> Option<Location> {
+        let link = self.values.own.text("source")?;
+        let (path, fragment) = link.split_once('#').unwrap_or((link, ""));
+        let path = path.split('?').next().unwrap_or(path);
+        let segments: Vec<&str> = path.split('/').collect();
+        let sources = segments.iter().position(|s| *s == "Sources")?;
+        let file = segments[sources..].join("/");
+        let numbers = fragment.split(|c: char| !c.is_ascii_digit());
+        let line = numbers
+            .filter_map(|n| n.parse::<u32>().ok())
+            .find(|line| *line > 0);
+        file.ends_with(".swift").then_some(Location { file, line })
     }
 
     /// Whether the page shows the deprecation badge after its title.

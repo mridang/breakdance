@@ -117,3 +117,37 @@ fn token_classes_name_the_kind() {
     assert_eq!(Token::class("token-other"), Some("text"));
     assert_eq!(Token::class("wrapper"), None);
 }
+
+/// The location the source link `href` of a page gives.
+fn located(href: &str) -> Option<(String, Option<u32>)> {
+    let link = format!("<a class='declaration-source-link' href='{href}'>S.swift</a>");
+    let read = DocPage::read(&page(&link)).expect("a symbol page");
+    read.location().map(|l| (l.file, l.line))
+}
+
+#[test]
+/// A source link gives the file from the first `Sources` directory on, and its fragment's line.
+fn a_source_link_gives_the_file_and_line() {
+    let file = |line| Some(("Sources/M/S.swift".to_string(), line));
+    assert_eq!(
+        located("https://h/o/r/blob/main/Sources/M/S.swift#L12"),
+        file(Some(12))
+    );
+    assert_eq!(
+        located("https://h/o/r/-/blob/v1/Sources/M/S.swift#L7-9"),
+        file(Some(7))
+    );
+    assert_eq!(
+        located("https://h/o/r/src/v1/Sources/M/S.swift?at=v1"),
+        file(None)
+    );
+}
+
+#[test]
+/// A link outside `Sources`, or to no Swift file, and a page without a link, give no location.
+fn a_page_without_a_usable_link_has_no_location() {
+    assert_eq!(located("https://h/o/r/blob/main/Tests/M/S.swift#L2"), None);
+    assert_eq!(located("https://h/o/r/blob/main/Sources/M/README.md"), None);
+    let read = DocPage::read(&page("")).expect("a symbol page");
+    assert_eq!(read.location(), None);
+}

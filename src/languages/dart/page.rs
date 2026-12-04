@@ -6,6 +6,7 @@
 
 use crate::base::html::spec::{Field, Member, PageSpec, PageValues, Read, Record, Section};
 use crate::base::html::{Node, Page, collapse_whitespace};
+use crate::model::Location;
 use scraper::ElementRef;
 
 /// The text of a type as written.
@@ -82,6 +83,11 @@ const PAGE: PageSpec = PageSpec::new(
         Field::within("name", MAIN, Read::With(DartPage::heading_name)),
         Field::within("word", MAIN, Read::With(DartPage::heading_word)),
         Field::within("source", "#dartdoc-main-content pre", Read::Raw),
+        Field::within(
+            "link",
+            "#dartdoc-main-content a.source-link",
+            Read::Attr("href"),
+        ),
         Field::within(
             "docs",
             "#dartdoc-main-content section.desc p, #dartdoc-main-content section.desc pre",
@@ -336,6 +342,24 @@ impl DartPage {
     /// The source a member's page shows: its first code block, as written.
     pub(crate) fn source(&self) -> &str {
         self.own("source").unwrap_or("")
+    }
+
+    /// Where the page's "View source code" link points: the file from the package's first `lib`
+    /// directory on, and the first number its fragment holds, if any. Dartdoc writes the
+    /// link only when the package configures `linkToSource`, from a template such as
+    /// `https://host/o/r/blob/v1/%f%#L%l%`.
+    pub(crate) fn location(&self) -> Option<Location> {
+        let link = self.own("link")?;
+        let (path, fragment) = link.split_once('#').unwrap_or((link, ""));
+        let path = path.split('?').next().unwrap_or(path);
+        let segments: Vec<&str> = path.split('/').collect();
+        let lib = segments.iter().position(|s| *s == "lib")?;
+        let file = segments[lib..].join("/");
+        let numbers = fragment.split(|c: char| !c.is_ascii_digit());
+        let line = numbers
+            .filter_map(|n| n.parse::<u32>().ok())
+            .find(|line| *line > 0);
+        file.ends_with(".dart").then_some(Location { file, line })
     }
 }
 
