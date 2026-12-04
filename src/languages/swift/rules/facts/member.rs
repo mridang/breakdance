@@ -1,0 +1,58 @@
+//! What the Swift rules ask of one symbol beyond what the shared core answers.
+
+use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::vocab::SymbolKind;
+
+/// The Swift facts of a symbol. Its modifiers are the keywords as the author wrote them, so
+/// `open` and `final` are read from the source text.
+pub(crate) trait Member {
+    /// Whether the symbol is `open`, so that clients outside the module could subclass or
+    /// override it.
+    fn is_open(&self) -> bool;
+
+    /// Whether the symbol is a static member: `static`, or `class` for a type member.
+    fn is_static(&self) -> bool;
+
+    /// Whether the symbol is a method or a property, the members a subclass can override or call.
+    fn is_method_or_property(&self) -> bool;
+
+    /// Whether the symbol is a function, a method or a constructor.
+    fn is_callable(&self) -> bool;
+
+    /// The written type of a symbol with no signature (a property, alias or constant): its type,
+    /// or an empty one when it records only a value. Nothing when the symbol has a signature or
+    /// neither a type nor a value.
+    fn declared_type(&self) -> Option<&str>;
+}
+
+impl Member for Symbol {
+    fn is_open(&self) -> bool {
+        self.has_modifier("open")
+    }
+
+    fn is_static(&self) -> bool {
+        self.has_modifier("static") || self.has_modifier("class")
+    }
+
+    fn is_method_or_property(&self) -> bool {
+        self.is_kind(SymbolKind::Method) || self.is_kind(SymbolKind::Property)
+    }
+
+    fn is_callable(&self) -> bool {
+        [
+            SymbolKind::Function,
+            SymbolKind::Method,
+            SymbolKind::Constructor,
+        ]
+        .into_iter()
+        .any(|kind| self.is_kind(kind))
+    }
+
+    fn declared_type(&self) -> Option<&str> {
+        match (self.has_signature(), self.type_text(), self.value_text()) {
+            (true, _, _) | (false, None, None) => None,
+            (false, Some(written), _) => Some(written),
+            (false, None, Some(_)) => Some(""),
+        }
+    }
+}
