@@ -1,6 +1,6 @@
 //! The type rules: the written type of a property or alias, and the return type of a callable.
 
-use super::helpers::{finding, sides};
+use super::facts::Sides;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
@@ -34,21 +34,23 @@ impl Rule for MemberTypeChanged {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = sides(conn, pair)?;
-        let mut out = Vec::new();
-        for (name, before) in &old {
-            let Some(after) = new.get(name) else { continue };
-            let (Some(from), Some(to)) = (&before.attr, &after.attr) else {
-                continue;
-            };
-            if from != to {
-                out.push(finding(
-                    self,
-                    after,
-                    &[("symbol", name), ("from", from), ("to", to)],
-                ));
-            }
-        }
-        Ok(out)
+        let sides = Sides::load(conn, pair)?;
+        Ok(sides
+            .paired()
+            .into_iter()
+            .filter_map(|c| {
+                let (from, to) = (c.old().attr.as_ref()?, c.new().attr.as_ref()?);
+                (from != to).then(|| {
+                    c.new().finding(
+                        self,
+                        &[
+                            ("symbol", &c.new().qualified_name),
+                            ("from", from),
+                            ("to", to),
+                        ],
+                    )
+                })
+            })
+            .collect())
     }
 }

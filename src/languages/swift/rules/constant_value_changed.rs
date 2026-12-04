@@ -1,7 +1,6 @@
 //! The raw value rule: an enum case keeps its name but its raw value changes.
 
-use super::facts::kind_is;
-use super::helpers::{finding, pairs, sides};
+use super::facts::Sides;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use crate::ir::vocab::SymbolKind;
 use anyhow::Result;
@@ -38,21 +37,23 @@ impl Rule for ConstantValueChanged {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = sides(conn, pair)?;
-        Ok(pairs(&old, &new)
+        let sides = Sides::load(conn, pair)?;
+        Ok(sides
+            .paired()
             .into_iter()
-            .filter(|(_, after)| kind_is(after, SymbolKind::EnumMember))
-            .filter_map(|(before, after)| match (&before.value, &after.value) {
-                (Some(from), Some(to)) if from != to => Some(finding(
-                    self,
-                    after,
-                    &[
-                        ("symbol", &after.qualified_name),
-                        ("from", from),
-                        ("to", to),
-                    ],
-                )),
-                _ => None,
+            .filter(|c| c.new().is_kind(SymbolKind::EnumMember))
+            .filter_map(|c| {
+                let (from, to) = (c.old().value.as_ref()?, c.new().value.as_ref()?);
+                (from != to).then(|| {
+                    c.new().finding(
+                        self,
+                        &[
+                            ("symbol", &c.new().qualified_name),
+                            ("from", from),
+                            ("to", to),
+                        ],
+                    )
+                })
             })
             .collect())
     }

@@ -1,6 +1,6 @@
 //! The kind rule: a public symbol that keeps its name but changes its declaration kind.
 
-use super::helpers::{finding, sides};
+use super::facts::Sides;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
@@ -34,24 +34,21 @@ impl Rule for ObjectKindChanged {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = sides(conn, pair)?;
-        let mut out = Vec::new();
-        for (name, before) in &old {
-            let Some(after) = new.get(name) else { continue };
-            if before.kind == after.kind || (before.kind == "Variable" && after.kind == "Constant")
-            {
-                continue;
-            }
-            out.push(finding(
-                self,
-                after,
-                &[
-                    ("symbol", name),
-                    ("from", &before.kind),
-                    ("to", &after.kind),
-                ],
-            ));
-        }
-        Ok(out)
+        let sides = Sides::load(conn, pair)?;
+        Ok(sides
+            .paired()
+            .into_iter()
+            .filter(|c| c.kind_changed())
+            .map(|c| {
+                c.new().finding(
+                    self,
+                    &[
+                        ("symbol", &c.new().qualified_name),
+                        ("from", &c.old().kind),
+                        ("to", &c.new().kind),
+                    ],
+                )
+            })
+            .collect())
     }
 }

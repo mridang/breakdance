@@ -1,6 +1,6 @@
 //! The type parameter rule: a public symbol gains a bound on one of its type parameters.
 
-use super::helpers::{finding, pairs, sides};
+use super::facts::Sides;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
@@ -36,27 +36,23 @@ impl Rule for GenericConstraintAdded {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = sides(conn, pair)?;
-        let mut out = Vec::new();
-        for (before, after) in pairs(&old, &new) {
-            for (name, bounds) in &after.type_params {
-                let Some(old_bounds) = before.type_params.get(name) else {
-                    continue;
-                };
-                for bound in bounds.difference(old_bounds) {
-                    out.push(finding(
+        let sides = Sides::load(conn, pair)?;
+        Ok(sides
+            .paired()
+            .into_iter()
+            .flat_map(|c| {
+                c.added_type_bounds().into_iter().map(move |(name, bound)| {
+                    c.new().finding(
                         self,
-                        after,
                         &[
-                            ("kind", &after.kind),
-                            ("symbol", &after.qualified_name),
+                            ("kind", &c.new().kind),
+                            ("symbol", &c.new().qualified_name),
                             ("name", name),
                             ("bound", bound),
                         ],
-                    ));
-                }
-            }
-        }
-        Ok(out)
+                    )
+                })
+            })
+            .collect())
     }
 }

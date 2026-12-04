@@ -1,13 +1,10 @@
 //! The protocol rule: a public protocol that exists on both sides gains a requirement.
 
-use super::facts::kind_is;
-use super::helpers::{all_names, finding, sides};
-use super::public::Public;
+use super::facts::{Names, Sides};
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use crate::ir::vocab::SymbolKind;
 use anyhow::Result;
 use rusqlite::Connection;
-use std::collections::BTreeMap;
 
 /// PROTOCOL_REQUIREMENT_ADDED catches a new method or property requirement on a public protocol.
 ///
@@ -40,30 +37,23 @@ impl Rule for ProtocolRequirementAdded {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = sides(conn, pair)?;
-        let existed = all_names(conn, pair.old)?;
-        let is_protocol = |side: &BTreeMap<String, Public>, name: &str| {
-            side.get(name)
-                .is_some_and(|p| kind_is(p, SymbolKind::Protocol))
-        };
-        let mut out = Vec::new();
-        for req in new.values() {
-            let is_requirement =
-                kind_is(req, SymbolKind::Method) || kind_is(req, SymbolKind::Property);
-            if !is_requirement || existed.contains(&req.qualified_name) {
-                continue;
-            }
-            let Some(parent) = req.parent.as_deref() else {
-                continue;
-            };
-            if is_protocol(&old, parent) && is_protocol(&new, parent) {
-                out.push(finding(
+        let sides = Sides::load(conn, pair)?;
+        let existed = Names::load(conn, pair.old)?;
+        Ok(sides
+            .new_symbols()
+            .into_iter()
+            .filter(|req| req.is_method_or_property() && !existed.contains(&req.qualified_name))
+            .filter(|req| {
+                req.parent
+                    .as_deref()
+                    .is_some_and(|parent| sides.is_kind_on_both(parent, SymbolKind::Protocol))
+            })
+            .map(|req| {
+                req.finding(
                     self,
-                    req,
                     &[("kind", &req.kind), ("symbol", &req.qualified_name)],
-                ));
-            }
-        }
-        Ok(out)
+                )
+            })
+            .collect())
     }
 }

@@ -1,6 +1,6 @@
 //! The parameter list rules: a position is removed, or a required position is added.
 
-use super::helpers::{callable_pairs, finding, sides};
+use super::facts::Sides;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
@@ -35,19 +35,18 @@ impl Rule for ParameterDeclarationRemoved {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = sides(conn, pair)?;
-        let mut out = Vec::new();
-        for (before, after) in callable_pairs(&old, &new) {
-            for param in &before.params {
-                if !after.params.iter().any(|p| p.position == param.position) {
-                    out.push(finding(
+        let sides = Sides::load(conn, pair)?;
+        Ok(sides
+            .paired_callables()
+            .into_iter()
+            .flat_map(|c| {
+                c.removed_params().into_iter().map(move |p| {
+                    c.new().finding(
                         self,
-                        after,
-                        &[("symbol", &after.qualified_name), ("name", &param.name)],
-                    ));
-                }
-            }
-        }
-        Ok(out)
+                        &[("symbol", &c.new().qualified_name), ("name", &p.name)],
+                    )
+                })
+            })
+            .collect())
     }
 }

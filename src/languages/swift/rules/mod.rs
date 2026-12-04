@@ -7,8 +7,6 @@ mod constant_value_changed;
 mod enum_case_added;
 mod facts;
 mod generic_constraint_added;
-mod helpers;
-mod load;
 mod member_final_added;
 mod member_static_added;
 mod member_static_removed;
@@ -25,8 +23,6 @@ mod parameter_required_changed;
 mod parameter_type_changed;
 mod property_readonly_added;
 mod protocol_requirement_added;
-mod public;
-mod public_set;
 mod return_type_changed;
 mod type_supertype_removed;
 

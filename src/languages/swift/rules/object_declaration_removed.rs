@@ -1,6 +1,6 @@
 //! The removal rule: a public symbol of the old snapshot that is no longer public API.
 
-use super::helpers::{finding, sides};
+use super::facts::Sides;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
@@ -36,15 +36,14 @@ impl Rule for ObjectDeclarationRemoved {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = sides(conn, pair)?;
-        Ok(old
-            .values()
-            .filter(|before| !new.contains_key(&before.qualified_name))
-            .map(|before| {
-                finding(
+        let sides = Sides::load(conn, pair)?;
+        Ok(sides
+            .removed()
+            .into_iter()
+            .map(|old| {
+                old.finding(
                     self,
-                    before,
-                    &[("kind", &before.kind), ("symbol", &before.qualified_name)],
+                    &[("kind", &old.kind), ("symbol", &old.qualified_name)],
                 )
             })
             .collect())

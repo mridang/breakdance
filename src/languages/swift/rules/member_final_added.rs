@@ -1,10 +1,8 @@
 //! The finality rules: a public class or member gains `final`, so it can no longer be subclassed or
 //! overridden.
 
-use super::facts::{gained, kind_is, was_open};
-use super::helpers::{finding, pairs, sides};
+use super::facts::Sides;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
-use crate::ir::vocab::SymbolKind;
 use anyhow::Result;
 use rusqlite::Connection;
 
@@ -37,15 +35,17 @@ impl Rule for MemberFinalAdded {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = sides(conn, pair)?;
-        Ok(pairs(&old, &new)
+        let sides = Sides::load(conn, pair)?;
+        Ok(sides
+            .paired()
             .into_iter()
-            .filter(|(before, after)| {
-                (kind_is(after, SymbolKind::Method) || kind_is(after, SymbolKind::Property))
-                    && was_open(before)
-                    && gained(before, after, "final")
+            .filter(|c| {
+                c.new().is_method_or_property() && c.old().is_open() && c.gained_modifier("final")
             })
-            .map(|(_, after)| finding(self, after, &[("symbol", &after.qualified_name)]))
+            .map(|c| {
+                c.new()
+                    .finding(self, &[("symbol", &c.new().qualified_name)])
+            })
             .collect())
     }
 }

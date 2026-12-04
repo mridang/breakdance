@@ -1,9 +1,7 @@
 //! The static rules: a method or property gains or loses `static`, so the way it is called changes.
 
-use super::facts::{is_static, kind_is};
-use super::helpers::{finding, pairs, sides};
+use super::facts::Sides;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
-use crate::ir::vocab::SymbolKind;
 use anyhow::Result;
 use rusqlite::Connection;
 
@@ -35,15 +33,17 @@ impl Rule for MemberStaticRemoved {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = sides(conn, pair)?;
-        Ok(pairs(&old, &new)
+        let sides = Sides::load(conn, pair)?;
+        Ok(sides
+            .paired()
             .into_iter()
-            .filter(|(before, after)| {
-                (kind_is(after, SymbolKind::Method) || kind_is(after, SymbolKind::Property))
-                    && is_static(before)
-                    && !is_static(after)
+            .filter(|c| {
+                c.new().is_method_or_property() && c.old().is_static() && !c.new().is_static()
             })
-            .map(|(_, after)| finding(self, after, &[("symbol", &after.qualified_name)]))
+            .map(|c| {
+                c.new()
+                    .finding(self, &[("symbol", &c.new().qualified_name)])
+            })
             .collect())
     }
 }

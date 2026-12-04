@@ -1,5 +1,4 @@
-use super::facts::matched_params;
-use super::helpers::{finding, sides};
+use super::facts::Sides;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
@@ -32,16 +31,24 @@ impl Rule for ParameterRequiredChanged {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = sides(conn, pair)?;
-        let mut out = Vec::new();
-        for (name, before) in &old {
-            let Some(after) = new.get(name) else { continue };
-            for (a, b) in matched_params(before, after) {
-                if a.optional && !b.optional {
-                    out.push(finding(self, after, &[("symbol", name), ("name", &b.name)]));
-                }
-            }
-        }
-        Ok(out)
+        let sides = Sides::load(conn, pair)?;
+        Ok(sides
+            .paired()
+            .into_iter()
+            .flat_map(|c| {
+                c.matched_params()
+                    .into_iter()
+                    .filter(|pc| pc.became_required())
+                    .map(move |pc| {
+                        c.new().finding(
+                            self,
+                            &[
+                                ("symbol", &c.new().qualified_name),
+                                ("name", &pc.new().name),
+                            ],
+                        )
+                    })
+            })
+            .collect())
     }
 }

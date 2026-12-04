@@ -1,5 +1,4 @@
-use super::facts::{by_reference, matched_params};
-use super::helpers::{finding, pairs, sides};
+use super::facts::Sides;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
@@ -32,19 +31,24 @@ impl Rule for ParameterReferenceChanged {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = sides(conn, pair)?;
-        let mut out = Vec::new();
-        for (before, after) in pairs(&old, &new) {
-            for (a, b) in matched_params(before, after) {
-                if by_reference(a) != by_reference(b) {
-                    out.push(finding(
-                        self,
-                        after,
-                        &[("symbol", &after.qualified_name), ("name", &b.name)],
-                    ));
-                }
-            }
-        }
-        Ok(out)
+        let sides = Sides::load(conn, pair)?;
+        Ok(sides
+            .paired()
+            .into_iter()
+            .flat_map(|c| {
+                c.matched_params()
+                    .into_iter()
+                    .filter(|pc| pc.reference_changed())
+                    .map(move |pc| {
+                        c.new().finding(
+                            self,
+                            &[
+                                ("symbol", &c.new().qualified_name),
+                                ("name", &pc.new().name),
+                            ],
+                        )
+                    })
+            })
+            .collect())
     }
 }

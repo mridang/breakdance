@@ -1,6 +1,6 @@
 //! The return-type rule: the written return type of a public callable.
 
-use super::helpers::{finding, sides};
+use super::facts::Sides;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
@@ -33,26 +33,22 @@ impl Rule for ReturnTypeChanged {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = sides(conn, pair)?;
-        let mut out = Vec::new();
-        for (name, before) in &old {
-            let (Some(from), Some(after)) = (&before.returns, new.get(name)) else {
-                continue;
-            };
-            match &after.returns {
-                Some(to) if to != from => out.push(finding(
-                    self,
-                    after,
-                    &[("symbol", name), ("from", from), ("to", to)],
-                )),
-                None => out.push(finding(
-                    self,
-                    after,
-                    &[("symbol", name), ("from", from), ("to", "(none)")],
-                )),
-                _ => {}
-            }
-        }
-        Ok(out)
+        let sides = Sides::load(conn, pair)?;
+        Ok(sides
+            .paired()
+            .into_iter()
+            .filter_map(|c| {
+                c.returns_change().map(|(from, to)| {
+                    c.new().finding(
+                        self,
+                        &[
+                            ("symbol", &c.new().qualified_name),
+                            ("from", from),
+                            ("to", to),
+                        ],
+                    )
+                })
+            })
+            .collect())
     }
 }

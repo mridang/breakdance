@@ -1,12 +1,10 @@
 //! The enum case rule: a public enum gains a case that the old snapshot did not have.
 
-use super::helpers::{all_names, finding, sides};
-use super::public::Public;
+use super::facts::{Names, Sides};
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use crate::ir::vocab::SymbolKind;
 use anyhow::Result;
 use rusqlite::Connection;
-use std::collections::BTreeMap;
 
 /// ENUM_CASE_ADDED catches a new case on a public enum that is public on both sides.
 ///
@@ -39,30 +37,25 @@ impl Rule for EnumCaseAdded {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = sides(conn, pair)?;
-        let existed = all_names(conn, pair.old)?;
-        let is_enum = |side: &BTreeMap<String, Public>, name: &str| {
-            side.get(name)
-                .is_some_and(|p| p.kind == SymbolKind::Enum.as_str())
-        };
-        let mut out = Vec::new();
-        for case in new.values() {
-            if case.kind != SymbolKind::EnumMember.as_str()
-                || existed.contains(&case.qualified_name)
-            {
-                continue;
-            }
-            let Some(parent) = case.parent.as_deref() else {
-                continue;
-            };
-            if is_enum(&old, parent) && is_enum(&new, parent) {
-                out.push(finding(
+        let sides = Sides::load(conn, pair)?;
+        let existed = Names::load(conn, pair.old)?;
+        Ok(sides
+            .new_symbols()
+            .into_iter()
+            .filter(|case| {
+                case.is_kind(SymbolKind::EnumMember) && !existed.contains(&case.qualified_name)
+            })
+            .filter(|case| {
+                case.parent
+                    .as_deref()
+                    .is_some_and(|parent| sides.is_kind_on_both(parent, SymbolKind::Enum))
+            })
+            .map(|case| {
+                case.finding(
                     self,
-                    case,
                     &[("kind", &case.kind), ("symbol", &case.qualified_name)],
-                ));
-            }
-        }
-        Ok(out)
+                )
+            })
+            .collect())
     }
 }

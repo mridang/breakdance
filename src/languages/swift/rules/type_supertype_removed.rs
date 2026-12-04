@@ -1,10 +1,9 @@
 //! The conformance rule: a public type stops listing a supertype or conformance it had.
 
-use super::helpers::{finding, sides};
+use super::facts::Sides;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
-use std::collections::BTreeSet;
 
 /// TYPE_SUPERTYPE_REMOVED catches a public type that no longer lists a supertype or conformance it
 /// had.
@@ -37,24 +36,18 @@ impl Rule for TypeSupertypeRemoved {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = sides(conn, pair)?;
-        let mut out = Vec::new();
-        for (name, before) in &old {
-            let Some(after) = new.get(name) else { continue };
-            let kept: BTreeSet<&String> = after.supertypes.iter().collect();
-            let lost: BTreeSet<&String> = before
-                .supertypes
-                .iter()
-                .filter(|t| !kept.contains(t))
-                .collect();
-            for ty in lost {
-                out.push(finding(
-                    self,
-                    after,
-                    &[("symbol", name), ("conformance", ty)],
-                ));
-            }
-        }
-        Ok(out)
+        let sides = Sides::load(conn, pair)?;
+        Ok(sides
+            .paired()
+            .into_iter()
+            .flat_map(|c| {
+                c.lost_supertypes().into_iter().map(move |ty| {
+                    c.new().finding(
+                        self,
+                        &[("symbol", &c.new().qualified_name), ("conformance", ty)],
+                    )
+                })
+            })
+            .collect())
     }
 }
