@@ -1,6 +1,7 @@
 //! Reads YARD's HTML pages (`yard doc`, default template) into the same input the JSON dump gives.
 
 mod constants;
+mod dialect;
 mod docs;
 mod entry;
 mod heading;
@@ -11,11 +12,10 @@ mod page;
 mod read_page;
 mod tags;
 
-use crate::base::html::Page;
+use crate::base::html::{Page, Reader};
 use crate::ruby::dump::Input;
 use anyhow::{Result, anyhow, bail};
-use page::page;
-use read_page::read_page;
+use dialect::RubyDialect;
 use serde_json::json;
 
 /// Reads the class and module pages among the inputs into one input, with the YARD version that
@@ -26,6 +26,7 @@ pub(crate) fn read(pages: &[&str]) -> Result<(Input, Option<String>)> {
     }
     let mut objs = vec![];
     let mut version = None;
+    let reader = Reader { dialect: RubyDialect };
     for p in pages {
         let doc = Page::parse(p);
         if version.is_none() {
@@ -34,9 +35,7 @@ pub(crate) fn read(pages: &[&str]) -> Result<(Input, Option<String>)> {
                 .and_then(|t| t.split("YARD ").nth(1).map(str::to_string))
                 .and_then(|v| v.split_whitespace().next().map(str::to_string));
         }
-        if let Some((kind, name)) = page(&doc) {
-            objs.push(read_page(&doc, kind, &name)?);
-        }
+        objs.extend(reader.objects(&doc)?.into_iter().map(|e| e.sig));
     }
     if objs.is_empty() {
         return Err(anyhow!(
