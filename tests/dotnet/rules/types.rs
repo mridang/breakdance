@@ -10,7 +10,7 @@ fn changing_a_type_is_review() {
     let mut new = fixture();
     sym(&mut old, FETCH).ty = Some(ty("int"));
     sym(&mut new, FETCH).ty = Some(ty("long"));
-    let finding = only_one(&of("TYPE_CHANGED", &old, &new)).clone();
+    let finding = only_one(&of("MEMBER_TYPE_CHANGED", &old, &new)).clone();
     assert_eq!(finding.severity, Severity::Review);
     assert_eq!(
         finding.message,
@@ -35,7 +35,7 @@ fn changing_base_types_is_review() {
         relation: "implements".into(),
         ty: ty(TRANSPORT),
     });
-    only_one(&of("SUPERTYPES_CHANGED", &old, &new));
+    only_one(&of("TYPE_SUPERTYPE_CHANGED", &old, &new));
 }
 
 #[test]

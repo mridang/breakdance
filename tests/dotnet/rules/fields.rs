@@ -8,10 +8,10 @@ fn a_field_that_becomes_readonly_is_readonly_added() {
     let old = with_field(&[], None);
     let new = with_field(&["readonly"], None);
     assert_eq!(
-        only_one(&of("READONLY_ADDED", &old, &new)).symbol,
+        only_one(&of("MEMBER_READONLY_ADDED", &old, &new)).symbol,
         format!("{CLIENT}#LIMIT")
     );
-    assert!(of("READONLY_ADDED", &new, &old).is_empty());
+    assert!(of("MEMBER_READONLY_ADDED", &new, &old).is_empty());
 }
 
 #[test]
