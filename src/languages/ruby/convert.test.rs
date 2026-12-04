@@ -61,8 +61,8 @@ fn spec_and_vendor_code_is_not_kept() {
     assert!(!Conversion::kept(&page("./gems/vendor/z.rb")));
 }
 
-/// A symbol without a location takes its nearest located ancestor's file at line 1, derived when
-/// that file is.
+/// A symbol without a location takes its nearest located ancestor's file with no line, derived
+/// when that file is.
 #[test]
 fn a_symbol_without_a_location_takes_its_ancestors_file() {
     let located = |id: &str, parent: Option<&str>, line, derived| {
@@ -96,8 +96,8 @@ fn a_symbol_without_a_location_takes_its_ancestors_file() {
         s.location.clone().map(|l| (l.file, l.line, derived))
     };
     assert_eq!(at("a#m"), Some(("lib/a#m.rb".into(), Some(7), false)));
-    assert_eq!(at("a::C"), Some(("lib/a.rb".into(), Some(1), false)));
-    assert_eq!(at("a#m2"), Some(("lib/a#m.rb".into(), Some(1), false)));
-    assert_eq!(at("d::C"), Some(("lib/d.rb".into(), Some(1), true)));
+    assert_eq!(at("a::C"), Some(("lib/a.rb".into(), None, false)));
+    assert_eq!(at("a#m2"), Some(("lib/a#m.rb".into(), None, false)));
+    assert_eq!(at("d::C"), Some(("lib/d.rb".into(), None, true)));
     assert_eq!(at("x::C"), None);
 }

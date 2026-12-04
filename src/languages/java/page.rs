@@ -157,12 +157,12 @@ impl ClassPage {
         self.kind
     }
 
-    /// Where the type is declared: the place its source link gives, or else line 1 of the file
-    /// its package and top-level type name give, flagged as derived.
+    /// Where the type is declared: the place its source link gives, or else the file its package
+    /// and top-level type name give, with no line, flagged as derived.
     pub(crate) fn location(&self) -> (Location, bool) {
         let derived = || Location {
             file: self.file.clone(),
-            line: 1,
+            line: None,
         };
         let linked = self.decl().location();
         let flag = linked.is_none();
@@ -282,7 +282,7 @@ impl<'a> Item<'a> {
         let top = stem.strip_suffix(".html")?.split('.').next()?;
         Some(Location {
             file: ClassPage::path(folder, top),
-            line: line.parse().ok()?,
+            line: Some(line.parse().ok()?),
         })
     }
 

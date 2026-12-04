@@ -137,7 +137,7 @@ fn view_source_links_give_locations() {
     let page = TypePage::read(SOURCED).unwrap();
     let at = |line| Location {
         file: "src/Lib/Box.cs".into(),
-        line,
+        line: Some(line),
     };
     assert_eq!(page.location(), Some(at(5)));
     let members = page.members();
@@ -152,7 +152,7 @@ fn source_links_name_a_file_and_line() {
     let place = TypePage::place("https://github.com/o/r/blob/v1/Box.cs#L7");
     let expected = Location {
         file: "Box.cs".into(),
-        line: 7,
+        line: Some(7),
     };
     assert_eq!(place, Some(expected));
     assert_eq!(TypePage::place("https://example.com/Box.cs"), None);

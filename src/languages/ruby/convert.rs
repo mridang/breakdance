@@ -478,7 +478,7 @@ impl<'a> Conversion<'a> {
     }
 
     /// The symbols with each one that has no location given the file of its nearest ancestor that
-    /// has one, at line 1, and marked derived when that ancestor's file is. A constant, an
+    /// has one, with no line, and marked derived when that ancestor's file is. A constant, an
     /// unresolved alias or a block without a source table has no location of its own.
     fn located(symbols: BTreeMap<String, Symbol>) -> BTreeMap<String, Symbol> {
         let inherited: BTreeMap<String, (Location, bool)> = symbols
@@ -492,7 +492,7 @@ impl<'a> Conversion<'a> {
                     .filter_map(|p| symbols.get(p))
                     .find(|parent| parent.location.is_some())?;
                 let location = Location {
-                    line: Some(1),
+                    line: None,
                     ..owner.location.clone()?
                 };
                 let derived = owner.ext.get(Self::DERIVED) == Some(&Value::Bool(true));
