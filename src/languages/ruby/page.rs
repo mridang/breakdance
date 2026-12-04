@@ -233,7 +233,13 @@ impl Namespace {
             Some(file) => (file.to_string(), false),
             None => (self.derived_file(), true),
         };
-        (Location { file, line: 1 }, derived)
+        (
+            Location {
+                file,
+                line: Some(1),
+            },
+            derived,
+        )
     }
 
     /// The file the gem layout convention gives the namespace: each segment of its name in snake
@@ -457,7 +463,7 @@ impl<'a> Block<'a> {
         let line = self.line().and_then(|line| u32::try_from(line).ok());
         Some(Location {
             file,
-            line: line.unwrap_or(1),
+            line: Some(line.unwrap_or(1)),
         })
     }
 

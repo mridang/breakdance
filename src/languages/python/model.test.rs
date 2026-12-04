@@ -31,13 +31,13 @@ fn a_module_holding_modules_or_at_the_top_is_a_package() {
 fn a_member_takes_its_containers_file_without_the_line() {
     let exact = Place::Exact(Location {
         file: "src/pkg/mod.py".into(),
-        line: 12,
+        line: Some(12),
     });
     assert_eq!(exact.inner(), Place::File("src/pkg/mod.py".into()));
-    assert_eq!(exact.location().line, 12);
+    assert_eq!(exact.location().line, Some(12));
     let derived = Place::Derived("pkg/mod.py".into());
     assert_eq!(derived.inner(), derived);
-    assert_eq!(derived.location().line, 1);
+    assert_eq!(derived.location().line, Some(1));
     assert!(derived.derived());
     assert!(!Place::File("a.py".into()).derived());
 }
@@ -64,7 +64,7 @@ fn objects_take_the_named_place_else_the_derived_or_inherited_one() {
         "pkg.mod.C".to_string(),
         Place::Exact(Location {
             file: "src/pkg/mod.py".into(),
-            line: 4,
+            line: Some(4),
         }),
     )]);
     let root = Object::from_entry(&tree, "pkg", None, &places).unwrap();

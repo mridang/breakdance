@@ -492,7 +492,7 @@ impl<'a> Conversion<'a> {
                     .filter_map(|p| symbols.get(p))
                     .find(|parent| parent.location.is_some())?;
                 let location = Location {
-                    line: 1,
+                    line: Some(1),
                     ..owner.location.clone()?
                 };
                 let derived = owner.ext.get(Self::DERIVED) == Some(&Value::Bool(true));

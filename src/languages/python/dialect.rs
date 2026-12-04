@@ -135,8 +135,11 @@ impl PyDialect {
                 let path = object.values.text("path")?.to_string();
                 let file = object.values.list("file").first()?.clone();
                 let line = object.values.list("line").first();
-                let place = match line.and_then(|l| l.parse().ok()) {
-                    Some(line) => Place::Exact(Location { file, line }),
+                let place = match line.and_then(|l| l.parse::<u32>().ok()) {
+                    Some(line) => Place::Exact(Location {
+                        file,
+                        line: Some(line),
+                    }),
                     None => Place::File(file),
                 };
                 Some((path, place))
