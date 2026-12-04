@@ -1,8 +1,8 @@
 //! Entry points that read pkg.go.dev HTML pages into a snapshot.
 
 use super::convert::snapshot_from_dump;
-use super::dump::Dump;
-use super::html::PackagePage;
+use super::model::Dump;
+use super::package_page::parse;
 use crate::adapters::InputFormat;
 use crate::base::parser::LanguageParser;
 use crate::model::{Snapshot, Unresolved};
@@ -31,16 +31,20 @@ impl LanguageParser for GoParser {
 /// entries.
 pub fn adapt_html(pages: &[&str]) -> anyhow::Result<Snapshot> {
     ensure!(!pages.is_empty(), "no go HTML pages given");
-    let mut packages = Vec::new();
-    let mut unresolved = Vec::new();
-    for page in pages {
-        let (pkg, warnings) = PackagePage::parse(page)?;
-        unresolved.extend(warnings.into_iter().map(|reason| Unresolved {
-            symbol: Some(pkg.import_path.clone()),
-            reason,
-        }));
-        packages.push(pkg);
-    }
+    let parsed = pages
+        .iter()
+        .map(|page| parse(page))
+        .collect::<anyhow::Result<Vec<_>>>()?;
+    let unresolved: Vec<Unresolved> = parsed
+        .iter()
+        .flat_map(|(pkg, warnings)| {
+            warnings.iter().map(move |reason| Unresolved {
+                symbol: Some(pkg.import_path.clone()),
+                reason: reason.clone(),
+            })
+        })
+        .collect();
+    let packages = parsed.into_iter().map(|(pkg, _)| pkg).collect();
     let dump = Dump {
         module: String::new(),
         goos: String::new(),
