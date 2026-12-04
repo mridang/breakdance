@@ -1,5 +1,4 @@
 use super::USAGE;
-use super::output::{finding_json, finding_text};
 use super::rules::unknown_language;
 use crate::ir::load::load;
 use crate::ir::migrate;
@@ -7,6 +6,7 @@ use crate::ir::read;
 use crate::ir::rule::{Severity, SnapshotPair};
 use crate::ir::rules;
 use crate::model::Snapshot;
+use crate::reporters::{Report, Reporters};
 use anyhow::{Context, Result, bail};
 use rusqlite::Connection;
 use std::path::Path;
@@ -26,12 +26,18 @@ pub(super) fn read_side(reference: &str) -> Result<Snapshot> {
 pub(super) fn check(args: &[String]) -> Result<bool> {
     let mut positional = Vec::new();
     let mut language: Option<&String> = None;
-    let mut format = "text";
+    let mut format: Option<&str> = None;
+    let mut reporter_specs: Vec<String> = Vec::new();
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match a.as_str() {
             "--language" => language = Some(it.next().context("--language needs a name")?),
-            "--format" => format = it.next().context("--format needs text or json")?,
+            "--format" => {
+                format = Some(it.next().context("--format needs text or json")?.as_str());
+            }
+            "--reporter" => {
+                reporter_specs.push(it.next().context("--reporter needs a name")?.clone());
+            }
             flag if flag.starts_with("--") => bail!("unknown option {flag}\n{USAGE}"),
             _ => positional.push(a.clone()),
         }
@@ -41,9 +47,7 @@ pub(super) fn check(args: &[String]) -> Result<bool> {
     };
     let language =
         language.with_context(|| format!("ir check needs --language <lang>\n{USAGE}"))?;
-    if !matches!(format, "text" | "json") {
-        bail!("unknown format {format}; expected text or json");
-    }
+    let reporters = Reporters::select(format, &reporter_specs)?;
     let rules = rules::for_language(language).with_context(|| unknown_language(language))?;
 
     let old = read_side(old_ref)?;
@@ -66,13 +70,7 @@ pub(super) fn check(args: &[String]) -> Result<bool> {
         findings.extend(rule.check(&scratch, pair)?);
     }
 
-    if format == "json" {
-        let items: Vec<_> = findings.iter().map(finding_json).collect();
-        println!("{}", serde_json::to_string_pretty(&items)?);
-    } else {
-        for finding in &findings {
-            println!("{}", finding_text(finding));
-        }
-    }
-    Ok(findings.iter().any(|f| f.severity == Severity::Breaking))
+    let breaking = findings.iter().any(|f| f.severity == Severity::Breaking);
+    reporters.run(&Report::ir(findings))?;
+    Ok(breaking)
 }
