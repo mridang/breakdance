@@ -1,10 +1,7 @@
 //! Breakage rule `TRAIT_DYN_REMOVED`.
 
-use anyhow::Result;
-use rusqlite::Connection;
-
-use super::facts::Change;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 
 /// A public trait stopped being dyn compatible: `ext.dyn_compatible` went from true to false.
 ///
@@ -15,35 +12,23 @@ use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 /// Exceptions: traits that were not dyn compatible in the old snapshot.
 pub struct TraitDynRemoved;
 
-impl Rule for TraitDynRemoved {
-    /// The stable rule id.
-    fn id(&self) -> &'static str {
-        "TRAIT_DYN_REMOVED"
-    }
+impl Compare for TraitDynRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "TRAIT_DYN_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Modifier,
+        message: "public trait {symbol} is {detail}",
+    };
 
-    /// How serious a finding of this rule is.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The generic category the rule's findings belong to.
-    fn category(&self) -> Category {
-        Category::Modifier
-    }
-
-    /// The message template; `{symbol}` and `{detail}` are filled in per finding.
-    fn message(&self) -> &'static str {
-        "public trait {symbol} is {detail}"
-    }
-
-    /// Compares the two snapshots and returns one finding per change the rule catches.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
             .pairs(&["trait"])
             .into_iter()
-            .filter(|p| p.lost_dyn_compatibility())
-            .map(|p| p.hit("no longer dyn compatible"));
-        Ok(hits.map(|hit| hit.finding(self)).collect())
+            .filter(|p| {
+                p.old.shape().attribute("ext.dyn_compatible") == Some("true")
+                    && p.new.shape().attribute("ext.dyn_compatible") == Some("false")
+            })
+            .map(|p| Hit::about(p.new, "no longer dyn compatible".to_string()))
+            .collect()
     }
 }

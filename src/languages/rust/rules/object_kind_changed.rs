@@ -1,10 +1,7 @@
 //! Breakage rule `OBJECT_KIND_CHANGED`.
 
-use anyhow::Result;
-use rusqlite::Connection;
-
-use super::facts::Change;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 
 /// A public struct, enum, union or trait changed to another of those kinds.
 ///
@@ -15,36 +12,21 @@ use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 /// Exceptions: symbols that are not public on both sides, and kinds outside the four above.
 pub struct ObjectKindChanged;
 
-impl Rule for ObjectKindChanged {
-    /// The stable rule id.
-    fn id(&self) -> &'static str {
-        "OBJECT_KIND_CHANGED"
-    }
+impl Compare for ObjectKindChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "OBJECT_KIND_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Kind,
+        message: "public type {symbol} changed kind to {detail}",
+    };
 
-    /// How serious a finding of this rule is.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The generic category the rule's findings belong to.
-    fn category(&self) -> Category {
-        Category::Kind
-    }
-
-    /// The message template; `{symbol}` and `{detail}` are filled in per finding.
-    fn message(&self) -> &'static str {
-        "public type {symbol} changed kind to {detail}"
-    }
-
-    /// Compares the two snapshots and returns one finding per change the rule catches.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        const TYPE_KINDS: [&str; 4] = ["struct", "enum", "union", "trait"];
-        let hits = change
-            .public_pairs()
+    fn hits(change: &Change) -> Vec<Hit> {
+        let kinds = ["struct", "enum", "union", "trait"];
+        change
+            .pairs(&kinds)
             .into_iter()
-            .filter(|p| p.kind_changed_within(&TYPE_KINDS))
-            .map(|p| p.hit(p.new.kind()));
-        Ok(hits.map(|hit| hit.finding(self)).collect())
+            .filter(|p| p.source_kind_changed() && kinds.contains(&p.new.source_kind()))
+            .map(|p| Hit::about(p.new, p.new.source_kind().to_string()))
+            .collect()
     }
 }

@@ -12,6 +12,7 @@ fn row(source_kind: &str, value: Option<&str>) -> SymbolRow {
         source_kind: source_kind.into(),
         visibility: Some("public".into()),
         internal: false,
+        deprecated: false,
         parent_id: None,
         parent_name: None,
         value: value.map(String::from),
@@ -85,4 +86,16 @@ fn param_named_finds_a_parameter_by_name() {
     let symbol = Symbol::new(row("function", None), None, false, params);
     assert_eq!(symbol.param_named("a").map(Param::position), Some(0));
     assert!(symbol.param_named("b").is_none());
+}
+
+#[test]
+fn a_symbol_reads_its_name_and_deprecation_from_the_row() {
+    let deprecated = SymbolRow {
+        deprecated: true,
+        ..row("function", None)
+    };
+    let symbol = Symbol::new(deprecated, None, false, Vec::new());
+    assert_eq!(symbol.name(), "Name");
+    assert!(symbol.is_deprecated());
+    assert!(!Symbol::new(row("function", None), None, false, Vec::new()).is_deprecated());
 }

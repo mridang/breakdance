@@ -9,10 +9,12 @@ use crate::ir::vocab::{SymbolKind, Visibility};
 /// parameters and shape.
 pub(crate) struct Symbol {
     qualified: String,
+    name: String,
     kind: Option<String>,
     source_kind: String,
     visibility: Option<String>,
     internal: bool,
+    deprecated: bool,
     parent: Option<String>,
     value: Option<String>,
     type_text: Option<String>,
@@ -38,10 +40,12 @@ impl Symbol {
             has_signature: signature.is_some(),
             returns: signature.flatten(),
             qualified: row.qualified,
+            name: row.name,
             kind: row.kind,
             source_kind: row.source_kind,
             visibility: row.visibility,
             internal: row.internal,
+            deprecated: row.deprecated,
             parent: row.parent_name,
             value: row.value,
             type_text: row.type_text,
@@ -61,6 +65,11 @@ impl Symbol {
     /// The fully qualified name of the symbol.
     pub(crate) fn qualified(&self) -> &str {
         &self.qualified
+    }
+
+    /// The unqualified name of the symbol.
+    pub(crate) fn name(&self) -> &str {
+        &self.name
     }
 
     /// The kind shown in findings: the recorded kind, or the source kind when none is recorded.
@@ -93,6 +102,11 @@ impl Symbol {
     /// Whether the symbol is hidden from consumers even though its visibility shows it.
     pub(crate) fn is_internal(&self) -> bool {
         self.internal
+    }
+
+    /// Whether the symbol is marked deprecated.
+    pub(crate) fn is_deprecated(&self) -> bool {
+        self.deprecated
     }
 
     /// The qualified name of the enclosing symbol, when there is one.

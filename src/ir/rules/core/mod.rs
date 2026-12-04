@@ -12,3 +12,8 @@ pub(crate) mod side;
 pub(crate) mod spec;
 pub(crate) mod symbol;
 pub(crate) mod type_param;
+
+pub(crate) use change::Change;
+pub(crate) use compare::Compare;
+pub(crate) use hit::Hit;
+pub(crate) use spec::RuleSpec;

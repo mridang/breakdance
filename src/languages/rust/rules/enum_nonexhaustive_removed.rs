@@ -1,10 +1,7 @@
 //! Breakage rule `ENUM_NONEXHAUSTIVE_REMOVED`.
 
-use anyhow::Result;
-use rusqlite::Connection;
-
-use super::facts::Change;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 
 /// `#[non_exhaustive]` was removed from a public enum. Reported for review.
 ///
@@ -16,35 +13,20 @@ use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 /// Exceptions: enums still marked non_exhaustive in the new snapshot.
 pub struct EnumNonexhaustiveRemoved;
 
-impl Rule for EnumNonexhaustiveRemoved {
-    /// The stable rule id.
-    fn id(&self) -> &'static str {
-        "ENUM_NONEXHAUSTIVE_REMOVED"
-    }
+impl Compare for EnumNonexhaustiveRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "ENUM_NONEXHAUSTIVE_REMOVED",
+        severity: Severity::Review,
+        category: Category::Modifier,
+        message: "public enum {symbol} is no longer non_exhaustive",
+    };
 
-    /// How serious a finding of this rule is.
-    fn severity(&self) -> Severity {
-        Severity::Review
-    }
-
-    /// The generic category the rule's findings belong to.
-    fn category(&self) -> Category {
-        Category::Modifier
-    }
-
-    /// The message template; `{symbol}` and `{detail}` are filled in per finding.
-    fn message(&self) -> &'static str {
-        "public enum {symbol} is no longer non_exhaustive"
-    }
-
-    /// Compares the two snapshots and returns one finding per change the rule catches.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
             .pairs(&["enum"])
             .into_iter()
-            .filter(|p| p.old.is_non_exhaustive() && !p.new.is_non_exhaustive())
-            .map(|p| p.named_hit());
-        Ok(hits.map(|hit| hit.finding(self)).collect())
+            .filter(|p| p.lost_modifier("non_exhaustive"))
+            .map(|p| Hit::named(p.new))
+            .collect()
     }
 }

@@ -45,3 +45,46 @@ fn parent_of_finds_the_containing_symbol() {
     assert_eq!(side.parent_of(method).map(Symbol::qualified), Some("B"));
     assert!(side.parent_of(side.get("B").unwrap()).is_none());
 }
+
+fn symbol(qualified: &str, name: &str) -> Symbol {
+    let row = SymbolRow {
+        id: 1,
+        qualified: qualified.into(),
+        name: name.into(),
+        kind: None,
+        source_kind: "trait".into(),
+        visibility: Some("public".into()),
+        internal: false,
+        deprecated: false,
+        parent_id: None,
+        parent_name: None,
+        value: None,
+        type_text: None,
+        file: None,
+        line: None,
+    };
+    Symbol::new(row, None, false, Vec::new())
+}
+
+#[test]
+fn has_name_matches_the_unqualified_name_only() {
+    let side = Side::new(
+        vec![symbol("c::seal::Sealed", "Sealed")],
+        HashSet::new(),
+        HashMap::new(),
+    );
+    assert!(side.has_name("Sealed"));
+    assert!(!side.has_name("c::seal::Sealed"));
+}
+
+#[test]
+fn a_side_finds_its_symbols_by_qualified_name() {
+    let side = Side::new(
+        vec![symbol("c::Shape", "Shape")],
+        HashSet::from(["c::Shape".to_string()]),
+        HashMap::new(),
+    );
+    assert!(side.declares("c::Shape"));
+    assert!(side.is_public("c::Shape"));
+    assert_eq!(side.get("c::Shape").map(Symbol::name), Some("Shape"));
+}

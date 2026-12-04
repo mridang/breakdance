@@ -1,10 +1,8 @@
 //! Breakage rule `TYPE_DERIVE_REMOVED`.
 
-use anyhow::Result;
-use rusqlite::Connection;
-
-use super::facts::Change;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
+use super::facts::WrittenType;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 
 /// A public struct, enum or union stopped implementing a std trait that `#[derive]` writes.
 ///
@@ -16,39 +14,24 @@ use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 /// reads only the `implements` relation.
 pub struct TypeDeriveRemoved;
 
-impl Rule for TypeDeriveRemoved {
-    /// The stable rule id.
-    fn id(&self) -> &'static str {
-        "TYPE_DERIVE_REMOVED"
-    }
+impl Compare for TypeDeriveRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "TYPE_DERIVE_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Removed,
+        message: "public type {symbol} no longer implements derived trait {detail}",
+    };
 
-    /// How serious a finding of this rule is.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The generic category the rule's findings belong to.
-    fn category(&self) -> Category {
-        Category::Removed
-    }
-
-    /// The message template; `{symbol}` and `{detail}` are filled in per finding.
-    fn message(&self) -> &'static str {
-        "public type {symbol} no longer implements derived trait {detail}"
-    }
-
-    /// Compares the two snapshots and returns one finding per change the rule catches.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
             .pairs(&["struct", "enum", "union"])
             .into_iter()
             .flat_map(|p| {
-                p.removed_relations("implements")
+                p.lost_relations("implements", WrittenType::key)
                     .into_iter()
-                    .filter(|t| t.is_derivable())
-                    .map(move |t| p.hit(t.text()))
-            });
-        Ok(hits.map(|hit| hit.finding(self)).collect())
+                    .filter(|text| WrittenType::new(text).is_derivable())
+                    .map(move |text| Hit::about(p.new, text.to_string()))
+            })
+            .collect()
     }
 }

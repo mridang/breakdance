@@ -10,23 +10,25 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(crate) struct Shape {
     modifiers: BTreeSet<String>,
     supertypes: BTreeSet<(String, String)>,
+    relations: Vec<(String, String)>,
     type_params: Vec<TypeParam>,
     attributes: BTreeMap<String, String>,
     supertype_names: BTreeSet<String>,
 }
 
 impl Shape {
-    /// Creates a shape from the modifier keywords, the `(relation, type)` supertype pairs, the
-    /// type parameters in position order and the attribute values by key.
+    /// Creates a shape from the modifier keywords, the `(relation, type)` supertype pairs in
+    /// position order, the type parameters in position order and the attribute values by key.
     pub(crate) fn new(
         modifiers: BTreeSet<String>,
-        supertypes: BTreeSet<(String, String)>,
+        relations: Vec<(String, String)>,
         type_params: Vec<TypeParam>,
         attributes: BTreeMap<String, String>,
     ) -> Self {
         Self {
             modifiers,
-            supertypes,
+            supertypes: relations.iter().cloned().collect(),
+            relations,
             type_params,
             attributes,
             supertype_names: BTreeSet::new(),
@@ -45,6 +47,21 @@ impl Shape {
     /// Whether the symbol carries the modifier keyword as the language wrote it.
     pub(crate) fn has_modifier(&self, word: &str) -> bool {
         self.modifiers.contains(word)
+    }
+
+    /// The modifier keywords of the symbol, sorted.
+    pub(crate) fn modifiers(&self) -> &BTreeSet<String> {
+        &self.modifiers
+    }
+
+    /// The written types the symbol relates to through this relation word, such as `extends`,
+    /// in position order.
+    pub(crate) fn related(&self, relation: &str) -> Vec<&str> {
+        self.relations
+            .iter()
+            .filter(|(word, _)| word == relation)
+            .map(|(_, text)| text.as_str())
+            .collect()
     }
 
     /// The supertypes of the symbol as `(relation, written type)` pairs.
