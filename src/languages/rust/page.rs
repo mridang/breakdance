@@ -5,8 +5,8 @@
 use super::item_page::ItemPage;
 use super::model::{ItemKind, RustSig};
 use super::module_page::ModulePage;
-use super::node::{Node, Skip};
-use crate::base::html::{Entry, Page as Doc, collapse_whitespace};
+use super::read::{Skip, in_member, raw_text_of, text_of};
+use crate::base::html::{Entry, Node, Page as Doc, collapse_whitespace};
 use crate::model::Origin;
 use std::collections::HashMap;
 
@@ -53,22 +53,23 @@ impl<'a> Head<'a> {
 
     /// Reads the head of a rustdoc page; none when the document is not a rustdoc item or module.
     pub(crate) fn parse(src: &'a Doc) -> Option<Self> {
-        let node = Node::wrap(src.root());
+        let node = Node(src.root());
         let generator = node.first(Self::GENERATOR)?;
-        if generator.attr_opt("content") != Some("rustdoc") {
+        if generator.attr("content") != Some("rustdoc") {
             return None;
         }
         let body = node.first(Self::BODY)?;
         let kind = body
             .attr("class")
+            .unwrap_or("")
             .split_whitespace()
             .find(|c| *c != "rustdoc" && *c != "crate")?
             .to_string();
-        let title = node.first(Self::TITLE)?.text(Skip::Nothing);
+        let title = text_of(node.first(Self::TITLE)?, Skip::Nothing);
         let title = title.strip_suffix(" - Rust").unwrap_or(&title).to_string();
         let version = node
             .first(Self::VARS)
-            .map(|m| m.attr("data-rustdoc-version"))
+            .and_then(|m| m.attr("data-rustdoc-version"))
             .and_then(|v| v.split_whitespace().next().map(str::to_string));
         let (name, module) = if kind == "mod" {
             if title.contains(' ') {
@@ -126,16 +127,18 @@ impl<'a> Head<'a> {
 
     /// The page's own docstring.
     pub(crate) fn docs(&self) -> Option<String> {
-        self.node.first(Self::DOCS).map(|d| d.text(Skip::Nothing))
+        self.node
+            .first(Self::DOCS)
+            .map(|d| text_of(d, Skip::Nothing))
     }
 
     /// The text of the item-level element that the selector names, whitespace collapsed.
     pub(crate) fn item_text(&self, css: &str) -> Option<String> {
         self.node
-            .select(css)
+            .all(css)
             .into_iter()
-            .find(|e| !e.in_member())
-            .map(|e| collapse_whitespace(&e.raw_text(Skip::Nothing)))
+            .find(|e| !in_member(*e))
+            .map(|e| collapse_whitespace(&raw_text_of(e, Skip::Nothing)))
     }
 
     /// The entry of a page the reader has no object for: it names the page and carries its
@@ -187,6 +190,8 @@ impl Resolved {
 pub(crate) struct Names(HashMap<String, Resolved>);
 
 impl Names {
+    /// The links of a page, each with the `title` that names the item it points at.
+    const LINKS: &'static str = "a[title]";
     /// Kind words rustdoc puts in the `title` of a link to an item.
     const LINK_KINDS: &'static [&'static str] = &[
         "struct",
@@ -211,15 +216,14 @@ impl Names {
     /// The links of a page's root element, the first link of each text winning.
     pub(crate) fn of(root: Node<'_>, krate: &str) -> Self {
         let links: Vec<(String, Resolved)> = root
-            .select("a[title]")
+            .all(Self::LINKS)
             .into_iter()
             .filter_map(|a| {
-                let title = a.attr("title");
-                let (kind, path) = title.split_once(' ')?;
+                let (kind, path) = a.attr("title")?.split_once(' ')?;
                 if !Self::LINK_KINDS.contains(&kind) {
                     return None;
                 }
-                let text = a.text(Skip::Nothing);
+                let text = text_of(a, Skip::Nothing);
                 (!text.is_empty()).then(|| (text, Resolved::of_path(path, krate)))
             })
             .collect();

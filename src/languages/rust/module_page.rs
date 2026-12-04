@@ -1,10 +1,10 @@
 //! A module page, or the crate root: the module itself, its re-exports and the crate's version.
 
 use super::model::{Draft, Extras, Found, Reading, RustSig};
-use super::node::{Node, Skip};
 use super::page::Head;
+use super::read::{Skip, text_of};
 use super::signature::Reexport;
-use crate::base::html::Entry;
+use crate::base::html::{Entry, Node};
 use crate::model::{Kind, Symbol, Visibility};
 
 /// A page whose body class is `mod`.
@@ -60,7 +60,7 @@ impl<'a> ModulePage<'a> {
                     self.head
                         .node()
                         .first(Self::CRATE_VERSION)
-                        .map(|v| v.text(Skip::Nothing))
+                        .map(|v| text_of(v, Skip::Nothing))
                 } else {
                     None
                 },
@@ -71,7 +71,7 @@ impl<'a> ModulePage<'a> {
         let found = Found::concat(
             self.head
                 .node()
-                .select(Self::REEXPORTS)
+                .all(Self::REEXPORTS)
                 .into_iter()
                 .map(|dt| self.reexport(dt))
                 .collect(),
@@ -83,14 +83,14 @@ impl<'a> ModulePage<'a> {
     /// another crate becomes an `Other` member, and one with no link to its item is a gap.
     fn reexport(&self, dt: Node<'_>) -> Found {
         let module = self.head.module();
-        let Some(re) = Reexport::parse(&dt.text(Skip::Nothing)) else {
+        let Some(re) = Reexport::parse(&text_of(dt, Skip::Nothing)) else {
             return Found::default();
         };
         let name = re.export_name();
         let export = format!("{module}::{name}");
         let target = dt
             .first(Self::TARGET)
-            .map(|a| a.attr("title"))
+            .and_then(|a| a.attr("title"))
             .and_then(|t| t.split_once(' ').map(|(_, p)| p.to_string()));
         match target {
             Some(t) if t.split("::").next() == Some(self.head.krate()) => {

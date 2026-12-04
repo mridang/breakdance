@@ -4,12 +4,12 @@
 
 use super::members::{AssocItem, FieldList, ImplList, VariantList};
 use super::model::{Draft, Extras, Found, ItemKind, Reading, RustSig, Stripped};
-use super::node::{Node, Skip};
 use super::page::{Head, Names};
+use super::read::{Skip, raw_text_of, text_of, where_of};
 use super::signature::{
     Attribute, Callable, Declared, Generic, Scope, Supertraits, Text, WhereClause, deprecation,
 };
-use crate::base::html::{Entry, collapse_whitespace};
+use crate::base::html::{Entry, Node, collapse_whitespace};
 use crate::model::{Symbol, Visibility};
 
 /// A page for one item, read with the names its links resolve to.
@@ -162,12 +162,14 @@ impl<'a> Declaration<'a> {
 
     /// The declaration's text without its where-clause, not normalised.
     pub(crate) fn raw(&self) -> String {
-        self.0.map(|n| n.raw_text(Skip::Where)).unwrap_or_default()
+        self.0
+            .map(|n| raw_text_of(n, Skip::Where))
+            .unwrap_or_default()
     }
 
     /// The declaration's where-clause, normalised; empty when it has none.
     pub(crate) fn wheres(&self) -> String {
-        self.0.map(Node::where_clause).unwrap_or_default()
+        self.0.map(where_of).unwrap_or_default()
     }
 
     /// The attribute lines above the declaration, in order.
@@ -175,9 +177,9 @@ impl<'a> Declaration<'a> {
         let Some(code) = self.0 else {
             return vec![];
         };
-        code.select(Self::ATTRIBUTE)
+        code.all(Self::ATTRIBUTE)
             .into_iter()
-            .map(|a| a.text(Skip::Nothing))
+            .map(|a| text_of(a, Skip::Nothing))
             .map(|line| Attribute::parse(line.trim_start_matches("#[").trim_end_matches(']')))
             .collect()
     }
@@ -300,10 +302,10 @@ impl TypeItem<'_> {
             .collect();
         let members = Found::concat(
             page.node()
-                .select(Self::METHODS)
+                .all(Self::METHODS)
                 .into_iter()
                 .map(|m| {
-                    let provided = m.attr("id").starts_with("method.");
+                    let provided = m.attr("id").unwrap_or("").starts_with("method.");
                     AssocItem(m).read(sc, &id, None, provided)
                 })
                 .collect(),
@@ -311,7 +313,7 @@ impl TypeItem<'_> {
         let dyn_compatible = page
             .node()
             .first(Self::DYN_INFO)
-            .and_then(|d| dyn_compatibility(&d.text(Skip::Nothing)));
+            .and_then(|d| dyn_compatibility(&text_of(d, Skip::Nothing)));
         let own = Draft {
             symbol: Symbol {
                 supertypes,
