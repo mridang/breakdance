@@ -2,12 +2,12 @@
 
 use super::*;
 use crate::model::{Kind, Symbol, Visibility};
-use scraper::Html;
+use scraper::ElementRef;
 use serde_json::json;
 
 /// Enum variants (`section.variant`), their tuple fields (from the heading) and struct fields
 /// (`div.sub-variant` blocks).
-pub(crate) fn variants(doc: &Html, sc: &Scope, path: &str, out: &mut Acc) {
+pub(crate) fn variants(doc: &ElementRef, sc: &Scope, path: &str, out: &mut Acc) {
     for v in doc.select(&sel("section.variant")) {
         let vname = attr_of(&v, "id")
             .strip_prefix("variant.")

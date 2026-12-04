@@ -2,8 +2,8 @@
 
 use super::names::to_uid;
 use super::text::{all, first};
-use crate::base::html::Source;
 use super::types::Links;
+use crate::base::html::Source;
 use scraper::ElementRef;
 
 /// Reads the namespace and the assembly name from the page's `h6` headings.

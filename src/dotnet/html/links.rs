@@ -2,8 +2,8 @@
 
 use super::names::href_uid;
 use super::text::all;
-use crate::base::html::Source;
 use super::types::Links;
+use crate::base::html::Source;
 use scraper::ElementRef;
 
 /// Maps link text to uid for every linked type on the page, plus the page's own type name.

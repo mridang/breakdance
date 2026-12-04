@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::model::{Deprecation, Origin};
-use scraper::Html;
+use scraper::ElementRef;
 use std::collections::HashMap;
 
 /// `Deprecated since 1.2.0: use x` or `Deprecated: x`.
@@ -29,7 +29,7 @@ pub(crate) fn non_empty(s: &str) -> Option<String> {
 
 /// Anchors that name a documented item: text to (origin, path). Built per page so a type name
 /// in a signature resolves to the item it links to.
-pub(crate) fn names_of(doc: &Html, krate: &str) -> HashMap<String, (Origin, Option<String>)> {
+pub(crate) fn names_of(doc: &ElementRef, krate: &str) -> HashMap<String, (Origin, Option<String>)> {
     let mut m = HashMap::new();
     for a in doc.select(&sel("a[title]")) {
         let title = attr_of(&a, "title");

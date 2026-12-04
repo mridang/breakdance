@@ -2,10 +2,10 @@
 
 use super::*;
 use crate::model::{Kind, Symbol, Visibility};
-use scraper::Html;
+use scraper::ElementRef;
 
 /// Struct and union fields: `span#structfield.NAME` with the field's `name: Type` in a `code`.
-pub(crate) fn fields(doc: &Html, sc: &Scope, path: &str, out: &mut Acc) {
+pub(crate) fn fields(doc: &ElementRef, sc: &Scope, path: &str, out: &mut Acc) {
     for s in doc.select(&sel("span.structfield")) {
         let fname = attr_of(&s, "id")
             .strip_prefix("structfield.")

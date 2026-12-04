@@ -1,11 +1,12 @@
 //! Rustdoc HTML conversion of parse.
 
 use super::*;
-use scraper::Html;
+use crate::base::html::Page as Doc;
 
-impl Page {
-    pub(crate) fn parse(src: &str) -> Option<Page> {
-        let doc = Html::parse_document(src);
+impl<'a> Page<'a> {
+    /// Reads the head of a rustdoc page; none when the document is not a rustdoc item or module.
+    pub(crate) fn parse(src: &'a Doc) -> Option<Page<'a>> {
+        let doc = src.root();
         let generator = doc.select(&sel("meta[name=generator]")).next()?;
         if generator.value().attr("content") != Some("rustdoc") {
             return None;
@@ -18,7 +19,6 @@ impl Page {
             .split_whitespace()
             .map(str::to_string)
             .collect();
-        let is_crate = classes.iter().any(|c| c == "crate");
         let kind = classes
             .iter()
             .find(|c| c.as_str() != "rustdoc" && c.as_str() != "crate")?
@@ -44,7 +44,6 @@ impl Page {
         Some(Page {
             doc,
             kind,
-            is_crate,
             module,
             name,
             version,
