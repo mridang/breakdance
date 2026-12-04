@@ -1,23 +1,16 @@
 //! The Ruby language adapter: turns YARD HTML pages into snapshots, and exposes the Ruby rules.
-//! The pages are read through the core `Node` by `class_page`, which reads a class or module page
-//! with its `member` and `docstring` readers and `model` types; `convert` builds the snapshot,
-//! `ext` writes the JSON the symbols carry, and `signature` holds the text readers.
+//! `page` describes a YARD page as a spec and reads it through views, `doc` reads docstrings and
+//! tags, `types` reads type text, and `convert` builds the snapshot from the pages' namespaces.
 
-/// The class and module page reader: reads one YARD page into its entry.
-mod class_page;
-/// Builds the snapshot from the objects the page readers produce.
+/// Builds the snapshot from the namespaces the pages document.
 mod convert;
-/// The documentation readers: a docstring as text, its notes and its tag sections.
-mod docstring;
-/// The single place that writes a symbol's `ext` JSON.
-mod ext;
-/// The members of a page: the summary, the constants, and the methods and attributes.
-mod member;
-/// The Ruby page model: the typed values the page readers produce and the converter reads.
-mod model;
+/// The documentation of an object: its docstring as text and its tags.
+mod doc;
+/// The page spec of a YARD class or module page, and the views over what it reads.
+mod page;
 /// The parser entry points: the Ruby language parser and the HTML adapter.
 pub mod parser;
 /// The Ruby breaking-change rules.
 pub mod rules;
-/// The text readers for signatures: bracket splitting, YARD type notation and parameter lists.
-mod signature;
+/// Ruby type text read into type references.
+mod types;
