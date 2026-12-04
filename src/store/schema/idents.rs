@@ -38,6 +38,19 @@ pub enum Symbol {
     DeprecatedSince,
     DeprecatedForRemoval,
     ExtraJson,
+    /// Position of the symbol's file in `source_file`, or null when it has no location.
+    FilePos,
+    /// The 1-based line the declaration starts on, or null when unknown.
+    Line,
+}
+
+/// The distinct files the symbols of one revision are declared in, each path stored once.
+#[derive(Iden, Clone, Copy)]
+pub enum SourceFile {
+    Table,
+    RevisionId,
+    Position,
+    Path,
 }
 
 #[derive(Iden, Clone, Copy)]

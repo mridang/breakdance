@@ -18,6 +18,7 @@ impl Store {
     ) -> Result<i64> {
         let tx = self.conn.transaction()?;
         let rev = write_revision(&tx, snapshot, format, inputs)?;
+        Store::write_files(&tx, rev, snapshot)?;
         write_symbols(&tx, rev, snapshot)?;
         write_unresolved(&tx, rev, snapshot)?;
         tx.commit()?;
@@ -33,6 +34,39 @@ fn write_symbols(tx: &Transaction, rev: i64, snapshot: &Snapshot) -> Result<()> 
     }
 
     Ok(())
+}
+
+impl Store {
+    /// Stores each distinct file the symbols are declared in once, in the order the symbols first
+    /// name them, so every symbol row can point at its file by position.
+    fn write_files(tx: &Transaction, rev: i64, snapshot: &Snapshot) -> Result<()> {
+        let paths: Vec<&str> = snapshot
+            .symbols
+            .iter()
+            .filter_map(|s| s.location.as_ref().map(|l| l.file.as_str()))
+            .collect();
+        let distinct: Vec<&str> = paths
+            .iter()
+            .enumerate()
+            .filter(|(i, path)| !paths[..*i].contains(path))
+            .map(|(_, path)| *path)
+            .collect();
+        distinct.iter().zip(0i64..).try_for_each(|(path, pos)| {
+            db::exec(
+                tx,
+                Query::insert()
+                    .into_table(schema::SourceFile::Table)
+                    .columns([
+                        schema::SourceFile::RevisionId,
+                        schema::SourceFile::Position,
+                        schema::SourceFile::Path,
+                    ])
+                    .values_panic([rev.into(), pos.into(), path.to_string().into()]),
+            )
+            .map(|_| ())
+        })?;
+        Ok(())
+    }
 }
 
 fn write_unresolved(tx: &Transaction, rev: i64, snapshot: &Snapshot) -> Result<()> {
