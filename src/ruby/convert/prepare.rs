@@ -4,14 +4,15 @@
 use super::context::Ctx;
 use super::filter::noisy;
 use super::rbs_tparams::split_tparam;
+use crate::base::html::Entry;
 use crate::model::Unresolved;
-use crate::ruby::dump::{Input, RDecl, YObj};
+use crate::ruby::dump::{Input, RDecl, RbSig};
 use crate::ruby::text::strip_abs;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The inputs kept for the merge, with the type context and the package root built from them.
 pub(crate) struct Prepared<'a> {
-    pub(crate) yards: Vec<&'a YObj>,
+    pub(crate) yards: Vec<&'a Entry<RbSig>>,
     pub(crate) rdecls: Vec<&'a RDecl>,
     pub(crate) ctx: Ctx,
     pub(crate) root: Option<String>,
@@ -21,16 +22,10 @@ pub(crate) struct Prepared<'a> {
 /// Prepares the merge of `inp`, starting from the notes `notes` the input carries about itself.
 pub(crate) fn prepare(inp: &Input, notes: Vec<Unresolved>) -> Prepared<'_> {
     let mut un = notes;
-    let yards: Vec<&YObj> = inp
+    let yards: Vec<&Entry<RbSig>> = inp
         .yard
         .iter()
-        .filter(|o| {
-            o.path.is_some()
-                && !noisy(
-                    o.file.as_deref().unwrap_or(""),
-                    o.path.as_deref().unwrap_or(""),
-                )
-        })
+        .filter(|o| !o.path.is_empty() && !noisy(o.sig.file.as_deref().unwrap_or(""), &o.path))
         .collect();
     let mut rdecls: Vec<&RDecl> = vec![];
     for d in &inp.rbs {
@@ -53,7 +48,7 @@ pub(crate) fn prepare(inp: &Input, notes: Vec<Unresolved>) -> Prepared<'_> {
     }
     let mut known = BTreeSet::new();
     for o in &yards {
-        known.insert(strip_abs(o.path.as_deref().unwrap()).to_string());
+        known.insert(strip_abs(&o.path).to_string());
     }
     for d in &rdecls {
         if matches!(

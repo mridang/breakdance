@@ -1,6 +1,7 @@
 //! Stores the raw YARD and RBS fields that have no model slot in a symbol's extension map.
 
-use crate::ruby::dump::{RMember, YMethod};
+use crate::base::html::Entry;
+use crate::ruby::dump::{RMember, RbSig};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -25,41 +26,35 @@ pub(crate) fn put(ext: &mut BTreeMap<String, Value>, key: &str, val: Value) {
 }
 
 /// Stores the raw YARD method fields that have no model slot.
-pub(crate) fn yard_method_ext(ext: &mut BTreeMap<String, Value>, m: &YMethod) {
-    if let Some(v) = &m.scope {
-        put(ext, "scope", json!(v));
+pub(crate) fn yard_method_ext(ext: &mut BTreeMap<String, Value>, m: &Entry<RbSig>) {
+    let s = &m.sig;
+    put(ext, "scope", json!(s.scope.word()));
+    if let Some(v) = s.visibility {
+        put(ext, "visibility", json!(v.word()));
     }
-    if let Some(v) = &m.visibility {
-        put(ext, "visibility", json!(v));
-    }
-    if let Some(v) = &m.path {
-        put(ext, "path", json!(v));
-    }
-    if let Some(v) = &m.file {
+    put(ext, "path", json!(m.path));
+    if let Some(v) = &s.file {
         put(ext, "file", json!(v));
     }
-    if let Some(v) = m.line {
+    if let Some(v) = s.line {
         put(ext, "line", json!(v));
     }
-    if m.dynamic == Some(true) {
-        put(ext, "dynamic", json!(true));
-    }
-    if m.explicit == Some(true) {
+    if s.explicit {
         put(ext, "explicit", json!(true));
     }
-    if m.attr {
+    if s.accessor {
         put(ext, "attr", json!(true));
     }
-    if !m.params.is_empty() {
-        let raw: Vec<Value> = m
+    if !s.params.is_empty() {
+        let raw: Vec<Value> = s
             .params
             .iter()
             .map(|p| json!({"name": p.name, "default": p.default}))
             .collect();
         put(ext, "params", json!(raw));
     }
-    if !m.tags.is_empty() {
-        put(ext, "tags", json!(m.tags));
+    if !s.tags.is_empty() {
+        put(ext, "tags", json!(s.tags));
     }
 }
 

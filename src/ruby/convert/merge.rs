@@ -2,8 +2,9 @@
 //! the aliases.
 
 use super::context::Ctx;
+use crate::base::html::Entry;
 use crate::model::{Symbol, Unresolved};
-use crate::ruby::dump::{RMember, YMethod};
+use crate::ruby::dump::{RMember, RbSig};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -12,7 +13,7 @@ pub(crate) struct MAcc<'a> {
     pub(crate) owner: String,
     pub(crate) name: String,
     pub(crate) stat: bool,
-    pub(crate) yard: Option<&'a YMethod>,
+    pub(crate) yard: Option<&'a Entry<RbSig>>,
     pub(crate) rbs: Vec<&'a RMember>,
 }
 
@@ -25,7 +26,7 @@ pub(crate) struct AAcc<'a> {
     pub(crate) stat: bool,
     pub(crate) read: bool,
     pub(crate) write: bool,
-    pub(crate) methods: Vec<&'a YMethod>,
+    pub(crate) methods: Vec<&'a Entry<RbSig>>,
     pub(crate) rbs: Vec<&'a RMember>,
     pub(crate) extra: BTreeMap<String, Value>,
 }

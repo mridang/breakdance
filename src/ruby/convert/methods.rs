@@ -7,6 +7,7 @@ use super::filter::vis;
 use super::merge::Merge;
 use super::signature::build_signature;
 use crate::model::{Kind, Symbol, Visibility};
+use crate::ruby::dump::Access;
 use serde_json::json;
 
 /// Builds one symbol for each merged method, from its YARD entry and its RBS members.
@@ -23,7 +24,7 @@ pub(crate) fn methods(m: &mut Merge<'_>) {
         if a.stat {
             s.modifiers.push("static".into());
         }
-        let yv = a.yard.and_then(|y| y.visibility.as_deref());
+        let yv = a.yard.and_then(|y| y.sig.visibility).map(Access::word);
         let rv = a.rbs.first().and_then(|r| r.visibility.as_deref());
         s.visibility = match (yv, rv) {
             (Some(y), r) => {
@@ -52,18 +53,18 @@ pub(crate) fn methods(m: &mut Merge<'_>) {
         }
         if let Some(y) = a.yard {
             yard_method_ext(&mut s.ext, y);
-            let doc = y.docstring.clone().unwrap_or_default();
+            let doc = y.docs.clone().unwrap_or_default();
             s.docs = clean_doc(&doc);
-            s.internal = is_internal(&doc, &y.tags);
-            s.deprecated = deprecation(y.deprecated, &y.tags);
-            s.annotations = tag_annotations(&y.tags);
-            if let Some(e) = examples(&y.tags) {
+            s.internal = is_internal(&doc, &y.sig.tags);
+            s.deprecated = deprecation(y.sig.deprecated, &y.sig.tags);
+            s.annotations = tag_annotations(&y.sig.tags);
+            if let Some(e) = examples(&y.sig.tags) {
                 s.ext.insert("examples".into(), e);
             }
-            if let Some(f) = &y.file {
+            if let Some(f) = &y.sig.file {
                 s.ext.insert("file".into(), json!(f));
             }
-            if let Some(l) = y.line {
+            if let Some(l) = y.sig.line {
                 s.ext.insert("line".into(), json!(l));
             }
         }
