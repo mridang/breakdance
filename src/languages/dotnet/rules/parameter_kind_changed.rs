@@ -1,10 +1,12 @@
 //! The breakage rule for a parameter whose kind changes between a value and a variadic form.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::facts::api::Api;
+use super::facts::param::Passing;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Catches a parameter whose kind changes between a value and a variadic (`params`) form.
 ///
@@ -17,30 +19,15 @@ use rusqlite::Connection;
 /// `PARAMETER_REFERENCE_CHANGED`.
 pub struct ParameterKindChanged;
 
-impl Rule for ParameterKindChanged {
-    fn id(&self) -> &'static str {
-        "PARAMETER_KIND_CHANGED"
-    }
+impl Compare for ParameterKindChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_KIND_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Signature,
+        message: "{kind} {symbol} changed the kind of parameter {param}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Signature
-    }
-
-    fn message(&self) -> &'static str {
-        "{kind} {symbol} changed the kind of parameter {param}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
-            .pairs()
-            .into_iter()
-            .flat_map(|pairing| pairing.changed_kinds())
-            .collect();
-        Ok(Hit::findings(hits, self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.changed_params(|old, new| old.changed_kind_by_value(new))
     }
 }

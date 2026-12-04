@@ -1,40 +1,31 @@
-//! One parameter of a callable symbol, as the rules compare it.
+//! How a .NET parameter is passed.
 
-use super::type_ref::TypeRef;
+use crate::ir::rules::core::param::Param;
 
-/// One parameter of a callable symbol, matched across the two sides by its name.
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Param {
-    /// The parameter name.
-    pub(crate) name: String,
-    /// Whether the parameter has a default value, so a caller may leave it out.
-    pub(crate) optional: bool,
-    /// The declared type.
-    pub(crate) ty: TypeRef,
-    /// The raw parameter kind as the snapshot spells it (`by_ref`, `out`, `variadic`, ...).
-    pub(crate) kind: String,
-    /// The written default value, `None` when there is none.
-    pub(crate) default: Option<String>,
+/// The .NET facts of a parameter: whether it is passed by reference.
+pub(crate) trait Passing {
+    /// Whether the parameter is passed by reference, with `ref` or `out`.
+    fn is_by_ref(&self) -> bool;
+
+    /// Whether the parameter's kind differs from `other`'s and neither is passed by reference:
+    /// a change between a value and a variadic form.
+    fn changed_kind_by_value(&self, other: &Param) -> bool;
+
+    /// Whether the parameter's kind differs from `other`'s and one of them is passed by
+    /// reference.
+    fn changed_passing(&self, other: &Param) -> bool;
 }
 
-impl Param {
-    /// Whether the parameter is passed by reference, with `ref` or `out`.
-    pub(crate) fn is_by_ref(&self) -> bool {
-        matches!(self.kind.as_str(), "by_ref" | "out")
+impl Passing for Param {
+    fn is_by_ref(&self) -> bool {
+        matches!(self.kind(), "by_ref" | "out")
     }
 
-    /// Whether a caller must pass the parameter, because it has no default value.
-    pub(crate) fn is_required(&self) -> bool {
-        !self.optional
+    fn changed_kind_by_value(&self, other: &Param) -> bool {
+        self.kind() != other.kind() && !self.is_by_ref() && !other.is_by_ref()
     }
 
-    /// Whether the parameter's kind differs from the same parameter on the other side.
-    pub(crate) fn kind_differs(&self, after: &Param) -> bool {
-        self.kind != after.kind
-    }
-
-    /// Whether both sides write a default value and the two values differ.
-    pub(crate) fn default_differs(&self, after: &Param) -> bool {
-        matches!((&self.default, &after.default), (Some(a), Some(b)) if a != b)
+    fn changed_passing(&self, other: &Param) -> bool {
+        self.kind() != other.kind() && (self.is_by_ref() || other.is_by_ref())
     }
 }

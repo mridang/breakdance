@@ -1,10 +1,12 @@
 //! The review rule for a parameter whose type changes.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::facts::NONE;
+use super::facts::api::Api;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Flags a parameter, matched by name, whose type text changes.
 ///
@@ -17,30 +19,31 @@ use rusqlite::Connection;
 /// present on both sides.
 pub struct ParameterTypeChanged;
 
-impl Rule for ParameterTypeChanged {
-    fn id(&self) -> &'static str {
-        "PARAMETER_TYPE_CHANGED"
-    }
+impl Compare for ParameterTypeChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_TYPE_CHANGED",
+        severity: Severity::Review,
+        category: Category::Type,
+        message: "{kind} {symbol} changed the type of parameter {param} from {old} to {new}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Review
-    }
-
-    fn category(&self) -> Category {
-        Category::Type
-    }
-
-    fn message(&self) -> &'static str {
-        "{kind} {symbol} changed the type of parameter {param} from {old} to {new}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
-            .pairs()
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
+            .api_pairs()
             .into_iter()
-            .flat_map(|pairing| pairing.retyped_parameters())
-            .collect();
-        Ok(Hit::findings(hits, self))
+            .flat_map(|pair| {
+                pair.params_from_old()
+                    .into_iter()
+                    .filter_map(move |(old, new)| {
+                        let new = new.filter(|new| old.type_differs_from(new))?;
+                        Some(
+                            Hit::at(pair.new)
+                                .with("param", old.name())
+                                .with("old", old.type_text().unwrap_or(NONE))
+                                .with("new", new.type_text().unwrap_or(NONE)),
+                        )
+                    })
+            })
+            .collect()
     }
 }

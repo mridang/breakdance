@@ -1,10 +1,11 @@
 //! The breakage rule for a new bound on an existing type parameter.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::facts::api::Api;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Catches a new bound on an existing type parameter, matched by name.
 ///
@@ -16,30 +17,23 @@ use rusqlite::Connection;
 /// (those are reported by `GENERIC_PARAMETERS_CHANGED`).
 pub struct GenericConstraintAdded;
 
-impl Rule for GenericConstraintAdded {
-    fn id(&self) -> &'static str {
-        "GENERIC_CONSTRAINT_ADDED"
-    }
+impl Compare for GenericConstraintAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "GENERIC_CONSTRAINT_ADDED",
+        severity: Severity::Breaking,
+        category: Category::Added,
+        message: "{kind} {symbol} added a constraint to the type parameter {type_param}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Added
-    }
-
-    fn message(&self) -> &'static str {
-        "{kind} {symbol} added a constraint to the type parameter {type_param}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
-            .pairs()
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
+            .api_pairs()
             .into_iter()
-            .flat_map(|pairing| pairing.added_constraints())
-            .collect();
-        Ok(Hit::findings(hits, self))
+            .flat_map(|pair| {
+                pair.added_bounds()
+                    .into_iter()
+                    .map(move |param| Hit::at(pair.new).with("type_param", param.name()))
+            })
+            .collect()
     }
 }

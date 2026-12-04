@@ -1,13 +1,11 @@
-//! The facts the .NET breakage rules read: symbols, their parameters and type parameters, the pairs
-//! of old and new symbols, and the hits a rule turns into findings.
+//! The facts that only the .NET rules read: which symbols are API, how far they reach, how a
+//! parameter is passed, and what a change obliges others to provide. Everything else comes from
+//! the shared rules core.
 
-pub(crate) mod change;
-pub(crate) mod hit;
-pub(crate) mod loader;
+pub(crate) mod api;
 pub(crate) mod member;
-pub(crate) mod pairing;
 pub(crate) mod param;
 pub(crate) mod reach;
-pub(crate) mod side;
-pub(crate) mod type_param;
-pub(crate) mod type_ref;
+
+/// The text a message prints for a type that the snapshot does not record.
+pub(crate) const NONE: &str = "<none>";

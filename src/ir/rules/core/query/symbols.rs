@@ -32,6 +32,7 @@ impl SymbolQuery {
             .column((IrSymbol::Table, IrSymbol::Kind))
             .column((IrSymbol::Table, IrSymbol::SourceKind))
             .column((IrSymbol::Table, IrSymbol::Visibility))
+            .column((IrSymbol::Table, IrSymbol::Internal))
             .column((IrSymbol::Table, IrSymbol::ParentId))
             .column((IrSymbol::Table, IrSymbol::ParentName))
             .column((IrSymbol::Table, IrSymbol::Value))

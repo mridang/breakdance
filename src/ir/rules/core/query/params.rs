@@ -28,6 +28,11 @@ impl ParamQuery {
                     row.get("position")?,
                     row.get("name")?,
                     row.get("type_text")?,
+                )
+                .with_passing(
+                    row.get("optional")?,
+                    row.get("source_kind")?,
+                    row.get("default_text")?,
                 ),
             ))
         })?;
@@ -47,6 +52,9 @@ impl ParamQuery {
             .column((IrParam::Table, IrParam::SymbolId))
             .column((IrParam::Table, IrParam::Position))
             .column((IrParam::Table, IrParam::Name))
+            .column((IrParam::Table, IrParam::Optional))
+            .column((IrParam::Table, IrParam::SourceKind))
+            .column((IrParam::Table, IrParam::DefaultText))
             .expr_as(
                 Expr::col((IrType::Table, IrType::Text)),
                 Alias::new("type_text"),

@@ -1,10 +1,11 @@
 //! The breakage rule for an optional parameter that becomes required.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::facts::api::Api;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Catches an optional parameter that becomes required on the new side.
 ///
@@ -16,30 +17,15 @@ use rusqlite::Connection;
 /// `PARAMETER_REQUIRED_ADDED`).
 pub struct ParameterRequiredChanged;
 
-impl Rule for ParameterRequiredChanged {
-    fn id(&self) -> &'static str {
-        "PARAMETER_REQUIRED_CHANGED"
-    }
+impl Compare for ParameterRequiredChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_REQUIRED_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Modifier,
+        message: "{kind} {symbol} made the parameter {param} required",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Modifier
-    }
-
-    fn message(&self) -> &'static str {
-        "{kind} {symbol} made the parameter {param} required"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
-            .pairs()
-            .into_iter()
-            .flat_map(|pairing| pairing.made_required())
-            .collect();
-        Ok(Hit::findings(hits, self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.changed_params(|old, new| old.is_optional() && !new.is_optional())
     }
 }

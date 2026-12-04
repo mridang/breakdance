@@ -1,13 +1,19 @@
 //! One symbol of a snapshot, with the facts the comparison rules read from it.
 
 use super::param::Param;
+use super::shape::Shape;
 use crate::ir::rules::core::query::symbol_row::SymbolRow;
+use crate::ir::vocab::{SymbolKind, Visibility};
 
-/// A symbol as one snapshot records it: its name, kind, value, type, signature and parameters.
+/// A symbol as one snapshot records it: its name, kind, visibility, value, type, signature,
+/// parameters and shape.
 pub(crate) struct Symbol {
     qualified: String,
     kind: Option<String>,
     source_kind: String,
+    visibility: Option<String>,
+    internal: bool,
+    parent: Option<String>,
     value: Option<String>,
     type_text: Option<String>,
     has_signature: bool,
@@ -16,6 +22,7 @@ pub(crate) struct Symbol {
     params: Vec<Param>,
     file: Option<String>,
     line: Option<i64>,
+    shape: Shape,
 }
 
 impl Symbol {
@@ -33,13 +40,22 @@ impl Symbol {
             qualified: row.qualified,
             kind: row.kind,
             source_kind: row.source_kind,
+            visibility: row.visibility,
+            internal: row.internal,
+            parent: row.parent_name,
             value: row.value.filter(|v| !v.is_empty()),
             type_text: row.type_text,
             is_alias,
             params,
             file: row.file,
             line: row.line,
+            shape: Shape::default(),
         }
+    }
+
+    /// The same symbol with the modifiers, supertypes, type parameters and attributes it declares.
+    pub(crate) fn with_shape(self, shape: Shape) -> Self {
+        Self { shape, ..self }
     }
 
     /// The fully qualified name of the symbol.
@@ -62,6 +78,36 @@ impl Symbol {
     /// The source kind the extractor recorded for the symbol, such as `function` or `struct`.
     pub(crate) fn source_kind(&self) -> &str {
         &self.source_kind
+    }
+
+    /// Whether the extractor mapped the symbol to this kind.
+    pub(crate) fn is_kind(&self, kind: SymbolKind) -> bool {
+        self.kind.as_deref() == Some(kind.as_str())
+    }
+
+    /// The visibility of the symbol, when the snapshot records a known one.
+    pub(crate) fn visibility(&self) -> Option<Visibility> {
+        self.visibility.as_deref()?.parse().ok()
+    }
+
+    /// Whether the symbol is hidden from consumers even though its visibility shows it.
+    pub(crate) fn is_internal(&self) -> bool {
+        self.internal
+    }
+
+    /// The qualified name of the enclosing symbol, when there is one.
+    pub(crate) fn parent(&self) -> Option<&str> {
+        self.parent.as_deref()
+    }
+
+    /// The modifiers, supertypes, type parameters and attributes the symbol declares.
+    pub(crate) fn shape(&self) -> &Shape {
+        &self.shape
+    }
+
+    /// Whether the symbol carries the modifier keyword as the language wrote it.
+    pub(crate) fn has_modifier(&self, word: &str) -> bool {
+        self.shape.has_modifier(word)
     }
 
     /// Whether the symbol is an interface.
@@ -117,6 +163,11 @@ impl Symbol {
     /// The parameters of the symbol, in position order.
     pub(crate) fn params(&self) -> &[Param] {
         &self.params
+    }
+
+    /// The parameter with the given name, when there is one.
+    pub(crate) fn param_named(&self, name: &str) -> Option<&Param> {
+        self.params.iter().find(|p| p.name() == name)
     }
 
     /// The parameter at the given position, when there is one.

@@ -1,10 +1,12 @@
 //! The breakage rule for an API member that stops being `virtual` or `abstract`.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::facts::api::Api;
+use super::facts::member::Member;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Catches an API member that was `virtual` or `abstract` and is neither on the new side.
 ///
@@ -16,30 +18,19 @@ use rusqlite::Connection;
 /// Exceptions: a member that stays `virtual`, `abstract` or `override`, and non-API members.
 pub struct MemberVirtualRemoved;
 
-impl Rule for MemberVirtualRemoved {
-    fn id(&self) -> &'static str {
-        "MEMBER_VIRTUAL_REMOVED"
-    }
+impl Compare for MemberVirtualRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "MEMBER_VIRTUAL_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Removed,
+        message: "{kind} {symbol} is no longer virtual",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Removed
-    }
-
-    fn message(&self) -> &'static str {
-        "{kind} {symbol} is no longer virtual"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
-            .pairs()
-            .into_iter()
-            .filter_map(|pairing| pairing.lost_override_point())
-            .collect();
-        Ok(Hit::findings(hits, self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.changed_pairs(|pair| {
+            pair.old.is_overridable()
+                && !pair.new.is_overridable()
+                && !pair.new.has_modifier("override")
+        })
     }
 }

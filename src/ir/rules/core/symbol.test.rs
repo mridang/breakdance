@@ -11,6 +11,7 @@ fn row(source_kind: &str, value: Option<&str>) -> SymbolRow {
         kind: None,
         source_kind: source_kind.into(),
         visibility: Some("public".into()),
+        internal: false,
         parent_id: None,
         parent_name: None,
         value: value.map(String::from),
@@ -48,4 +49,34 @@ fn describe_params_from_lists_the_tail_in_order() {
     ];
     let symbol = Symbol::new(row("function", None), None, false, params);
     assert_eq!(symbol.describe_params_from(1), "b: string");
+}
+
+#[test]
+fn kind_visibility_and_modifiers_are_read_from_the_row_and_shape() {
+    let protected = SymbolRow {
+        kind: Some("Method".into()),
+        visibility: Some("protected".into()),
+        parent_name: Some("pkg.Owner".into()),
+        ..row("method", None)
+    };
+    let shape = Shape::new(
+        ["virtual".to_string()].into(),
+        Default::default(),
+        Vec::new(),
+        Default::default(),
+    );
+    let symbol = Symbol::new(protected, None, false, Vec::new()).with_shape(shape);
+    assert!(symbol.is_kind(SymbolKind::Method));
+    assert_eq!(symbol.visibility(), Some(Visibility::Protected));
+    assert_eq!(symbol.parent(), Some("pkg.Owner"));
+    assert!(symbol.has_modifier("virtual"));
+    assert!(!symbol.is_internal());
+}
+
+#[test]
+fn param_named_finds_a_parameter_by_name() {
+    let params = vec![Param::new(0, "a".into(), Some("int".into()))];
+    let symbol = Symbol::new(row("function", None), None, false, params);
+    assert_eq!(symbol.param_named("a").map(Param::position), Some(0));
+    assert!(symbol.param_named("b").is_none());
 }

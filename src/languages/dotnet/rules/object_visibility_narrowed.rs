@@ -1,10 +1,12 @@
 //! The breakage rule for a public or protected member that becomes less visible.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::facts::api::Api;
+use super::facts::member::Member;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Catches a public or protected member whose visibility drops on the new side.
 ///
@@ -15,30 +17,24 @@ use rusqlite::Connection;
 /// Exceptions: members that were not API on the old side, such as internal or hidden ones.
 pub struct ObjectVisibilityNarrowed;
 
-impl Rule for ObjectVisibilityNarrowed {
-    fn id(&self) -> &'static str {
-        "OBJECT_VISIBILITY_NARROWED"
-    }
+impl Compare for ObjectVisibilityNarrowed {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "OBJECT_VISIBILITY_NARROWED",
+        severity: Severity::Breaking,
+        category: Category::Narrowed,
+        message: "{kind} {symbol} was narrowed to {visibility}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Narrowed
-    }
-
-    fn message(&self) -> &'static str {
-        "{kind} {symbol} was narrowed to {visibility}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
-            .pairs()
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
+            .api_pairs()
             .into_iter()
-            .filter_map(|pairing| pairing.narrowed_visibility())
-            .collect();
-        Ok(Hit::findings(hits, self))
+            .filter_map(|pair| {
+                let (before, after) = (pair.old.reach()?, pair.new.reach()?);
+                after
+                    .is_narrower_than(before)
+                    .then(|| Hit::at(pair.new).with("visibility", after.word()))
+            })
+            .collect()
     }
 }

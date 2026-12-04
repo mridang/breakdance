@@ -1,10 +1,12 @@
 //! The review rule for a field or property whose declared type changes.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::facts::NONE;
+use super::facts::api::Api;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Flags a field or property whose declared type text changes.
 ///
@@ -16,30 +18,24 @@ use rusqlite::Connection;
 /// Exceptions: symbols whose type text is the same on both sides.
 pub struct MemberTypeChanged;
 
-impl Rule for MemberTypeChanged {
-    fn id(&self) -> &'static str {
-        "MEMBER_TYPE_CHANGED"
-    }
+impl Compare for MemberTypeChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "MEMBER_TYPE_CHANGED",
+        severity: Severity::Review,
+        category: Category::Type,
+        message: "{kind} {symbol} changed type from {old} to {new}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Review
-    }
-
-    fn category(&self) -> Category {
-        Category::Type
-    }
-
-    fn message(&self) -> &'static str {
-        "{kind} {symbol} changed type from {old} to {new}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
-            .pairs()
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
+            .api_pairs()
             .into_iter()
-            .filter_map(|pairing| pairing.retyped())
-            .collect();
-        Ok(Hit::findings(hits, self))
+            .filter(|pair| pair.type_changed())
+            .map(|pair| {
+                Hit::at(pair.new)
+                    .with("old", pair.old.type_text().unwrap_or(NONE))
+                    .with("new", pair.new.type_text().unwrap_or(NONE))
+            })
+            .collect()
     }
 }

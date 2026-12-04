@@ -1,10 +1,11 @@
 //! The breakage rule for a callable member added to a type that other code implements or inherits.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::facts::api::Api;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Catches a new callable member on an existing interface, or an abstract member on an existing
 /// base type.
@@ -19,25 +20,15 @@ use rusqlite::Connection;
 /// with a default implementation (`default` in an interface), and a member that is not API.
 pub struct InterfaceMemberAdded;
 
-impl Rule for InterfaceMemberAdded {
-    fn id(&self) -> &'static str {
-        "INTERFACE_MEMBER_ADDED"
-    }
+impl Compare for InterfaceMemberAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "INTERFACE_MEMBER_ADDED",
+        severity: Severity::Breaking,
+        category: Category::Added,
+        message: "{kind} {symbol} was added to a type that others implement or inherit",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Added
-    }
-
-    fn message(&self) -> &'static str {
-        "{kind} {symbol} was added to a type that others implement or inherit"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        Ok(Hit::findings(change.added_obligations(), self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.added_obligations()
     }
 }

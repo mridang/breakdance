@@ -1,10 +1,11 @@
 //! The breakage rule for an API member that moves between `static` and instance.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::facts::api::Api;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Catches an API member that changes between `static` and instance.
 ///
@@ -16,30 +17,15 @@ use rusqlite::Connection;
 /// Exceptions: members that keep the same static-ness, and non-API members.
 pub struct MemberStaticChanged;
 
-impl Rule for MemberStaticChanged {
-    fn id(&self) -> &'static str {
-        "MEMBER_STATIC_CHANGED"
-    }
+impl Compare for MemberStaticChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "MEMBER_STATIC_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Modifier,
+        message: "{kind} {symbol} changed between static and instance",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Modifier
-    }
-
-    fn message(&self) -> &'static str {
-        "{kind} {symbol} changed between static and instance"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
-            .pairs()
-            .into_iter()
-            .filter_map(|pairing| pairing.toggled_static())
-            .collect();
-        Ok(Hit::findings(hits, self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.changed_pairs(|pair| pair.toggled_modifier("static"))
     }
 }

@@ -4,13 +4,15 @@ use super::spec::RuleSpec;
 use super::symbol::Symbol;
 use crate::ir::rule::{Finding, render};
 
-/// A symbol a comparison rule reports, with the detail that the finding's message shows.
+/// A symbol a comparison rule reports, with the detail that the finding's message shows and any
+/// further placeholder values the rule's message names.
 pub(crate) struct Hit {
     symbol: String,
     kind: String,
     detail: String,
     file: Option<String>,
     line: Option<i64>,
+    extra: Vec<(&'static str, String)>,
 }
 
 impl Hit {
@@ -23,26 +25,55 @@ impl Hit {
             detail,
             file,
             line,
+            extra: Vec::new(),
         }
+    }
+
+    /// A hit about `symbol` with no detail, for a message that names only its own placeholders.
+    pub(crate) fn at(symbol: &Symbol) -> Hit {
+        Hit::about(symbol, String::new())
+    }
+
+    /// The same hit with one more placeholder value, which fills `{key}` in the message.
+    pub(crate) fn with(self, key: &'static str, value: impl Into<String>) -> Hit {
+        Hit {
+            extra: self
+                .extra
+                .into_iter()
+                .chain([(key, value.into())])
+                .collect(),
+            ..self
+        }
+    }
+
+    /// The same hit with the kind word that fills `{kind}` replaced.
+    pub(crate) fn with_kind(self, kind: String) -> Hit {
+        Hit { kind, ..self }
     }
 
     /// Turns the hit into a finding of the rule that declares `spec`, filling the message template
     /// with the hit's values.
     pub(crate) fn into_finding(self, spec: &RuleSpec) -> Finding {
+        let vars: Vec<(&str, &str)> = [
+            ("kind", self.kind.as_str()),
+            ("symbol", self.symbol.as_str()),
+            ("detail", self.detail.as_str()),
+        ]
+        .into_iter()
+        .chain(self.extra.iter().map(|(key, value)| (*key, value.as_str())))
+        .collect();
+        let message = render(spec.message, &vars);
         Finding {
             rule: spec.id,
             severity: spec.severity,
-            message: render(
-                spec.message,
-                &[
-                    ("kind", &self.kind),
-                    ("symbol", &self.symbol),
-                    ("detail", &self.detail),
-                ],
-            ),
+            message,
             symbol: self.symbol,
             file: self.file,
             line: self.line,
         }
     }
 }
+
+#[cfg(test)]
+#[path = "hit.test.rs"]
+mod tests;

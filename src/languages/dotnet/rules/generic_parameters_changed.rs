@@ -1,10 +1,11 @@
 //! The review rule for a symbol whose type parameter names or count change.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::facts::api::Api;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Flags a symbol whose type parameter names or count change.
 ///
@@ -16,30 +17,15 @@ use rusqlite::Connection;
 /// Exceptions: symbols whose type parameter names are the same on both sides.
 pub struct GenericParametersChanged;
 
-impl Rule for GenericParametersChanged {
-    fn id(&self) -> &'static str {
-        "GENERIC_PARAMETERS_CHANGED"
-    }
+impl Compare for GenericParametersChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "GENERIC_PARAMETERS_CHANGED",
+        severity: Severity::Review,
+        category: Category::Type,
+        message: "{kind} {symbol} changed its type parameters",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Review
-    }
-
-    fn category(&self) -> Category {
-        Category::Type
-    }
-
-    fn message(&self) -> &'static str {
-        "{kind} {symbol} changed its type parameters"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
-            .pairs()
-            .into_iter()
-            .filter_map(|pairing| pairing.type_parameters_changed())
-            .collect();
-        Ok(Hit::findings(hits, self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.changed_pairs(|pair| pair.type_param_names_changed())
     }
 }

@@ -7,6 +7,8 @@ pub(crate) mod hit;
 pub(crate) mod param;
 pub(crate) mod public_api;
 pub mod query;
+pub(crate) mod shape;
 pub(crate) mod side;
 pub(crate) mod spec;
 pub(crate) mod symbol;
+pub(crate) mod type_param;
