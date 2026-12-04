@@ -25,9 +25,9 @@ fn an_item_page_is_one_entry_named_by_its_path() {
 }
 
 #[test]
-fn the_crate_root_keeps_its_kind_in_the_extras() {
+fn the_crate_root_is_marked_in_its_signature() {
     let e = read(CRATE).remove(0);
-    assert_eq!(e.extra.get("rust_kind").unwrap(), "crate");
+    assert!(e.sig.crate_root);
 }
 
 #[test]
