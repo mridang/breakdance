@@ -4,7 +4,8 @@ use super::*;
 fn exit_code_is_0_when_there_is_nothing_to_report() {
     let empty = scratch(
         "empty.json",
-        r#"{"schema_version":1,"language":"java","package":"p","source":{"tool":"t","tool_version":null,"format_version":null},"symbols":[],"unresolved":[]}"#,
+        r#"{"schema_version":1,"language":"java","package":"p",
+"source":{"tool":"t","tool_version":null,"format_version":null},"symbols":[],"unresolved":[]}"#,
     );
     let o = run(&["check", &empty]);
     assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));

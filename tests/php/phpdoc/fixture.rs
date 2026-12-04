@@ -8,8 +8,8 @@ pub(crate) const FIXTURE: &str = r#"<?xml version="1.0"?>
 <class final="true" abstract="false" namespace="\N1" line="3">
   <name>C</name>
   <full_name>\N1\C</full_name>
-  <docblock
-  line="3"><description>First &amp; only &lt;one&gt;.</description><long-description></long-description></docblock>
+  <docblock   line="3"><description>First &amp; only &lt;one&gt;.</description><long-description
+></long-description></docblock>
   <implements>\N1\Iface</implements>
   <extends>\N1\Base</extends>
   <constant namespace="\N1\C" line="2" visibility="public">

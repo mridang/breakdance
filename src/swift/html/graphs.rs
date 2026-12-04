@@ -61,7 +61,10 @@ pub(crate) fn graphs(pages: &[&str]) -> Result<Vec<Value>> {
 /// One module's symbol graph with the format header the JSON path expects.
 fn module_graph(module: String, symbols: Vec<Value>, relationships: Vec<Value>) -> Value {
     json!({
-        "metadata": {"formatVersion": {"major": 0, "minor": 6, "patch": 0}, "generator": "docc-html"},
+        "metadata": {
+            "formatVersion": {"major": 0, "minor": 6, "patch": 0},
+            "generator": "docc-html"
+        },
         "module": {"name": module, "platform": {}},
         "symbols": symbols,
         "relationships": relationships,

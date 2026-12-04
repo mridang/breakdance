@@ -53,8 +53,11 @@ class="element-name">area</span><wbr><span class="parameters">(double&nbsp;scale
  href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html"
  title="class or interface in java.io" class="external-link">IOException</a></span></div>
 <div class="block">Area of the shape.</div>
-<dl
-class="notes"><dt>Parameters:</dt><dd><code>scale</code> - the scale</dd><dt>Returns:</dt><dd>the area</dd><dt>Throws:</dt><dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></code> - on failure</dd></dl>
+<dl class="notes"><dt>Parameters:</dt><dd><code>scale</code> - the scale</dd><dt>Returns:</dt><dd
+>the area</dd><dt>Throws:</dt><dd><code><a
+href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html"
+title="class or interface in java.io" class="external-link"
+>IOException</a></code> - on failure</dd></dl>
 </div></section></li>
 <li><section class="detail" id="all(java.lang.String...)"><h3>all</h3><div
 class="horizontal-scroll">
@@ -74,8 +77,8 @@ class="external-link">since</a>="2.0",
 <a href="{JAVA_LANG}/Deprecated.html#forRemoval()" title="class or interface in java.lang"
 class="external-link">forRemoval</a>=true)
 </span><span class="return-type">void</span>&nbsp;<span class="element-name">old</span>()</div>
-<div class="deprecation-block"><span
-class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
+<div class="deprecation-block"><span class="deprecated-label"
+>Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 </div></section></li>
 <li><section class="detail" id="legacy(int,demo.Shapes.Map2)"><h3>legacy</h3><div
 class="horizontal-scroll">

@@ -10,7 +10,8 @@ fn html_namespace_members_use_their_namespace_as_owner() {
         &["Util"],
         "helper",
         "Function helper",
-        r##"<section class="tsd-panel"><ul class="tsd-signatures"><li><div class="tsd-signature">helper(x: number): number</div></li></ul></section>"##,
+        r##"<section class="tsd-panel"><ul class="tsd-signatures"><li><div class="tsd-signature"
+>helper(x: number): number</div></li></ul></section>"##,
     );
     let s = html_snapshot(&[ns, helper]);
     let util = sym(&s, "Util");
