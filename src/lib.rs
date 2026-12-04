@@ -8,6 +8,7 @@ pub mod commands;
 pub mod ir;
 pub mod languages;
 pub mod model;
+pub mod reporters;
 mod store;
 
 pub use commands::convert;

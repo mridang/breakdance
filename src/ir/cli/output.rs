@@ -2,7 +2,7 @@ use crate::ir::rule::Finding;
 use serde_json::json;
 
 /// One finding as a text line: severity, rule, `file:line` (or `-`), message.
-pub(super) fn finding_text(f: &Finding) -> String {
+pub(crate) fn finding_text(f: &Finding) -> String {
     let location = match (&f.file, f.line) {
         (Some(file), Some(line)) => format!("{file}:{line}"),
         (Some(file), None) => file.clone(),
@@ -17,7 +17,7 @@ pub(super) fn finding_text(f: &Finding) -> String {
     )
 }
 
-pub(super) fn finding_json(f: &Finding) -> serde_json::Value {
+pub(crate) fn finding_json(f: &Finding) -> serde_json::Value {
     json!({
         "rule": f.rule,
         "severity": f.severity.as_str(),

@@ -1,0 +1,85 @@
+use super::*;
+use crate::reporters::tests::{Capture, Fixture};
+
+#[test]
+fn a_breaking_finding_with_a_location_is_an_error_annotation() {
+    let report = Report::ir(vec![Fixture::breaking(Some("client.go"), Some(12))]);
+    assert_eq!(
+        Capture::render(&Github, &report),
+        "::error file=client.go,line=12,title=OBJECT_DECLARATION_REMOVED::public Function p.f was \
+        removed\n"
+    );
+}
+
+#[test]
+fn a_review_finding_without_a_location_is_a_warning_with_only_a_title() {
+    let report = Report::ir(vec![Fixture::review()]);
+    assert_eq!(
+        Capture::render(&Github, &report),
+        "::warning title=SIGNATURE_CHANGED::public Function p.g changed its parameters\n"
+    );
+}
+
+#[test]
+fn a_leak_is_an_error_annotation_without_a_file() {
+    let report = Report::check(vec![("a.json".to_string(), vec![Fixture::internal_leak()])]);
+    assert_eq!(
+        Capture::render(&Github, &report),
+        "::error title=internal_leak::public symbol demo.lib.Client#peek() exposes \
+        demo.lib.Internals (origin: internal); path: demo.lib.Client#peek() -> demo.lib.Internals\n"
+    );
+}
+
+#[test]
+fn a_line_without_a_file_is_left_out() {
+    let report = Report::ir(vec![Fixture::breaking(None, Some(7))]);
+    assert_eq!(
+        Capture::render(&Github, &report),
+        "::error title=OBJECT_DECLARATION_REMOVED::public Function p.f was removed\n"
+    );
+}
+
+#[test]
+fn messages_escape_percent_and_line_breaks() {
+    let issue = Issue {
+        rule: "rule".into(),
+        level: Level::Error,
+        message: "100% done\r\nnext".into(),
+        symbol: "s".into(),
+        file: None,
+        line: None,
+    };
+    assert_eq!(
+        Annotation(&issue).to_string(),
+        "::error title=rule::100%25 done%0D%0Anext"
+    );
+}
+
+#[test]
+fn properties_also_escape_colons_and_commas() {
+    let issue = Issue {
+        rule: "a:b,c".into(),
+        level: Level::Warning,
+        message: "m".into(),
+        symbol: "s".into(),
+        file: Some("dir,x:y.go".into()),
+        line: Some(3),
+    };
+    assert_eq!(
+        Annotation(&issue).to_string(),
+        "::warning file=dir%2Cx%3Ay.go,line=3,title=a%3Ab%2Cc::m"
+    );
+}
+
+#[test]
+fn a_note_is_a_warning_annotation() {
+    let issue = Issue {
+        rule: "r".into(),
+        level: Level::Note,
+        message: "m".into(),
+        symbol: "s".into(),
+        file: None,
+        line: None,
+    };
+    assert_eq!(Annotation(&issue).to_string(), "::warning title=r::m");
+}
