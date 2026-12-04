@@ -10,8 +10,8 @@ use super::types::Types;
 use crate::base::convert::{Ext, SnapshotBuilder};
 use crate::base::html::collapse_whitespace;
 use crate::model::{
-    Kind, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype, Symbol, TypeParam, TypeRef,
-    Unresolved, Visibility,
+    Kind, Location, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype, Symbol,
+    TypeParam, TypeRef, Unresolved, Visibility,
 };
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
@@ -105,11 +105,13 @@ impl<'a> Conversion<'a> {
     /// A module page: the other crates' items it re-exports, then the module itself.
     fn module(page: &RustPage) -> Vec<Read> {
         let (root, module) = (page.is_root(), page.module.as_str());
+        let location = page.location();
         let listed = page.reexports().into_iter();
         let reexports = listed.filter(|(_, t)| !t.is_some_and(|t| page.is_own(t)));
         let reexports = reexports.map(|(name, target)| {
             let path = format!("{module}::{name}");
             let symbol = Self::member(module, &path, Kind::Other, name);
+            let symbol = Self::derived(symbol, location.as_ref());
             match target {
                 Some(t) => Ok(Ext::new().text("reexport_of", t).apply(symbol)),
                 None => Err(Self::gap(&path, "re-export without a link to its item")),
@@ -120,6 +122,7 @@ impl<'a> Conversion<'a> {
             parent: parent.map(|(p, _)| p.to_string()),
             visibility: Visibility::Public,
             docs: page.own("docs").map(String::from),
+            location: location.clone(),
             ..Symbol::new(module, Kind::Package, &page.name)
         };
         let ext = Ext::new()
@@ -143,6 +146,7 @@ impl<'a> Conversion<'a> {
             deprecated: page.badge("deprecated").map(|b| Text(b).deprecation()),
             modifiers,
             annotations: attributes,
+            location: page.location(),
             ..Self::member(&page.module, &id, kind, &page.name)
         };
         let stripped = raw.contains("private fields") || raw.contains("fields omitted");
@@ -248,14 +252,16 @@ impl<'a> Conversion<'a> {
 
     /// The fields of a struct or union.
     fn fields(page: &RustPage, types: &Types, path: &str) -> Vec<Read> {
+        let location = page.location();
         let fields = page.of("field").into_iter().map(|f| {
             let (name, code) = (f.name("structfield."), f.text("code"));
-            Ok(Symbol {
+            let field = Symbol {
                 ty: Some(types.parse(Text(code).colon().map_or(code, |(_, ty)| ty))),
                 docs: f.docs(),
                 deprecated: f.deprecation(),
                 ..Self::member(path, &format!("{path}.{name}"), Kind::Field, name)
-            })
+            };
+            Ok(Self::derived(field, location.as_ref()))
         });
         fields.collect()
     }
@@ -277,7 +283,11 @@ impl<'a> Conversion<'a> {
             });
             fields.collect::<Vec<_>>()
         });
-        variants.chain(named).map(Ok).collect()
+        let location = page.location();
+        let placed = variants.chain(named);
+        placed
+            .map(|s| Ok(Self::derived(s, location.as_ref())))
+            .collect()
     }
 
     /// One variant: its tuple fields, then itself with its value and its `_` positions.
@@ -404,6 +414,7 @@ impl<'a> Conversion<'a> {
             visibility: Visibility::Public,
             docs: item.docs(),
             deprecated: item.deprecation(),
+            location: item.location(types.krate()),
             ..Self::modified(symbol, provided.then(|| "default".to_string()))
         };
         Some(Ok(ext.clone().apply(symbol)))
@@ -537,6 +548,23 @@ impl<'a> Conversion<'a> {
             visibility: Visibility::Public,
             ..Symbol::new(id, kind, name)
         }
+    }
+
+    /// The symbol placed, unless it has a location of its own, in the file of its container's
+    /// location, at line 1 and marked as derived: rustdoc links no source for fields, variants
+    /// and re-exports, which are written in the file of the item or module that holds them.
+    fn derived(symbol: Symbol, container: Option<&Location>) -> Symbol {
+        let Some(container) = container.filter(|_| symbol.location.is_none()) else {
+            return symbol;
+        };
+        let location = Location {
+            file: container.file.clone(),
+            line: 1,
+        };
+        Ext::new().flag("location.derived", true).apply(Symbol {
+            location: Some(location),
+            ..symbol
+        })
     }
 
     /// A supertype of the given relation.

@@ -41,6 +41,11 @@ impl<'a> Types<'a> {
         }
     }
 
+    /// The crate the page belongs to.
+    pub(crate) fn krate(&self) -> &'a str {
+        self.krate
+    }
+
     /// These types with the generic parameters added to the scope.
     pub(crate) fn with(&self, generics: &[Generic]) -> Self {
         let names: Vec<&str> = generics.iter().map(|g| g.name.as_str()).collect();
