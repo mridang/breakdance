@@ -2,8 +2,9 @@
 //! type's own `Record` of fields and its `Section`s of members, each member read with a `Record`.
 //! The engine reads any page that follows the spec into plain `Values`, so the language only
 //! turns those values into its own model. Selectors are CSS, relative to the element they read.
-//! A section can nest child sections under each member, found by DOM containment or by heading
-//! level, so a module's members hold its classes and each class holds its methods.
+//! A section can nest child sections under each member, found by DOM containment, by heading
+//! level, or inside an enclosing ancestor, so a module's members hold its classes and each class
+//! holds its methods.
 
 mod field;
 mod member;

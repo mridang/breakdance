@@ -1,35 +1,40 @@
 //! Unit tests for `convert`, kept beside the code they check.
 
-use super::*;
-use crate::base::html::Page as Doc;
-use crate::languages::rust::page::objects;
-use crate::model::Kind;
+use crate::languages::rust::adapt_html;
 
-const FN: &str = concat!(
+/// The crate root page of `demo`.
+const CRATE: &str = concat!(
     r#"<!DOCTYPE html><html><head><meta name="generator" content="rustdoc">"#,
-    r#"<title>run in demo - Rust</title></head><body class="rustdoc fn"><pre "#,
-    r#"class="rust item-decl"><code>pub fn run()</code></pre></body></html>"#
+    r#"<title>demo - Rust</title></head><body class="rustdoc mod crate">"#,
+    r#"<main><section id="main-content" class="content"></section></main>"#,
+    r#"</body></html>"#
 );
 
+/// The page of a `#[non_exhaustive]` enum `demo::Kind`.
+const KIND: &str = concat!(
+    r#"<!DOCTYPE html><html><head><meta name="generator" content="rustdoc">"#,
+    r#"<title>Kind in demo - Rust</title></head><body class="rustdoc enum"><main>"#,
+    r#"<section id="main-content" class="content"><pre class="rust item-decl"><code>"#,
+    r#"<div class="code-attribute">#[non_exhaustive]</div>pub enum Kind {"#,
+    "\n    A,\n}</code></pre></section></main></body></html>"
+);
+
+/// An attribute in the declaration becomes a modifier and an annotation.
 #[test]
-fn a_repeated_id_gets_its_kind_after_the_first_one() {
-    let symbols = vec![
-        Symbol::new("demo::a", Kind::Function, "a"),
-        Symbol::new("demo::a", Kind::Struct, "a"),
-        Symbol::new("demo::a", Kind::Struct, "a"),
-        Symbol::new("demo::b", Kind::Function, "b"),
-    ];
-    assert_eq!(
-        suffixed_ids(&symbols),
-        ["demo::a", "demo::a#struct", "demo::a#struct", "demo::b"]
-    );
+fn an_attribute_becomes_a_modifier_and_an_annotation() {
+    let snapshot = adapt_html(&[CRATE, KIND]).unwrap();
+    let kind = snapshot
+        .symbols
+        .iter()
+        .find(|s| s.id == "demo::Kind")
+        .unwrap();
+    assert!(kind.modifiers.iter().any(|m| m == "non_exhaustive"));
+    assert!(kind.annotations.iter().any(|a| a == "non_exhaustive"));
 }
 
+/// Without a crate root page there is no snapshot.
 #[test]
-fn a_draft_finishes_into_the_symbol_it_stands_for() {
-    let entry = objects(&Doc::parse(FN)).remove(0);
-    let drafts = page_found(entry).members;
-    assert_eq!(drafts.len(), 1);
-    let symbol = finish(drafts.into_iter().next().unwrap());
-    assert_eq!(symbol.id, "demo::run");
+fn without_a_root_there_is_no_snapshot() {
+    assert!(adapt_html(&[KIND]).is_err());
+    assert!(adapt_html(&["<html></html>"]).is_err());
 }

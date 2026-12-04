@@ -129,3 +129,39 @@ fn a_member_that_is_not_a_heading_has_no_heading_children() {
     let div = Section::new("div", "block", Record::new(TITLE)).nested_by_heading(&[HEADING_CHILD]);
     assert!(div.member(el, None).expect("a member").children.is_empty());
 }
+
+/// A section of `h3` headings, each with the `CHILD` sections of its enclosing `details` nested.
+const ENCLOSED: Section =
+    Section::new("h3", "impl", Record::new(TITLE)).nested_in("details", &[CHILD]);
+
+#[test]
+fn enclosed_children_are_the_matching_elements_inside_the_nearest_enclosing_ancestor() {
+    let doc = Html::parse_fragment(
+        "<details><summary><h3>Impl</h3></summary><div><section class=\"c\"><span \
+         class=\"n\">A</span></section></div></details><section class=\"c\"><span \
+         class=\"n\">Outside</span></section>",
+    );
+    let el = Node(doc.root_element()).first("h3").unwrap();
+    let member = ENCLOSED.member(el, None).expect("a member");
+    let names: Vec<_> = member
+        .children
+        .iter()
+        .map(|c| c.values.text("name"))
+        .collect();
+    assert_eq!(names, vec![Some("A")]);
+}
+
+#[test]
+fn a_member_with_no_enclosing_ancestor_has_no_enclosed_children() {
+    let doc = Html::parse_fragment(
+        "<div><h3>Impl</h3><section class=\"c\"><span class=\"n\">A</span></section></div>",
+    );
+    let el = Node(doc.root_element()).first("h3").unwrap();
+    assert!(
+        ENCLOSED
+            .member(el, None)
+            .expect("a member")
+            .children
+            .is_empty()
+    );
+}
