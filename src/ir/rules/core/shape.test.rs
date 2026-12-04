@@ -31,3 +31,14 @@ fn a_shape_answers_for_its_modifiers_supertypes_type_params_and_attributes() {
     assert_eq!(shape.type_param_names(), ["K", "V"]);
     assert_eq!(shape.attribute("ext.setter"), Some("\"public\""));
 }
+
+#[test]
+fn supertype_names_are_empty_until_given() {
+    assert!(shape().supertype_names().is_empty());
+    let named = shape().with_supertype_names(BTreeSet::from(["pkg.Base".to_string()]));
+    assert_eq!(
+        named.supertype_names().iter().collect::<Vec<_>>(),
+        ["pkg.Base"]
+    );
+    assert_eq!(named.supertypes().len(), 1);
+}

@@ -12,6 +12,7 @@ pub(crate) struct Shape {
     supertypes: BTreeSet<(String, String)>,
     type_params: Vec<TypeParam>,
     attributes: BTreeMap<String, String>,
+    supertype_names: BTreeSet<String>,
 }
 
 impl Shape {
@@ -28,6 +29,16 @@ impl Shape {
             supertypes,
             type_params,
             attributes,
+            supertype_names: BTreeSet::new(),
+        }
+    }
+
+    /// The same shape with the names of its supertypes: each the qualified name the supertype
+    /// resolves to, or its written text when it does not resolve.
+    pub(crate) fn with_supertype_names(self, supertype_names: BTreeSet<String>) -> Self {
+        Self {
+            supertype_names,
+            ..self
         }
     }
 
@@ -39,6 +50,11 @@ impl Shape {
     /// The supertypes of the symbol as `(relation, written type)` pairs.
     pub(crate) fn supertypes(&self) -> &BTreeSet<(String, String)> {
         &self.supertypes
+    }
+
+    /// The names of the supertypes: each resolved qualified name, or the written text.
+    pub(crate) fn supertype_names(&self) -> &BTreeSet<String> {
+        &self.supertype_names
     }
 
     /// The type parameters of the symbol, in position order.

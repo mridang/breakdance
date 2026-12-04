@@ -46,6 +46,15 @@ impl Hit {
         }
     }
 
+    /// The same hit with no location, for a symbol that the old snapshot does not declare.
+    pub(crate) fn unlocated(self) -> Hit {
+        Hit {
+            file: None,
+            line: None,
+            ..self
+        }
+    }
+
     /// The same hit with the kind word that fills `{kind}` replaced.
     pub(crate) fn with_kind(self, kind: String) -> Hit {
         Hit { kind, ..self }
