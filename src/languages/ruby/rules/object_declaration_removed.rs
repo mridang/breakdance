@@ -2,7 +2,7 @@
 
 use super::facts::symbols::Symbols;
 use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::ir::rules::object_removed::ObjectRemoved;
+use crate::ir::rules::object_declaration_removed as shared;
 use anyhow::Result;
 use rusqlite::Connection;
 
@@ -33,11 +33,11 @@ impl Rule for ObjectDeclarationRemoved {
     }
 
     fn message(&self) -> &'static str {
-        ObjectRemoved.message()
+        shared::ObjectDeclarationRemoved.message()
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let found = ObjectRemoved.check(conn, pair)?;
+        let found = shared::ObjectDeclarationRemoved.check(conn, pair)?;
         let old = Symbols::load(conn, pair.old)?;
         let new = Symbols::load(conn, pair.new)?;
         let kept: Vec<Option<Finding>> = found

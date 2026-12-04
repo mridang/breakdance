@@ -23,7 +23,10 @@ fn every_language_has_unique_rule_ids_and_the_shared_removal_rule_unless_it_opts
         unique.sort();
         unique.dedup();
         assert_eq!(unique.len(), ids.len(), "{language}: {ids:?}");
-        let removals = ids.iter().filter(|id| **id == "OBJECT_REMOVED").count();
+        let removals = ids
+            .iter()
+            .filter(|id| **id == "OBJECT_DECLARATION_REMOVED")
+            .count();
         assert_eq!(removals, usize::from(*language != "java"), "{language}");
     }
 }
@@ -47,8 +50,8 @@ fn php_runs_the_shared_rule_and_its_kinds() {
         .map(|r| r.id())
         .collect();
     assert_eq!(ids.len(), 34);
-    assert_eq!(ids[0], "OBJECT_REMOVED");
-    assert_eq!(ids[1], "ANCESTOR_REMOVED");
+    assert_eq!(ids[0], "OBJECT_DECLARATION_REMOVED");
+    assert_eq!(ids[1], "TYPE_SUPERTYPE_REMOVED");
 }
 
 #[test]
@@ -59,8 +62,8 @@ fn rust_runs_the_shared_rule_and_its_kinds() {
         .map(|r| r.id())
         .collect();
     assert_eq!(ids.len(), 33);
-    assert_eq!(ids[0], "OBJECT_REMOVED");
-    assert_eq!(ids[1], "TRAIT_ADDED_SUPERTRAIT");
+    assert_eq!(ids[0], "OBJECT_DECLARATION_REMOVED");
+    assert_eq!(ids[1], "TRAIT_SUPERTRAIT_ADDED");
 }
 
 #[test]
@@ -69,5 +72,5 @@ fn dart_runs_its_own_rules_with_unique_ids() {
     let ids: Vec<&str> = rules.iter().map(|r| r.id()).collect();
     let unique: std::collections::BTreeSet<&str> = ids.iter().copied().collect();
     assert_eq!(unique.len(), ids.len());
-    assert!(ids.contains(&"OBJECT_REMOVED"));
+    assert!(ids.contains(&"OBJECT_DECLARATION_REMOVED"));
 }

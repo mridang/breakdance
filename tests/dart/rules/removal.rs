@@ -15,7 +15,7 @@ fn the_registry_lists_every_dart_rule_once() {
 }
 
 #[test]
-fn removing_a_public_method_is_object_removed() {
+fn removing_a_public_method_is_object_declaration_removed() {
     let old = snapshot(vec![class("C"), method("C", "run", &[], None)]);
     let new = snapshot(vec![class("C")]);
     let findings = run("OBJECT_DECLARATION_REMOVED", &old, &new);
@@ -25,7 +25,7 @@ fn removing_a_public_method_is_object_removed() {
 }
 
 #[test]
-fn removing_an_enum_constructor_or_an_object_member_is_not_object_removed() {
+fn removing_an_enum_constructor_or_an_object_member_is_not_object_declaration_removed() {
     let en = public(Symbol::new("pkg.E", Kind::Enum, "E"));
     let ctor = member("E", "E", Kind::Constructor, None);
     let to_string = member("C", "toString", Kind::Method, None);

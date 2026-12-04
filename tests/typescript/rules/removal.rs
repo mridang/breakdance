@@ -8,7 +8,7 @@ use super_ast::model::Visibility as ModelVisibility;
 use super_ast::model::*;
 
 #[test]
-fn object_removed_reports_a_removed_public_function() {
+fn object_declaration_removed_reports_a_removed_public_function() {
     let old = snapshot(vec![
         callable(None, "greet", &[("name", "string", false)], Some("string")),
         callable(None, "keep", &[], None),
@@ -23,7 +23,7 @@ fn object_removed_reports_a_removed_public_function() {
 }
 
 #[test]
-fn object_removed_ignores_a_changed_signature_at_the_same_path() {
+fn object_declaration_removed_ignores_a_changed_signature_at_the_same_path() {
     let old = snapshot(vec![callable(
         None,
         "send",
@@ -40,7 +40,7 @@ fn object_removed_ignores_a_changed_signature_at_the_same_path() {
 }
 
 #[test]
-fn object_removed_ignores_a_removed_private_member() {
+fn object_declaration_removed_ignores_a_removed_private_member() {
     let mut private = member(Some("Store"), "get", Kind::Method);
     private.visibility = ModelVisibility::Private;
     let old = snapshot(vec![class("Store"), private]);

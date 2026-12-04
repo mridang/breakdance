@@ -5,7 +5,7 @@ use crate::ir::rule::{Finding, Severity};
 
 fn finding(file: Option<&str>, line: Option<i64>) -> Finding {
     Finding {
-        rule: "OBJECT_REMOVED",
+        rule: "OBJECT_DECLARATION_REMOVED",
         severity: Severity::Breaking,
         symbol: "p.f".into(),
         file: file.map(str::to_string),
@@ -18,11 +18,11 @@ fn finding(file: Option<&str>, line: Option<i64>) -> Finding {
 fn a_text_line_names_the_location_or_a_dash() {
     assert_eq!(
         finding_text(&finding(Some("client.go"), Some(12))),
-        "breaking\tOBJECT_REMOVED\tclient.go:12\tpublic Function p.f was removed"
+        "breaking\tOBJECT_DECLARATION_REMOVED\tclient.go:12\tpublic Function p.f was removed"
     );
     assert_eq!(
         finding_text(&finding(None, None)),
-        "breaking\tOBJECT_REMOVED\t-\tpublic Function p.f was removed"
+        "breaking\tOBJECT_DECLARATION_REMOVED\t-\tpublic Function p.f was removed"
     );
 }
 

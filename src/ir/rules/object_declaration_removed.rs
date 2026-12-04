@@ -1,4 +1,4 @@
-//! OBJECT_REMOVED: a public symbol in the old snapshot has no symbol with the same qualified name
+//! OBJECT_DECLARATION_REMOVED: a public symbol in the old snapshot has no symbol with the same qualified name
 //! in the new snapshot.
 
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair, render};
@@ -9,7 +9,7 @@ use anyhow::Result;
 use rusqlite::Connection;
 use sea_query::{Expr, ExprTrait, Order, Query, SelectStatement};
 
-pub struct ObjectRemoved;
+pub struct ObjectDeclarationRemoved;
 
 const MESSAGE: &str = "public {kind} {symbol} was removed";
 
@@ -33,13 +33,13 @@ pub fn query(pair: SnapshotPair) -> SelectStatement {
     removed
 }
 
-impl Rule for ObjectRemoved {
+impl Rule for ObjectDeclarationRemoved {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Removed
     }
 
     fn id(&self) -> &'static str {
-        "OBJECT_REMOVED"
+        "OBJECT_DECLARATION_REMOVED"
     }
 
     fn severity(&self) -> Severity {

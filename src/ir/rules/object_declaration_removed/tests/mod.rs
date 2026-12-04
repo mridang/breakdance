@@ -19,7 +19,7 @@ fn run(old: &Snapshot, new: &Snapshot) -> Vec<Finding> {
     let mut conn = Connection::open_in_memory().unwrap();
     let old_id = load(&mut conn, old).unwrap();
     let new_id = load(&mut conn, new).unwrap();
-    ObjectRemoved
+    ObjectDeclarationRemoved
         .check(
             &conn,
             SnapshotPair {

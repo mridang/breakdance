@@ -1,8 +1,8 @@
-//! Breakages of a public type's access and supertypes, and types left to OBJECT_REMOVED.
+//! Breakages of a public type's access and supertypes, and types left to OBJECT_DECLARATION_REMOVED.
 
 use super::builders::*;
 use super::support::*;
-use super_ast::ir::rules::object_removed::ObjectRemoved;
+use super_ast::ir::rules::object_declaration_removed::ObjectDeclarationRemoved;
 use super_ast::languages::java::rules::class_kind_changed::ClassKindChanged;
 use super_ast::languages::java::rules::class_visibility_narrowed::ClassVisibilityNarrowed;
 use super_ast::languages::java::rules::type_supertype_removed::TypeSupertypeRemoved;
@@ -56,10 +56,13 @@ fn a_supertype_still_reached_through_a_new_supertype_is_not_reported() {
 }
 
 #[test]
-fn a_type_removed_from_the_new_side_is_left_to_object_removed() {
+fn a_type_removed_from_the_new_side_is_left_to_object_declaration_removed() {
     let old = snapshot(vec![class("p.A", "public", &[])]);
     let new = snapshot(vec![]);
     assert!(run(&ClassKindChanged, &old, &new).is_empty());
     assert!(run(&TypeSupertypeRemoved, &old, &new).is_empty());
-    assert_eq!(reported(&run(&ObjectRemoved, &old, &new)), ["p.A"]);
+    assert_eq!(
+        reported(&run(&ObjectDeclarationRemoved, &old, &new)),
+        ["p.A"]
+    );
 }

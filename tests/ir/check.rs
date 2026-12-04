@@ -38,7 +38,7 @@ fn a_removed_public_symbol_is_one_breaking_finding_and_exit_1() {
     let lines: Vec<&str> = text.lines().collect();
     assert_eq!(lines.len(), 1, "{lines:?}");
     assert!(
-        lines[0].starts_with("breaking\tOBJECT_REMOVED\t"),
+        lines[0].starts_with("breaking\tOBJECT_DECLARATION_REMOVED\t"),
         "{}",
         lines[0]
     );
@@ -66,7 +66,7 @@ fn json_output_lists_each_finding_with_its_fields() {
     let items: serde_json::Value = serde_json::from_str(&stdout(&o)).unwrap();
     let items = items.as_array().unwrap();
     assert_eq!(items.len(), 1);
-    assert_eq!(items[0]["rule"], "OBJECT_REMOVED");
+    assert_eq!(items[0]["rule"], "OBJECT_DECLARATION_REMOVED");
     assert_eq!(items[0]["severity"], "breaking");
     assert_eq!(items[0]["symbol"], "example.com/lib.NewClient");
     assert!(items[0]["message"].is_string());
