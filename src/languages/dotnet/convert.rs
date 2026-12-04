@@ -103,7 +103,7 @@ impl Ctx<'_> {
             || t.target
                 .as_deref()
                 .and_then(|x| self.kinds.get(x))
-                .is_some_and(|k| *k == "struct" || *k == "enum")
+                .is_some_and(|k| matches!(*k, "struct" | "enum"))
     }
 }
 
@@ -826,7 +826,7 @@ fn type_params(
         .map(|(i, tp)| {
             let bounds = clauses
                 .iter()
-                .find(|(n, _)| *n == tp.id)
+                .find(|(n, _)| n == &tp.id)
                 .map(|(_, bs)| bs.iter().map(|b| bound(c, b, scope)).collect())
                 .unwrap_or_default();
             TypeParam {

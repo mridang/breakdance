@@ -36,8 +36,6 @@ mod convert;
 mod ext;
 /// The .NET page model: the page items and the raw node records.
 mod model;
-/// An element of a DocFX page, with the reads the page readers need.
-mod node;
 /// The DocFX HTML parser, and the `LanguageParser` it implements.
 pub mod parser;
 /// The .NET breakage rules, one module per rule family.
