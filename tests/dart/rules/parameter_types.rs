@@ -6,16 +6,16 @@ use super::*;
 fn narrowing_a_parameter_is_changed_type_and_widening_is_not() {
     let wide = |t: &str| snapshot(vec![class("C"), method("C", "m", &[("a", t, false)], None)]);
     assert_eq!(
-        run("PARAMETER_CHANGED_TYPE", &wide("String?"), &wide("String")).len(),
+        run("PARAMETER_TYPE_CHANGED", &wide("String?"), &wide("String")).len(),
         1
     );
-    assert!(run("PARAMETER_CHANGED_TYPE", &wide("String"), &wide("String?")).is_empty());
+    assert!(run("PARAMETER_TYPE_CHANGED", &wide("String"), &wide("String?")).is_empty());
 }
 
 #[test]
 fn a_parameter_with_dynamic_is_not_graded() {
     let with = |t: &str| snapshot(vec![class("C"), method("C", "m", &[("a", t, false)], None)]);
-    assert!(run("PARAMETER_CHANGED_TYPE", &with("dynamic"), &with("String")).is_empty());
+    assert!(run("PARAMETER_TYPE_CHANGED", &with("dynamic"), &with("String")).is_empty());
 }
 
 #[test]
@@ -23,7 +23,7 @@ fn a_record_parameter_that_changes_is_changed_type() {
     let with = |t: &str| snapshot(vec![class("C"), method("C", "m", &[("a", t, false)], None)]);
     assert_eq!(
         run(
-            "PARAMETER_CHANGED_TYPE",
+            "PARAMETER_TYPE_CHANGED",
             &with("(int a)"),
             &with("(int a, int b)")
         )
@@ -41,7 +41,7 @@ fn a_parameter_default_that_changes_is_changed_default() {
     };
     assert_eq!(
         run(
-            "PARAMETER_CHANGED_DEFAULT",
+            "PARAMETER_DEFAULT_CHANGED",
             &with_default("1"),
             &with_default("2")
         )
@@ -50,7 +50,7 @@ fn a_parameter_default_that_changes_is_changed_default() {
     );
     assert!(
         run(
-            "PARAMETER_CHANGED_DEFAULT",
+            "PARAMETER_DEFAULT_CHANGED",
             &with_default("1"),
             &with_default("1")
         )

@@ -18,7 +18,7 @@ fn the_registry_lists_every_dart_rule_once() {
 fn removing_a_public_method_is_object_removed() {
     let old = snapshot(vec![class("C"), method("C", "run", &[], None)]);
     let new = snapshot(vec![class("C")]);
-    let findings = run("OBJECT_REMOVED", &old, &new);
+    let findings = run("OBJECT_DECLARATION_REMOVED", &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "pkg.C.run");
     assert_eq!(findings[0].message, "public Method pkg.C.run was removed");
@@ -31,14 +31,14 @@ fn removing_an_enum_constructor_or_an_object_member_is_not_object_removed() {
     let to_string = member("C", "toString", Kind::Method, None);
     let old = snapshot(vec![en, ctor, class("C"), to_string]);
     let new = snapshot(vec![class("E"), class("C")]);
-    assert!(run("OBJECT_REMOVED", &old, &new).is_empty());
+    assert!(run("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty());
 }
 
 #[test]
 fn removing_a_supertype_is_supertype_removed() {
     let old = snapshot(vec![with_supers(class("C"), &["Base"]), class("Base")]);
     let new = snapshot(vec![class("C"), class("Base")]);
-    let findings = run("SUPERTYPE_REMOVED", &old, &new);
+    let findings = run("TYPE_SUPERTYPE_REMOVED", &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
