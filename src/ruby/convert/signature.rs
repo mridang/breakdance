@@ -7,8 +7,9 @@ use super::signature_rbs::from_rbs;
 use super::signature_yard::from_yard;
 use super::yard::yard_types;
 use super::yard_params::classify;
+use crate::base::html::Entry;
 use crate::model::{Signature, TypeParam, TypeRef, Unresolved};
-use crate::ruby::dump::{RMember, Tag, YMethod};
+use crate::ruby::dump::{RMember, RbSig, Tag};
 
 /// Builds the signature and the method's own type parameters for `id`; YARD tags are the fallback
 /// to RBS.
@@ -16,7 +17,7 @@ pub(crate) fn build_signature(
     ctx: &Ctx,
     owner: &str,
     id: &str,
-    yard: Option<&YMethod>,
+    yard: Option<&Entry<RbSig>>,
     rbs: &[&RMember],
     ctor: bool,
     un: &mut Vec<Unresolved>,
@@ -36,8 +37,8 @@ pub(crate) fn build_signature(
         .as_ref()
         .map(|p| p.tparams.iter().map(|t| t.name.clone()).collect())
         .unwrap_or_default();
-    let yp = yard.map(|y| y.params.as_slice()).unwrap_or(&[]);
-    let ytags: &[Tag] = yard.map(|y| y.tags.as_slice()).unwrap_or(&[]);
+    let yp = yard.map(|y| y.sig.params.as_slice()).unwrap_or(&[]);
+    let ytags: &[Tag] = yard.map(|y| y.sig.tags.as_slice()).unwrap_or(&[]);
     let ycls = classify(yp);
     let throws: Vec<TypeRef> = ytags
         .iter()

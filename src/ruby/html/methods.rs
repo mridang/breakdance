@@ -6,17 +6,13 @@ use super::heading::heading_params;
 use super::helpers::{kid, sel};
 use super::member::{Member, attribute_of};
 use super::page::VisMap;
-use crate::ruby::dump::{YAttr, YMethod};
+use crate::base::html::Entry;
+use crate::ruby::dump::RbSig;
 use scraper::ElementRef;
 
 /// Reads every method and attribute entry of the page's content, for the class or module `name`.
-pub(crate) fn read_methods(
-    content: ElementRef,
-    name: &str,
-    vis_of: &VisMap,
-) -> (Vec<YMethod>, Vec<YAttr>) {
-    let mut methods: Vec<YMethod> = vec![];
-    let mut attributes: Vec<YAttr> = vec![];
+pub(crate) fn read_methods(content: ElementRef, name: &str, vis_of: &VisMap) -> Vec<Entry<RbSig>> {
+    let mut out = vec![];
     for d in content.select(&sel(".method_details")) {
         let Some(h3) = kid(d, "signature") else {
             continue;
@@ -26,61 +22,37 @@ pub(crate) fn read_methods(
         };
         let member = read_member(d, h3, strong, vis_of);
         if member.attr {
-            push_attribute(&member, name, &mut methods, &mut attributes);
+            push_attribute(&member, name, &mut out);
         } else {
-            push_method(&member, name, &mut methods);
+            out.push(method(&member, name));
         }
     }
-    (methods, attributes)
+    out
 }
 
 /// Records an attribute, and its reader and writer as methods (a writer is listed once as `name=`).
-fn push_attribute(m: &Member, name: &str, methods: &mut Vec<YMethod>, attributes: &mut Vec<YAttr>) {
-    let (attr, read, write) = attribute_of(m);
-    let base = attr.name.clone();
-    attributes.push(attr);
+fn push_attribute(m: &Member, name: &str, out: &mut Vec<Entry<RbSig>>) {
+    let (base, read, write) = attribute_of(m);
+    let sig = RbSig {
+        scope: m.scope,
+        read,
+        write,
+        ..Default::default()
+    };
+    let mut attr = Entry::new("attribute", format!("{name}{}{base}", m.sep), vec![], sig);
+    attr.name = base.clone();
+    out.push(attr);
     for (on, n) in [(read, base.clone()), (write, format!("{base}="))] {
         if on {
-            methods.push(YMethod {
-                path: Some(format!("{name}{}{n}", m.sep)),
-                name: n,
-                scope: Some(m.scope.into()),
-                visibility: m.vis.clone(),
-                file: m.file.clone(),
-                line: m.line,
-                attr: true,
-                explicit: Some(true),
-                deprecated: m.deprecated,
-                docstring: m.doc.clone(),
-                tags: m.tags.clone(),
-                ..Default::default()
-            });
+            out.push(m.entry(name, n, true));
         }
     }
 }
 
-/// Records a plain method, and one copy of it for each alias listed under its heading.
-fn push_method(m: &Member, name: &str, methods: &mut Vec<YMethod>) {
-    let method = YMethod {
-        path: Some(format!("{name}{}{}", m.sep, m.member)),
-        name: m.member.clone(),
-        scope: Some(m.scope.into()),
-        visibility: m.vis.clone(),
-        file: m.file.clone(),
-        line: m.line,
-        params: heading_params(&m.rest),
-        explicit: Some(true),
-        deprecated: m.deprecated,
-        docstring: m.doc.clone(),
-        tags: m.tags.clone(),
-        ..Default::default()
-    };
-    for alias in &m.aliases {
-        methods.push(YMethod {
-            name: alias.clone(),
-            alias_of: Some(m.member.clone()),
-            ..method.clone()
-        });
-    }
-    methods.push(method);
+/// Reads a plain method, with the aliases listed under its heading.
+fn method(m: &Member, name: &str) -> Entry<RbSig> {
+    let mut e = m.entry(name, m.member.clone(), false);
+    e.sig.params = heading_params(&m.rest);
+    e.sig.aliases = m.aliases.clone();
+    e
 }

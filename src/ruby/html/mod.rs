@@ -37,7 +37,7 @@ pub(crate) fn read(pages: &[&str]) -> Result<(Input, Option<String>)> {
                 .and_then(|t| t.split("YARD ").nth(1).map(str::to_string))
                 .and_then(|v| v.split_whitespace().next().map(str::to_string));
         }
-        objs.extend(reader.objects(&doc)?.into_iter().map(|e| e.sig));
+        objs.extend(reader.objects(&doc)?);
     }
     if objs.is_empty() {
         return Err(anyhow!(

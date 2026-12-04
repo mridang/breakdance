@@ -8,6 +8,7 @@ use super::member::Member;
 use super::page::VisMap;
 use super::tags::tag_sections;
 use crate::base::html::Source;
+use crate::ruby::dump::{Access, Scope};
 use scraper::ElementRef;
 
 /// Reads a member from its detail block `d`, its heading `h3` and the heading's name `strong`.
@@ -20,7 +21,7 @@ pub(crate) fn read_member(
     let id = h3.value().attr("id").unwrap_or("").to_string();
     let member = Source::Text.read(strong);
     let stat = id.ends_with("-class_method");
-    let scope = if stat { "class" } else { "instance" };
+    let scope = if stat { Scope::Class } else { Scope::Instance };
     let sep = if stat { "." } else { "#" };
     let attr = d
         .parent()
@@ -63,8 +64,8 @@ pub(crate) fn read_member(
     let fallback = ["private", "protected"]
         .into_iter()
         .find(|w| m.has(w))
-        .map(str::to_string);
-    m.vis = listed_vis.map(str::to_string).or(fallback);
+        .and_then(Access::parse);
+    m.vis = listed_vis.and_then(Access::parse).or(fallback);
     let docstring = kid(d, "docstring");
     m.doc = docstring.and_then(doc_text);
     let mut tags = kid(d, "tags").map(tag_sections).unwrap_or_default();
