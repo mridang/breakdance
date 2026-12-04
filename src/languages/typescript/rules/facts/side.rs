@@ -1,91 +1,59 @@
-//! One snapshot loaded for the rules, and the queries the rules ask of it: which containers and
-//! interfaces exist, which ancestors are public, and which members are public.
+//! What the TypeScript rules ask of one snapshot: which symbols sit at a path, which names are
+//! containers or interfaces, and which members are public.
 
 use super::group::Group;
 use super::member::Member;
-use crate::ir::schema::{self, SymbolRow};
-use crate::ir::vocab::Visibility;
-use anyhow::Result;
-use rusqlite::Connection;
+use crate::ir::rules::core::side::Side;
+use crate::ir::rules::core::symbol::Symbol;
 
-/// One snapshot loaded for the rules: every symbol of it, read once.
-pub(crate) struct Side {
-    members: Vec<Member>,
+/// The TypeScript reading of one snapshot. A name counts as a container or an interface when any
+/// symbol declared under it is one, so merged declarations all count.
+pub(crate) trait TypeScriptSide {
+    /// The symbols at this path, one per declaration, in load order.
+    fn at_path(&self, path: &str) -> Vec<&Symbol>;
+
+    /// Whether some symbol sits at this path.
+    fn has_path(&self, path: &str) -> bool;
+
+    /// Whether a symbol of this qualified name has a group that passes the test.
+    fn names(&self, qualified: &str, test: fn(Group) -> bool) -> bool;
+
+    /// Whether a symbol of this qualified name is an interface.
+    fn is_interface(&self, qualified: &str) -> bool;
+
+    /// The members that are public API and whose container is a container both here and in
+    /// `other` (the root always is), in load order.
+    fn public_members(&self, other: &Side) -> Vec<&Symbol>;
 }
 
-impl Side {
-    /// Loads every symbol of the snapshot with its facts.
-    pub(crate) fn load(conn: &Connection, snapshot_id: i64) -> Result<Side> {
-        let members = schema::symbols_of(conn, snapshot_id)?
-            .into_iter()
-            .map(|row| Member::load(conn, row))
-            .collect::<Result<Vec<Member>>>()?;
-        Ok(Side { members })
+impl TypeScriptSide for Side {
+    fn at_path(&self, path: &str) -> Vec<&Symbol> {
+        self.symbols().iter().filter(|s| s.path() == path).collect()
     }
 
-    /// Every symbol of the snapshot.
-    pub(crate) fn members(&self) -> &[Member] {
-        &self.members
+    fn has_path(&self, path: &str) -> bool {
+        self.symbols().iter().any(|s| s.path() == path)
     }
 
-    /// True when some symbol sits at this path.
-    pub(crate) fn has_path(&self, path: &str) -> bool {
-        self.members.iter().any(|m| m.path == path)
-    }
-
-    /// The symbols at this path, one per declaration.
-    pub(crate) fn at_path(&self, path: &str) -> Vec<&Member> {
-        self.members.iter().filter(|m| m.path == path).collect()
-    }
-
-    /// True when a container of this qualified name exists with a container group.
-    pub(crate) fn is_container(&self, qualified: &str) -> bool {
-        self.named(qualified)
+    fn names(&self, qualified: &str, test: fn(Group) -> bool) -> bool {
+        self.symbols()
             .iter()
-            .any(|m| m.group.is_some_and(Group::is_container))
+            .any(|s| s.qualified() == qualified && s.group().is_some_and(test))
     }
 
-    /// True when a symbol of this qualified name is an interface.
-    pub(crate) fn is_interface(&self, qualified: &str) -> bool {
-        self.named(qualified)
+    fn is_interface(&self, qualified: &str) -> bool {
+        self.names(qualified, |group| group == Group::Interface)
+    }
+
+    fn public_members(&self, other: &Side) -> Vec<&Symbol> {
+        self.symbols()
             .iter()
-            .any(|m| m.group == Some(Group::Interface))
-    }
-
-    /// The symbols with this qualified name.
-    fn named(&self, qualified: &str) -> Vec<&Member> {
-        self.members
-            .iter()
-            .filter(|m| m.row.qualified_name == qualified)
-            .collect()
-    }
-
-    /// Every ancestor of the symbol is public. The root has no ancestors.
-    fn ancestors_public(&self, row: &SymbolRow) -> bool {
-        match row.parent_id {
-            Some(id) => self
-                .members
-                .iter()
-                .find(|m| m.row.id == id)
-                .is_some_and(|parent| {
-                    parent.row.visibility == Some(Visibility::Public)
-                        && self.ancestors_public(&parent.row)
-                }),
-            None => row.parent_name.as_deref().unwrap_or("").is_empty(),
-        }
-    }
-
-    /// The public members whose ancestors are public and whose container is a container on both
-    /// sides (the root always is).
-    pub(crate) fn public_members(&self, other: &Side) -> Vec<&Member> {
-        self.members
-            .iter()
-            .filter(|m| {
-                let parent = m.parent_name();
-                m.is_public()
-                    && self.ancestors_public(&m.row)
-                    && (parent.is_empty()
-                        || (self.is_container(parent) && other.is_container(parent)))
+            .filter(|s| s.in_public_api())
+            .filter(|s| {
+                let container = s.container();
+                container.is_empty()
+                    || (self.names(container, Group::is_container)
+                        && other.names(container, Group::is_container))
             })
             .collect()
     }

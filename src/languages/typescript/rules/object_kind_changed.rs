@@ -1,10 +1,6 @@
 //! OBJECT_KIND_CHANGED: the same path changes group, for example a class becomes an interface.
 
-use super::facts::change::Change;
-use super::facts::hit::Hits;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// OBJECT_KIND_CHANGED: the same path changes group, for example a class becomes an interface.
 ///
@@ -13,31 +9,15 @@ use rusqlite::Connection;
 /// Exceptions: a change between two kinds in the same group, such as a method and a function.
 pub struct ObjectKindChanged;
 
-impl Rule for ObjectKindChanged {
-    fn id(&self) -> &'static str {
-        "OBJECT_KIND_CHANGED"
-    }
+impl Compare for ObjectKindChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "OBJECT_KIND_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Kind,
+        message: "{symbol} changed from {detail}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Kind
-    }
-
-    fn message(&self) -> &'static str {
-        "{symbol} changed from {detail}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        Ok(change
-            .grouped()
-            .into_iter()
-            .filter(|p| p.kind_changed())
-            .map(|p| p.new.hit(p.transition()))
-            .collect::<Hits>()
-            .findings(self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.grouped_hits(|pair| pair.changed_group().map(|detail| pair.new.hit(detail)))
     }
 }

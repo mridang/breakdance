@@ -1,10 +1,6 @@
 //! RETURN_TYPE_CHANGED: a callable's declared return type text changed.
 
-use super::facts::change::Change;
-use super::facts::hit::Hits;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// RETURN_TYPE_CHANGED: a callable's declared return type text changed.
 ///
@@ -14,30 +10,15 @@ use rusqlite::Connection;
 /// for `string`), breaks no caller, and a callable that declares no return type on one side.
 pub struct ReturnTypeChanged;
 
-impl Rule for ReturnTypeChanged {
-    fn id(&self) -> &'static str {
-        "RETURN_TYPE_CHANGED"
-    }
+impl Compare for ReturnTypeChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "RETURN_TYPE_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Type,
+        message: "{symbol} return type changed: {detail}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Type
-    }
-
-    fn message(&self) -> &'static str {
-        "{symbol} return type changed: {detail}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        Ok(change
-            .callables()
-            .into_iter()
-            .filter_map(|p| p.changed_return_type())
-            .collect::<Hits>()
-            .findings(self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.callable_hits(|pair| pair.changed_return().map(|detail| pair.new.hit(detail)))
     }
 }

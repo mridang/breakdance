@@ -1,11 +1,6 @@
 //! CONSTANT_VALUE_CHANGED: a constant or variable with a value gets another value.
 
-use super::facts::change::Change;
-use super::facts::group::Group;
-use super::facts::hit::Hits;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// CONSTANT_VALUE_CHANGED: a constant or variable with a value has another value.
 ///
@@ -14,31 +9,19 @@ use rusqlite::Connection;
 /// Exceptions: a value that is not recorded on one side, and values of other groups.
 pub struct ConstantValueChanged;
 
-impl Rule for ConstantValueChanged {
-    fn id(&self) -> &'static str {
-        "CONSTANT_VALUE_CHANGED"
-    }
+impl Compare for ConstantValueChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "CONSTANT_VALUE_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Value,
+        message: "{symbol} value changed: {detail}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Value
-    }
-
-    fn message(&self) -> &'static str {
-        "{symbol} value changed: {detail}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        Ok(change
-            .grouped()
-            .into_iter()
-            .filter(|p| p.both_are(Group::Value))
-            .filter_map(|p| p.changed_value())
-            .collect::<Hits>()
-            .findings(self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.grouped_hits(|pair| {
+            pair.changed(Symbol::value_text)
+                .filter(|_| pair.both_are(Group::Value))
+                .map(|detail| pair.new.hit(detail))
+        })
     }
 }

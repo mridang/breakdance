@@ -1,10 +1,6 @@
 //! PROPERTY_REQUIRED_CHANGED: an optional interface member becomes required.
 
-use super::facts::change::Change;
-use super::facts::hit::Hits;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// PROPERTY_REQUIRED_CHANGED: an optional interface member becomes required.
 ///
@@ -13,33 +9,19 @@ use rusqlite::Connection;
 /// Exceptions: optional members of classes, which the rule does not compare.
 pub struct PropertyRequiredChanged;
 
-impl Rule for PropertyRequiredChanged {
-    fn id(&self) -> &'static str {
-        "PROPERTY_REQUIRED_CHANGED"
-    }
+impl Compare for PropertyRequiredChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PROPERTY_REQUIRED_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Modifier,
+        message: "{symbol} became required",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Modifier
-    }
-
-    fn message(&self) -> &'static str {
-        "{symbol} became required"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        Ok(change
-            .grouped()
-            .into_iter()
-            .filter(|p| {
-                p.old.optional && !p.new.optional && change.new().is_interface(p.new.parent_name())
-            })
-            .map(|p| p.new.hit("optional -> required"))
-            .collect::<Hits>()
-            .findings(self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.grouped_hits(|pair| {
+            let on_interface = change.new().is_interface(pair.new.container());
+            (pair.old.is_optional() && !pair.new.is_optional() && on_interface)
+                .then(|| pair.new.hit("optional -> required"))
+        })
     }
 }

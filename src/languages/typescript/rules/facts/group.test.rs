@@ -1,52 +1,43 @@
 //! Unit tests for `group`, kept beside the private code they check.
 
 use super::*;
-use crate::ir::schema::SymbolRow;
-use crate::ir::vocab::{SymbolKind, Visibility};
+use crate::ir::rules::core::query::symbol_row::SymbolRow;
+use crate::ir::vocab::SymbolKind;
 
 fn row(kind: SymbolKind) -> SymbolRow {
     SymbolRow {
         id: 1,
-        snapshot_id: 1,
-        kind: Some(kind),
-        source_kind: format!("{kind:?}").to_lowercase(),
-        visibility: Some(Visibility::Public),
-        source_visibility: "public".into(),
-        visibility_basis: None,
-        parent_id: None,
-        parent_name: None,
+        qualified: "x".into(),
         name: "x".into(),
-        qualified_name: "x".into(),
-        file: None,
-        line: None,
-        type_id: None,
-        value: None,
-        docs: None,
+        kind: Some(kind.as_str().into()),
+        source_kind: format!("{kind:?}").to_lowercase(),
+        visibility: Some("public".into()),
         internal: false,
         deprecated: false,
-        deprecation_message: None,
-        deprecation_since: None,
-        deprecation_for_removal: false,
+        parent_id: None,
+        parent_name: None,
+        value: None,
+        type_text: None,
+        file: None,
+        line: None,
     }
+}
+
+fn group(row: SymbolRow) -> Option<Group> {
+    Group::of(&Symbol::new(row, None, false, Vec::new()))
 }
 
 #[test]
 fn group_table_matches_the_cozo_kinds() {
-    assert_eq!(Group::of(&row(SymbolKind::Method)), Some(Group::Callable));
-    assert_eq!(
-        Group::of(&row(SymbolKind::Constructor)),
-        Some(Group::Callable)
-    );
-    assert_eq!(Group::of(&row(SymbolKind::Field)), Some(Group::Property));
-    assert_eq!(
-        Group::of(&row(SymbolKind::EnumMember)),
-        Some(Group::EnumCase)
-    );
-    assert_eq!(Group::of(&row(SymbolKind::Event)), None);
+    assert_eq!(group(row(SymbolKind::Method)), Some(Group::Callable));
+    assert_eq!(group(row(SymbolKind::Constructor)), Some(Group::Callable));
+    assert_eq!(group(row(SymbolKind::Field)), Some(Group::Property));
+    assert_eq!(group(row(SymbolKind::EnumMember)), Some(Group::EnumCase));
+    assert_eq!(group(row(SymbolKind::Event)), None);
     let other = SymbolRow {
         kind: None,
         source_kind: "other".into(),
         ..row(SymbolKind::Method)
     };
-    assert_eq!(Group::of(&other), Some(Group::Namespace));
+    assert_eq!(group(other), Some(Group::Namespace));
 }

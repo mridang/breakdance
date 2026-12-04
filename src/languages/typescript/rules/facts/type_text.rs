@@ -1,10 +1,6 @@
 //! The declared type text of a symbol, parameter or return, and the conservative assignability
 //! check the type rules use to tell a widening from a break.
 
-use crate::ir::schema;
-use anyhow::Result;
-use rusqlite::Connection;
-
 /// The source text of a declared type, such as `string`, `"a" | "b"` or `Map<string, number>`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct TypeText(String);
@@ -13,13 +9,6 @@ impl TypeText {
     /// A type text holding `text`.
     pub(crate) fn new(text: impl Into<String>) -> TypeText {
         TypeText(text.into())
-    }
-
-    /// Reads the text of a stored type, or `None` when the row has no type.
-    pub(crate) fn load(conn: &Connection, type_id: Option<i64>) -> Result<Option<TypeText>> {
-        type_id
-            .map(|id| schema::type_row(conn, id).map(|t| TypeText::new(t.text)))
-            .transpose()
     }
 
     /// The type's source text.

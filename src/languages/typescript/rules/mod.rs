@@ -20,6 +20,7 @@ pub mod parameter_kind_changed;
 pub mod parameter_required_added;
 pub mod parameter_required_changed;
 pub mod parameter_type_changed;
+mod prelude;
 pub mod property_required_changed;
 pub mod property_type_changed;
 pub mod return_type_changed;

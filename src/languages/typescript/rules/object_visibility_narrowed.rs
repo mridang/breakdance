@@ -1,10 +1,6 @@
 //! OBJECT_VISIBILITY_NARROWED: a public member becomes protected or private.
 
-use super::facts::change::Change;
-use super::facts::hit::Hits;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// OBJECT_VISIBILITY_NARROWED: a public member becomes protected or private.
 ///
@@ -15,34 +11,18 @@ use rusqlite::Connection;
 /// that is not public on both sides.
 pub struct ObjectVisibilityNarrowed;
 
-impl Rule for ObjectVisibilityNarrowed {
-    fn id(&self) -> &'static str {
-        "OBJECT_VISIBILITY_NARROWED"
-    }
+impl Compare for ObjectVisibilityNarrowed {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "OBJECT_VISIBILITY_NARROWED",
+        severity: Severity::Breaking,
+        category: Category::Narrowed,
+        message: "{kind} {symbol} narrowed from {detail}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Narrowed
-    }
-
-    fn message(&self) -> &'static str {
-        "{kind} {symbol} narrowed from {detail}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        Ok(change
-            .paired()
-            .into_iter()
-            .filter(|p| !p.new.is_public())
-            .map(|p| {
-                let detail = format!("public -> {}", p.new.row.source_visibility);
-                p.new.hit(detail)
-            })
-            .collect::<Hits>()
-            .findings(self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.paired_hits(|pair| {
+            let detail = format!("public -> {}", pair.new.visibility_word());
+            (!pair.new.is_declared_public()).then(|| pair.new.hit(detail))
+        })
     }
 }

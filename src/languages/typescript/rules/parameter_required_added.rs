@@ -1,10 +1,6 @@
 //! PARAMETER_REQUIRED_ADDED: a new required parameter at a position the old one did not have.
 
-use super::facts::change::Change;
-use super::facts::hit::Hits;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// PARAMETER_REQUIRED_ADDED: a new required parameter at a position the old one did not have.
 ///
@@ -13,30 +9,20 @@ use rusqlite::Connection;
 /// Exceptions: optional parameters, rest parameters, and positions the old signature had.
 pub struct ParameterRequiredAdded;
 
-impl Rule for ParameterRequiredAdded {
-    fn id(&self) -> &'static str {
-        "PARAMETER_REQUIRED_ADDED"
-    }
+impl Compare for ParameterRequiredAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_REQUIRED_ADDED",
+        severity: Severity::Breaking,
+        category: Category::Added,
+        message: "{symbol} gained required parameter {detail}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Added
-    }
-
-    fn message(&self) -> &'static str {
-        "{symbol} gained required parameter {detail}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        Ok(change
-            .callables()
-            .into_iter()
-            .flat_map(|p| p.added_required_parameters())
-            .collect::<Hits>()
-            .findings(self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.callable_hits(|pair| {
+            let added = pair.added_params().into_iter();
+            added
+                .filter(|param| param.is_required())
+                .map(move |param| pair.new.hit(param.name()))
+        })
     }
 }

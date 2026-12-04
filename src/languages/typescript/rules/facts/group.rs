@@ -1,7 +1,7 @@
 //! The consumer-facing group of a TypeScript symbol kind: a change of group is a change of what
 //! the name is.
 
-use crate::ir::schema::SymbolRow;
+use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::vocab::SymbolKind;
 
 /// The consumer-facing group of a symbol kind.
@@ -19,24 +19,31 @@ pub(crate) enum Group {
 }
 
 impl Group {
-    /// The group of a row's kind. TypeDoc's `other` kind files under namespace; kinds with no
-    /// group (events, macros, ...) give `None`.
-    pub(crate) fn of(row: &SymbolRow) -> Option<Group> {
-        Some(match row.kind {
-            Some(SymbolKind::Package) => Group::Namespace,
-            Some(SymbolKind::Class) => Group::Class,
-            Some(SymbolKind::Interface) => Group::Interface,
-            Some(SymbolKind::Enum) => Group::Enum,
-            Some(SymbolKind::EnumMember) => Group::EnumCase,
-            Some(SymbolKind::TypeAlias) => Group::TypeAlias,
-            Some(SymbolKind::Function | SymbolKind::Method | SymbolKind::Constructor) => {
-                Group::Callable
-            }
-            Some(SymbolKind::Property | SymbolKind::Field) => Group::Property,
-            Some(SymbolKind::Variable | SymbolKind::Constant) => Group::Value,
-            None if row.source_kind == "other" => Group::Namespace,
-            _ => return None,
-        })
+    /// The group of each kind that has one.
+    const KINDS: [(SymbolKind, Group); 13] = [
+        (SymbolKind::Package, Group::Namespace),
+        (SymbolKind::Class, Group::Class),
+        (SymbolKind::Interface, Group::Interface),
+        (SymbolKind::Enum, Group::Enum),
+        (SymbolKind::EnumMember, Group::EnumCase),
+        (SymbolKind::TypeAlias, Group::TypeAlias),
+        (SymbolKind::Function, Group::Callable),
+        (SymbolKind::Method, Group::Callable),
+        (SymbolKind::Constructor, Group::Callable),
+        (SymbolKind::Property, Group::Property),
+        (SymbolKind::Field, Group::Property),
+        (SymbolKind::Variable, Group::Value),
+        (SymbolKind::Constant, Group::Value),
+    ];
+
+    /// The group of a symbol's kind. TypeDoc's `other` kind, which has no normalised kind, files
+    /// under namespace; kinds with no group (events, macros, ...) give `None`.
+    pub(crate) fn of(symbol: &Symbol) -> Option<Group> {
+        Self::KINDS
+            .iter()
+            .find(|(kind, _)| symbol.is_kind(*kind))
+            .map(|(_, group)| *group)
+            .or_else(|| (symbol.source_kind() == "other").then_some(Group::Namespace))
     }
 
     /// The group's word as a message shows it.

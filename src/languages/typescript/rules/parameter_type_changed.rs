@@ -1,10 +1,6 @@
 //! PARAMETER_TYPE_CHANGED: a parameter's declared type text changed at the same position.
 
-use super::facts::change::Change;
-use super::facts::hit::Hits;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// PARAMETER_TYPE_CHANGED: a parameter's declared type text changed at the same position.
 ///
@@ -14,30 +10,20 @@ use rusqlite::Connection;
 /// `"a" | "b"` to `string`), breaks no caller and is not reported.
 pub struct ParameterTypeChanged;
 
-impl Rule for ParameterTypeChanged {
-    fn id(&self) -> &'static str {
-        "PARAMETER_TYPE_CHANGED"
-    }
+impl Compare for ParameterTypeChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_TYPE_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Type,
+        message: "{symbol} parameter type changed: {detail}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Type
-    }
-
-    fn message(&self) -> &'static str {
-        "{symbol} parameter type changed: {detail}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        Ok(change
-            .callables()
-            .into_iter()
-            .flat_map(|p| p.changed_parameter_types())
-            .collect::<Hits>()
-            .findings(self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.callable_hits(|pair| {
+            let params = pair.same_position_params().into_iter();
+            params
+                .filter(|(old, new)| old.type_differs_from(new) && !old.widens_to(new))
+                .map(move |(old, new)| pair.new.hit(old.change_detail(new)))
+        })
     }
 }
