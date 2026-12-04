@@ -166,3 +166,40 @@ fn literals_are_undone_by_their_type() {
     assert_eq!(Constants::literal("char", "'c'"), "c");
     assert_eq!(Constants::literal("int", "7"), "7");
 }
+
+/// A source link on a name gives the line, in the file of the top-level type, and a member
+/// without one takes the type's place.
+#[test]
+fn a_source_link_gives_the_file_of_the_top_level_type_and_the_line() {
+    let linked = r#"<div class="type-signature"><span class="element-name"><a
+        href="../src-html/demo/Outer.Box.html#line-6">Outer.Box</a></span></div>"#;
+    let method = r#"<section class="method-details"><section class="detail">
+        <div class="member-signature"><span class="element-name"><a
+        href="../src-html/demo/Outer.Box.html#line-9">run</a></span></div></section>
+        <section class="detail"><div class="member-signature"><span
+        class="element-name">stop</span></div></section></section>"#;
+    let page = class_page("Class Outer.Box", linked, method).expect("a class page");
+    let at = |line| Location {
+        file: "demo/Outer.java".into(),
+        line,
+    };
+    assert_eq!(page.location(), (at(6), false));
+    let [run, stop] = page.members()[..] else {
+        panic!("two methods");
+    };
+    assert_eq!(run.name(), "run");
+    assert_eq!(page.member_location(run), (at(9), false));
+    assert_eq!(page.member_location(stop), (at(6), false));
+}
+
+/// Without a source link, the type is placed on line 1 of the file its package and top-level
+/// type name give, and the place is flagged as derived.
+#[test]
+fn without_a_source_link_the_file_is_derived_from_the_name() {
+    let page = class_page("Class Outer.Box", BOX, "").expect("a class page");
+    let derived = Location {
+        file: "demo/Outer.java".into(),
+        line: 1,
+    };
+    assert_eq!(page.location(), (derived, true));
+}

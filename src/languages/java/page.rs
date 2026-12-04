@@ -6,6 +6,7 @@
 use super::types::{Parameter, Types};
 use crate::base::html::spec::{Field, Member, PageSpec, Read, Record, Section, Value};
 use crate::base::html::{Links, Node, collapse_whitespace};
+use crate::model::Location;
 use std::collections::BTreeMap;
 
 /// The label a `Default:` note keeps in the notes.
@@ -18,6 +19,11 @@ const BREAKS: &[&str] = &["p", "br", "li", "pre", "div", "dd", "dt"];
 const ITEM: Record = Record::new(&[
     Field::within("signature", "div.type-signature", Read::Linked),
     Field::within("name", "span.element-name", Read::Linked),
+    Field::within(
+        "source",
+        "span.element-name a[href*='src-html/']",
+        Read::Attr("href"),
+    ),
     Field::within("modifiers", "span.modifiers", Read::Text),
     Field::within("annotations", "span.annotations", Read::Linked),
     Field::within("type_parameters", "span.type-parameters", Read::Linked),
@@ -73,6 +79,8 @@ pub(crate) struct ClassPage {
     kind: &'static str,
     /// The package-qualified name, with enclosing types: `demo.Outer.Inner`.
     id: String,
+    /// The file the package and the top-level type name give, such as `demo/Outer.java`.
+    file: String,
     /// The class description, read as a declaration.
     decl: Member,
     /// The record components, then the member details in page order.
@@ -102,12 +110,18 @@ impl ClassPage {
             "RECORD" => Self::components(&decl),
             _ => vec![],
         };
+        let package = match package {
+            "unnamed package" => "",
+            _ => package,
+        };
+        let top = name.split(['.', '<']).next().unwrap_or(name);
         Some(Self {
             kind,
             id: match package {
-                "" | "unnamed package" => name.to_string(),
+                "" => name.to_string(),
                 _ => format!("{package}.{name}"),
             },
+            file: Self::path(&package.replace('.', "/"), top),
             decl,
             members: components.into_iter().chain(details).collect(),
         })
@@ -129,9 +143,37 @@ impl ClassPage {
             .collect()
     }
 
+    /// The source file of a top-level type in a package folder: `demo/Outer.java`, or
+    /// `Outer.java` in the unnamed package.
+    fn path(folder: &str, top: &str) -> String {
+        match folder {
+            "" => format!("{top}.java"),
+            _ => format!("{folder}/{top}.java"),
+        }
+    }
+
     /// The kind the heading names, such as `INTERFACE`.
     pub(crate) fn kind(&self) -> &'static str {
         self.kind
+    }
+
+    /// Where the type is declared: the place its source link gives, or else line 1 of the file
+    /// its package and top-level type name give, flagged as derived.
+    pub(crate) fn location(&self) -> (Location, bool) {
+        let derived = || Location {
+            file: self.file.clone(),
+            line: 1,
+        };
+        let linked = self.decl().location();
+        let flag = linked.is_none();
+        (linked.unwrap_or_else(derived), flag)
+    }
+
+    /// Where a member of this type is declared: the place its source link gives, or else the
+    /// type's own location, flagged as derived when that one is.
+    pub(crate) fn member_location(&self, item: Item<'_>) -> (Location, bool) {
+        item.location()
+            .map_or_else(|| self.location(), |location| (location, false))
     }
 
     /// The package-qualified name.
@@ -228,6 +270,20 @@ impl<'a> Item<'a> {
     /// The kind its section names, such as `METHOD` or `ENUM_CONSTANT`.
     pub(crate) fn kind(self) -> &'static str {
         self.0.kind
+    }
+
+    /// The place the source link on its name gives, which `javadoc -linksource` writes: the
+    /// link `src-html/demo/Outer.Inner.html#line-6` is line 6 of `demo/Outer.java`, the file of
+    /// the top-level type. None without such a link.
+    pub(crate) fn location(self) -> Option<Location> {
+        let (_, path) = self.0.values.text("source")?.split_once("src-html/")?;
+        let (page, line) = path.split_once("#line-")?;
+        let (folder, stem) = page.rsplit_once('/').unwrap_or(("", page));
+        let top = stem.strip_suffix(".html")?.split('.').next()?;
+        Some(Location {
+            file: ClassPage::path(folder, top),
+            line: line.parse().ok()?,
+        })
     }
 
     /// Whether it is a method or a constructor.
