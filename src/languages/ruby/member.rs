@@ -1,13 +1,44 @@
 //! The members of a YARD page: the summary entries that list them, the constants, and the methods
 //! and attributes read from their detail blocks, with the entries each one becomes.
 
+use super::class_page::{child, raw_text, text_skipping};
 use super::docstring::{Docstring, tag_list};
 use super::model::{Access, RbSig, Scope, Tag};
-use super::node::{Element, appended};
 use super::signature::heading_params;
-use crate::base::html::Entry;
+use crate::base::html::{Entry, Node};
 use std::collections::BTreeMap;
 use std::iter::once;
+
+/// The summary entries of the page's content.
+const SUMMARY_ITEMS: &str = "ul.summary > li";
+/// The link that names a summary entry's member by its anchor.
+const SUMMARY_LINK: &str = "a";
+/// The definition lists of constants.
+const CONSTANT_LISTS: &str = "dl.constants";
+/// The documentation of a member, as a child of its detail block.
+const DOCSTRING: &str = "docstring";
+/// The documentation a constant's `dt` carries, as a descendant of the term.
+const TERM_DOCSTRING: &str = ".docstring";
+/// The value of a constant, as a preformatted block.
+const PRE: &str = "pre";
+/// The detail blocks of methods and attributes.
+const METHOD_DETAILS: &str = ".method_details";
+/// The heading of a member, which carries its name and parameters.
+const SIGNATURE: &str = "signature";
+/// The tag section of a member's documentation.
+const TAGS: &str = "tags";
+/// The table that names the file and line a member is defined on.
+const SOURCE_CODE: &str = "source_code";
+/// The file line inside the source table.
+const SOURCE_FILE: &str = ".info.file";
+/// The name of a member inside its heading.
+const HEADING_NAME: &str = "strong";
+/// The extra words of a member's heading, such as `readonly`.
+const HEADING_EXTRAS: &str = "span.extras";
+/// The aliases listed under a heading, each with its anchor.
+const ALIASES: &str = ".aliases span[id]";
+/// The parts of a heading that are not its parameter list and so are left out of its rest.
+const REST_SKIPPED: &[&str] = &["aliases", "extras", "note", "deprecated"];
 
 /// What a page's summary says about one member: its visibility and whether it is deprecated. A
 /// member the summary does not list has no visibility and is not deprecated.
@@ -25,13 +56,13 @@ pub(crate) struct Summary(BTreeMap<String, Listed>);
 
 impl Summary {
     /// Reads the summary entries of the page's content.
-    pub(crate) fn new(content: Element<'_>) -> Self {
+    pub(crate) fn new(content: Node<'_>) -> Self {
         Self(
             content
-                .all("ul.summary > li")
+                .all(SUMMARY_ITEMS)
                 .into_iter()
                 .filter_map(|li| {
-                    let href = li.first("a").and_then(|a| a.attr("href"))?;
+                    let href = li.first(SUMMARY_LINK).and_then(|a| a.attr("href"))?;
                     let visibility = ["public", "protected", "private"]
                         .into_iter()
                         .find(|v| li.has_class(v))
@@ -65,12 +96,12 @@ pub(crate) struct Constant {
 
 impl Constant {
     /// The constant a `dt` names, from its id `<name>-constant`; none for any other term.
-    fn from_term(term: Element<'_>) -> Option<Self> {
+    fn from_term(term: Node<'_>) -> Option<Self> {
         let name = term.attr("id")?.strip_suffix("-constant")?.to_string();
         Some(Self {
             name,
             docs: term
-                .first(".docstring")
+                .first(TERM_DOCSTRING)
                 .and_then(|d| Docstring::new(d).text()),
             value: None,
         })
@@ -93,9 +124,9 @@ impl Constant {
 }
 
 /// The constants of a page, in document order, from every `dl.constants` list.
-pub(crate) fn constants(content: Element<'_>) -> Vec<Constant> {
+pub(crate) fn constants(content: Node<'_>) -> Vec<Constant> {
     content
-        .all("dl.constants")
+        .all(CONSTANT_LISTS)
         .into_iter()
         .flat_map(constant_list)
         .collect()
@@ -103,17 +134,21 @@ pub(crate) fn constants(content: Element<'_>) -> Vec<Constant> {
 
 /// The constants of one list: each constant is a `dt` naming it, followed by a `dd` with its value.
 /// A `dd` takes the constant the `dt` before it names; a `dt` that names no constant takes nothing.
-fn constant_list(list: Element<'_>) -> Vec<Constant> {
+fn constant_list(list: Node<'_>) -> Vec<Constant> {
     list.children()
         .into_iter()
         .fold(
             (None::<Constant>, Vec::<Constant>::new()),
-            |(pending, out), child| match child.tag() {
-                "dt" => (Constant::from_term(child), out),
+            |(pending, out), item| match item.tag() {
+                "dt" => (Constant::from_term(item), out),
                 "dd" => match pending {
                     Some(constant) => {
-                        let value = child.first("pre").map(|pre| pre.text());
-                        (None, appended(out, Constant { value, ..constant }))
+                        let value = item.first(PRE).map(|pre| pre.text());
+                        let out = out
+                            .into_iter()
+                            .chain(once(Constant { value, ..constant }))
+                            .collect();
+                        (None, out)
                     }
                     None => (None, out),
                 },
@@ -125,9 +160,9 @@ fn constant_list(list: Element<'_>) -> Vec<Constant> {
 
 /// The methods and attributes of a page, in document order. A detail block with no heading name
 /// documents no member and is skipped.
-pub(crate) fn members(content: Element<'_>, summary: &Summary) -> Vec<Member> {
+pub(crate) fn members(content: Node<'_>, summary: &Summary) -> Vec<Member> {
     content
-        .all(".method_details")
+        .all(METHOD_DETAILS)
         .into_iter()
         .filter_map(|block| member(block, summary))
         .collect()
@@ -250,8 +285,8 @@ fn attribute_entries(member: &Member, owner: &str) -> Vec<Entry<RbSig>> {
 
 /// The member a detail block documents, read against the page's summary. A block whose heading is
 /// missing, or names nothing, documents no member.
-fn member(block: Element<'_>, summary: &Summary) -> Option<Member> {
-    let heading = Heading::new(block.child("signature")?);
+fn member(block: Node<'_>, summary: &Summary) -> Option<Member> {
+    let heading = Heading::new(child(block, SIGNATURE)?);
     let name = heading.member_name()?;
     let listed = summary.listed(&heading.anchor());
     let class_method = heading.is_class_method();
@@ -260,16 +295,14 @@ fn member(block: Element<'_>, summary: &Summary) -> Option<Member> {
         .into_iter()
         .find(|w| has_word(&extras, w))
         .and_then(Access::parse);
-    let docstring = block.child("docstring").map(Docstring::new);
-    let tags: Vec<Tag> = block
-        .child("tags")
+    let docstring = child(block, DOCSTRING).map(Docstring::new);
+    let tags: Vec<Tag> = child(block, TAGS)
         .map(tag_list)
         .unwrap_or_default()
         .into_iter()
         .chain(docstring.into_iter().flat_map(|d| d.notes()))
         .collect();
-    let source = block
-        .child("source_code")
+    let source = child(block, SOURCE_CODE)
         .map(source_location)
         .unwrap_or_default();
     let deprecated =
@@ -300,11 +333,11 @@ fn member(block: Element<'_>, summary: &Summary) -> Option<Member> {
 
 /// The `h3` heading of one member, `<h3 id="name-instance_method" class="signature">`.
 #[derive(Clone, Copy)]
-struct Heading<'a>(Element<'a>);
+struct Heading<'a>(Node<'a>);
 
 impl<'a> Heading<'a> {
     /// Wraps a heading element.
-    fn new(heading: Element<'a>) -> Self {
+    fn new(heading: Node<'a>) -> Self {
         Self(heading)
     }
 
@@ -320,13 +353,12 @@ impl<'a> Heading<'a> {
 
     /// The member's name: the text of the heading's `strong`, when there is one.
     fn member_name(self) -> Option<String> {
-        self.0.first("strong").map(|e| e.text())
+        self.0.first(HEADING_NAME).map(|e| e.text())
     }
 
     /// What follows the member's name in the heading, such as `(a, b = 1)  ⇒ Type`.
     fn rest(self, member: &str) -> String {
-        self.0
-            .text_skipping(&["aliases", "extras", "note", "deprecated"])
+        text_skipping(self.0, REST_SKIPPED)
             .trim_start_matches(['#', '.'])
             .strip_prefix(member)
             .unwrap_or("")
@@ -336,18 +368,14 @@ impl<'a> Heading<'a> {
     /// The words in the heading's extras, such as `readonly` or `private`.
     fn extras(self) -> String {
         self.0
-            .first("span.extras")
+            .first(HEADING_EXTRAS)
             .map(|e| e.text())
             .unwrap_or_default()
     }
 
     /// The names of the aliases listed under the heading.
     fn aliases(self) -> Vec<String> {
-        self.0
-            .all(".aliases span[id]")
-            .iter()
-            .map(|e| e.text())
-            .collect()
+        self.0.all(ALIASES).iter().map(|e| e.text()).collect()
     }
 }
 
@@ -362,11 +390,8 @@ struct SourceLocation {
 }
 
 /// The file and line from a member's source table, such as `File 'lib/x.rb', line 12`.
-fn source_location(table: Element<'_>) -> SourceLocation {
-    let info = table
-        .first(".info.file")
-        .map(|e| e.raw_text())
-        .unwrap_or_default();
+fn source_location(table: Node<'_>) -> SourceLocation {
+    let info = table.first(SOURCE_FILE).map(raw_text).unwrap_or_default();
     let file = info
         .split_once("File '")
         .and_then(|(_, r)| r.split_once('\''))

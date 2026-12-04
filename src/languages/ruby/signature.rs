@@ -3,63 +3,34 @@
 //! heading, and the kind each YARD parameter name stands for.
 
 use super::model::YParam;
-use crate::base::html::collapse_whitespace;
+use crate::base::html::Brackets;
 use crate::model::ParamKind;
-use std::ops::ControlFlow::{Break, Continue};
 
 /// A YARD parameter as (stripped name, kind, default).
 pub(crate) type YardParam = (String, ParamKind, Option<String>);
 
-/// Collapses runs of whitespace into single spaces and trims both ends.
-pub(crate) fn norm(s: &str) -> String {
-    collapse_whitespace(s)
-}
+/// The brackets YARD's heading and type text is scanned with: round, square and curly brackets,
+/// with no string literals read, so a quote in the text is plain text.
+const YARD_BRACKETS: Brackets = Brackets {
+    pairs: &[('(', ')'), ('[', ']'), ('{', '}')],
+    quotes: &[],
+    arrows: false,
+};
 
 /// Removes surrounding whitespace and a leading `::` from a constant path.
 pub(crate) fn strip_abs(s: &str) -> &str {
     s.trim().trim_start_matches("::")
 }
 
-/// The change in bracket depth a character makes: an opening bracket adds one, a closing one takes
-/// one away, and any other character changes nothing.
-fn depth_change(c: char) -> i32 {
-    match c {
-        '(' | '[' | '{' => 1,
-        ')' | ']' | '}' => -1,
-        _ => 0,
-    }
-}
-
 /// Index of the bracket closing the one at byte `start`, or none when it is never closed.
 pub(crate) fn matching(s: &str, start: usize) -> Option<usize> {
-    let closed =
-        s.char_indices()
-            .skip_while(|(i, _)| *i < start)
-            .try_fold(0i32, |depth, (i, c)| match c {
-                ')' | ']' | '}' if depth - 1 == 0 => Break(i),
-                _ => Continue(depth + depth_change(c)),
-            });
-    match closed {
-        Break(i) => Some(i),
-        Continue(_) => None,
-    }
+    YARD_BRACKETS.matching_close(s, start)
 }
 
 /// Splits on `sep` where the bracket depth is zero. Each part is trimmed; a part before a separator
 /// is kept even when it is empty, and a final part is kept only when it has text.
 pub(crate) fn split_top(s: &str, sep: char) -> Vec<String> {
-    let cuts: Vec<(usize, usize)> = s
-        .char_indices()
-        .scan(0i32, |depth, (i, c)| {
-            *depth += depth_change(c);
-            Some((i, c, *depth))
-        })
-        .filter(|(_, c, depth)| *c == sep && *depth == 0)
-        .map(|(i, c, _)| (i, c.len_utf8()))
-        .collect();
-    let starts = std::iter::once(0).chain(cuts.iter().map(|(i, len)| i + len));
-    let ends = cuts.iter().map(|(i, _)| *i).chain(std::iter::once(s.len()));
-    let parts: Vec<&str> = starts.zip(ends).map(|(from, to)| &s[from..to]).collect();
+    let parts = YARD_BRACKETS.split_top(s, sep);
     let last = parts.len().saturating_sub(1);
     parts
         .into_iter()
