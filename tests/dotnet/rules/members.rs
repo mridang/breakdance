@@ -35,7 +35,7 @@ fn adding_a_static_member_to_an_interface_is_not_breaking() {
 fn removing_a_public_setter_is_breaking() {
     let old = with_property(fixture(), json!("public"));
     let new = with_property(fixture(), json!(null));
-    let finding = only_one(&of("SETTER_REMOVED", &old, &new)).clone();
+    let finding = only_one(&of("PROPERTY_SETTER_REMOVED", &old, &new)).clone();
     assert_eq!(
         finding.message,
         "Property Demo.Lib.Client#Name lost its setter"
@@ -46,5 +46,5 @@ fn removing_a_public_setter_is_breaking() {
 fn a_private_setter_going_away_is_not_breaking() {
     let old = with_property(fixture(), json!("private"));
     let new = with_property(fixture(), json!(null));
-    assert!(of("SETTER_REMOVED", &old, &new).is_empty());
+    assert!(of("PROPERTY_SETTER_REMOVED", &old, &new).is_empty());
 }

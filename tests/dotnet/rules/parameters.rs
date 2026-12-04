@@ -16,7 +16,7 @@ fn adding_a_required_parameter_is_breaking() {
         .unwrap()
         .params
         .push(extra);
-    let finding = only_one(&of("REQUIRED_PARAMETER_ADDED", &old, &new)).clone();
+    let finding = only_one(&of("PARAMETER_REQUIRED_ADDED", &old, &new)).clone();
     assert_eq!(finding.severity, Severity::Breaking);
     assert_eq!(
         finding.message,
@@ -37,7 +37,7 @@ fn adding_an_optional_parameter_is_not_breaking() {
         .unwrap()
         .params
         .push(extra);
-    assert!(of("REQUIRED_PARAMETER_ADDED", &old, &new).is_empty());
+    assert!(of("PARAMETER_REQUIRED_ADDED", &old, &new).is_empty());
 }
 
 #[test]
@@ -51,7 +51,7 @@ fn adding_an_optional_parameter_to_a_method_removes_no_overload() {
     extra.optional = true;
     ctor.signature.as_mut().unwrap().params.push(extra);
     new.symbols.push(ctor);
-    assert!(of("OBJECT_REMOVED", &old, &new).is_empty());
+    assert!(of("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty());
 }
 
 #[test]
@@ -65,5 +65,5 @@ fn adding_a_required_parameter_to_a_method_removes_the_old_overload() {
     extra.optional = false;
     ctor.signature.as_mut().unwrap().params.push(extra);
     new.symbols.push(ctor);
-    assert_eq!(of("OBJECT_REMOVED", &old, &new).len(), 1);
+    assert_eq!(of("OBJECT_DECLARATION_REMOVED", &old, &new).len(), 1);
 }

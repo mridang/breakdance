@@ -18,7 +18,7 @@ fn adding_a_constraint_to_a_type_parameter_is_breaking() {
     let mut constrained = param;
     constrained.bounds.push(ty(TRANSPORT));
     sym(&mut new, RESPONSE).type_params.push(constrained);
-    let finding = only_one(&of("TYPE_CONSTRAINT_ADDED", &old, &new)).clone();
+    let finding = only_one(&of("GENERIC_CONSTRAINT_ADDED", &old, &new)).clone();
     assert_eq!(finding.severity, Severity::Breaking);
     assert_eq!(
         finding.message,
@@ -36,6 +36,6 @@ fn adding_a_type_parameter_is_review() {
         variance: None,
         default: None,
     });
-    let finding = only_one(&of("TYPE_PARAMETERS_CHANGED", &old, &new)).clone();
+    let finding = only_one(&of("GENERIC_PARAMETERS_CHANGED", &old, &new)).clone();
     assert_eq!(finding.severity, Severity::Review);
 }

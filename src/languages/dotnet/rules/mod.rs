@@ -9,65 +9,88 @@
 //! Each rule loads both snapshots once with bulk typed queries and compares them by qualified
 //! name. The comparisons are the same ones the former native diff made, except where a .NET rule is
 //! stricter or looser; see the research notes.
+//!
+//! One rule is one file and one struct: the file is the rule id in snake case, and the struct is
+//! the id in UpperCamelCase. The facts the rules read live in `facts`.
 
-mod compare;
-mod constraints;
-mod fields;
-mod hit;
-mod load;
-mod members;
-mod modifiers;
-mod parameters;
-mod removal;
-mod shape;
-mod side;
-mod spec;
-mod supertypes;
-mod types;
+mod constant_value_changed;
+mod facts;
+mod generic_constraint_added;
+mod generic_parameters_changed;
+mod interface_member_added;
+mod member_readonly_added;
+mod member_static_changed;
+mod member_type_changed;
+mod member_virtual_removed;
+mod object_abstract_added;
+mod object_declaration_removed;
+mod object_kind_changed;
+mod object_protected_removed;
+mod object_sealed_added;
+mod object_visibility_narrowed;
+mod parameter_declaration_removed;
+mod parameter_default_changed;
+mod parameter_kind_changed;
+mod parameter_reference_changed;
+mod parameter_required_added;
+mod parameter_required_changed;
+mod parameter_type_changed;
+mod property_setter_removed;
+mod return_type_changed;
+mod type_supertype_changed;
 
 use crate::ir::rule::Rule;
-use constraints::{TypeConstraintAdded, TypeParametersChanged};
-use fields::{ConstantValueChanged, ReadonlyAdded};
-use members::interfaces::InterfaceMemberAdded;
-use members::setter::SetterRemoved;
-use modifiers::sealed::{AbstractAdded, SealedAdded};
-use modifiers::virtual_static::{StaticChanged, VirtualRemoved};
-use parameters::changes::ParameterChangedDefault;
-use parameters::passing::{ParameterByReferenceChanged, ParameterKindChanged};
-use parameters::required::{ParameterBecameRequired, RequiredParameterAdded};
-use parameters::review::{ParameterRemoved, ParameterTypeChanged};
-use removal::{ProtectedRemoved, PublicRemoved};
-use shape::{KindChanged, VisibilityNarrowed};
-use spec::Typed;
-use supertypes::SupertypesChanged;
-use types::{ReturnTypeChanged, TypeChanged};
+use constant_value_changed::ConstantValueChanged;
+use generic_constraint_added::GenericConstraintAdded;
+use generic_parameters_changed::GenericParametersChanged;
+use interface_member_added::InterfaceMemberAdded;
+use member_readonly_added::MemberReadonlyAdded;
+use member_static_changed::MemberStaticChanged;
+use member_type_changed::MemberTypeChanged;
+use member_virtual_removed::MemberVirtualRemoved;
+use object_abstract_added::ObjectAbstractAdded;
+use object_declaration_removed::ObjectDeclarationRemoved;
+use object_kind_changed::ObjectKindChanged;
+use object_protected_removed::ObjectProtectedRemoved;
+use object_sealed_added::ObjectSealedAdded;
+use object_visibility_narrowed::ObjectVisibilityNarrowed;
+use parameter_declaration_removed::ParameterDeclarationRemoved;
+use parameter_default_changed::ParameterDefaultChanged;
+use parameter_kind_changed::ParameterKindChanged;
+use parameter_reference_changed::ParameterReferenceChanged;
+use parameter_required_added::ParameterRequiredAdded;
+use parameter_required_changed::ParameterRequiredChanged;
+use parameter_type_changed::ParameterTypeChanged;
+use property_setter_removed::PropertySetterRemoved;
+use return_type_changed::ReturnTypeChanged;
+use type_supertype_changed::TypeSupertypeChanged;
 
 /// The rules of the .NET language, in the order they run.
 pub fn rules() -> Vec<Box<dyn Rule>> {
     vec![
-        Typed::<PublicRemoved>::boxed(),
-        Typed::<ProtectedRemoved>::boxed(),
-        Typed::<VisibilityNarrowed>::boxed(),
-        Typed::<KindChanged>::boxed(),
-        Typed::<RequiredParameterAdded>::boxed(),
-        Typed::<SealedAdded>::boxed(),
-        Typed::<AbstractAdded>::boxed(),
-        Typed::<VirtualRemoved>::boxed(),
-        Typed::<StaticChanged>::boxed(),
-        Typed::<InterfaceMemberAdded>::boxed(),
-        Typed::<SetterRemoved>::boxed(),
-        Typed::<TypeConstraintAdded>::boxed(),
-        Typed::<TypeChanged>::boxed(),
-        Typed::<ReturnTypeChanged>::boxed(),
-        Typed::<ParameterTypeChanged>::boxed(),
-        Typed::<ParameterRemoved>::boxed(),
-        Typed::<SupertypesChanged>::boxed(),
-        Typed::<TypeParametersChanged>::boxed(),
-        Typed::<ReadonlyAdded>::boxed(),
-        Typed::<ConstantValueChanged>::boxed(),
-        Typed::<ParameterChangedDefault>::boxed(),
-        Typed::<ParameterBecameRequired>::boxed(),
-        Typed::<ParameterKindChanged>::boxed(),
-        Typed::<ParameterByReferenceChanged>::boxed(),
+        Box::new(ObjectDeclarationRemoved),
+        Box::new(ObjectProtectedRemoved),
+        Box::new(ObjectVisibilityNarrowed),
+        Box::new(ObjectKindChanged),
+        Box::new(ParameterRequiredAdded),
+        Box::new(ObjectSealedAdded),
+        Box::new(ObjectAbstractAdded),
+        Box::new(MemberVirtualRemoved),
+        Box::new(MemberStaticChanged),
+        Box::new(InterfaceMemberAdded),
+        Box::new(PropertySetterRemoved),
+        Box::new(GenericConstraintAdded),
+        Box::new(MemberTypeChanged),
+        Box::new(ReturnTypeChanged),
+        Box::new(ParameterTypeChanged),
+        Box::new(ParameterDeclarationRemoved),
+        Box::new(TypeSupertypeChanged),
+        Box::new(GenericParametersChanged),
+        Box::new(MemberReadonlyAdded),
+        Box::new(ConstantValueChanged),
+        Box::new(ParameterDefaultChanged),
+        Box::new(ParameterRequiredChanged),
+        Box::new(ParameterKindChanged),
+        Box::new(ParameterReferenceChanged),
     ]
 }
