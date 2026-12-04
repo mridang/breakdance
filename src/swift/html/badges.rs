@@ -3,11 +3,11 @@
 
 use super::dom::{platform, sel};
 use crate::base::html::Source;
-use scraper::Html;
+use scraper::ElementRef;
 use serde_json::{Value, json};
 
 /// The platform versions of the page, plus an unconditional deprecation when its badge shows.
-pub(super) fn availability(doc: &Html) -> Vec<Value> {
+pub(super) fn availability(doc: ElementRef) -> Vec<Value> {
     let mut availability: Vec<Value> = doc
         .select(&sel(".availability .platform"))
         .filter_map(|p| platform(&Source::Text.read(p)))
@@ -23,7 +23,7 @@ pub(super) fn availability(doc: &Html) -> Vec<Value> {
 }
 
 /// The requirement kind from the `Required` or `Optional` badge of a protocol member.
-pub(super) fn requirement(doc: &Html) -> Option<&'static str> {
+pub(super) fn requirement(doc: ElementRef) -> Option<&'static str> {
     doc.select(&sel(".requirement-metadata strong"))
         .next()
         .map(|e| Source::Text.read(e))
