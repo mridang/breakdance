@@ -1,12 +1,11 @@
 //! The conformance rule: a public type stops listing a supertype or conformance it had.
 
-use super::helpers::{finding, sides};
+use super::facts::Sides;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
-use std::collections::BTreeSet;
 
-/// CONFORMANCE_REMOVED catches a public type that no longer lists a supertype or conformance it
+/// TYPE_SUPERTYPE_REMOVED catches a public type that no longer lists a supertype or conformance it
 /// had.
 ///
 /// Old: `public struct Token: Codable, Hashable`. New: `public struct Token: Codable`. Code that
@@ -17,15 +16,15 @@ use std::collections::BTreeSet;
 /// Exceptions:
 /// a conformance that is gained is never reported, and a type that is not public on both sides is
 /// skipped.
-pub struct ConformanceRemoved;
+pub struct TypeSupertypeRemoved;
 
-impl Rule for ConformanceRemoved {
+impl Rule for TypeSupertypeRemoved {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Supertype
     }
 
     fn id(&self) -> &'static str {
-        "CONFORMANCE_REMOVED"
+        "TYPE_SUPERTYPE_REMOVED"
     }
 
     fn severity(&self) -> Severity {
@@ -37,24 +36,18 @@ impl Rule for ConformanceRemoved {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = sides(conn, pair)?;
-        let mut out = Vec::new();
-        for (name, before) in &old {
-            let Some(after) = new.get(name) else { continue };
-            let kept: BTreeSet<&String> = after.supertypes.iter().collect();
-            let lost: BTreeSet<&String> = before
-                .supertypes
-                .iter()
-                .filter(|t| !kept.contains(t))
-                .collect();
-            for ty in lost {
-                out.push(finding(
-                    self,
-                    after,
-                    &[("symbol", name), ("conformance", ty)],
-                ));
-            }
-        }
-        Ok(out)
+        let sides = Sides::load(conn, pair)?;
+        Ok(sides
+            .paired()
+            .into_iter()
+            .flat_map(|c| {
+                c.lost_supertypes().into_iter().map(move |ty| {
+                    c.new().finding(
+                        self,
+                        &[("symbol", &c.new().qualified_name), ("conformance", ty)],
+                    )
+                })
+            })
+            .collect())
     }
 }

@@ -1,11 +1,11 @@
 //! The type rules: the written type of a property or alias, and the return type of a callable.
 
-use super::helpers::{finding, sides};
+use super::facts::Sides;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// TYPE_CHANGED catches a public symbol with no signature whose written type changes.
+/// MEMBER_TYPE_CHANGED catches a public symbol with no signature whose written type changes.
 ///
 /// Old: `public typealias Handler = (Int) -> Void`. New: `public typealias Handler = (String) ->
 /// Void`.
@@ -14,15 +14,15 @@ use rusqlite::Connection;
 /// It breaks users because the type a property, alias or constant promises is part of its contract.
 /// Exceptions: a symbol with a signature is not compared here, and a symbol that gains or loses its
 /// type entirely is not reported, since it is not a change between two written types.
-pub struct TypeChanged;
+pub struct MemberTypeChanged;
 
-impl Rule for TypeChanged {
+impl Rule for MemberTypeChanged {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Type
     }
 
     fn id(&self) -> &'static str {
-        "TYPE_CHANGED"
+        "MEMBER_TYPE_CHANGED"
     }
 
     fn severity(&self) -> Severity {
@@ -34,21 +34,23 @@ impl Rule for TypeChanged {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = sides(conn, pair)?;
-        let mut out = Vec::new();
-        for (name, before) in &old {
-            let Some(after) = new.get(name) else { continue };
-            let (Some(from), Some(to)) = (&before.attr, &after.attr) else {
-                continue;
-            };
-            if from != to {
-                out.push(finding(
-                    self,
-                    after,
-                    &[("symbol", name), ("from", from), ("to", to)],
-                ));
-            }
-        }
-        Ok(out)
+        let sides = Sides::load(conn, pair)?;
+        Ok(sides
+            .paired()
+            .into_iter()
+            .filter_map(|c| {
+                let (from, to) = (c.old().attr.as_ref()?, c.new().attr.as_ref()?);
+                (from != to).then(|| {
+                    c.new().finding(
+                        self,
+                        &[
+                            ("symbol", &c.new().qualified_name),
+                            ("from", from),
+                            ("to", to),
+                        ],
+                    )
+                })
+            })
+            .collect())
     }
 }

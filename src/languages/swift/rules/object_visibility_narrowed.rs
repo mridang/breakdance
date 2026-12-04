@@ -1,7 +1,7 @@
 //! The visibility rule: a public symbol drops `open`, so it can no longer be overridden outside the
 //! module.
 
-use super::helpers::{finding, pairs, sides};
+use super::facts::Sides;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
@@ -13,12 +13,12 @@ use rusqlite::Connection;
 ///
 /// It breaks users because clients outside the module can no longer subclass or override the
 /// symbol. Exceptions:
-/// dropping `open` to `internal` or lower is a removal, so OBJECT_REMOVED reports it instead.
+/// dropping `open` to `internal` or lower is a removal, so OBJECT_DECLARATION_REMOVED reports it instead.
 pub struct ObjectVisibilityNarrowed;
 
 impl Rule for ObjectVisibilityNarrowed {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Narrowed
     }
 
     fn id(&self) -> &'static str {
@@ -34,17 +34,15 @@ impl Rule for ObjectVisibilityNarrowed {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = sides(conn, pair)?;
-        Ok(pairs(&old, &new)
+        let sides = Sides::load(conn, pair)?;
+        Ok(sides
+            .paired()
             .into_iter()
-            .filter(|(before, after)| {
-                before.modifiers.contains("open") && !after.modifiers.contains("open")
-            })
-            .map(|(_, after)| {
-                finding(
+            .filter(|c| c.old().is_open() && !c.new().is_open())
+            .map(|c| {
+                c.new().finding(
                     self,
-                    after,
-                    &[("kind", &after.kind), ("symbol", &after.qualified_name)],
+                    &[("kind", &c.new().kind), ("symbol", &c.new().qualified_name)],
                 )
             })
             .collect())

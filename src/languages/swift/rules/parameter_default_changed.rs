@@ -1,12 +1,11 @@
 //! The default rule: a parameter keeps its default, but the default expression changes.
 
-use super::facts::matched_params;
-use super::helpers::{finding, pairs, sides};
+use super::facts::Sides;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// PARAMETER_CHANGED_DEFAULT catches a parameter whose default expression changes between the
+/// PARAMETER_DEFAULT_CHANGED catches a parameter whose default expression changes between the
 /// snapshots.
 ///
 /// Old: `func retry(times: Int = 3)`. New: `func retry(times: Int = 5)`. Callers that omitted the
@@ -15,15 +14,15 @@ use rusqlite::Connection;
 ///
 /// It breaks users because the behaviour of an omitted argument silently changes. Exceptions: a
 /// parameter that gains or loses its default is not reported here.
-pub struct ParameterChangedDefault;
+pub struct ParameterDefaultChanged;
 
-impl Rule for ParameterChangedDefault {
+impl Rule for ParameterDefaultChanged {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Value
     }
 
     fn id(&self) -> &'static str {
-        "PARAMETER_CHANGED_DEFAULT"
+        "PARAMETER_DEFAULT_CHANGED"
     }
 
     fn severity(&self) -> Severity {
@@ -35,26 +34,24 @@ impl Rule for ParameterChangedDefault {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = sides(conn, pair)?;
-        let mut out = Vec::new();
-        for (before, after) in pairs(&old, &new) {
-            for (a, b) in matched_params(before, after) {
-                if let (Some(from), Some(to)) = (&a.default, &b.default)
-                    && from != to
-                {
-                    out.push(finding(
+        let sides = Sides::load(conn, pair)?;
+        Ok(sides
+            .paired()
+            .into_iter()
+            .flat_map(|c| {
+                c.matched_params().into_iter().filter_map(move |pc| {
+                    let (from, to) = pc.default_change()?;
+                    Some(c.new().finding(
                         self,
-                        after,
                         &[
-                            ("symbol", &after.qualified_name),
-                            ("name", &b.name),
+                            ("symbol", &c.new().qualified_name),
+                            ("name", &pc.new().name),
                             ("from", from),
                             ("to", to),
                         ],
-                    ));
-                }
-            }
-        }
-        Ok(out)
+                    ))
+                })
+            })
+            .collect())
     }
 }

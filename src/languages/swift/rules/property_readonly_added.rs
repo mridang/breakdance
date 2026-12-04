@@ -1,13 +1,12 @@
 //! The read-only rule: a public variable becomes a constant, so assignments to it stop compiling.
 
-use super::facts::{gained, kind_is};
-use super::helpers::{finding, pairs, sides};
+use super::facts::Sides;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
 use crate::ir::vocab::SymbolKind;
 use anyhow::Result;
 use rusqlite::Connection;
 
-/// PROPERTY_BECAME_READONLY catches a public `var` that becomes `let`.
+/// PROPERTY_READONLY_ADDED catches a public `var` that becomes `let`.
 ///
 /// Old: `public var count: Int`. New: `public let count: Int`. An assignment such as `obj.count =
 /// 1` stops compiling.
@@ -15,15 +14,15 @@ use rusqlite::Connection;
 /// It breaks users because the property can no longer be written to. Exceptions: the change is
 /// detected by the
 /// gain of `let` on a property or variable, so a `var` that stays `var` is not reported.
-pub struct PropertyBecameReadonly;
+pub struct PropertyReadonlyAdded;
 
-impl Rule for PropertyBecameReadonly {
+impl Rule for PropertyReadonlyAdded {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Modifier
     }
 
     fn id(&self) -> &'static str {
-        "PROPERTY_BECAME_READONLY"
+        "PROPERTY_READONLY_ADDED"
     }
 
     fn severity(&self) -> Severity {
@@ -35,16 +34,20 @@ impl Rule for PropertyBecameReadonly {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = sides(conn, pair)?;
-        Ok(pairs(&old, &new)
+        let sides = Sides::load(conn, pair)?;
+        Ok(sides
+            .paired()
             .into_iter()
-            .filter(|(before, after)| {
-                (kind_is(before, SymbolKind::Property) || kind_is(before, SymbolKind::Variable))
-                    && (kind_is(after, SymbolKind::Property)
-                        || kind_is(after, SymbolKind::Constant))
-                    && gained(before, after, "let")
+            .filter(|c| {
+                (c.old().is_kind(SymbolKind::Property) || c.old().is_kind(SymbolKind::Variable))
+                    && (c.new().is_kind(SymbolKind::Property)
+                        || c.new().is_kind(SymbolKind::Constant))
+                    && c.gained_modifier("let")
             })
-            .map(|(_, after)| finding(self, after, &[("symbol", &after.qualified_name)]))
+            .map(|c| {
+                c.new()
+                    .finding(self, &[("symbol", &c.new().qualified_name)])
+            })
             .collect())
     }
 }
