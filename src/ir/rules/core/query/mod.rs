@@ -2,6 +2,7 @@
 
 pub(crate) mod aliases;
 pub mod params;
+pub mod shapes;
 pub mod signatures;
 pub(crate) mod symbol_row;
 pub mod symbols;

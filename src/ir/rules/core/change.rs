@@ -1,7 +1,9 @@
 //! A change between two snapshots: the old side, the new side, and the symbols they share.
 
+use super::param::Param;
 use super::side::Side;
 use super::symbol::Symbol;
+use super::type_param::TypeParam;
 use crate::ir::rule::SnapshotPair;
 use anyhow::Result;
 use rusqlite::Connection;
@@ -42,6 +44,39 @@ impl Change {
                     .get(o.qualified())
                     .map(|n| SymbolPair { old: o, new: n })
             })
+            .collect()
+    }
+
+    /// Every old symbol that `keep` accepts and that the new snapshot still declares, paired by
+    /// qualified name and in qualified-name order.
+    pub(crate) fn pairs_by_name(&self, keep: impl Fn(&Symbol) -> bool) -> Vec<SymbolPair<'_>> {
+        self.old
+            .symbols_by_name()
+            .into_iter()
+            .filter(|o| keep(o))
+            .filter_map(|o| {
+                self.new
+                    .get(o.qualified())
+                    .map(|n| SymbolPair { old: o, new: n })
+            })
+            .collect()
+    }
+
+    /// Every old symbol that the new snapshot no longer declares, in qualified-name order.
+    pub(crate) fn removed_by_name(&self) -> Vec<&Symbol> {
+        self.old
+            .symbols_by_name()
+            .into_iter()
+            .filter(|o| !self.new.declares(o.qualified()))
+            .collect()
+    }
+
+    /// Every new symbol that the old snapshot did not declare, in qualified-name order.
+    pub(crate) fn added_by_name(&self) -> Vec<&Symbol> {
+        self.new
+            .symbols_by_name()
+            .into_iter()
+            .filter(|n| !self.old.declares(n.qualified()))
             .collect()
     }
 }
@@ -117,6 +152,69 @@ impl<'a> SymbolPair<'a> {
             None => Some(format!("{before} -> (none)")),
             Some(_) => None,
         }
+    }
+
+    /// Whether the new symbol carries the modifier keyword and the old one did not.
+    pub(crate) fn gained_modifier(self, word: &str) -> bool {
+        !self.old.has_modifier(word) && self.new.has_modifier(word)
+    }
+
+    /// Whether exactly one of the two symbols carries the modifier keyword.
+    pub(crate) fn toggled_modifier(self, word: &str) -> bool {
+        self.old.has_modifier(word) != self.new.has_modifier(word)
+    }
+
+    /// Whether both symbols have a signature and their return types differ.
+    pub(crate) fn returns_differ(self) -> bool {
+        self.old.has_signature()
+            && self.new.has_signature()
+            && self.old.returns() != self.new.returns()
+    }
+
+    /// Whether the supertypes of the two symbols differ.
+    pub(crate) fn supertypes_changed(self) -> bool {
+        self.old.shape().supertypes() != self.new.shape().supertypes()
+    }
+
+    /// Whether the names or the number of the type parameters differ.
+    pub(crate) fn type_param_names_changed(self) -> bool {
+        self.old.shape().type_param_names() != self.new.shape().type_param_names()
+    }
+
+    /// The new type parameters that gained a bound, each matched by position to an old one of the
+    /// same name. Nothing is returned when the number of type parameters changed.
+    pub(crate) fn added_bounds(self) -> Vec<&'a TypeParam> {
+        let (before, after) = (
+            self.old.shape().type_params(),
+            self.new.shape().type_params(),
+        );
+        if before.len() != after.len() {
+            return Vec::new();
+        }
+        before
+            .iter()
+            .zip(after)
+            .filter(|(b, a)| b.name() == a.name() && a.gained_bound_over(b))
+            .map(|(_, a)| a)
+            .collect()
+    }
+
+    /// Each old parameter, in order, with the new parameter of the same name when there is one.
+    pub(crate) fn params_from_old(self) -> Vec<(&'a Param, Option<&'a Param>)> {
+        self.old
+            .params()
+            .iter()
+            .map(|b| (b, self.new.param_named(b.name())))
+            .collect()
+    }
+
+    /// Each new parameter, in order, with the old parameter of the same name when there is one.
+    pub(crate) fn params_from_new(self) -> Vec<(Option<&'a Param>, &'a Param)> {
+        self.new
+            .params()
+            .iter()
+            .map(|a| (self.old.param_named(a.name()), a))
+            .collect()
     }
 }
 

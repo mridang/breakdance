@@ -11,6 +11,7 @@ fn row(id: i64, visibility: &str, parent: Option<(i64, &str)>) -> SymbolRow {
         kind: None,
         source_kind: "method".into(),
         visibility: Some(visibility.into()),
+        internal: false,
         parent_id: parent.map(|(id, _)| id),
         parent_name: parent.map(|(_, name)| name.to_string()),
         value: None,

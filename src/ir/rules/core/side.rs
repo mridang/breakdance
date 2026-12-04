@@ -4,12 +4,13 @@ use super::public_api::PublicApi;
 use super::symbol::Symbol;
 use crate::ir::rules::core::query::aliases::AliasQuery;
 use crate::ir::rules::core::query::params::ParamQuery;
+use crate::ir::rules::core::query::shapes::ShapeQuery;
 use crate::ir::rules::core::query::signatures::SignatureQuery;
 use crate::ir::rules::core::query::symbol_row::SymbolRow;
 use crate::ir::rules::core::query::symbols::SymbolQuery;
 use anyhow::Result;
 use rusqlite::Connection;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 /// Everything one snapshot says about its symbols, with lookups by qualified name.
 pub(crate) struct Side {
@@ -20,12 +21,13 @@ pub(crate) struct Side {
 }
 
 impl Side {
-    /// Loads one snapshot's symbols with their signatures, parameters and aliases.
+    /// Loads one snapshot's symbols with their signatures, parameters, aliases and shapes.
     pub(crate) fn load(conn: &Connection, snapshot: i64) -> Result<Side> {
         let rows = SymbolQuery::new(snapshot).rows(conn)?;
         let signatures = SignatureQuery::new(snapshot).by_symbol(conn)?;
         let params = ParamQuery::new(snapshot).by_symbol(conn)?;
         let aliases = AliasQuery::new(snapshot).symbol_ids(conn)?;
+        let shapes = ShapeQuery::new(snapshot).by_symbol(conn)?;
         let api = PublicApi::from_rows(&rows);
 
         let public = rows
@@ -40,7 +42,8 @@ impl Side {
                 let signature = signatures.get(&row.id).cloned();
                 let is_alias = aliases.contains(&row.id);
                 let parameters = params.get(&row.id).cloned().unwrap_or_default();
-                Symbol::new(row, signature, is_alias, parameters)
+                let shape = shapes.get(&row.id).cloned().unwrap_or_default();
+                Symbol::new(row, signature, is_alias, parameters).with_shape(shape)
             })
             .collect();
         let index = symbols
@@ -78,6 +81,17 @@ impl Side {
     /// Every symbol of the snapshot, in the order the query returned them.
     pub(crate) fn symbols(&self) -> &[Symbol] {
         &self.symbols
+    }
+
+    /// Every symbol of the snapshot once, in qualified-name order. Of two symbols that share a
+    /// name, the one `get` returns is kept.
+    pub(crate) fn symbols_by_name(&self) -> Vec<&Symbol> {
+        self.index
+            .iter()
+            .collect::<BTreeMap<_, _>>()
+            .into_values()
+            .map(|&i| &self.symbols[i])
+            .collect()
     }
 
     /// The symbols of the snapshot that are public API.
