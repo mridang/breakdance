@@ -1,10 +1,10 @@
 //! Builds properties, accessors, enum cases and index signatures from object entries.
 
-use super::base::{extra, slot};
+use super::base::slot;
 use super::*;
 
 impl HtmlCtx {
-    /// A property, or an accessor pair merged into one, which carries `accessor` in its extras.
+    /// A property, or an accessor pair merged into one, which carries `accessor`.
     pub(crate) fn property(&mut self, e: &Entry<TsSig>, scope: &[String]) {
         let slot = slot(e);
         let mut modifiers = slot.modifiers.clone();
@@ -18,7 +18,7 @@ impl HtmlCtx {
         s.modifiers = modifiers;
         s.ty = e.sig.sig.ty.as_deref().map(|t| type_ref(t, scope));
         s.value = e.sig.sig.value.clone();
-        if let Some(accessor) = extra::<String>(e, "accessor") {
+        if let Some(accessor) = e.sig.accessor {
             s.ext.insert("accessor".into(), json!(accessor));
         }
         self.decorate(&mut s, e);

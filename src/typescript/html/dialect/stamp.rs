@@ -1,4 +1,4 @@
-//! Writes the values read next to a declaration into an object entry's `extra`.
+//! Writes the values read next to a declaration into an object entry's `TsSig`.
 
 use super::*;
 
@@ -18,7 +18,7 @@ pub(crate) fn object(
 /// An unresolved note: a page or member the reader could not turn into a symbol.
 pub(crate) fn note(path: &str, reason: &str) -> Entry<TsSig> {
     let mut entry = object("unresolved", path, path.into(), vec![], TsSig::default());
-    entry.extra.insert("reason".into(), json!(reason));
+    entry.sig.reason = Some(reason.to_string());
     entry
 }
 
@@ -29,25 +29,23 @@ pub(crate) fn place(
     visibility: Visibility,
     modifiers: Vec<String>,
 ) {
-    e.extra.insert("parent".into(), json!(parent));
-    e.extra.insert("visibility".into(), json!(visibility));
-    e.extra.insert("modifiers".into(), json!(modifiers));
+    e.sig.parent = parent;
+    e.sig.visibility = Some(visibility);
+    e.sig.modifiers = modifiers;
 }
 
 /// Stamps the doc comment of a declaration: text, deprecation, `@internal` and modifier tags.
 pub(crate) fn stamp_doc(e: &mut Entry<TsSig>, d: &HtmlDoc) {
     e.docs = d.docs.clone();
-    e.extra.insert("deprecated".into(), json!(d.deprecated));
-    e.extra.insert("internal".into(), json!(d.internal));
-    e.extra.insert("annotations".into(), json!(d.annotations));
+    e.sig.deprecated = d.deprecated.clone();
+    e.sig.internal = d.internal;
+    e.sig.annotations = d.annotations.clone();
 }
 
 /// Stamps the source location and the `Inherited from`-style notes of a declaration.
 pub(crate) fn stamp_where(e: &mut Entry<TsSig>, location: &Option<Location>, notes: &[Note]) {
-    e.extra.insert("location".into(), json!(location));
-    for (key, label) in notes {
-        e.extra.insert((*key).into(), json!(label));
-    }
+    e.sig.location = location.clone();
+    e.sig.notes = notes.to_vec();
 }
 
 /// An entry for one signature read from a member section or a function page.
@@ -60,6 +58,7 @@ pub(crate) fn sig_object(
     let sig = TsSig {
         sig: s.sig,
         defaults: s.defaults,
+        ..Default::default()
     };
     let mut entry = object(kind, name, path, vec![], sig);
     stamp_doc(&mut entry, &s.doc);
@@ -67,5 +66,5 @@ pub(crate) fn sig_object(
     entry
 }
 
-/// A relation note as read: its extra key and the label it names.
+/// A relation note as read: its relation key and the label it names.
 pub(crate) type Note = (&'static str, String);

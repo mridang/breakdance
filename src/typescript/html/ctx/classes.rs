@@ -1,6 +1,5 @@
 //! Builds class, interface and enum symbols, including their supertypes.
 
-use super::base::extra;
 use super::*;
 
 impl HtmlCtx {
@@ -29,22 +28,19 @@ impl HtmlCtx {
 
     /// The supertypes the entry lists; a link counts as internal when it names a known page.
     pub(crate) fn supertypes(&self, e: &Entry<TsSig>) -> Vec<Supertype> {
-        let listed = extra::<Vec<serde_json::Value>>(e, "supertypes").unwrap_or_default();
-        listed
+        e.sig
+            .supertypes
             .iter()
             .map(|s| {
-                let text = s["text"].as_str().unwrap_or_default().to_string();
-                let target = s["targets"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(|t| t.as_str())
+                let target = s
+                    .targets
+                    .iter()
                     .find(|id| self.known.contains(*id))
-                    .map(str::to_string);
+                    .cloned();
                 Supertype {
-                    relation: s["relation"].as_str().unwrap_or_default().into(),
+                    relation: s.relation.clone(),
                     ty: TypeRef {
-                        text,
+                        text: s.text.clone(),
                         origin: if target.is_some() {
                             Origin::Internal
                         } else {

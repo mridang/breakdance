@@ -28,7 +28,7 @@ fn a_class_page_nests_its_members_and_merges_accessors() {
         (property.kind, property.path.as_str()),
         ("property", "Store#size")
     );
-    assert_eq!(property.extra["accessor"], "get/set");
+    assert_eq!(property.sig.accessor, Some("get/set"));
 }
 
 #[test]

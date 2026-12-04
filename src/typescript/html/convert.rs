@@ -19,7 +19,7 @@ pub fn adapt_html(pages_text: &[&str]) -> Result<Snapshot> {
     }
     let package = pages
         .iter()
-        .find_map(|p| p[0].extra.get("package")?.as_str())
+        .find_map(|p| p[0].sig.package.as_deref())
         .filter(|t| *t != "Documentation")
         .unwrap_or_default()
         .to_string();

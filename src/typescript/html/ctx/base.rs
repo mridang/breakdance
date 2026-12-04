@@ -2,19 +2,14 @@
 
 use super::*;
 
-/// The value stored under `key` in an entry's `extra`, read back as `T`.
-pub(crate) fn extra<T: serde::de::DeserializeOwned>(e: &Entry<TsSig>, key: &str) -> Option<T> {
-    serde_json::from_value(e.extra.get(key)?.clone()).ok()
-}
-
 /// Where an entry goes: its name, id base, owner, visibility and modifiers.
 pub(crate) fn slot(e: &Entry<TsSig>) -> Slot {
     Slot {
         name: e.name.clone(),
         base: e.path.clone(),
-        parent: extra(e, "parent"),
-        visibility: extra(e, "visibility").unwrap_or(Visibility::Public),
-        modifiers: extra(e, "modifiers").unwrap_or_default(),
+        parent: e.sig.parent.clone(),
+        visibility: e.sig.visibility.unwrap_or(Visibility::Public),
+        modifiers: e.sig.modifiers.clone(),
     }
 }
 
@@ -48,17 +43,17 @@ impl HtmlCtx {
     /// Copies the doc comment, location and relation notes of an entry onto its symbol.
     pub(crate) fn decorate(&self, s: &mut Symbol, e: &Entry<TsSig>) {
         s.docs = e.docs.clone();
-        s.deprecated = extra(e, "deprecated");
-        s.internal = extra(e, "internal").unwrap_or(false);
-        for a in extra::<Vec<String>>(e, "annotations").unwrap_or_default() {
-            if !s.annotations.contains(&a) {
-                s.annotations.push(a);
+        s.deprecated = e.sig.deprecated.clone();
+        s.internal = e.sig.internal;
+        for a in &e.sig.annotations {
+            if !s.annotations.contains(a) {
+                s.annotations.push(a.clone());
             }
         }
-        s.location = extra(e, "location");
+        s.location = e.sig.location.clone();
         for key in ["inherited_from", "overwrites", "implementation_of"] {
-            if let Some(label) = extra::<String>(e, key) {
-                s.ext.insert(key.into(), json!(self.relation_label(&label)));
+            if let Some((_, label)) = e.sig.notes.iter().rev().find(|(k, _)| *k == key) {
+                s.ext.insert(key.into(), json!(self.relation_label(label)));
             }
         }
     }

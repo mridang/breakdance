@@ -1,6 +1,6 @@
 //! Builds the symbols of an object entry and its members, whatever kind of page it came from.
 
-use super::base::{extra, slot};
+use super::base::slot;
 use super::*;
 
 impl HtmlCtx {
@@ -9,8 +9,7 @@ impl HtmlCtx {
     pub(crate) fn build(&mut self, e: &Entry<TsSig>, scope: &[String]) {
         match e.kind {
             "unresolved" => {
-                let reason = extra::<String>(e, "reason").unwrap_or_default();
-                self.note(&e.path, &reason);
+                self.note(&e.path, e.sig.reason.as_deref().unwrap_or_default());
             }
             "function" => self.callable(Kind::Function, e, scope),
             "method" => self.callable(Kind::Method, e, scope),
