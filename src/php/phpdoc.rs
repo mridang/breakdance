@@ -30,16 +30,17 @@ mod tree;
 mod xml;
 pub use xml::adapt_xml;
 
+use crate::base::html::Page;
 use crate::model::*;
 use crate::php::input::Input;
+use crate::php::phpdoc::html::{ClassPage, FilePage};
 use anyhow::Context;
 use anyhow::{Result, bail};
 
 /// phpDocumentor HTML: one page per class (`classes/Ns-Cls.html`, from `phpdoc -t out`). The page
 /// names its own class only through its `classes/<Ns-Cls>.html` heading anchors; PHP identifiers
-/// never contain `-`, so the dashed form maps back to `Ns\Cls` without loss. The pages are read
-/// into the typed input of `parser::adapt`, which the converter in `crate::php::convert` turns into
-/// symbols.
+/// never contain `-`, so the dashed form maps back to `Ns\Cls` without loss. Each page is read
+/// into the typed input of `crate::php::input`, which `crate::php::convert` turns into symbols.
 ///
 /// Gaps (not in the rendered page, so not invented): `@internal` classes are not generated at all,
 /// attributes and docblock `@param`/`@return` types are absent, `readonly` and promoted flags are
@@ -50,14 +51,21 @@ pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
     }
     let mut classes = Vec::with_capacity(pages.len());
     let mut functions = vec![];
-    for (i, page) in pages.iter().enumerate() {
-        if html::has_class_article(page) {
-            classes
-                .push(html::read_class(page).with_context(|| format!("php HTML page {}", i + 1))?);
+    for (i, text) in pages.iter().enumerate() {
+        let page = Page::parse(text);
+        let class_page = ClassPage::new(&page);
+        if class_page.has_article() {
+            classes.push(
+                class_page
+                    .read()
+                    .with_context(|| format!("php HTML page {}", i + 1))?,
+            );
         } else {
-            let found =
-                html::read_functions(page).with_context(|| format!("php HTML page {}", i + 1))?;
-            if found.is_empty() && !html::has_file_article(page) {
+            let file_page = FilePage::new(&page);
+            let found = file_page
+                .functions()
+                .with_context(|| format!("php HTML page {}", i + 1))?;
+            if found.is_empty() && !file_page.has_article() {
                 bail!(
                     "php HTML page {} has neither a class nor a function article",
                     i + 1
@@ -66,7 +74,7 @@ pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
             functions.extend(found);
         }
     }
-    let mut snap = crate::php::parser::adapt(Input { classes, functions })?;
+    let mut snap = Input { classes, functions }.snapshot()?;
     snap.source = SourceInfo {
         tool: "phpDocumentor".into(),
         tool_version: None,

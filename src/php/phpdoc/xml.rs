@@ -3,8 +3,8 @@
 
 use crate::model::*;
 use crate::php::convert::ctx::*;
-use crate::php::convert::namespace::*;
-use crate::php::convert::templates::*;
+use crate::php::convert::namespace::Namespace;
+use crate::php::convert::scope::Scope;
 use crate::php::phpdoc::callable::*;
 use crate::php::phpdoc::class::*;
 use crate::php::phpdoc::decls::*;
@@ -27,19 +27,19 @@ pub fn adapt_xml(input: &str) -> Result<Snapshot> {
             .iter()
             .map(|(_, _, fq)| (fq.to_ascii_lowercase(), fq.clone()))
             .collect(),
-        package: common_namespace(&names),
+        package: Namespace::common(&names),
     };
 
     let mut symbols: Vec<Symbol> = vec![];
     for (path, node, fq) in &uniq {
-        let ns = ns_of(fq);
+        let ns = Namespace::of(fq).as_str();
         symbols.push(class_symbol(&ctx, path, node, fq, ns));
         members(&ctx, path, node, fq, ns, &mut symbols);
     }
     for (path, node) in functions {
         let fq = fqsen(node);
         let short = fq.rsplit('\\').next().unwrap_or(&fq).to_string();
-        let ns = ns_of(&fq);
+        let ns = Namespace::of(&fq).as_str();
         let id = format!("{fq}()");
         let mut s = callable(&ctx, path, id, Kind::Function, &short, None, node, ns);
         s.visibility = Visibility::Public;
@@ -57,7 +57,7 @@ pub fn adapt_xml(input: &str) -> Result<Snapshot> {
         symbols.push(s);
     }
 
-    mark_type_params(&mut symbols);
+    Scope::mark_all(&mut symbols);
     symbols.sort_by(|a, b| a.id.cmp(&b.id));
     unresolved.push(Unresolved {
         symbol: None,

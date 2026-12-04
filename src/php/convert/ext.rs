@@ -1,49 +1,73 @@
-//! Values kept in `ext`, and the native and docblock types that the symbol builders read.
+//! The `ext` map of a symbol: the input values the model keeps beside its converted fields. Values
+//! are built here as typed [`Field`]s and turned into JSON in one place, [`Ext::into_values`].
 
-use crate::model::*;
-use crate::php::convert::ctx::*;
-use crate::php::convert::marks::*;
-use crate::php::convert::text::*;
+use crate::model::TypeRef;
 use crate::php::input::Ty;
-use serde_json::Value;
+use serde_json::{Map, Value};
+use std::collections::BTreeMap;
 
-/// Keep the input values (visibility, docblock and nullable flags) in `ext`, keyed by the names the
-/// input fields carry, because the model holds only converted forms of them.
-pub(crate) fn raw_ext(
-    s: &mut Symbol,
-    vis: &str,
-    doc: &Option<String>,
-    ty: Option<&Ty>,
-    ret: Option<&Ty>,
-) {
-    if !vis.is_empty() {
-        s.ext.insert("visibility".into(), Value::String(vis.into()));
-    }
-    if let Some(d) = doc {
-        s.ext.insert("docComment".into(), Value::String(d.clone()));
-    }
-    if ty.is_some_and(|t| t.nullable) {
-        s.ext.insert("type_nullable".into(), Value::Bool(true));
-    }
-    if ret.is_some_and(|t| t.nullable) {
-        s.ext
-            .insert("returnType_nullable".into(), Value::Bool(true));
+/// One value of `ext`, typed. Only [`Field::into_value`] builds a JSON value.
+pub(crate) enum Field {
+    Text(String),
+    Flag(bool),
+    Number(u64),
+    Object(BTreeMap<String, Field>),
+    Array(Vec<Field>),
+    Type(TypeRef),
+}
+
+impl Field {
+    fn into_value(self) -> Value {
+        match self {
+            Field::Text(s) => Value::String(s),
+            Field::Flag(b) => Value::Bool(b),
+            Field::Number(n) => Value::from(n),
+            Field::Object(fields) => Value::Object(
+                fields
+                    .into_iter()
+                    .map(|(k, v)| (k, v.into_value()))
+                    .collect::<Map<String, Value>>(),
+            ),
+            Field::Array(items) => Value::Array(items.into_iter().map(Field::into_value).collect()),
+            Field::Type(t) => serde_json::to_value(t).unwrap_or(Value::Null),
+        }
     }
 }
 
-/// The native type of a type node of the input as a [`TypeRef`].
-pub(crate) fn native_ty(ctx: &Ctx, t: &Ty, ns: &str) -> TypeRef {
-    ctx.type_ref(&t.text, true, ns, Some(t.nullable))
-}
+/// The `ext` values of one symbol, keyed by the names the input fields carry.
+#[derive(Default)]
+pub(crate) struct Ext(BTreeMap<String, Field>);
 
-/// The `ext` value of a docblock type, marked against the type parameters in `scope`, or `None`
-/// when the tag body has no type.
-pub(crate) fn doc_type_ext(ctx: &Ctx, tag_body: &str, ns: &str, scope: &[String]) -> Option<Value> {
-    let (ty, _) = take_type(tag_body);
-    if ty.is_empty() || ty.starts_with('$') {
-        return None;
+impl Ext {
+    pub(crate) fn set(&mut self, key: &str, field: Field) {
+        self.0.insert(key.to_string(), field);
     }
-    let mut t = ctx.type_ref(&ty, false, ns, None);
-    mark_ref(&mut t, scope);
-    serde_json::to_value(t).ok()
+
+    /// Sets a flag to true. A false flag is not kept, so the model holds only the flags that apply.
+    pub(crate) fn flag(&mut self, key: &str, on: bool) {
+        if on {
+            self.set(key, Field::Flag(true));
+        }
+    }
+
+    /// The visibility, docblock and nullable flags of a symbol. The visibility is kept only when
+    /// it is given, and the nullable flags only when they are true.
+    pub(crate) fn raw(&mut self, vis: &str, doc: Option<&str>, ty: Option<&Ty>, ret: Option<&Ty>) {
+        if !vis.is_empty() {
+            self.set("visibility", Field::Text(vis.to_string()));
+        }
+        if let Some(d) = doc {
+            self.set("docComment", Field::Text(d.to_string()));
+        }
+        self.flag("type_nullable", ty.is_some_and(|t| t.nullable));
+        self.flag("returnType_nullable", ret.is_some_and(|t| t.nullable));
+    }
+
+    /// The values as JSON, the form `Symbol::ext` holds.
+    pub(crate) fn into_values(self) -> BTreeMap<String, Value> {
+        self.0
+            .into_iter()
+            .map(|(k, f)| (k, f.into_value()))
+            .collect()
+    }
 }

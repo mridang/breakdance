@@ -3,7 +3,6 @@
 
 use crate::model::*;
 use crate::php::convert::ctx::*;
-use crate::php::convert::templates::*;
 use crate::php::phpdoc::docs::*;
 use crate::php::phpdoc::names::*;
 use crate::php::phpdoc::tree::*;
@@ -29,7 +28,7 @@ pub(crate) fn class_symbol(ctx: &Ctx, path: &str, node: &Node, fq: &str, ns: &st
     }
     set_docs(&mut cs, doc.as_ref());
     cs.location = location(path, node);
-    cs.type_params = template_params(ctx, doc.as_ref(), ns);
+    cs.type_params = TypeParam::from_doc(ctx, doc.as_ref(), ns);
     for e in node.all("extends") {
         cs.supertypes.push(Supertype {
             relation: "extends".into(),

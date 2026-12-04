@@ -3,9 +3,7 @@
 
 use crate::model::*;
 use crate::php::convert::ctx::*;
-use crate::php::convert::templates::*;
-use crate::php::convert::text::*;
-use crate::php::convert::visibility::*;
+use crate::php::convert::doc_tag::*;
 use crate::php::phpdoc::docs::*;
 use crate::php::phpdoc::names::*;
 use crate::php::phpdoc::tree::*;
@@ -24,7 +22,7 @@ pub(crate) fn callable(
     let doc = docblock(node);
     let mut s = Symbol::new(id, kind, name);
     s.parent = parent.map(String::from);
-    s.visibility = vis(node.attr("visibility"));
+    s.visibility = Visibility::from_php(node.attr("visibility"));
     if node.flag("static") {
         s.modifiers.push("static".into());
     }
@@ -63,13 +61,13 @@ pub(crate) fn callable(
     for t in doc.iter().flat_map(|d| d.tags.iter()) {
         match t.name.as_str() {
             "return" => {
-                let (ty, _) = take_type(&t.body);
+                let (ty, _) = DocTag::split_type(&t.body);
                 if !ty.is_empty() && returns.is_none() {
                     returns = Some(ctx.type_ref(&ty, false, ns, None));
                 }
             }
             "throws" => {
-                let (ty, _) = take_type(&t.body);
+                let (ty, _) = DocTag::split_type(&t.body);
                 if !ty.is_empty() {
                     let tr = ctx.type_ref(&ty, false, ns, Some(false));
                     if !throws.iter().any(|x| x.text == tr.text) {
@@ -80,7 +78,7 @@ pub(crate) fn callable(
             _ => {}
         }
     }
-    s.type_params = template_params(ctx, doc.as_ref(), ns);
+    s.type_params = TypeParam::from_doc(ctx, doc.as_ref(), ns);
     s.signature = Some(Signature {
         params,
         returns,

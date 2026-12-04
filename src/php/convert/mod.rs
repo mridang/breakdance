@@ -20,23 +20,28 @@
 //!   class of a member) are `TypeParam` with no `target`, including inside `args` and the docblock
 //!   `ext` types.
 //! - The package name is the longest common namespace prefix of all classes.
+//! - Each type owns its conversion: an input type converts itself (`impl Class`, `impl Method`),
+//!   and `ext` values are built only through [`ext::Ext`].
 
-pub(crate) mod base;
-pub(crate) mod callable;
-pub(crate) mod callable_docs;
-pub(crate) mod callable_params;
 pub(crate) mod class;
-pub(crate) mod constants;
+pub(crate) mod class_const;
 pub(crate) mod ctx;
-pub(crate) mod ctx_type;
+pub(crate) mod declaration;
 pub(crate) mod deprecation;
+pub(crate) mod depth_split;
 pub(crate) mod doc;
+pub(crate) mod doc_tag;
 pub(crate) mod ext;
 pub(crate) mod literal;
-pub(crate) mod marks;
+pub(crate) mod method;
+pub(crate) mod method_docs;
 pub(crate) mod names;
 pub(crate) mod namespace;
-pub(crate) mod properties;
-pub(crate) mod templates;
-pub(crate) mod text;
+pub(crate) mod parameter;
+pub(crate) mod prop;
+pub(crate) mod scope;
+pub(crate) mod snapshot;
+pub(crate) mod ty;
+pub(crate) mod type_expr;
+pub(crate) mod type_param;
 pub(crate) mod visibility;
