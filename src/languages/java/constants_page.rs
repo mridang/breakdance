@@ -1,7 +1,7 @@
 //! The `constant-values.html` page javadoc writes: a summary table per class, one row per constant
 //! field with its declaration, type and value.
 
-use super::node::Node;
+use crate::base::html::Node;
 use std::collections::BTreeMap;
 
 /// The constant values of a build, keyed by `pkg.Type.NAME`.

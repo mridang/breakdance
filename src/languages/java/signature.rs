@@ -3,10 +3,18 @@
 //! the text and hand it over.
 
 use super::model::{MemberKind, Modifier, Parameter, TypeKind, TypeParameter};
-use crate::base::html::collapse_whitespace;
+use crate::base::html::{Brackets, angle_contents, collapse_whitespace};
 use std::collections::BTreeMap;
 use std::iter::once;
 use std::ops::ControlFlow::{Break, Continue};
+
+/// The scanner for Java signatures: angle, round, square and curly brackets nest, and only double
+/// quotes open a string literal. Java signatures have no arrows, so `>` always closes.
+const JAVA_BRACKETS: Brackets = Brackets {
+    pairs: &[('(', ')'), ('[', ']'), ('{', '}'), ('<', '>')],
+    quotes: &['"'],
+    arrows: false,
+};
 
 /// A type as the snapshot writes it: whitespace collapsed, and no space after a comma inside
 /// `<...>`, so `Map<String, Integer>` reads as `Map<String,Integer>`.
@@ -14,41 +22,21 @@ pub(crate) fn normalize(text: &str) -> String {
     collapse_whitespace(text).replace(", ", ",")
 }
 
-/// Splits the text at `sep` where it is outside `<>`, `()`, `[]`, `{}` and string literals. Each
-/// part is trimmed, and empty parts are dropped.
+/// Splits the text at `sep` where it is outside brackets and string literals. Each part is
+/// trimmed, and empty parts are dropped; the core `split_top` keeps both, so the trim and the drop
+/// are the only extra steps here.
 pub(crate) fn split_outside(text: &str, sep: char) -> Vec<String> {
-    let (head, tail) = match top_level(text, sep) {
-        Some(at) => (&text[..at], Some(&text[at + sep.len_utf8()..])),
-        None => (text, None),
-    };
-    once(head.trim().to_string())
-        .chain(
-            tail.map(|rest| split_outside(rest, sep))
-                .unwrap_or_default(),
-        )
+    JAVA_BRACKETS
+        .split_top(text, sep)
+        .into_iter()
+        .map(|part| part.trim().to_string())
         .filter(|part| !part.is_empty())
         .collect()
 }
 
-/// The byte offset of the first `sep` outside brackets and string literals.
-fn top_level(text: &str, sep: char) -> Option<usize> {
-    let scan = text
-        .char_indices()
-        .try_fold((0i32, false), |(depth, quoted), (at, c)| match c {
-            '"' => Continue((depth, !quoted)),
-            _ if quoted => Continue((depth, quoted)),
-            '<' | '(' | '[' | '{' => Continue((depth + 1, quoted)),
-            '>' | ')' | ']' | '}' => Continue((depth - 1, quoted)),
-            c if c == sep && depth == 0 => Break(at),
-            _ => Continue((depth, quoted)),
-        });
-    match scan {
-        Break(at) => Some(at),
-        Continue(_) => None,
-    }
-}
-
-/// The text between a leading `(` and the `)` that closes it.
+/// The text between a leading `(` and the `)` that closes it. It stays local because it does not
+/// require the text to open with `(`: a generic record's `Pair<A,B>(...)` is scanned from its `<`
+/// the same way it always was, where the core matcher would open on the `<` and read another span.
 pub(crate) fn parenthesised(text: &str) -> Option<&str> {
     let scan = text
         .char_indices()
@@ -65,7 +53,9 @@ pub(crate) fn parenthesised(text: &str) -> Option<&str> {
 }
 
 /// The annotations the text starts with, such as `@Deprecated(since = "9")`, and the text after
-/// them.
+/// them. Kept local rather than the core `leading_annotations`: a Java annotation name may hold
+/// `$`, a bare `@` still reads as an annotation, and the argument scan counts only parentheses and
+/// double-quoted strings.
 pub(crate) fn take_annotations(text: &str) -> (Vec<String>, &str) {
     if !text.starts_with('@') {
         return (Vec::new(), text);
@@ -134,29 +124,21 @@ pub(crate) fn parameters(inner: &str) -> (Vec<Parameter>, bool) {
 }
 
 /// The type parameters in the first `<...>` of a declared name, such as `Shapes<T extends X>`.
+/// Empty when the name has no closed angle group.
 pub(crate) fn type_parameters_of_name(name: &str) -> Vec<TypeParameter> {
-    match (name.find('<'), name.rfind('>')) {
-        (Some(open), Some(close)) if close > open => type_parameters(&name[open + 1..close]),
-        _ => Vec::new(),
-    }
+    angle_contents(name)
+        .map(type_parameters)
+        .unwrap_or_default()
 }
 
-/// The type parameters of the text inside the angle brackets: `T extends A & B, U`.
+/// The type parameters of the text inside the angle brackets: `T extends A & B, U`. The core
+/// reader splits the parameters and their bounds; each bound is then written as a type.
 pub(crate) fn type_parameters(inner: &str) -> Vec<TypeParameter> {
-    split_outside(inner, ',')
+    crate::base::html::type_parameters(inner, " extends ", '&')
         .into_iter()
-        .map(|part| match part.split_once(" extends ") {
-            Some((name, bounds)) => TypeParameter {
-                name: name.trim().to_string(),
-                bounds: split_outside(bounds, '&')
-                    .iter()
-                    .map(|b| normalize(b))
-                    .collect(),
-            },
-            None => TypeParameter {
-                name: part,
-                bounds: Vec::new(),
-            },
+        .map(|(name, bounds)| TypeParameter {
+            name,
+            bounds: bounds.iter().map(|bound| normalize(bound)).collect(),
         })
         .collect()
 }
@@ -286,7 +268,7 @@ fn in_printed_order(modifiers: Vec<Modifier>) -> Vec<Modifier> {
     sorted
         .iter()
         .enumerate()
-        .filter(|(at, m)| *at == 0 || sorted[at - 1] != **m)
+        .filter(|&(at, m)| at == 0 || sorted[at - 1] != *m)
         .map(|(_, m)| m.clone())
         .collect()
 }
