@@ -4,7 +4,7 @@ use super::super::json::Obj;
 use super::context::Cx;
 use super::declared::pair_setter;
 use super::dom::sel;
-use super::entries::entry;
+use super::entries::{Sig, entry};
 use super::member::member;
 use super::member_kind::Member;
 use super::summary::rows;
@@ -19,7 +19,7 @@ pub(super) fn decl_members(
     name: &str,
     is_enum: bool,
     cx: &mut Cx,
-) -> Vec<Entry<Obj>> {
+) -> Vec<Entry<Sig>> {
     let mut out = vec![];
     for s in main.select(&sel("section.summary")) {
         let Some(sec) = s.value().attr("id") else {
@@ -39,7 +39,7 @@ pub(super) fn decl_members(
 }
 
 /// Files one member as the entry of its kind.
-fn place_member(out: &mut Vec<Entry<Obj>>, m: Member, mo: Obj, enum_value: bool) {
+fn place_member(out: &mut Vec<Entry<Sig>>, m: Member, mo: Obj, enum_value: bool) {
     match m {
         Member::Constructor => out.push(entry("constructor", mo)),
         Member::Method => out.push(entry("method", mo)),

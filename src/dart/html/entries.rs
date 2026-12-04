@@ -4,14 +4,40 @@ use super::super::json::Obj;
 use crate::base::html::Entry;
 use serde_json::Value;
 
+/// Where a declaration page was read, and the name it is exported under.
+pub(super) struct Declared {
+    pub(super) declared_in: String,
+    pub(super) exported_as: String,
+}
+
+/// What a member page says about its source: its owner, leading annotations and `factory` flag.
+pub(super) struct Source {
+    pub(super) owner: String,
+    pub(super) annotations: Vec<String>,
+    pub(super) factory: bool,
+}
+
+/// The signature of a Dart entry: its dump object, plus what its page adds to that object.
+#[derive(Default)]
+pub(super) struct Sig {
+    pub(super) obj: Obj,
+    pub(super) declared: Option<Declared>,
+    pub(super) source: Option<Source>,
+}
+
 /// An entry of `kind` named by the `name` of its dump object, which is its signature.
-pub(super) fn entry(kind: &'static str, o: Obj) -> Entry<Obj> {
+pub(super) fn entry(kind: &'static str, o: Obj) -> Entry<Sig> {
     let name = o
         .get("name")
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_string();
-    let mut e = Entry::new(kind, name.clone(), vec![], o);
+    let sig = Sig {
+        obj: o,
+        declared: None,
+        source: None,
+    };
+    let mut e = Entry::new(kind, name.clone(), vec![], sig);
     e.name = name;
     e
 }
