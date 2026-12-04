@@ -3,8 +3,8 @@
 use super::builders::*;
 use super::support::*;
 use super_ast::ir::rule::Severity;
-use super_ast::languages::java::rules::abstract_method_added_to_class::AbstractMethodAddedToClass;
-use super_ast::languages::java::rules::method_added_to_interface::MethodAddedToInterface;
+use super_ast::languages::java::rules::class_requirement_added::ClassRequirementAdded;
+use super_ast::languages::java::rules::interface_method_added::InterfaceMethodAdded;
 
 #[test]
 fn an_abstract_method_added_to_a_public_interface_is_reported_on_the_interface() {
@@ -23,7 +23,7 @@ fn an_abstract_method_added_to_a_public_interface_is_reported_on_the_interface()
     };
     let old = snapshot(interface(false));
     let new = snapshot(interface(true));
-    assert_eq!(reported(&run(&MethodAddedToInterface, &old, &new)), ["p.I"]);
+    assert_eq!(reported(&run(&InterfaceMethodAdded, &old, &new)), ["p.I"]);
 }
 
 #[test]
@@ -33,7 +33,7 @@ fn an_abstract_method_added_to_an_interface_is_review_not_breaking() {
         sym("p.I", "interface", "public", None, &[]),
         sym("p.I#m()", "method", "public", Some("p.I"), &["abstract"]),
     ]);
-    let found = run(&MethodAddedToInterface, &old, &new);
+    let found = run(&InterfaceMethodAdded, &old, &new);
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].severity, Severity::Review);
 }
@@ -49,5 +49,5 @@ fn an_abstract_method_added_to_an_abstract_class_is_reported_on_the_class() {
     };
     let old = snapshot(abstract_class(false));
     let new = snapshot(abstract_class(true));
-    assert_eq!(reported(&run(&AbstractMethodAddedToClass, &old, &new)), [C]);
+    assert_eq!(reported(&run(&ClassRequirementAdded, &old, &new)), [C]);
 }

@@ -1,16 +1,9 @@
-//! The METHOD_ADDED_TO_INTERFACE breakage rule, one of the Java rules over the IR.
+//! The INTERFACE_METHOD_ADDED breakage rule, one of the Java rules over the IR.
 
-use super::abstract_added::abstract_method_added;
-use super::breakage::run;
-use super::facts::Side;
+use super::facts::Change;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
-use crate::ir::vocab::SymbolKind;
 use anyhow::Result;
 use rusqlite::Connection;
-
-fn interface_method_added(old: &Side, new: &Side) -> Vec<String> {
-    abstract_method_added(old, new, SymbolKind::Interface)
-}
 
 /// Catches a public interface that gains an abstract method the old side did not have.
 /// Example: `interface Store { void save(); }` gains `void delete();`.
@@ -18,15 +11,15 @@ fn interface_method_added(old: &Side, new: &Side) -> Vec<String> {
 /// define the method, so it is reported for review.
 /// Exceptions: default, static and private methods, which need no implementer, and interfaces that
 /// were not public before.
-pub struct MethodAddedToInterface;
+pub struct InterfaceMethodAdded;
 
-impl Rule for MethodAddedToInterface {
+impl Rule for InterfaceMethodAdded {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Added
     }
 
     fn id(&self) -> &'static str {
-        "METHOD_ADDED_TO_INTERFACE"
+        "INTERFACE_METHOD_ADDED"
     }
 
     fn severity(&self) -> Severity {
@@ -38,6 +31,7 @@ impl Rule for MethodAddedToInterface {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        run(self, conn, pair, interface_method_added)
+        let change = Change::load(conn, pair)?;
+        Ok(change.report(self, change.abstract_methods_added_to_interfaces()))
     }
 }

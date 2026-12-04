@@ -1,32 +1,24 @@
-//! The CLASS_NOW_ABSTRACT breakage rule, one of the Java rules over the IR.
+//! The CLASS_ABSTRACT_ADDED breakage rule, one of the Java rules over the IR.
 
-use super::breakage::run;
-use super::common::gains;
-use super::facts::Side;
+use super::facts::Change;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
-use crate::ir::vocab::{Modifier, SymbolKind};
 use anyhow::Result;
 use rusqlite::Connection;
-
-/// A public class gains the abstract modifier.
-fn class_now_abstract(old: &Side, new: &Side) -> Vec<String> {
-    gains(old, new, SymbolKind::Class, Modifier::Abstract)
-}
 
 /// Catches a public class that gains the abstract modifier.
 /// Example: `public class Shape {}` becomes `public abstract class Shape {}`.
 /// It breaks users because every `new Shape()` in their code stops compiling.
 /// Exceptions: a class that was already abstract, and interfaces and enums, which are not classes
 /// here.
-pub struct ClassNowAbstract;
+pub struct ClassAbstractAdded;
 
-impl Rule for ClassNowAbstract {
+impl Rule for ClassAbstractAdded {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Modifier
     }
 
     fn id(&self) -> &'static str {
-        "CLASS_NOW_ABSTRACT"
+        "CLASS_ABSTRACT_ADDED"
     }
 
     fn severity(&self) -> Severity {
@@ -38,6 +30,7 @@ impl Rule for ClassNowAbstract {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        run(self, conn, pair, class_now_abstract)
+        let change = Change::load(conn, pair)?;
+        Ok(change.report(self, change.classes_made_abstract()))
     }
 }

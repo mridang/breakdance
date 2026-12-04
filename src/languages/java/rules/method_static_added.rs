@@ -1,30 +1,23 @@
-//! The METHOD_NOW_STATIC breakage rule, one of the Java rules over the IR.
+//! The METHOD_STATIC_ADDED breakage rule, one of the Java rules over the IR.
 
-use super::breakage::run;
-use super::common::modifier_changed;
-use super::facts::Side;
+use super::facts::Change;
 use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
-use crate::ir::vocab::{Modifier, SymbolKind};
 use anyhow::Result;
 use rusqlite::Connection;
-
-fn method_now_static(old: &Side, new: &Side) -> Vec<String> {
-    modifier_changed(old, new, SymbolKind::Method, Modifier::Static, true)
-}
 
 /// Catches a public or protected method of a public class that gains the static modifier.
 /// Example: `public void run()` becomes `public static void run()`.
 /// It breaks users because instance calls such as `obj.run()` stop compiling.
 /// Exceptions: methods that were already static, and members of a non-public container.
-pub struct MethodNowStatic;
+pub struct MethodStaticAdded;
 
-impl Rule for MethodNowStatic {
+impl Rule for MethodStaticAdded {
     fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::category_table::category_of(self.id())
+        crate::ir::rule::Category::Modifier
     }
 
     fn id(&self) -> &'static str {
-        "METHOD_NOW_STATIC"
+        "METHOD_STATIC_ADDED"
     }
 
     fn severity(&self) -> Severity {
@@ -36,6 +29,7 @@ impl Rule for MethodNowStatic {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        run(self, conn, pair, method_now_static)
+        let change = Change::load(conn, pair)?;
+        Ok(change.report(self, change.methods_made_static()))
     }
 }
