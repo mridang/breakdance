@@ -80,3 +80,21 @@ fn exists_has_no_text_because_the_field_answers_it() {
     let p = Node(doc.root_element()).first("p").unwrap();
     assert_eq!(Read::Exists.of(p, &[], None), None);
 }
+
+#[test]
+fn lines_starts_a_line_at_each_named_element_and_drops_empty_lines() {
+    let doc = Html::parse_fragment("<div> a <b>b</b> <p>c  d</p> <p> </p><p>e</p></div>");
+    let div = Node(doc.root_element()).first("div").unwrap();
+    assert_eq!(
+        Read::Lines(&["p"]).of(div, &[], None),
+        Some("a b\nc d\ne".to_string())
+    );
+}
+
+#[test]
+fn with_reads_the_element_by_the_given_function() {
+    let tag: fn(Node<'_>) -> Option<String> = |node| Some(node.tag().to_uppercase());
+    let doc = Html::parse_fragment("<p>x</p>");
+    let p = Node(doc.root_element()).first("p").unwrap();
+    assert_eq!(Read::With(tag).of(p, &[], None), Some("P".to_string()));
+}

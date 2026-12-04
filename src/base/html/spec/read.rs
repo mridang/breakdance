@@ -2,6 +2,7 @@
 
 use super::walk::Walk;
 use crate::base::html::{Docs, Links, Node, collapse_whitespace};
+use scraper::Node as DomNode;
 
 /// How a field reads the element it selected. Text reads drop the elements a field skips.
 pub enum Read {
@@ -20,6 +21,13 @@ pub enum Read {
     Exists,
     /// The docstring under the element, read with the docstring rules it names.
     Docs(&'static Docs),
+    /// The plain text under the element, one line per block: each element named in the list
+    /// starts a new line, every line is collapsed, empty lines are dropped and the rest join with
+    /// newlines. Links are read as their text.
+    Lines(&'static [&'static str]),
+    /// A hand-written read of the element, for what the other reads cannot say. `None` means the
+    /// element has no value.
+    With(fn(Node<'_>) -> Option<String>),
 }
 
 impl Read {
@@ -33,8 +41,28 @@ impl Read {
             Read::Own => Some(node.own_text()),
             Read::Attr(name) => node.attr(name).map(str::to_string),
             Read::Docs(docs) => Some(docs.read(node)),
+            Read::Lines(breaks) => Some(Self::lines(node, breaks)),
+            Read::With(read) => read(node),
             Read::Exists => None,
         }
+    }
+
+    /// The text under the element as lines: each element named in `breaks` starts a new line, and
+    /// the collapsed, non-empty lines join with newlines.
+    fn lines(node: Node<'_>, breaks: &[&str]) -> String {
+        node.0
+            .descendants()
+            .map(|child| match child.value() {
+                DomNode::Text(text) => text.to_string(),
+                DomNode::Element(element) if breaks.contains(&element.name()) => "\n".to_string(),
+                _ => String::new(),
+            })
+            .collect::<String>()
+            .split('\n')
+            .map(collapse_whitespace)
+            .filter(|line| !line.is_empty())
+            .collect::<Vec<_>>()
+            .join("\n")
     }
 }
 
