@@ -1,5 +1,5 @@
 id	label	pred	outcome	note
-associated_items_hidden_from_public_api	COMPATIBLE	NOT_BREAKING	TN	
+associated_items_hidden_from_public_api	BREAKING	BREAKING	TP	RELABELLED BREAKING (label was wrong): a consumer calling reader().read_inferred() compiles against old and fails against new with E0599 (no method read_inferred for Reader<Inferred>), because the method moved to the Internal impl; the tool's verdict is right but its messages name unrelated items (read_internal)
 async_impl_future_equivalence	COMPATIBLE	NOT_BREAKING	TN	
 attribute_proc_macro_missing	BREAKING	BREAKING	TP	
 auto_trait_impl_added	BREAKING	NOT_BREAKING	FN	
@@ -9,14 +9,14 @@ cfg_conditional_compilation	COMPATIBLE	NOT_BREAKING	TN
 constructible_struct_adds_field	BREAKING	BREAKING	TP	
 constructible_struct_adds_private_field	BREAKING	BREAKING	TP	
 copy_impl_added	BREAKING	BREAKING	TP	
-counterexample_for_ignoring_doc_hidden_items	COMPATIBLE	BREAKING	FP	
+counterexample_for_ignoring_doc_hidden_items	COMPATIBLE	NOT_BREAKING	TN	fixed on master: no breaking finding on the HTML pages
 declarative_macro_missing	BREAKING	BREAKING	TP	
 dependency_warnings_with_deny	COMPATIBLE	NOT_BREAKING	TN	
 derive_helper_attr_removed	BREAKING	NOT_BREAKING	FN	
 derive_proc_macro_missing	BREAKING	BREAKING	TP	
 derive_trait_impl_removed	BREAKING	BREAKING	TP	
 enum_changed_kind	BREAKING	BREAKING	TP	
-enum_discriminant_loss_combinations	BREAKING	BREAKING	TP	
+enum_discriminant_loss_combinations	BREAKING	NOT_BREAKING	FN	no rule on master for discriminant loss (ENUM_DISCRIMINANTS_UNDEFINED_*); the recorded TP came from a state without this rule in the tree
 enum_discriminant_no_longer_defined	BREAKING	BREAKING	TP	
 enum_discriminants_undefined_drop	BREAKING	BREAKING	TP	
 enum_discriminants_undefined_non_unit_explicit_discriminant	BREAKING	BREAKING	TP	
@@ -38,7 +38,7 @@ enum_repr_variant_discriminant_changed	BREAKING	NOT_BREAKING	FN
 enum_struct_field_hidden_from_public_api	BREAKING	BREAKING	TP	
 enum_struct_variant_added	BREAKING	BREAKING	TP	
 enum_struct_variant_changed_kind	BREAKING	BREAKING	TP	
-enum_struct_variant_field_added	BREAKING	NOT_BREAKING	FN	
+enum_struct_variant_field_added	BREAKING	BREAKING	TP	
 enum_struct_variant_field_marked_deprecated	BREAKING	NOT_BREAKING	FN	
 enum_struct_variant_field_missing	BREAKING	BREAKING	TP	
 enum_struct_variant_field_now_doc_hidden	BREAKING	BREAKING	TP	
@@ -97,9 +97,9 @@ global_value_marked_deprecated	BREAKING	NOT_BREAKING	FN
 hidden_reexports	BREAKING	BREAKING	TP	
 infinite_importable_paths	COMPATIBLE	NOT_BREAKING	TN	re-export cycle; the importer overflowed its stack before the fix; JSON false alarm also occurs on an acyclic variant
 inherent_associated_const_now_doc_hidden	BREAKING	BREAKING	TP	
-inherent_associated_pub_const_added	BREAKING	NOT_BREAKING	FN	
+inherent_associated_pub_const_added	BREAKING	BREAKING	TP	
 inherent_associated_pub_const_missing	BREAKING	BREAKING	TP	
-inherent_method_added	BREAKING	NOT_BREAKING	FN	
+inherent_method_added	BREAKING	BREAKING	TP	
 inherent_method_const_removed	BREAKING	BREAKING	TP	
 inherent_method_generics_reordered	BREAKING	BREAKING	TP	
 inherent_method_missing	BREAKING	BREAKING	TP	
@@ -139,7 +139,7 @@ method_variadic_trait_visibility	BREAKING	BREAKING	TP
 module_contents_hidden_from_public_api	COMPATIBLE	NOT_BREAKING	TN	
 module_missing	BREAKING	BREAKING	TP	
 move_item_and_reexport	BREAKING	NOT_BREAKING	FN	
-non_exhaustive	BREAKING	NOT_BREAKING	FN	
+non_exhaustive	BREAKING	BREAKING	TP	
 non_exhaustive_enum_added	BREAKING	NOT_BREAKING	FN	
 non_exhaustive_struct_added	BREAKING	NOT_BREAKING	FN	
 non_exhaustive_struct_changed_type	BREAKING	BREAKING	TP	
@@ -153,7 +153,7 @@ proc_macro_marked_deprecated	BREAKING	NOT_BREAKING	FN
 proc_macro_now_doc_hidden	BREAKING	BREAKING	TP	
 pub_api_sealed_trait_became_unconditionally_sealed	BREAKING	NOT_BREAKING	FN	
 pub_api_sealed_trait_became_unsealed	BREAKING	NOT_BREAKING	FN	
-pub_api_sealed_trait_method_return_value_added	BREAKING	BREAKING	TP	
+pub_api_sealed_trait_method_return_value_added	BREAKING	NOT_BREAKING	FN	no rule on master for a trait method changing its return type (RETURN_TYPE_CHANGED only covers function and method kinds)
 pub_const_added	BREAKING	NOT_BREAKING	FN	
 pub_module_level_const_missing	BREAKING	BREAKING	TP	
 pub_module_level_const_now_doc_hidden	BREAKING	BREAKING	TP	
@@ -250,19 +250,19 @@ trait_removed_associated_constant	BREAKING	BREAKING	TP
 trait_removed_supertrait	BREAKING	BREAKING	TP	
 trait_requires_more_const_generic_params	COMPATIBLE	NOT_BREAKING	TN	
 trait_requires_more_generic_type_params	COMPATIBLE	NOT_BREAKING	TN	
-trait_supertrait_where_self_equivalence	COMPATIBLE	BREAKING	FP	
+trait_supertrait_where_self_equivalence	COMPATIBLE	NOT_BREAKING	TN	fixed on master: no breaking finding on the HTML pages
 trait_unsafe_added	BREAKING	BREAKING	TP	
 trait_unsafe_removed	BREAKING	BREAKING	TP	
 traits_hidden_from_public_api	COMPATIBLE	NOT_BREAKING	TN	
 tuple_struct_to_plain_struct	BREAKING	BREAKING	TP	
 type_allows_fewer_const_generic_params	BREAKING	BREAKING	TP	
 type_allows_fewer_generic_type_params	BREAKING	BREAKING	TP	
-type_associated_const_marked_deprecated	BREAKING	NOT_BREAKING	FN	
+type_associated_const_marked_deprecated	BREAKING	BREAKING	TP	
 type_generics_reordered	BREAKING	NOT_BREAKING	FN	
 type_hidden_from_public_api	BREAKING	BREAKING	TP	
 type_marked_deprecated	BREAKING	NOT_BREAKING	FN	
 type_method_marked_deprecated	BREAKING	NOT_BREAKING	FN	
-type_mismatched_generic_lifetimes	BREAKING	BREAKING	TP	
+type_mismatched_generic_lifetimes	BREAKING	NOT_BREAKING	FN	no breaking rule on master for a non_exhaustive enum with lifetimes changing; only the review ENUM_NONEXHAUSTIVE_REMOVED fires
 type_requires_more_const_generic_params	BREAKING	NOT_BREAKING	FN	
 type_requires_more_generic_type_params	BREAKING	NOT_BREAKING	FN	
 unconditionally_sealed_trait_became_pub_api_sealed	BREAKING	NOT_BREAKING	FN	
