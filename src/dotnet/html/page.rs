@@ -1,16 +1,26 @@
-//! Reads one DocFX type page into its raw page record.
+//! Reads DocFX type pages through the shared dialect trait.
 
 use super::header::{page_header, page_inheritance};
 use super::links::page_links;
 use super::sections::page_sections;
 use super::text::first;
-use super::types::Page;
-use crate::base::html::{Page as Document, Source};
+use super::types::{Item, Sig};
+use crate::base::html::{Dialect, Entry, Page, Source};
+use anyhow::Result;
 
-/// Reads one type page. Returns `None` for pages that are not a type (namespace, toc,
-/// index).
-pub(crate) fn page(source: &str) -> Option<Page> {
-    let doc = Document::parse(source);
+/// The DocFX dialect: one entry per type page, members nested in it.
+pub(crate) struct Docfx;
+
+impl Dialect for Docfx {
+    type Sig = Sig;
+
+    /// Reads one type page; namespace, toc and index pages have no objects.
+    fn objects(&self, page: &Page) -> Result<Vec<Item>> {
+        Ok(type_entry(page).into_iter().collect())
+    }
+}
+
+fn type_entry(doc: &Page) -> Option<Item> {
     let article = *doc.select("article.content").ok()?.first()?;
     let uid = article.value().attr("data-uid")?.to_string();
     let title = Source::Text.read(first(article, "h1")?);
@@ -26,17 +36,18 @@ pub(crate) fn page(source: &str) -> Option<Page> {
     let (namespace, assembly) = page_header(article);
     let (inherits, implements) = page_inheritance(article, &links);
     let (decl, docs, tparams, members) = page_sections(article);
-    Some(Page {
-        uid,
-        kind,
+    let sig = Sig {
+        uid: Some(uid.clone()),
         decl,
-        docs,
         tparams,
         namespace,
         assembly,
-        inherits,
         implements,
-        members,
         links,
-    })
+    };
+    let mut e = Entry::new(kind, uid, vec![], sig);
+    e.bases = inherits;
+    e.docs = Some(docs);
+    e.members = members;
+    Some(e)
 }
