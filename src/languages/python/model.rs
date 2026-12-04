@@ -67,13 +67,13 @@ impl Place {
         }
     }
 
-    /// The location a symbol records: line 1 when the page names no line.
+    /// The location a symbol records: no line when the page names none.
     pub(super) fn location(&self) -> Location {
         match self {
             Place::Exact(location) => location.clone(),
             Place::File(file) | Place::Derived(file) => Location {
                 file: file.clone(),
-                line: Some(1),
+                line: None,
             },
         }
     }

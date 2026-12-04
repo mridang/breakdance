@@ -128,7 +128,7 @@ fn symbols_without_source_links_carry_a_derived_location() {
     let snapshot = snapshot(&[("Class Box", "demo.util", name, details)]);
     let derived = Some(Location {
         file: "demo/util/Box.java".into(),
-        line: 1,
+        line: None,
     });
     for symbol in &snapshot.symbols {
         assert_eq!(symbol.location, derived);
@@ -145,7 +145,7 @@ fn a_source_link_gives_an_exact_location() {
     let symbol = &snapshot.symbols[0];
     let exact = Location {
         file: "demo/util/Box.java".into(),
-        line: 12,
+        line: Some(12),
     };
     assert_eq!(symbol.location, Some(exact));
     assert!(symbol.ext.get("location.derived").is_none());

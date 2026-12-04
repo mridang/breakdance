@@ -160,7 +160,7 @@ fn the_definitions_give_the_file_and_the_mixins() {
     assert!(ns.mixins("Extends:").is_empty());
 }
 
-/// A namespace is located in the first file `Defined in:` names, at line 1.
+/// A namespace is located in the first file `Defined in:` names, with no line.
 #[test]
 fn a_namespace_is_located_in_the_first_file_it_is_defined_in() {
     let ns = namespace(
@@ -168,10 +168,7 @@ fn a_namespace_is_located_in_the_first_file_it_is_defined_in() {
          </span></dd></dl>",
     );
     let (location, derived) = ns.location();
-    assert_eq!(
-        (location.file.as_str(), location.line),
-        ("lib/z.rb", Some(1))
-    );
+    assert_eq!((location.file.as_str(), location.line), ("lib/z.rb", None));
     assert!(!derived);
 }
 
@@ -192,7 +189,7 @@ fn the_gem_layout_snake_cases_each_segment() {
     assert_eq!(Namespace::snake("URI"), "uri");
 }
 
-/// A block is located where its source table says, at line 1 when the table names no line.
+/// A block is located where its source table says, with no line when the table names none.
 #[test]
 fn a_block_is_located_where_its_source_table_says() {
     let ns = namespace(
@@ -210,6 +207,6 @@ fn a_block_is_located_where_its_source_table_says() {
         .iter()
         .map(|b| b.location().map(|l| (l.file, l.line)))
         .collect();
-    let at = |line| Some(("lib/z.rb".to_string(), Some(line)));
-    assert_eq!(located, [at(12), at(1), None]);
+    let at = |line| Some(("lib/z.rb".to_string(), line));
+    assert_eq!(located, [at(Some(12)), at(None), None]);
 }

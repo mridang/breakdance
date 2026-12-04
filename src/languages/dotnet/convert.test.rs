@@ -162,9 +162,9 @@ View Source</a></span>"#
         let location = get(&s, id).location.as_ref();
         location.map(|l| (l.file.clone(), l.line))
     };
-    assert_eq!(line("Lib.E"), Some(("E.cs".into(), 3)));
-    assert_eq!(line("Lib.E#Red"), Some(("E.cs".into(), 3)));
-    assert_eq!(line("Lib.E#Go()"), Some(("E.cs".into(), 9)));
+    assert_eq!(line("Lib.E"), Some(("E.cs".into(), Some(3))));
+    assert_eq!(line("Lib.E#Red"), Some(("E.cs".into(), Some(3))));
+    assert_eq!(line("Lib.E#Go()"), Some(("E.cs".into(), Some(9))));
     let plain = page("Lib.Box", "Class Box", "public class Box", "fields", &[]);
     let symbols = snapshot(&[plain]).symbols;
     assert!(symbols.iter().all(|x| x.location.is_none()));

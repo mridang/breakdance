@@ -181,7 +181,7 @@ fn a_source_link_gives_the_file_of_the_top_level_type_and_the_line() {
     let page = class_page("Class Outer.Box", linked, method).expect("a class page");
     let at = |line| Location {
         file: "demo/Outer.java".into(),
-        line,
+        line: Some(line),
     };
     assert_eq!(page.location(), (at(6), false));
     let [run, stop] = page.members()[..] else {
@@ -192,14 +192,14 @@ fn a_source_link_gives_the_file_of_the_top_level_type_and_the_line() {
     assert_eq!(page.member_location(stop), (at(6), false));
 }
 
-/// Without a source link, the type is placed on line 1 of the file its package and top-level
-/// type name give, and the place is flagged as derived.
+/// Without a source link, the type is placed, with no line, in the file its package and
+/// top-level type name give, and the place is flagged as derived.
 #[test]
 fn without_a_source_link_the_file_is_derived_from_the_name() {
     let page = class_page("Class Outer.Box", BOX, "").expect("a class page");
     let derived = Location {
         file: "demo/Outer.java".into(),
-        line: 1,
+        line: None,
     };
     assert_eq!(page.location(), (derived, true));
 }
