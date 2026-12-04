@@ -1,4 +1,4 @@
-//! One loaded side of a comparison: its symbols, public set, method sets and lookups.
+//! One loaded side of a comparison: its symbols, public set, method sets, children and lookups.
 
 use super::public_api::PublicApi;
 use super::symbol::Symbol;
@@ -18,6 +18,7 @@ pub(crate) struct Side {
     index: HashMap<String, usize>,
     public: HashSet<String>,
     methods: HashMap<String, BTreeSet<String>>,
+    children: HashMap<String, Vec<usize>>,
 }
 
 impl Side {
@@ -61,12 +62,33 @@ impl Side {
             .enumerate()
             .map(|(position, symbol)| (symbol.qualified().to_string(), position))
             .collect();
+        let children = Self::children_of(&symbols);
         Side {
             symbols,
             index,
             public,
             methods,
+            children,
         }
+    }
+
+    /// Groups the positions of the symbols by the qualified name of their enclosing symbol, each
+    /// group in load order.
+    fn children_of(symbols: &[Symbol]) -> HashMap<String, Vec<usize>> {
+        let pairs: Vec<(&str, usize)> = symbols
+            .iter()
+            .enumerate()
+            .filter_map(|(position, symbol)| symbol.parent().map(|parent| (parent, position)))
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        pairs
+            .chunk_by(|a, b| a.0 == b.0)
+            .map(|group| {
+                let positions = group.iter().map(|(_, position)| *position).collect();
+                (group[0].0.to_string(), positions)
+            })
+            .collect()
     }
 
     /// Groups the method names of every container, keyed by the container's name.
@@ -102,6 +124,15 @@ impl Side {
             .into_values()
             .map(|&i| &self.symbols[i])
             .collect()
+    }
+
+    /// The symbols that name `container` as their enclosing symbol, in load order. They are
+    /// found by name, so a container the snapshot no longer declares can still have some.
+    pub(crate) fn children(&self, container: &str) -> Vec<&Symbol> {
+        self.children
+            .get(container)
+            .map(|positions| positions.iter().map(|&i| &self.symbols[i]).collect())
+            .unwrap_or_default()
     }
 
     /// The symbol that contains `symbol`, when the snapshot declares it.
