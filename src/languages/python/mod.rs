@@ -34,18 +34,12 @@
 //! - Overload sets are not reported, because decorators are not on the page. Dynamic members are
 //!   invisible to static analysis.
 
-/// The attribute page kind.
-mod attribute_page;
-/// The class page kind.
-mod class_page;
 /// Builds the snapshot from the typed objects the page readers produce.
 mod convert;
 /// The mkdocstrings-python layout the page objects are read through.
 mod dialect;
 /// The `ext` JSON of a symbol: the single place that builds it.
 mod ext;
-/// The function, method, constructor and property page kind.
-mod function_page;
 /// The typed page model the readers and the conversion share.
 mod model;
 /// The module page kind and the module tree the pages form.

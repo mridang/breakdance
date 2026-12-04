@@ -1,7 +1,7 @@
 //! Entry points that read mkdocstrings-python HTML pages into a snapshot.
 
-use super::convert;
-use super::module_page;
+use super::convert::Converter;
+use super::module_page::ModulePages;
 use crate::model::Snapshot;
 use anyhow::Result;
 
@@ -19,10 +19,6 @@ const HTML_MISSING: &[&str] = &[
 /// Convert the mkdocstrings-python HTML pages (one per module) into a [`Snapshot`]. Pages that
 /// hold no module object (the site index, 404, search) are skipped.
 pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
-    let modules = module_page::read(pages)?;
-    Ok(convert::snapshot(
-        &modules,
-        "mkdocstrings-python (html)",
-        HTML_MISSING,
-    ))
+    let modules = ModulePages(pages).read()?;
+    Ok(Converter::new(&modules).snapshot("mkdocstrings-python (html)", HTML_MISSING))
 }

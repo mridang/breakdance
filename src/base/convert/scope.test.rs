@@ -176,3 +176,57 @@ fn mark_all_leaves_a_symbol_without_scope_unchanged() {
     let marked = Scope::mark_all(vec![symbol.clone()]);
     assert_eq!(marked, vec![symbol]);
 }
+
+#[test]
+/// A scope built from names holds each name, so a reference to one is in reach.
+fn of_names_holds_the_given_names() {
+    let scope = Scope::of_names(&["T", "U"]);
+    assert!(scope.contains("T"));
+    assert!(scope.contains("U"));
+    assert!(!scope.contains("V"));
+}
+
+#[test]
+/// A scope built from no names is empty, as the default scope is.
+fn of_names_with_no_names_is_empty() {
+    assert!(Scope::of_names(&[]).is_empty());
+}
+
+#[test]
+/// Type parameters added by position can be read back by their index.
+fn with_type_params_finds_a_name_by_position() {
+    let scope = Scope::default().with_type_params(&["T", "U"]);
+    assert_eq!(scope.type_param_at(0), Some("T"));
+    assert_eq!(scope.type_param_at(1), Some("U"));
+    assert_eq!(scope.type_param_at(2), None);
+}
+
+#[test]
+/// Method parameters are kept apart from type parameters, so the same index finds a different
+/// name in each.
+fn with_method_params_are_kept_apart_from_type_params() {
+    let scope = Scope::default()
+        .with_type_params(&["T"])
+        .with_method_params(&["M"]);
+    assert_eq!(scope.type_param_at(0), Some("T"));
+    assert_eq!(scope.method_param_at(0), Some("M"));
+    assert_eq!(scope.method_param_at(1), None);
+}
+
+#[test]
+/// Positional parameters are in reach by name as well, so name lookup still finds them.
+fn positional_parameters_are_still_in_reach_by_name() {
+    let scope = Scope::default()
+        .with_type_params(&["T"])
+        .with_method_params(&["M"]);
+    assert!(scope.contains("T"));
+    assert!(scope.contains("M"));
+}
+
+#[test]
+/// A scope opened from parameters has no positional lookup, as before.
+fn positional_lookup_is_empty_by_default() {
+    let scope = Scope::of(&[param("T")]);
+    assert_eq!(scope.type_param_at(0), None);
+    assert_eq!(scope.method_param_at(0), None);
+}

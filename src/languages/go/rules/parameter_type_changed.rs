@@ -1,10 +1,10 @@
 //! The PARAMETER_TYPE_CHANGED rule: a parameter of a public Go function or method changed type.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Breaking rule: a parameter of a public function or method has a different type in the new
 /// snapshot, matched by its position.
@@ -22,26 +22,16 @@ use rusqlite::Connection;
 /// function or method is ignored.
 pub struct ParameterTypeChanged;
 
-impl Rule for ParameterTypeChanged {
-    fn id(&self) -> &'static str {
-        "PARAMETER_TYPE_CHANGED"
-    }
+impl Compare for ParameterTypeChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_TYPE_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Type,
+        message: "public {symbol} changed parameter {detail}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Type
-    }
-
-    fn message(&self) -> &'static str {
-        "public {symbol} changed parameter {detail}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits: Vec<Hit> = change
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
             .public_pairs()
             .into_iter()
             .filter(|pair| pair.old.is_function_or_method())
@@ -59,7 +49,6 @@ impl Rule for ParameterTypeChanged {
                     })
                     .collect::<Vec<_>>()
             })
-            .collect();
-        Ok(hits.into_iter().map(|hit| hit.into_finding(self)).collect())
+            .collect()
     }
 }

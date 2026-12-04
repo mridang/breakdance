@@ -2,10 +2,6 @@
 //! name, labels, docstring, the fields its kind carries and its members keyed by name. Annotations
 //! and defaults stay text.
 
-use super::attribute_page;
-use super::class_page;
-use super::function_page;
-use super::module_page;
 use crate::base::html::Entry;
 use anyhow::{Result, bail};
 use std::collections::BTreeMap;
@@ -94,10 +90,18 @@ impl Item {
     /// The item a placed entry of a known kind becomes.
     fn from_entry(e: &Entry<PySig>) -> Result<Self> {
         Ok(match e.kind {
-            "module" => module_page::item(),
-            "class" => class_page::item(e),
-            "function" => function_page::item(e),
-            "attribute" => attribute_page::item(e),
+            "module" => Item::Module,
+            "class" => Item::Class {
+                bases: e.bases.clone(),
+            },
+            "function" => Item::Function {
+                parameters: e.sig.params.clone(),
+                returns: e.sig.returns.clone(),
+            },
+            "attribute" => Item::Attribute {
+                annotation: e.sig.annotation.clone(),
+                value: e.sig.value.clone(),
+            },
             other => bail!("python page object `{}` has unknown kind `{other}`", e.path),
         })
     }

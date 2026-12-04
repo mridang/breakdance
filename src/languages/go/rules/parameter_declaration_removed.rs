@@ -1,10 +1,10 @@
 //! The PARAMETER_DECLARATION_REMOVED rule: a public Go function or method lost trailing parameters.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Breaking rule: a public function or method has fewer parameters in the new snapshot.
 ///
@@ -20,26 +20,16 @@ use rusqlite::Connection;
 /// parameter count is unchanged is not reported.
 pub struct ParameterDeclarationRemoved;
 
-impl Rule for ParameterDeclarationRemoved {
-    fn id(&self) -> &'static str {
-        "PARAMETER_DECLARATION_REMOVED"
-    }
+impl Compare for ParameterDeclarationRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_DECLARATION_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Removed,
+        message: "public {symbol} removed parameter {detail}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Removed
-    }
-
-    fn message(&self) -> &'static str {
-        "public {symbol} removed parameter {detail}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
             .public_pairs()
             .into_iter()
             .filter(|pair| {
@@ -49,7 +39,7 @@ impl Rule for ParameterDeclarationRemoved {
             .map(|pair| {
                 let detail = pair.old.describe_params_from(pair.new.params().len());
                 Hit::about(pair.new, detail)
-            });
-        Ok(hits.map(|hit| hit.into_finding(self)).collect())
+            })
+            .collect()
     }
 }

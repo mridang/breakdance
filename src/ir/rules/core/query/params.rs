@@ -1,7 +1,7 @@
 //! Query and row reader for the parameters of one snapshot.
 
+use crate::ir::rules::core::param::Param;
 use crate::ir::schema::{IrParam, IrSymbol, IrType};
-use crate::languages::go::rules::facts::param::Param;
 use crate::store::db;
 use anyhow::Result;
 use rusqlite::Connection;

@@ -1,10 +1,10 @@
 //! The PARAMETER_REQUIRED_ADDED rule: a public Go function or method gained a required parameter.
 
-use super::facts::change::Change;
-use super::facts::hit::Hit;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::compare::Compare;
+use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::spec::RuleSpec;
 
 /// Breaking rule: a public function or method has more parameters in the new snapshot.
 ///
@@ -21,26 +21,16 @@ use rusqlite::Connection;
 /// parameter count is unchanged is not reported.
 pub struct ParameterRequiredAdded;
 
-impl Rule for ParameterRequiredAdded {
-    fn id(&self) -> &'static str {
-        "PARAMETER_REQUIRED_ADDED"
-    }
+impl Compare for ParameterRequiredAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_REQUIRED_ADDED",
+        severity: Severity::Breaking,
+        category: Category::Added,
+        message: "public {symbol} added required parameter {detail}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Added
-    }
-
-    fn message(&self) -> &'static str {
-        "public {symbol} added required parameter {detail}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        let hits = change
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
             .public_pairs()
             .into_iter()
             .filter(|pair| {
@@ -50,7 +40,7 @@ impl Rule for ParameterRequiredAdded {
             .map(|pair| {
                 let detail = pair.new.describe_params_from(pair.old.params().len());
                 Hit::about(pair.new, detail)
-            });
-        Ok(hits.map(|hit| hit.into_finding(self)).collect())
+            })
+            .collect()
     }
 }

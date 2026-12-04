@@ -98,3 +98,63 @@ fn an_attribute_that_is_absent_has_no_value() {
 fn name_is_the_name_the_value_is_stored_under() {
     assert_eq!(Field::itself("title", Read::Text).name(), "title");
 }
+
+#[test]
+fn beside_reads_the_element_right_after_the_scope_element() {
+    let doc = Html::parse_fragment("<dl><dt>name</dt><dd>Gets it.</dd></dl>");
+    let dt = Node(doc.root_element()).first("dt").unwrap();
+    let field = Field::beside("docs", "dd", Read::Text);
+    assert_eq!(
+        field.value(dt, None),
+        Some(Value::Text("Gets it.".to_string()))
+    );
+}
+
+#[test]
+fn beside_has_no_value_when_the_next_element_does_not_match() {
+    let doc = Html::parse_fragment("<dl><dt>name</dt><dt>other</dt></dl>");
+    let dt = Node(doc.root_element()).first("dt").unwrap();
+    let field = Field::beside("docs", "dd", Read::Text);
+    assert_eq!(field.value(dt, None), None);
+}
+
+#[test]
+fn split_turns_the_text_into_its_top_level_parts() {
+    let doc = Html::parse_fragment("<div><span>i32, Map&lt;K, V&gt;, String</span></div>");
+    let span = Node(doc.root_element()).first("div").unwrap();
+    let field = Field::within("fields", "span", Read::Text).split();
+    assert_eq!(
+        field.value(span, None),
+        Some(Value::List(vec![
+            "i32".to_string(),
+            "Map<K, V>".to_string(),
+            "String".to_string(),
+        ]))
+    );
+}
+
+#[test]
+fn split_is_off_by_default_so_the_text_is_kept_whole() {
+    let doc = Html::parse_fragment("<div><span>i32, String</span></div>");
+    let span = Node(doc.root_element()).first("div").unwrap();
+    let field = Field::within("fields", "span", Read::Text);
+    assert_eq!(
+        field.value(span, None),
+        Some(Value::Text("i32, String".to_string()))
+    );
+}
+
+#[test]
+fn split_with_many_splits_every_match_in_order() {
+    let doc = Html::parse_fragment("<div><b>a, b</b><b>c</b></div>");
+    let div = Node(doc.root_element()).first("div").unwrap();
+    let field = Field::within("bold", "b", Read::Text).split().many();
+    assert_eq!(
+        field.value(div, None),
+        Some(Value::List(vec![
+            "a".to_string(),
+            "b".to_string(),
+            "c".to_string(),
+        ]))
+    );
+}
