@@ -6,7 +6,7 @@ use super::ext::{self, Ext};
 use super::model::{
     Dump, FieldSpec, FuncSpec, NamedSpec, PackageSpec, SignatureSpec, TypeSpec, ValueSpec,
 };
-use super::signature::{Code, PREDECLARED, element_head, recv_tparams, split_top, strip_recv};
+use super::signature::{PREDECLARED, SQUARE, element_head, recv_tparams, split_top, strip_recv};
 use crate::model::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::iter::once;
@@ -547,7 +547,7 @@ fn named_type(cx: &ConvertContext<'_>, text: &str, plain: TypeRef) -> TypeRef {
     }
     let classified = classify(cx, run, plain);
     let args = match rest.strip_prefix('[') {
-        Some(inner) if Code(rest).matching('[', ']') == Some(rest.len() - 1) => {
+        Some(inner) if SQUARE.matching_close(rest, 0) == Some(rest.len() - 1) => {
             split_top(&inner[..inner.len() - 1], ',')
                 .iter()
                 .map(|a| type_ref(cx, a))

@@ -3,7 +3,8 @@
 
 use super::model::{Context, FieldSpec, FuncSpec, TypeSpec, ValueSpec};
 use super::signature::{
-    Code, body_lines, qualify, recv_tparams, signature_spec, strip_comment, type_params,
+    CURLY, Code, PARENS, SQUARE, body_lines, qualify, recv_tparams, signature_spec, strip_comment,
+    type_params,
 };
 use crate::base::html::collapse_whitespace;
 use std::iter::once;
@@ -27,7 +28,7 @@ pub fn func_spec(text: &str, doc: &str, cx: &Context<'_>) -> Option<FuncSpec> {
     let name = Code(rest).ident_prefix();
     let tail = &rest[name.len()..];
     let (tps, tail) = if tail.starts_with('[') {
-        let i = Code(tail).matching('[', ']')?;
+        let i = SQUARE.matching_close(tail, 0)?;
         (type_params(&tail[1..i], cx), &tail[i + 1..])
     } else {
         (vec![], tail)
@@ -63,7 +64,7 @@ fn receiver_text(rest: &str) -> Option<(Option<String>, &str)> {
     if !rest.starts_with('(') {
         return Some((None, rest));
     }
-    let i = Code(rest).matching('(', ')')?;
+    let i = PARENS.matching_close(rest, 0)?;
     let inner = rest[1..i].trim();
     let ty = match Code(inner).top_space() {
         Some(j) if Code(&inner[..j]).is_ident() => inner[j..].trim(),
@@ -91,7 +92,7 @@ pub fn type_spec(text: &str, doc: &str, cx: &Context<'_>) -> Option<TypeSpec> {
         return None;
     }
     let rest = d[name.len()..].trim_start();
-    let (tps, rest) = match Code(rest).matching('[', ']') {
+    let (tps, rest) = match SQUARE.matching_close(rest, 0) {
         Some(i)
             if rest.starts_with('[')
                 && !rest[1..i].trim().is_empty()
@@ -142,7 +143,7 @@ fn struct_or_interface(
 ) -> Option<TypeSpec> {
     let is_struct = rest.starts_with("struct");
     let open = rest.find('{')?;
-    let close = open + Code(&rest[open..]).matching('{', '}')?;
+    let close = CURLY.matching_close(rest, open)?;
     let lines: Vec<String> = body_lines(&rest[open + 1..close])
         .iter()
         .map(|l| strip_comment(l).to_string())

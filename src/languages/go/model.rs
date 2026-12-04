@@ -1,7 +1,24 @@
 //! The Go page model: the dump records the page readers fill, the object read from one page and the
 //! context every declaration is read against.
 
-use super::node::Links;
+use std::collections::BTreeMap;
+
+/// The link texts of one object, each mapped to the qualified name it points at.
+#[derive(Clone, Default)]
+pub struct LinkMap(BTreeMap<String, String>);
+
+impl LinkMap {
+    /// Links built from pairs of link text and qualified name. A later pair replaces an earlier one
+    /// with the same text.
+    pub fn of(pairs: Vec<(String, String)>) -> Self {
+        Self(pairs.into_iter().collect())
+    }
+
+    /// The qualified name a link text resolves to, if the text was seen as a link.
+    pub fn get(&self, text: &str) -> Option<&String> {
+        self.0.get(text)
+    }
+}
 
 /// A whole dump: the module, the build environment and the packages it covers.
 #[derive(Clone)]
@@ -178,7 +195,7 @@ pub struct Context<'a> {
     /// The visibility of the package.
     pub vis: Visibility,
     /// The links resolved on the page, used to qualify type names.
-    pub links: &'a Links,
+    pub links: &'a LinkMap,
 }
 
 /// One documented object on a page, read before its declaration is parsed.
@@ -196,5 +213,5 @@ pub struct Object {
     /// Every later declaration block of the object.
     pub extra: Vec<String>,
     /// The links resolved while reading the object's blocks.
-    pub links: Links,
+    pub links: LinkMap,
 }
