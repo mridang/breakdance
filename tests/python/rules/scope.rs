@@ -1,8 +1,8 @@
-//! MEMBER_BECAME_STATIC and MEMBER_BECAME_INSTANCE: a method stops or starts taking its receiver.
+//! MEMBER_STATIC_ADDED and MEMBER_STATIC_REMOVED: a method stops or starts taking its receiver.
 
 use super::testing::{class, member, package, run};
-use super_ast::languages::python::rules::became_instance::*;
-use super_ast::languages::python::rules::scope::*;
+use super_ast::languages::python::rules::member_static_added::*;
+use super_ast::languages::python::rules::member_static_removed::*;
 use super_ast::model::Kind;
 
 /// A method `pkg.C.m` with the given modifier words, inside the class `pkg.C`.
@@ -20,7 +20,7 @@ fn with(m: super_ast::model::Symbol) -> super_ast::model::Snapshot {
 fn an_instance_method_that_becomes_static_is_one_finding() {
     let old = with(method(&[]));
     let new = with(method(&["static"]));
-    let findings = run(&MemberBecameStatic, &old, &new);
+    let findings = run(&MemberStaticAdded, &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
@@ -32,7 +32,7 @@ fn an_instance_method_that_becomes_static_is_one_finding() {
 fn an_instance_method_that_becomes_a_classmethod_is_one_finding() {
     let old = with(method(&[]));
     let new = with(method(&["classmethod"]));
-    let findings = run(&MemberBecameStatic, &old, &new);
+    let findings = run(&MemberStaticAdded, &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
@@ -44,13 +44,13 @@ fn an_instance_method_that_becomes_a_classmethod_is_one_finding() {
 fn a_static_method_that_becomes_an_instance_method_is_one_finding() {
     let old = with(method(&["static"]));
     let new = with(method(&[]));
-    assert_eq!(run(&MemberBecameInstance, &old, &new).len(), 1);
-    assert!(run(&MemberBecameStatic, &old, &new).is_empty());
+    assert_eq!(run(&MemberStaticRemoved, &old, &new).len(), 1);
+    assert!(run(&MemberStaticAdded, &old, &new).is_empty());
 }
 
 #[test]
 fn an_unchanged_scope_gives_no_finding() {
     let old = with(method(&["classmethod"]));
-    assert!(run(&MemberBecameStatic, &old, &old).is_empty());
-    assert!(run(&MemberBecameInstance, &old, &old).is_empty());
+    assert!(run(&MemberStaticAdded, &old, &old).is_empty());
+    assert!(run(&MemberStaticRemoved, &old, &old).is_empty());
 }

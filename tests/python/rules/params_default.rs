@@ -1,8 +1,10 @@
-//! The PARAMETER_CHANGED_REQUIRED, PARAMETER_CHANGED_DEFAULT and PARAMETER_ADDED_REQUIRED rules.
+//! The PARAMETER_REQUIRED_CHANGED, PARAMETER_DEFAULT_CHANGED and PARAMETER_REQUIRED_ADDED rules.
 
 use super::parameter_fixtures::{f, two_positional};
 use super::testing::{package, param, run};
-use super_ast::languages::python::rules::params::*;
+use super_ast::languages::python::rules::{
+    parameter_default_changed::*, parameter_required_added::*,
+};
 use super_ast::model::ParamKind as Model;
 
 #[test]
@@ -19,7 +21,7 @@ fn a_changed_default_is_one_finding_with_both_texts() {
         true,
         Some("2"),
     )])]);
-    let findings = run(&ParameterChangedDefault, &old, &new);
+    let findings = run(&ParameterDefaultChanged, &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
@@ -35,7 +37,7 @@ fn an_unchanged_default_gives_no_finding() {
         true,
         Some("1"),
     )])]);
-    assert!(run(&ParameterChangedDefault, &old, &old).is_empty());
+    assert!(run(&ParameterDefaultChanged, &old, &old).is_empty());
 }
 
 #[test]
@@ -46,7 +48,7 @@ fn a_new_required_parameter_is_one_finding() {
         param("b", Model::Positional, false, None),
         param("c", Model::Positional, false, None),
     ])]);
-    let findings = run(&ParameterAddedRequired, &old, &new);
+    let findings = run(&ParameterRequiredAdded, &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
@@ -62,5 +64,5 @@ fn a_new_optional_parameter_gives_no_finding() {
         param("b", Model::Positional, false, None),
         param("c", Model::Positional, true, Some("0")),
     ])]);
-    assert!(run(&ParameterAddedRequired, &old, &new).is_empty());
+    assert!(run(&ParameterRequiredAdded, &old, &new).is_empty());
 }

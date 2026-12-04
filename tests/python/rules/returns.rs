@@ -1,7 +1,7 @@
-//! RETURN_CHANGED_TYPE: a return annotation disappears.
+//! RETURN_TYPE_CHANGED: a return annotation disappears.
 
 use super::testing::{function, package, run};
-use super_ast::languages::python::rules::returns::*;
+use super_ast::languages::python::rules::return_type_changed::*;
 use super_ast::model::Kind;
 
 #[test]
@@ -14,7 +14,7 @@ fn a_removed_return_annotation_is_one_finding() {
         Some("int"),
     )]);
     let new = package(vec![function("pkg.f", Kind::Function, "pkg", vec![], None)]);
-    let findings = run(&ReturnChangedType, &old, &new);
+    let findings = run(&ReturnTypeChanged, &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
@@ -38,5 +38,5 @@ fn a_different_return_annotation_gives_no_finding() {
         vec![],
         Some("str"),
     )]);
-    assert!(run(&ReturnChangedType, &old, &new).is_empty());
+    assert!(run(&ReturnTypeChanged, &old, &new).is_empty());
 }
