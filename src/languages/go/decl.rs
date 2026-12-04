@@ -1,358 +1,487 @@
-//! Reads one declaration's text into dump records: functions and methods, named types with their
-//! fields and interface members, and constant or variable blocks.
+//! Go declaration text read into its parts: a function or method with its receiver, type
+//! parameters, parameters and results; a named type with its shape; and the names a constant or
+//! variable declaration gives. Type text is kept as written, to be qualified by `types`.
 
-use super::model::{Context, FieldSpec, FuncSpec, TypeSpec, ValueSpec};
-use super::signature::{
-    CURLY, Code, PARENS, SQUARE, body_lines, qualify, recv_tparams, signature_spec, strip_comment,
-    type_params,
-};
-use crate::base::html::collapse_whitespace;
+use crate::base::html::{Brackets, collapse_whitespace};
 use std::iter::once;
 
-/// One interface line: a method, an embedded type, or something that is neither.
-enum IfaceLine {
-    /// A method the interface declares.
-    Method(FuncSpec),
-    /// An embedded interface or type, qualified.
-    Embed(String),
-    /// A union, a tilde term or a method whose signature does not parse.
-    Other,
-}
+/// A piece of declaration text, read with Go's brackets and identifiers.
+#[derive(Clone, Copy)]
+pub(crate) struct Code<'a>(pub(crate) &'a str);
 
-/// The function or method a declaration text declares, with its docstring. None when the text is
-/// not a function declaration that parses.
-pub fn func_spec(text: &str, doc: &str, cx: &Context<'_>) -> Option<FuncSpec> {
-    let d = collapse_whitespace(text);
-    let rest = d.strip_prefix("func ")?;
-    let (recv_raw, rest) = receiver_text(rest)?;
-    let name = Code(rest).ident_prefix();
-    let tail = &rest[name.len()..];
-    let (tps, tail) = if tail.starts_with('[') {
-        let i = SQUARE.matching_close(tail, 0)?;
-        (type_params(&tail[1..i], cx), &tail[i + 1..])
-    } else {
-        (vec![], tail)
+impl<'a> Code<'a> {
+    /// Round, square and curly brackets, with no string literals: struct tags never reach a scan.
+    const BRACKETS: Brackets = Brackets {
+        pairs: &[('(', ')'), ('[', ']'), ('{', '}')],
+        quotes: &[],
+        arrows: &[],
     };
-    let recv_names = recv_raw
-        .as_deref()
-        .and_then(recv_tparams)
-        .unwrap_or_default();
-    let scope: Vec<String> = tps
-        .iter()
-        .map(|p| p.name.clone())
-        .chain(recv_names)
-        .collect();
-    let sig = signature_spec(tail, tps, &scope, cx)?;
-    let ptr_recv = recv_raw.as_deref().is_some_and(|r| r.starts_with('*'));
-    let recv = match &recv_raw {
-        Some(r) => qualify(cx, r, &recv_tparams(r).unwrap_or_default()),
-        None => String::new(),
-    };
-    Some(FuncSpec {
-        name: name.to_string(),
-        ptr_recv,
-        recv,
-        sig,
-        deprecated: String::new(),
-        doc: doc.to_string(),
-        visibility: cx.vis.as_str().to_string(),
-    })
-}
 
-/// Splits off the parenthesised receiver, returning its type text and the rest after it.
-fn receiver_text(rest: &str) -> Option<(Option<String>, &str)> {
-    if !rest.starts_with('(') {
-        return Some((None, rest));
+    /// The byte offset of the first whitespace outside every bracket.
+    fn top_space(self) -> Option<usize> {
+        let starts = Self::BRACKETS.top_starts(self.0);
+        starts
+            .into_iter()
+            .find(|&at| self.0[at..].starts_with(char::is_whitespace))
     }
-    let i = PARENS.matching_close(rest, 0)?;
-    let inner = rest[1..i].trim();
-    let ty = match Code(inner).top_space() {
-        Some(j) if Code(&inner[..j]).is_ident() => inner[j..].trim(),
-        _ => inner,
-    };
-    Some((Some(ty.to_string()), rest[i + 1..].trim_start()))
-}
 
-/// The receiver text of a type's methods: the package, the name and the type parameters in scope.
-fn receiver_of(cx: &Context<'_>, name: &str, scope: &[String]) -> String {
-    let args = if scope.is_empty() {
-        String::new()
-    } else {
-        format!("[{}]", scope.join(", "))
-    };
-    format!("{}.{name}{args}", cx.own)
-}
+    /// The identifier the text starts with, empty when it starts with anything else.
+    fn ident(self) -> &'a str {
+        let end = self.0.find(|c: char| !(c.is_alphanumeric() || c == '_'));
+        &self.0[..end.unwrap_or(self.0.len())]
+    }
 
-/// The named type a declaration text declares, with its docstring. None when the text does not
-/// declare a named type that parses.
-pub fn type_spec(text: &str, doc: &str, cx: &Context<'_>) -> Option<TypeSpec> {
-    let d = text.trim().strip_prefix("type ")?.trim_start();
-    let name = Code(d).ident_prefix();
-    if name.is_empty() {
-        return None;
+    /// True when the whole text is one identifier that does not start with a digit.
+    fn is_ident(self) -> bool {
+        !self.0.is_empty()
+            && !self.0.starts_with(|c: char| c.is_ascii_digit())
+            && self.ident() == self.0
     }
-    let rest = d[name.len()..].trim_start();
-    let (tps, rest) = match SQUARE.matching_close(rest, 0) {
-        Some(i)
-            if rest.starts_with('[')
-                && !rest[1..i].trim().is_empty()
-                && !rest[1..i].starts_with(|c: char| c.is_ascii_digit()) =>
-        {
-            (type_params(&rest[1..i], cx), rest[i + 1..].trim_start())
-        }
-        _ => (vec![], rest),
-    };
-    let scope: Vec<String> = tps.iter().map(|p| p.name.clone()).collect();
-    let base = TypeSpec {
-        name: name.to_string(),
-        kind: String::new(),
-        type_params: tps,
-        underlying: String::new(),
-        alias_of: String::new(),
-        fields: vec![],
-        embeds: vec![],
-        interface_methods: vec![],
-        methods: vec![],
-        deprecated: String::new(),
-        doc: doc.to_string(),
-        visibility: cx.vis.as_str().to_string(),
-    };
-    if let Some(r) = rest.strip_prefix("= ") {
-        return Some(TypeSpec {
-            kind: "alias".into(),
-            alias_of: qualify(cx, r, &scope),
-            ..base
-        });
-    }
-    if rest.starts_with("struct") || rest.starts_with("interface") {
-        return struct_or_interface(rest, base, cx, &scope);
-    }
-    Some(TypeSpec {
-        kind: "defined".into(),
-        underlying: qualify(cx, rest, &scope),
-        ..base
-    })
-}
 
-/// Fills a struct or interface type from the text of its body, or none when the body never closes.
-fn struct_or_interface(
-    rest: &str,
-    base: TypeSpec,
-    cx: &Context<'_>,
-    scope: &[String],
-) -> Option<TypeSpec> {
-    let is_struct = rest.starts_with("struct");
-    let open = rest.find('{')?;
-    let close = CURLY.matching_close(rest, open)?;
-    let lines: Vec<String> = body_lines(&rest[open + 1..close])
-        .iter()
-        .map(|l| strip_comment(l).to_string())
-        .filter(|l| !l.is_empty())
-        .collect();
-    if is_struct {
-        let fields = lines
-            .iter()
-            .flat_map(|line| field_specs(line, cx, scope))
-            .collect();
-        return Some(TypeSpec {
-            kind: "struct".into(),
-            fields,
-            ..base
-        });
+    /// The parts between the top-level separators, trimmed, with empty parts dropped.
+    pub(crate) fn split(self, sep: char) -> Vec<String> {
+        Self::BRACKETS.split_trimmed(self.0, sep, false)
     }
-    let recv = receiver_of(cx, &base.name, scope);
-    let items: Vec<IfaceLine> = lines
-        .iter()
-        .map(|line| iface_line(line, &recv, cx, scope))
-        .collect();
-    let interface_methods = items
-        .iter()
-        .filter_map(|item| match item {
-            IfaceLine::Method(m) => Some(m.clone()),
-            _ => None,
-        })
-        .collect();
-    let embeds = items
-        .iter()
-        .filter_map(|item| match item {
-            IfaceLine::Embed(e) => Some(e.clone()),
-            _ => None,
-        })
-        .collect();
-    Some(TypeSpec {
-        kind: "interface".into(),
-        interface_methods,
-        embeds,
-        ..base
-    })
-}
 
-/// Reads one interface line against the receiver it belongs to.
-fn iface_line(line: &str, recv: &str, cx: &Context<'_>, scope: &[String]) -> IfaceLine {
-    let name = Code(line).ident_prefix();
-    let rest = &line[name.len()..];
-    if !name.is_empty() && rest.starts_with('(') {
-        return match signature_spec(rest, vec![], scope, cx) {
-            Some(sig) => IfaceLine::Method(FuncSpec {
-                name: name.to_string(),
-                recv: recv.to_string(),
-                ptr_recv: false,
-                sig,
-                deprecated: String::new(),
-                doc: String::new(),
-                visibility: cx.vis.as_str().to_string(),
-            }),
-            None => IfaceLine::Other,
+    /// The byte offset of the bracket that closes the one at `open`. Only brackets of its own
+    /// kind are counted, so a stray `(` in a struct body does not hide the closing `}`.
+    pub(crate) fn close(self, open: usize) -> Option<usize> {
+        let bracket = self.0[open..].chars().next()?;
+        let pair = Self::BRACKETS.pairs.iter().find(|(o, _)| *o == bracket)?;
+        let own = Brackets {
+            pairs: std::slice::from_ref(pair),
+            ..Self::BRACKETS
         };
+        own.matching_close(self.0, open)
     }
-    if !line.contains('|') && !line.starts_with('~') {
-        IfaceLine::Embed(qualify(cx, line, scope))
-    } else {
-        IfaceLine::Other
-    }
-}
 
-/// The fields one struct line declares: a group of names sharing a type, one named field, or an
-/// embedded type. Every field carries the visibility of the package.
-fn field_specs(line: &str, cx: &Context<'_>, scope: &[String]) -> Vec<FieldSpec> {
-    let (line, tag) = match line.find('`') {
-        Some(i) => (line[..i].trim(), line[i..].trim().to_string()),
-        None => (line.trim(), String::new()),
-    };
-    let visibility = cx.vis.as_str().to_string();
-    match Code(line).top_space() {
-        None => {
-            let ty = qualify(cx, line, scope);
-            let bare = ty.trim_start_matches('*');
-            let bare = bare.split('[').next().unwrap_or(bare);
-            let name = bare.rsplit('.').next().unwrap_or(bare).to_string();
-            vec![FieldSpec {
-                name,
-                ty,
-                tag,
-                embedded: true,
-                visibility,
-            }]
-        }
-        Some(_) => {
-            let (names, ty) = field_names(line);
-            let ty = qualify(cx, ty, scope);
-            names
-                .into_iter()
-                .map(|name| FieldSpec {
-                    name,
-                    ty: ty.clone(),
-                    tag: tag.clone(),
-                    embedded: false,
-                    visibility: visibility.clone(),
-                })
-                .collect()
+    /// The contents of the bracket the text opens with, and the text after its close. None when
+    /// the text opens with no bracket, or the bracket never closes.
+    fn group(self) -> Option<(&'a str, &'a str)> {
+        let close = self
+            .close(0)
+            .filter(|_| self.0.starts_with(['(', '[', '{']))?;
+        Some((&self.0[1..close], &self.0[close + 1..]))
+    }
+
+    /// The text without its line comment, trimmed. A `//` after a backquote is in a struct tag.
+    fn uncommented(self) -> &'a str {
+        match self.0.find("//") {
+            Some(at) if !self.0[..at].contains('`') => self.0[..at].trim(),
+            _ => self.0.trim(),
         }
     }
+
+    /// The body of a block as one line per member: a line that opens more brackets than it
+    /// closes runs on into the next, and comments and empty lines are dropped.
+    fn lines(self) -> Vec<String> {
+        let (pending, _, lines) = self
+            .0
+            .lines()
+            .map(|line| Code(line).uncommented())
+            .filter(|line| !line.is_empty())
+            .fold(
+                (String::new(), 0, vec![]),
+                |(pending, depth, lines), line| {
+                    let joined = match pending.is_empty() {
+                        true => line.to_string(),
+                        false => format!("{pending} {line}"),
+                    };
+                    let count = |marks: [char; 2]| line.matches(marks).count() as i32;
+                    let depth = depth + count(['{', '(']) - count(['}', ')']);
+                    match depth > 0 {
+                        true => (joined, depth, lines),
+                        false => (
+                            String::new(),
+                            0,
+                            lines.into_iter().chain([joined]).collect(),
+                        ),
+                    }
+                },
+            );
+        lines
+            .into_iter()
+            .chain(Some(pending).filter(|line| !line.is_empty()))
+            .map(|line| Code(&line).uncommented().to_string())
+            .filter(|line| !line.is_empty())
+            .collect()
+    }
+
+    /// The comma-separated names the text starts with, and the text after them.
+    fn names(self) -> (Vec<String>, &'a str) {
+        let word = self.ident();
+        let after = self.0[word.len()..].trim_start();
+        match (word.is_empty(), after.strip_prefix(',')) {
+            (true, _) => (vec![], self.0),
+            (false, Some(more)) => {
+                let (names, rest) = Code(more.trim_start()).names();
+                (once(word.to_string()).chain(names).collect(), rest)
+            }
+            (false, None) => (vec![word.to_string()], after),
+        }
+    }
+
+    /// The entries of a parameter, result or type parameter list. In a list that names its
+    /// entries, a name without a type shares the type of the next entry that has one.
+    fn params(self) -> Vec<Named> {
+        let pieces: Vec<Named> = self.split(',').iter().map(|p| Named::piece(p)).collect();
+        let named = pieces
+            .iter()
+            .any(|p| !p.name.is_empty() && !p.ty.is_empty());
+        let typed = |p: &&Named| !p.name.is_empty() && !p.ty.is_empty();
+        pieces
+            .iter()
+            .enumerate()
+            .filter_map(|(at, p)| match (p.ty.is_empty(), named) {
+                (true, true) => pieces[at..].iter().find(typed).map(|q| Named {
+                    ty: q.ty.clone(),
+                    ..p.clone()
+                }),
+                (true, false) => Some(Named::new("", &p.name)),
+                (false, _) => Some(p.clone()),
+            })
+            .collect()
+    }
 }
 
-/// The comma-separated field names at the start of a struct line, and the type text after them.
-fn field_names(text: &str) -> (Vec<String>, &str) {
-    match Code(text).top_space() {
-        None => (vec![], text),
-        Some(i) => {
-            let word = &text[..i];
-            let after = text[i..].trim_start();
-            let (more, rest) = if word.ends_with(',') {
-                field_names(after)
-            } else {
-                (vec![], after)
-            };
-            (
-                once(word.trim_end_matches(',').to_string())
-                    .chain(more)
-                    .collect(),
-                rest,
-            )
+/// A parameter, result or type parameter: its name, empty when it has none, and its type text.
+#[derive(Clone)]
+pub(crate) struct Named {
+    /// The name.
+    pub(crate) name: String,
+    /// The type text as written, or the constraint of a type parameter.
+    pub(crate) ty: String,
+}
+
+impl Named {
+    /// An entry with the given name and type text.
+    fn new(name: &str, ty: &str) -> Self {
+        Self {
+            name: name.to_string(),
+            ty: ty.to_string(),
+        }
+    }
+
+    /// One list piece: a name and a type, a lone identifier, which is either, or a type.
+    fn piece(text: &str) -> Self {
+        let keyword = |n: &str| matches!(n, "func" | "map" | "chan" | "struct" | "interface");
+        let split = Code(text)
+            .top_space()
+            .map(|at| (&text[..at], text[at..].trim()))
+            .filter(|(name, _)| Code(name).is_ident() && !keyword(name));
+        match split {
+            Some((name, ty)) => Self::new(name, ty),
+            None if Code(text).is_ident() => Self::new(text, ""),
+            None => Self::new("", text),
         }
     }
 }
 
-/// One spec for each name a const or var declaration declares, in order. Other text yields none.
-/// A group in parentheses is read one line at a time.
-pub fn value_specs(text: &str, doc: &str, cx: &Context<'_>) -> Vec<ValueSpec> {
-    let d = text.trim();
-    let (kind, rest) = if let Some(r) = d.strip_prefix("const") {
-        ("const", r.trim())
-    } else if let Some(r) = d.strip_prefix("var") {
-        ("var", r.trim())
-    } else {
-        return vec![];
-    };
-    let lines: Vec<String> = match rest.strip_prefix('(') {
-        Some(group) => body_lines(group.trim_end().trim_end_matches(')')),
-        None => vec![rest.to_string()],
-    };
-    lines
-        .iter()
-        .map(|line| strip_comment(line))
-        .filter(|line| !line.is_empty())
-        .flat_map(|line| value_line(line, kind, doc, cx))
-        .collect()
+/// A function, a method or an interface method, with its types as written.
+pub(crate) struct Func {
+    /// The name.
+    pub(crate) name: String,
+    /// The receiver type of a method, such as `*Box[K, V]`.
+    pub(crate) receiver: Option<String>,
+    /// The type parameters it declares.
+    pub(crate) tparams: Vec<Named>,
+    /// The parameters; a variadic last one keeps its `...`.
+    pub(crate) params: Vec<Named>,
+    /// The results.
+    pub(crate) results: Vec<Named>,
 }
 
-/// The value specs one line of a const or var declaration declares.
-fn value_line(line: &str, kind: &str, doc: &str, cx: &Context<'_>) -> Vec<ValueSpec> {
-    let (left, value) = match line.split_once('=') {
-        Some((l, v)) => (l.trim(), v.trim()),
-        None => (line, ""),
-    };
-    let (names, rest) = value_names(left);
-    let ty = if rest.is_empty() {
-        untyped(value).to_string()
-    } else {
-        qualify(cx, rest, &[])
-    };
-    names
-        .into_iter()
-        .map(|name| ValueSpec {
-            name,
-            kind: kind.into(),
-            ty: ty.clone(),
-            value: value.to_string(),
-            deprecated: String::new(),
-            doc: doc.to_string(),
-            visibility: cx.vis.as_str().to_string(),
+impl Func {
+    /// The function a declaration such as `func (b *Box[K, V]) Get[T any](k K) (V, bool)`
+    /// declares, or none when the text is not one that parses.
+    pub(crate) fn parse(text: &str) -> Option<Self> {
+        let text = collapse_whitespace(text);
+        let rest = text.strip_prefix("func ")?;
+        let (receiver, rest) = match rest.starts_with('(') {
+            true => {
+                let (inner, after) = Code(rest).group()?;
+                (Some(Self::receiver(inner.trim())), after.trim_start())
+            }
+            false => (None, rest),
+        };
+        let name = Code(rest).ident();
+        let tail = &rest[name.len()..];
+        let (tparams, tail) = match tail.starts_with('[') {
+            true => Code(tail)
+                .group()
+                .map(|(t, after)| (Code(t).params(), after))?,
+            false => (vec![], tail),
+        };
+        Self::signature(name, tail, receiver, tparams)
+    }
+
+    /// The receiver type a receiver list names, without the receiver's name.
+    fn receiver(inner: &str) -> String {
+        match Code(inner).top_space() {
+            Some(at) if Code(&inner[..at]).is_ident() => inner[at..].trim().to_string(),
+            _ => inner.to_string(),
+        }
+    }
+
+    /// The name and the rest of an interface line that declares a method, such as `M(x int)`.
+    fn declared(line: &str) -> Option<(&str, &str)> {
+        let name = Code(line).ident();
+        let rest = &line[name.len()..];
+        (!name.is_empty() && rest.starts_with('(')).then_some((name, rest))
+    }
+
+    /// The method an interface line declares, or none for any other line.
+    fn member(line: &str) -> Option<Self> {
+        let (name, rest) = Self::declared(line)?;
+        Self::signature(name, rest, None, vec![])
+    }
+
+    /// The function read from the text that starts at its parameter list.
+    fn signature(
+        name: &str,
+        text: &str,
+        receiver: Option<String>,
+        tparams: Vec<Named>,
+    ) -> Option<Self> {
+        let (params, results) = Code(text.trim()).group()?;
+        let results = results.trim();
+        let results = match results.starts_with('(') {
+            true => Code(Code(results).group()?.0).params(),
+            false if results.is_empty() => vec![],
+            false => vec![Named::new("", results)],
+        };
+        Some(Self {
+            name: name.to_string(),
+            receiver,
+            tparams,
+            params: Code(params).params(),
+            results,
         })
-        .collect()
+    }
+
+    /// True when the last parameter is variadic.
+    pub(crate) fn variadic(&self) -> bool {
+        self.params.last().is_some_and(|p| p.ty.starts_with("..."))
+    }
+
+    /// The type parameters in scope: its own, then those its receiver names.
+    pub(crate) fn scope(&self) -> Vec<String> {
+        let receiver = self.receiver.as_deref().unwrap_or("");
+        let args = receiver
+            .find('[')
+            .and_then(|at| Code(&receiver[at..]).group());
+        let named = args.map(|(args, _)| Code(args).split(','));
+        let names = named.into_iter().flatten();
+        self.tparams
+            .iter()
+            .map(|p| p.name.clone())
+            .chain(names.filter_map(|a| a.split_whitespace().next().map(String::from)))
+            .collect()
+    }
 }
 
-/// The comma-separated names at the start of a value line, and the type text after them.
-fn value_names(text: &str) -> (Vec<String>, &str) {
-    let word = Code(text).ident_prefix();
-    if word.is_empty() {
-        return (vec![], text);
+/// What a named type declares.
+pub(crate) enum Shape {
+    /// `type A = B`: the aliased type.
+    Alias(String),
+    /// `type A B`: the underlying type.
+    Defined(String),
+    /// A struct, with one line per field declaration.
+    Struct(Vec<String>),
+    /// An interface, with one line per member.
+    Interface(Vec<String>),
+}
+
+/// A named type: its name, its type parameters and its shape.
+pub(crate) struct TypeDecl {
+    /// The name.
+    pub(crate) name: String,
+    /// The type parameters, with their constraints.
+    pub(crate) tparams: Vec<Named>,
+    /// What it declares.
+    pub(crate) shape: Shape,
+}
+
+impl TypeDecl {
+    /// The named type a declaration such as `type Box[K comparable] struct { ... }` declares, or
+    /// none when the text does not declare one that parses.
+    pub(crate) fn parse(text: &str) -> Option<Self> {
+        let rest = text.trim().strip_prefix("type ")?.trim_start();
+        let name = Code(rest).ident();
+        let rest = rest[name.len()..].trim_start();
+        let generic = Code(rest).group().filter(|(inner, _)| {
+            rest.starts_with('[')
+                && !inner.trim().is_empty()
+                && !inner.starts_with(|c: char| c.is_ascii_digit())
+        });
+        let (tparams, rest) = match generic {
+            Some((inner, after)) => (Code(inner).params(), after.trim_start()),
+            None => (vec![], rest),
+        };
+        let body = || {
+            Code(&rest[rest.find('{')?..])
+                .group()
+                .map(|g| Code(g.0).lines())
+        };
+        let shape = match rest.strip_prefix("= ") {
+            Some(aliased) => Shape::Alias(aliased.to_string()),
+            None if rest.starts_with("struct") => Shape::Struct(body()?),
+            None if rest.starts_with("interface") => Shape::Interface(body()?),
+            None => Shape::Defined(rest.to_string()),
+        };
+        (!name.is_empty()).then(|| Self {
+            name: name.to_string(),
+            tparams,
+            shape,
+        })
     }
-    let after = text[word.len()..].trim_start();
-    match after.strip_prefix(',') {
-        Some(r) => {
-            let (more, rest) = value_names(r.trim_start());
-            (once(word.to_string()).chain(more).collect(), rest)
+
+    /// The names of its type parameters.
+    pub(crate) fn scope(&self) -> Vec<String> {
+        self.tparams.iter().map(|p| p.name.clone()).collect()
+    }
+
+    /// The fields of a struct, in order.
+    pub(crate) fn fields(&self) -> Vec<StructField> {
+        match &self.shape {
+            Shape::Struct(lines) => lines.iter().flat_map(|l| StructField::parse(l)).collect(),
+            _ => vec![],
         }
-        None => (vec![word.to_string()], after),
+    }
+
+    /// The methods an interface declares, in order.
+    pub(crate) fn methods(&self) -> Vec<Func> {
+        match &self.shape {
+            Shape::Interface(lines) => lines.iter().filter_map(|l| Func::member(l)).collect(),
+            _ => vec![],
+        }
+    }
+
+    /// The types it embeds: an interface's embedded types, or a struct's embedded fields. A
+    /// union, a `~` term and a method are not embedded.
+    pub(crate) fn embeds(&self) -> Vec<String> {
+        let embedded =
+            |l: &&String| Func::declared(l).is_none() && !l.contains('|') && !l.starts_with('~');
+        match &self.shape {
+            Shape::Struct(_) => {
+                let fields = self.fields().into_iter().filter(|f| f.embedded);
+                fields.map(|f| f.ty).collect()
+            }
+            Shape::Interface(lines) => lines.iter().filter(embedded).cloned().collect(),
+            _ => vec![],
+        }
     }
 }
 
-/// The untyped kind of a constant value, or empty when the value has no untyped literal form.
-fn untyped(value: &str) -> &'static str {
-    let v = value.trim().trim_start_matches(['-', '+']).trim_start();
-    let number = v.starts_with(|c: char| c.is_ascii_digit()) || v.starts_with(".5");
-    if v.starts_with(['"', '`']) {
-        "untyped string"
-    } else if v.starts_with('\'') {
-        "untyped rune"
-    } else if v == "true" || v == "false" {
-        "untyped bool"
-    } else if number && v.contains('.') {
-        "untyped float"
-    } else if number {
-        "untyped int"
-    } else {
-        ""
+/// A struct field: its name, its type text, its tag and whether it is embedded.
+pub(crate) struct StructField {
+    /// The name; for an embedded field, the name of its type.
+    pub(crate) name: String,
+    /// The type text as written.
+    pub(crate) ty: String,
+    /// The tag with its backquotes, or empty.
+    pub(crate) tag: String,
+    /// True for an embedded field.
+    pub(crate) embedded: bool,
+}
+
+impl StructField {
+    /// The fields one struct line declares: names sharing a type, or one embedded type.
+    fn parse(line: &str) -> Vec<Self> {
+        let (decl, tag) = match line.find('`') {
+            Some(at) => (line[..at].trim(), line[at..].trim()),
+            None => (line.trim(), ""),
+        };
+        let field = |name: &str, embedded| Self {
+            name: name.to_string(),
+            ty: String::new(),
+            tag: tag.to_string(),
+            embedded,
+        };
+        match Code(decl).top_space() {
+            None => {
+                let bare = decl.trim_start_matches('*').split('[').next().unwrap_or("");
+                let name = bare.rsplit('.').next().unwrap_or(bare);
+                vec![Self {
+                    ty: decl.to_string(),
+                    ..field(name, true)
+                }]
+            }
+            Some(_) => {
+                let (names, ty) = Code(decl).names();
+                let typed = |name: String| Self {
+                    ty: ty.to_string(),
+                    ..field(&name, false)
+                };
+                names.into_iter().map(typed).collect()
+            }
+        }
     }
 }
+
+/// One constant or variable: its kind, name, type text and value as written.
+pub(crate) struct ValueDecl {
+    /// `const` or `var`.
+    pub(crate) kind: &'static str,
+    /// The name.
+    pub(crate) name: String,
+    /// The type text, empty when the declaration names none.
+    pub(crate) ty: String,
+    /// The value after `=`, or empty.
+    pub(crate) value: String,
+}
+
+impl ValueDecl {
+    /// One value for each name a `const` or `var` declaration gives, in order; a group in
+    /// parentheses is read one line at a time. Any other text gives none.
+    pub(crate) fn parse(text: &str) -> Vec<Self> {
+        let text = text.trim();
+        let Some((kind, rest)) = ["const", "var"]
+            .into_iter()
+            .find_map(|kind| Some((kind, text.strip_prefix(kind)?.trim())))
+        else {
+            return vec![];
+        };
+        let lines = match rest.strip_prefix('(') {
+            Some(group) => Code(group.trim_end().trim_end_matches(')')).lines(),
+            None => vec![Code(rest).uncommented().to_string()],
+        };
+        lines
+            .iter()
+            .filter(|line| !line.is_empty())
+            .flat_map(|line| Self::line(kind, line))
+            .collect()
+    }
+
+    /// The values one line of a declaration gives.
+    fn line(kind: &'static str, line: &str) -> Vec<Self> {
+        let (left, value) = line.split_once('=').unwrap_or((line, ""));
+        let (names, ty) = Code(left.trim()).names();
+        let value = |name| Self {
+            kind,
+            name,
+            ty: ty.to_string(),
+            value: value.trim().to_string(),
+        };
+        names.into_iter().map(value).collect()
+    }
+
+    /// The untyped kind of the value's literal, or empty when it is not a literal.
+    pub(crate) fn untyped(&self) -> &'static str {
+        let v = self.value.trim_start_matches(['-', '+']).trim_start();
+        let number = v.starts_with(|c: char| c.is_ascii_digit()) || v.starts_with(".5");
+        match v {
+            _ if v.starts_with(['"', '`']) => "untyped string",
+            _ if v.starts_with('\'') => "untyped rune",
+            "true" | "false" => "untyped bool",
+            _ if number && v.contains('.') => "untyped float",
+            _ if number => "untyped int",
+            _ => "",
+        }
+    }
+}
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "decl.test.rs"]
+mod tests;
