@@ -1,10 +1,6 @@
 //! The PHP rule RETURN_TYPE_CHANGED: A callable's declared return type changes or is dropped.
-//! Gaining `|null` narrows nothing and is not reported.
 
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::languages::php::rules::facts::comparison::Comparison;
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// A callable's declared return type changes or is dropped. Gaining `|null` narrows nothing and is
 /// not reported.
@@ -16,29 +12,27 @@ use rusqlite::Connection;
 /// Exceptions: adding `|null` to the return type is not reported.
 pub struct ReturnTypeChanged;
 
-impl Rule for ReturnTypeChanged {
-    /// The rule id, as `breaking.txt` names it.
-    fn id(&self) -> &'static str {
-        "RETURN_TYPE_CHANGED"
-    }
+impl Compare for ReturnTypeChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "RETURN_TYPE_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Type,
+        message: "return type of {symbol} changed: {detail}",
+    };
 
-    /// Every PHP breaking change is reported with breaking severity.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The generic category of the rule's findings.
-    fn category(&self) -> Category {
-        Category::Type
-    }
-
-    /// The message template of the rule.
-    fn message(&self) -> &'static str {
-        "return type of {symbol} changed: {detail}"
-    }
-
-    /// Loads the old and new snapshots and returns one finding for each breaking change.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        Ok(Comparison::load(conn, pair)?.judge(self, |c| c.return_type_changed()))
+    fn hits(change: &Change) -> Vec<Hit> {
+        PhpChange::of(change).hits(|pair| {
+            let old = pair
+                .old
+                .returns()
+                .filter(|_| PhpChange::is_reachable_callable(pair.old))?;
+            match pair.new.returns() {
+                None => Some(format!("{old} -> no type")),
+                Some(new) if old != new && old != format!("{new}|null") => {
+                    Some(format!("{old} -> {new}"))
+                }
+                Some(_) => None,
+            }
+        })
     }
 }

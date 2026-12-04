@@ -1,10 +1,6 @@
-//! The PHP rule PARAMETER_KIND_CHANGED: A parameter of the same name switches between variadic and
-//! positional.
+//! The PHP rule PARAMETER_KIND_CHANGED: A parameter switches between variadic and positional.
 
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::languages::php::rules::facts::comparison::Comparison;
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// A parameter of the same name switches between variadic and positional.
 ///
@@ -15,29 +11,28 @@ use rusqlite::Connection;
 /// Exceptions: parameters are matched by name, so a renamed parameter is not compared.
 pub struct ParameterKindChanged;
 
-impl Rule for ParameterKindChanged {
-    /// The rule id, as `breaking.txt` names it.
-    fn id(&self) -> &'static str {
-        "PARAMETER_KIND_CHANGED"
-    }
+impl Compare for ParameterKindChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_KIND_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Signature,
+        message: "parameter of {symbol} changed kind: {detail}",
+    };
 
-    /// Every PHP breaking change is reported with breaking severity.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The generic category of the rule's findings.
-    fn category(&self) -> Category {
-        Category::Signature
-    }
-
-    /// The message template of the rule.
-    fn message(&self) -> &'static str {
-        "parameter of {symbol} changed kind: {detail}"
-    }
-
-    /// Loads the old and new snapshots and returns one finding for each breaking change.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        Ok(Comparison::load(conn, pair)?.judge(self, |c| c.parameter_kind_changed()))
+    fn hits(change: &Change) -> Vec<Hit> {
+        let word = |variadic: bool| if variadic { "variadic" } else { "positional" };
+        PhpChange::of(change).callable_hits(|pair| {
+            pair.old.params().iter().filter_map(move |o| {
+                let n = pair.new.params().iter().find(|n| n.name() == o.name())?;
+                (o.is_variadic() != n.is_variadic()).then(|| {
+                    format!(
+                        "{}: {} -> {}",
+                        o.name(),
+                        word(o.is_variadic()),
+                        word(n.is_variadic())
+                    )
+                })
+            })
+        })
     }
 }

@@ -2,6 +2,7 @@
 //! facts those rules read in `facts/`.
 
 mod facts;
+mod prelude;
 
 mod class_abstract_added;
 mod class_final_added;
