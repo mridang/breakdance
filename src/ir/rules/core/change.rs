@@ -8,7 +8,7 @@ use super::type_param::TypeParam;
 use crate::ir::rule::SnapshotPair;
 use anyhow::Result;
 use rusqlite::Connection;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 /// The old and the new snapshot of one comparison.
 pub(crate) struct Change {
@@ -97,6 +97,25 @@ impl Change {
                     .get(o.qualified())
                     .map(|n| SymbolPair { old: o, new: n })
             })
+            .collect()
+    }
+
+    /// Every symbol that is public in both snapshots, paired by qualified name and in
+    /// qualified-name order.
+    pub(crate) fn public_pairs_by_name(&self) -> Vec<SymbolPair<'_>> {
+        self.pairs_by_name(|o| self.old.is_public(o.qualified()))
+            .into_iter()
+            .filter(|pair| self.new.is_public(pair.new.qualified()))
+            .collect()
+    }
+
+    /// Every public symbol of the old snapshot that is not public API in the new one, because it
+    /// is gone or no longer public, in qualified-name order.
+    pub(crate) fn unpublished_by_name(&self) -> Vec<&Symbol> {
+        self.old
+            .symbols_by_name()
+            .into_iter()
+            .filter(|o| self.old.is_public(o.qualified()) && !self.new.is_public(o.qualified()))
             .collect()
     }
 
@@ -199,10 +218,17 @@ impl<'a> SymbolPair<'a> {
     /// The return type change as `old -> new`, or `old -> (none)` when the new one has none.
     /// Returns nothing when the old symbol had no return type or the return type did not change.
     pub(crate) fn return_change(self) -> Option<String> {
+        self.return_transition()
+            .map(|(before, after)| format!("{before} -> {after}"))
+    }
+
+    /// The return type change as `(old, new)`, the new one `(none)` when the new symbol has none.
+    /// Returns nothing when the old symbol had no return type or the return type did not change.
+    pub(crate) fn return_transition(self) -> Option<(&'a str, &'a str)> {
         let before = self.old.returns()?;
         match self.new.returns() {
-            Some(after) if after != before => Some(format!("{before} -> {after}")),
-            None => Some(format!("{before} -> (none)")),
+            Some(after) if after != before => Some((before, after)),
+            None => Some((before, "(none)")),
             Some(_) => None,
         }
     }
@@ -259,6 +285,52 @@ impl<'a> SymbolPair<'a> {
             .related(relation)
             .into_iter()
             .filter(|text| !kept.contains(key(text)))
+            .collect()
+    }
+
+    /// The written supertypes of the old symbol, under any relation, that the new symbol no longer
+    /// lists under any relation, sorted and without duplicates.
+    pub(crate) fn lost_supertypes(self) -> BTreeSet<&'a str> {
+        let kept: HashSet<&str> = Self::supertype_texts(self.new).collect();
+        Self::supertype_texts(self.old)
+            .filter(|text| !kept.contains(text))
+            .collect()
+    }
+
+    /// The written type of every supertype of `symbol`, whatever its relation.
+    fn supertype_texts(symbol: &'a Symbol) -> impl Iterator<Item = &'a str> {
+        symbol
+            .shape()
+            .supertypes()
+            .iter()
+            .map(|(_, text)| text.as_str())
+    }
+
+    /// Each bound the new symbol adds to a type parameter that the old symbol declares under the
+    /// same name, as `(parameter name, bound)`, sorted by name and then by bound. Positions are
+    /// not compared, so a reordered or added type parameter does not hide a new bound.
+    pub(crate) fn gained_bounds_by_name(self) -> Vec<(&'a str, &'a str)> {
+        let before = Self::type_params_by_name(self.old);
+        Self::type_params_by_name(self.new)
+            .into_iter()
+            .filter_map(|(name, after)| Some((name, after, *before.get(name)?)))
+            .flat_map(|(name, after, before)| {
+                let had: BTreeSet<&str> = before.bounds().iter().map(String::as_str).collect();
+                let has: BTreeSet<&str> = after.bounds().iter().map(String::as_str).collect();
+                has.into_iter()
+                    .filter(move |bound| !had.contains(bound))
+                    .map(move |bound| (name, bound))
+            })
+            .collect()
+    }
+
+    /// The type parameters of `symbol` by name; of two with the same name, the later one.
+    fn type_params_by_name(symbol: &'a Symbol) -> BTreeMap<&'a str, &'a TypeParam> {
+        symbol
+            .shape()
+            .type_params()
+            .iter()
+            .map(|param| (param.name(), param))
             .collect()
     }
 
