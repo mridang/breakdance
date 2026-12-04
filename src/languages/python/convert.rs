@@ -3,7 +3,7 @@
 //! the symbols it emits, so the order of the output is the order of the walk.
 
 use super::ext::Inherited;
-use super::model::{ArgKind, Item, Object, Parameter};
+use super::model::{ArgKind, Item, Object, Parameter, Place};
 use crate::base::convert::{Ext, Names, Scope, SnapshotBuilder, TypeSyntax};
 use crate::model::{
     Deprecation, Kind, Origin, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype,
@@ -762,10 +762,11 @@ impl Object {
             .collect()
     }
 
-    /// The symbol every object starts from: its id, name, visibility, internal flag and docstring.
+    /// The symbol every object starts from: its id, name, visibility, internal flag, docstring
+    /// and location, with `location.derived` set when the location's file is derived.
     fn symbol(&self, path: &str, kind: Kind, public: bool) -> Symbol {
         let name = Name(path).last();
-        Symbol {
+        let symbol = Symbol {
             visibility: if public {
                 Visibility::Public
             } else {
@@ -773,8 +774,11 @@ impl Object {
             },
             internal: Name(&name).is_private(),
             docs: self.docs.clone(),
+            location: self.place.as_ref().map(Place::location),
             ..Symbol::new(path, kind, name)
-        }
+        };
+        let derived = self.place.as_ref().is_some_and(Place::derived);
+        Ext::new().flag("location.derived", derived).apply(symbol)
     }
 
     /// The modifier words the labels name, sorted and without repeats.
