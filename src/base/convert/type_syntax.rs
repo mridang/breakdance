@@ -35,6 +35,8 @@
 //!   prefix.
 //! - `typescript/convert.rs`: [`TypeSyntax::with_text_arguments`], since its type reference keeps
 //!   generic arguments as text only.
+//! - `swift/types.rs`: [`TypeSyntax::with_arrows`], so a function type in a generic argument
+//!   keeps its `->`, with an origin hook for its names and an argument hook for its `[T]` forms.
 
 use super::names::Names;
 use super::scope::Scope;
@@ -122,6 +124,8 @@ pub struct TypeSyntax {
     argument_hook: Option<ArgumentHook>,
     /// Whether generic arguments are left as text, with no arguments filled. TypeScript uses this.
     text_arguments: bool,
+    /// The arrow heads whose `>` closes no generic bracket, such as `->`; empty for none.
+    arrows: &'static [&'static str],
     /// Whole names that are language builtins, such as `int` or `string`.
     builtins: &'static [&'static str],
     /// The first part of each qualified name that belongs to the standard library, such as `java`.
@@ -155,6 +159,7 @@ impl TypeSyntax {
             origin_hook: None,
             argument_hook: None,
             text_arguments: false,
+            arrows: &[],
             builtins: &[],
             stdlib: &[],
         }
@@ -336,6 +341,13 @@ impl TypeSyntax {
         }
     }
 
+    /// This syntax with arrow heads, such as `->`, whose `>` closes no generic bracket when the
+    /// generic arguments are split. Swift uses this, so `Result<(Int) -> Void, Error>` has two
+    /// arguments.
+    pub const fn with_arrows(self, arrows: &'static [&'static str]) -> Self {
+        Self { arrows, ..self }
+    }
+
     /// This syntax with the whole names the language treats as builtins.
     pub const fn with_builtins(self, names: &'static [&'static str]) -> Self {
         Self {
@@ -353,11 +365,12 @@ impl TypeSyntax {
     }
 
     /// The parts of a text split at each `sep` outside every bracket (`<>`, `()`, `[]` and `{}`),
-    /// each trimmed. Empty parts are kept, so `a||b` has three parts.
+    /// each trimmed. Empty parts are kept, so `a||b` has three parts. The `>` of an arrow the
+    /// syntax names closes nothing.
     pub fn split_top<'a>(&self, text: &'a str, sep: char) -> Vec<&'a str> {
         Brackets {
             quotes: &[],
-            ..Brackets::with_angles(&[])
+            ..Brackets::with_angles(self.arrows)
         }
         .split_top(text, sep)
         .into_iter()

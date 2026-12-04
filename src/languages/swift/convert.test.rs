@@ -2,75 +2,115 @@
 
 use super::*;
 
-#[test]
-/// The first item for each key is the one kept, in order.
-fn first_of_keeps_the_first_item_for_each_key() {
-    let kept = first_of(vec![("a", 1), ("b", 2), ("a", 3)], |(k, _)| *k);
-    assert_eq!(kept, [("a", 1), ("b", 2)]);
+/// A page of kind `eyebrow` titled `title` under `ancestors`, at `url`, with `extra` in its body.
+fn page(url: &str, eyebrow: &str, ancestors: &[&str], title: &str, extra: &str) -> DocPage {
+    let crumbs: String = ancestors
+        .iter()
+        .map(|a| format!("<div class='hierarchy-item'><a class='parent'>{a}</a></div>"))
+        .collect();
+    DocPage::read(&format!(
+        "<html><head><meta property='og:url' content='https://x/documentation/{url}'></head>\
+        <body>{crumbs}<div class='topictitle'><span class='eyebrow'>{eyebrow}</span>\
+        <h1 class='title'>{title}</h1></div>{extra}</body></html>"
+    ))
+    .expect("a page")
+}
+
+/// A `Conforms To` section with one entry, linked to `href` when it is not empty.
+fn conforms(href: &str, text: &str) -> String {
+    let entry = match href {
+        "" => text.to_string(),
+        _ => format!("<a href='{href}'>{text}</a>"),
+    };
+    format!(
+        "<section class='contenttable-section'><h3 class='contenttable-title'>Conforms To</h3>\
+        <ul><li class='relationships-item'>{entry}</li></ul></section>"
+    )
 }
 
 #[test]
-/// Supertypes come out sorted by relation and text, with the first copy of each pair.
-fn supertypes_sort_and_keep_the_first_of_each_pair() {
-    let sup = |relation: &str, text: &str, target: Option<&str>| Supertype {
-        relation: relation.into(),
-        ty: TypeRef {
-            target: target.map(String::from),
-            ..TypeRef::text(text)
-        },
-    };
-    let kept = dedup_supertypes(vec![
-        sup("extends", "B", None),
-        sup("conforms", "Z", None),
-        sup("conforms", "Z", Some("Lib.Z")),
-        sup("conforms", "A", None),
-    ]);
-    let got: Vec<(&str, &str, Option<&str>)> = kept
-        .iter()
-        .map(|s| {
-            (
-                s.relation.as_str(),
-                s.ty.text.as_str(),
-                s.ty.target.as_deref(),
-            )
-        })
+/// Supertypes come out sorted by relation and text, linked ones internal and `Swift.` builtin.
+fn supertypes_sort_and_resolve_their_links() {
+    let pages = [
+        page(
+            "m/s",
+            "Structure",
+            &["M"],
+            "S",
+            &[
+                conforms("", "Swift.Sendable"),
+                conforms("/documentation/m/p", "P"),
+                conforms("", "Swift.Sendable"),
+                conforms("", "Other.Q"),
+            ]
+            .concat(),
+        ),
+        page("m/p", "Protocol", &["M"], "P", ""),
+    ];
+    let conversion = Conversion::new(&pages);
+    let got: Vec<(String, Origin, Option<String>)> = conversion
+        .supertypes(&pages[0])
+        .into_iter()
+        .map(|s| (s.ty.text, s.ty.origin, s.ty.target))
         .collect();
     assert_eq!(
         got,
         [
-            ("conforms", "A", None),
-            ("conforms", "Z", None),
-            ("extends", "B", None),
+            ("Other.Q".into(), Origin::External, None),
+            ("P".into(), Origin::Internal, Some("M.P".into())),
+            ("Swift.Sendable".into(), Origin::Builtin, None),
         ]
     );
 }
 
 #[test]
-/// A symbol whose parameter types do not tell it from a sibling takes a number.
-fn colliding_ids_take_a_number_when_the_disambiguator_is_taken() {
-    let (a, b) = ("usr-a".to_string(), "usr-b".to_string());
-    let keyed = vec![("X".to_string(), &a), ("X".to_string(), &b)];
-    let ids = number(&keyed, "Lib.f", 0, BTreeSet::new());
+/// A member takes its parent page, and a requirement badge counts only under a parent.
+fn members_take_their_parent_and_requirement() {
+    let badge = "<div class='requirement-metadata'><strong>Optional</strong></div>";
+    let pages = [
+        page("m/p", "Protocol", &["M"], "P", ""),
+        page("m/p/f()", "Instance Method", &["M", "P"], "f()", badge),
+        page("m/q/g()", "Instance Method", &["M", "Q"], "g()", badge),
+    ];
+    let snapshot = Conversion::new(&pages).snapshot(&[]);
+    let f = &snapshot.symbols[1];
+    assert_eq!(f.parent.as_deref(), Some("M.P"));
+    assert_eq!(f.modifiers, ["optional"]);
+    assert_eq!(f.ext["protocol_requirement"], json!("optional"));
+    let g = &snapshot.symbols[2];
+    assert_eq!(g.parent, None);
+    assert_eq!(g.ext["container"], json!("M.Q"));
+    assert!(!g.ext.contains_key("protocol_requirement"));
+}
+
+#[test]
+/// The first page of a key wins, and the first symbol carries the graph headers and the gaps.
+fn the_first_page_of_a_key_wins() {
+    let pages = [
+        page("m", "Framework", &[], "M", ""),
+        page("m/s", "Structure", &["M"], "S", ""),
+        page("m/s2", "Class", &["M"], "S", ""),
+    ];
+    let snapshot = Conversion::new(&pages).snapshot(&["gap"]);
+    assert_eq!(snapshot.package, "M");
+    assert_eq!(snapshot.symbols.len(), 1);
+    assert_eq!(snapshot.symbols[0].kind, Kind::Struct);
+    assert_eq!(snapshot.symbols[0].ext["html_gaps"], json!(["gap"]));
     assert_eq!(
-        ids,
-        [
-            ("usr-a".to_string(), "Lib.f~X".to_string()),
-            ("usr-b".to_string(), "Lib.f~1".to_string()),
-        ]
+        snapshot.symbols[0].ext["swift_graphs"][0]["module"]["name"],
+        "M"
     );
 }
 
 #[test]
-/// An empty disambiguator falls back to the position.
-fn an_empty_disambiguator_takes_the_position() {
-    let (a, b) = ("usr-a".to_string(), "usr-b".to_string());
-    let keyed = vec![(String::new(), &a), ("X".to_string(), &b)];
-    let ids = number(&keyed, "Lib.f", 0, BTreeSet::new());
-    assert_eq!(
-        ids,
-        [
-            ("usr-a".to_string(), "Lib.f~0".to_string()),
-            ("usr-b".to_string(), "Lib.f~X".to_string()),
-        ]
-    );
+/// A function outside any type is a function, inside one a method, and `let` a constant.
+fn kinds_follow_nesting_and_the_introducer() {
+    let pages = [
+        page("m/f()", "Function", &["M"], "f()", ""),
+        page("m/t/g()", "Function", &["M", "T"], "g()", ""),
+    ];
+    assert_eq!(Conversion::kind(&pages[0], None), Kind::Function);
+    assert_eq!(Conversion::kind(&pages[1], None), Kind::Method);
+    let constant = page("m/c", "Global Constant", &["M"], "c", "");
+    assert_eq!(Conversion::kind(&constant, Some("let")), Kind::Constant);
 }

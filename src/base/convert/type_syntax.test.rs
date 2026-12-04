@@ -480,3 +480,21 @@ fn stdlib_root_beats_the_package_by_default() {
     let t = JAVA.parse("java.acme.Bar", &Scope::default(), &names);
     assert_eq!(t.origin, Origin::Builtin);
 }
+
+#[test]
+/// With `->` named as an arrow, a function type in a generic argument stays one argument.
+fn an_arrow_keeps_a_function_type_argument_whole() {
+    let swift = TypeSyntax::new(".").with_arrows(&["->"]);
+    let t = swift.parse("Result<(Int) -> Void, Error>", &Scope::default(), &names());
+    let args: Vec<&str> = t.args.iter().map(|a| a.text.as_str()).collect();
+    assert_eq!(args, ["(Int) -> Void", "Error"]);
+}
+
+#[test]
+/// By default the `>` of an arrow closes a generic bracket, as it always has.
+fn without_arrows_the_arrow_head_closes_a_bracket() {
+    assert_eq!(
+        TypeSyntax::new(".").split_top("(Int) -> Void, Error", ','),
+        ["(Int) -> Void, Error"]
+    );
+}
