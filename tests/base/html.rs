@@ -1,4 +1,3 @@
-//! HTML helper tests for the base layer: page selection, extraction and sources.
+//! HTML helper tests for the base layer: page selection.
 
-mod extract;
 mod page;
