@@ -32,7 +32,7 @@ fn a_parameter_whose_type_changes_is_flagged_by_position() {
         &[("b", "string")],
         None,
     )]);
-    let findings = run("PARAMETER_CHANGED_TYPE", &old, &new);
+    let findings = run("PARAMETER_TYPE_CHANGED", &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
@@ -50,12 +50,12 @@ fn a_changed_or_removed_result_type_is_flagged() {
     )]);
     let removed = make_snapshot(vec![make_function("example.com/lib.F", &[], None)]);
     assert_eq!(
-        run("RETURN_CHANGED_TYPE", &old, &changed)[0].message,
+        run("RETURN_TYPE_CHANGED", &old, &changed)[0].message,
         "public example.com/lib.F changed result type: int -> string"
     );
     assert_eq!(
-        run("RETURN_CHANGED_TYPE", &old, &removed)[0].message,
+        run("RETURN_TYPE_CHANGED", &old, &removed)[0].message,
         "public example.com/lib.F changed result type: int -> (none)"
     );
-    assert!(run("RETURN_CHANGED_TYPE", &removed, &old).is_empty());
+    assert!(run("RETURN_TYPE_CHANGED", &removed, &old).is_empty());
 }

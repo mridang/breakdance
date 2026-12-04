@@ -7,7 +7,7 @@ use super::*;
 fn removing_a_public_function_gives_one_object_removed_finding() {
     let old = make_snapshot(vec![make_function("example.com/lib.New", &[], None)]);
     let new = make_snapshot(vec![]);
-    let findings = run("OBJECT_REMOVED", &old, &new);
+    let findings = run("OBJECT_DECLARATION_REMOVED", &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "example.com/lib.New");
     assert_eq!(
@@ -36,5 +36,5 @@ fn a_method_of_an_unexported_type_is_not_api() {
     });
     let old = make_snapshot(vec![hidden("example.com/lib.hidden"), method]);
     let new = make_snapshot(vec![]);
-    assert!(run("OBJECT_REMOVED", &old, &new).is_empty());
+    assert!(run("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty());
 }

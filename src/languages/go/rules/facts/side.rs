@@ -1,0 +1,124 @@
+//! One loaded side of a comparison: its symbols, public set, method sets and lookups.
+
+use super::public_api::PublicApi;
+use super::symbol::Symbol;
+use crate::languages::go::rules::query::aliases::AliasQuery;
+use crate::languages::go::rules::query::params::ParamQuery;
+use crate::languages::go::rules::query::signatures::SignatureQuery;
+use crate::languages::go::rules::query::symbol_row::SymbolRow;
+use crate::languages::go::rules::query::symbols::SymbolQuery;
+use anyhow::Result;
+use rusqlite::Connection;
+use std::collections::{BTreeSet, HashMap, HashSet};
+
+/// Everything one snapshot says about its symbols, with lookups by qualified name.
+pub(crate) struct Side {
+    symbols: Vec<Symbol>,
+    index: HashMap<String, usize>,
+    public: HashSet<String>,
+    methods: HashMap<String, BTreeSet<String>>,
+}
+
+impl Side {
+    /// Loads one snapshot's symbols with their signatures, parameters and aliases.
+    pub(crate) fn load(conn: &Connection, snapshot: i64) -> Result<Side> {
+        let rows = SymbolQuery::new(snapshot).rows(conn)?;
+        let signatures = SignatureQuery::new(snapshot).by_symbol(conn)?;
+        let params = ParamQuery::new(snapshot).by_symbol(conn)?;
+        let aliases = AliasQuery::new(snapshot).symbol_ids(conn)?;
+        let api = PublicApi::from_rows(&rows);
+
+        let public = rows
+            .iter()
+            .filter(|row| api.contains(row.id))
+            .map(|row| row.qualified.clone())
+            .collect();
+        let methods = Self::method_sets(&rows);
+        let symbols: Vec<Symbol> = rows
+            .into_iter()
+            .map(|row| {
+                let signature = signatures.get(&row.id).cloned();
+                let is_alias = aliases.contains(&row.id);
+                let parameters = params.get(&row.id).cloned().unwrap_or_default();
+                Symbol::new(row, signature, is_alias, parameters)
+            })
+            .collect();
+        let index = symbols
+            .iter()
+            .enumerate()
+            .map(|(position, symbol)| (symbol.qualified().to_string(), position))
+            .collect();
+        Ok(Side {
+            symbols,
+            index,
+            public,
+            methods,
+        })
+    }
+
+    /// Groups the method names of every container, keyed by the container's name.
+    fn method_sets(rows: &[SymbolRow]) -> HashMap<String, BTreeSet<String>> {
+        let pairs: Vec<(String, String)> = rows
+            .iter()
+            .filter(|row| row.source_kind == "method")
+            .filter_map(|row| row.parent_name.clone().map(|c| (c, row.name.clone())))
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        pairs
+            .chunk_by(|a, b| a.0 == b.0)
+            .filter_map(|group| {
+                let (container, _) = group.first()?;
+                let names = group.iter().map(|(_, name)| name.clone()).collect();
+                Some((container.clone(), names))
+            })
+            .collect()
+    }
+
+    /// Every symbol of the snapshot, in the order the query returned them.
+    pub(crate) fn symbols(&self) -> &[Symbol] {
+        &self.symbols
+    }
+
+    /// The symbols of the snapshot that are public API.
+    pub(crate) fn public_symbols(&self) -> impl Iterator<Item = &Symbol> {
+        self.symbols
+            .iter()
+            .filter(|s| self.is_public(s.qualified()))
+    }
+
+    /// The symbol with this qualified name, when the snapshot declares one.
+    pub(crate) fn get(&self, qualified: &str) -> Option<&Symbol> {
+        self.index.get(qualified).map(|&i| &self.symbols[i])
+    }
+
+    /// Whether the snapshot declares a symbol with this qualified name.
+    pub(crate) fn declares(&self, qualified: &str) -> bool {
+        self.index.contains_key(qualified)
+    }
+
+    /// Whether the symbol with this qualified name is public API.
+    pub(crate) fn is_public(&self, qualified: &str) -> bool {
+        self.public.contains(qualified)
+    }
+
+    /// The method names declared on the given container, when it has any.
+    pub(crate) fn methods_of(&self, container: &str) -> Option<&BTreeSet<String>> {
+        self.methods.get(container)
+    }
+
+    /// Whether the container declares the named method.
+    pub(crate) fn has_method(&self, container: &str, name: &str) -> bool {
+        self.methods_of(container)
+            .is_some_and(|names| names.contains(name))
+    }
+
+    /// Whether the type `t` satisfies the interface `i`: it has every method `i` requires.
+    /// An interface with no recorded methods is satisfied by any type.
+    pub(crate) fn implements(&self, t: &str, i: &str) -> bool {
+        match self.methods_of(i) {
+            None => true,
+            Some(required) => required.iter().all(|name| self.has_method(t, name)),
+        }
+    }
+}
