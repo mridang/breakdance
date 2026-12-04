@@ -21,6 +21,7 @@ mod parameter_reference_changed;
 mod parameter_required_added;
 mod parameter_required_changed;
 mod parameter_type_changed;
+mod prelude;
 mod property_readonly_added;
 mod protocol_requirement_added;
 mod return_type_changed;

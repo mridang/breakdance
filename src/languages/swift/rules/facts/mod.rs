@@ -1,12 +1,8 @@
-//! The facts the Swift rules compare: each snapshot's public symbols, the pairs present on both
-//! sides, and the names that existed before. Each class answers the questions its rules ask.
+//! The facts that only the Swift rules read: what a Swift modifier means, how a parameter is
+//! passed and matched, and which change of kind, type or raw value counts. Everything else comes
+//! from the shared rules core, which pairs the public API of the two snapshots by qualified name.
 
-mod change;
-mod names;
-mod public;
-mod public_set;
-mod side;
-mod sides;
-
-pub(super) use names::Names;
-pub(super) use sides::Sides;
+pub(crate) mod api;
+pub(crate) mod member;
+pub(crate) mod pair;
+pub(crate) mod param;

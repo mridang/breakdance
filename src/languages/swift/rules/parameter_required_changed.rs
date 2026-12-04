@@ -1,7 +1,6 @@
-use super::facts::Sides;
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+//! The parameter type and default rules: a parameter's type changes, or its default is dropped.
+
+use super::prelude::*;
 
 /// PARAMETER_REQUIRED_CHANGED catches a parameter that had a default and no longer has one.
 ///
@@ -13,42 +12,17 @@ use rusqlite::Connection;
 /// matched here.
 pub struct ParameterRequiredChanged;
 
-impl Rule for ParameterRequiredChanged {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::rule::Category::Modifier
-    }
+impl Compare for ParameterRequiredChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_REQUIRED_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Modifier,
+        message: "public {symbol} parameter {name} became required",
+    };
 
-    fn id(&self) -> &'static str {
-        "PARAMETER_REQUIRED_CHANGED"
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn message(&self) -> &'static str {
-        "public {symbol} parameter {name} became required"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let sides = Sides::load(conn, pair)?;
-        Ok(sides
-            .paired()
-            .into_iter()
-            .flat_map(|c| {
-                c.matched_params()
-                    .into_iter()
-                    .filter(|pc| pc.became_required())
-                    .map(move |pc| {
-                        c.new().finding(
-                            self,
-                            &[
-                                ("symbol", &c.new().qualified_name),
-                                ("name", &pc.new().name),
-                            ],
-                        )
-                    })
-            })
-            .collect())
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.param_hits(|param| {
+            (param.old.is_optional() && !param.new.is_optional()).then(|| param.hit())
+        })
     }
 }

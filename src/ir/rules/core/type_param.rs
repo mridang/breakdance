@@ -18,6 +18,11 @@ impl TypeParam {
         &self.name
     }
 
+    /// The written text of each bound, in position order.
+    pub(crate) fn bounds(&self) -> &[String] {
+        &self.bounds
+    }
+
     /// Whether this parameter has a bound that `before` did not have.
     pub(crate) fn gained_bound_over(&self, before: &TypeParam) -> bool {
         self.bounds
