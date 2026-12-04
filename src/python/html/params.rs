@@ -2,32 +2,58 @@
 
 use super::*;
 
-pub(super) struct RawParam {
-    pub(super) name: String,
-    pub(super) kind: &'static str,
-    pub(super) ann: Option<String>,
-    pub(super) default: Option<String>,
+/// The kind of a parameter, as the rendered signature marks it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::python) enum ArgKind {
+    PositionalOrKeyword,
+    PositionalOnly,
+    KeywordOnly,
+    VariadicPositional,
+    VariadicKeyword,
 }
-pub(super) fn raw_param(text: &str, kind: &'static str) -> RawParam {
+
+impl ArgKind {
+    /// The name the adapter records for this kind in a symbol's `ext`.
+    pub(in crate::python) fn as_str(self) -> &'static str {
+        match self {
+            Self::PositionalOrKeyword => "positional or keyword",
+            Self::PositionalOnly => "positional-only",
+            Self::KeywordOnly => "keyword-only",
+            Self::VariadicPositional => "variadic positional",
+            Self::VariadicKeyword => "variadic keyword",
+        }
+    }
+}
+
+/// One parameter of a rendered signature. Its annotation and default stay text.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(in crate::python) struct Parameter {
+    pub(in crate::python) name: String,
+    pub(in crate::python) kind: ArgKind,
+    pub(in crate::python) annotation: Option<String>,
+    pub(in crate::python) default: Option<String>,
+}
+
+fn raw_param(text: &str, kind: ArgKind) -> Parameter {
     let (head, default) = match find_top(text, "=") {
         Some(i) => (&text[..i], Some(text[i + 1..].trim().to_string())),
         None => (text, None),
     };
-    let (name, ann) = match find_top(head, ":") {
+    let (name, annotation) = match find_top(head, ":") {
         Some(i) => (&head[..i], Some(head[i + 1..].trim().to_string())),
         None => (head, None),
     };
-    RawParam {
+    Parameter {
         name: name.trim().to_string(),
         kind,
-        ann: ann.filter(|a| !a.is_empty()),
+        annotation: annotation.filter(|a| !a.is_empty()),
         default: default.filter(|d| !d.is_empty()),
     }
 }
 /// Parameters of a rendered signature. A `/` marks the parameters before it as
 /// positional-only, a bare `*` or `*name` makes the rest keyword-only.
-pub(super) fn parse_params(inside: &str) -> Vec<RawParam> {
-    let mut out: Vec<RawParam> = vec![];
+pub(super) fn parse_params(inside: &str) -> Vec<Parameter> {
+    let mut out: Vec<Parameter> = vec![];
     let mut keyword_only = false;
     for piece in split_top_commas(inside) {
         let p = piece.trim();
@@ -35,21 +61,24 @@ pub(super) fn parse_params(inside: &str) -> Vec<RawParam> {
             continue;
         }
         if p == "/" {
-            for q in out.iter_mut().filter(|q| q.kind == "positional or keyword") {
-                q.kind = "positional-only";
+            for q in out
+                .iter_mut()
+                .filter(|q| q.kind == ArgKind::PositionalOrKeyword)
+            {
+                q.kind = ArgKind::PositionalOnly;
             }
         } else if p == "*" {
             keyword_only = true;
         } else if let Some(rest) = p.strip_prefix("**") {
-            out.push(raw_param(rest, "variadic keyword"));
+            out.push(raw_param(rest, ArgKind::VariadicKeyword));
         } else if let Some(rest) = p.strip_prefix('*') {
-            out.push(raw_param(rest, "variadic positional"));
+            out.push(raw_param(rest, ArgKind::VariadicPositional));
             keyword_only = true;
         } else {
             let kind = if keyword_only {
-                "keyword-only"
+                ArgKind::KeywordOnly
             } else {
-                "positional or keyword"
+                ArgKind::PositionalOrKeyword
             };
             out.push(raw_param(p, kind));
         }
@@ -57,7 +86,7 @@ pub(super) fn parse_params(inside: &str) -> Vec<RawParam> {
     out
 }
 /// `name(params) -> returns` as a function heading is rendered.
-pub(super) fn parse_callable(sig: &str) -> (Vec<RawParam>, Option<String>) {
+pub(super) fn parse_callable(sig: &str) -> (Vec<Parameter>, Option<String>) {
     let Some(open) = sig.find('(') else {
         return (vec![], None);
     };

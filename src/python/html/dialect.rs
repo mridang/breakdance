@@ -1,14 +1,14 @@
 //! The mkdocstrings-python dialect: its page layout, its signature parts, and the refinements the
 //! shared reader does not know (a property reads as a function, a method gets an implicit `self`).
 
-use super::params::{RawParam, parse_attribute, parse_callable};
+use super::params::{ArgKind, Parameter, parse_attribute, parse_callable};
 use crate::base::html::{Entry, Layout, LayoutDialect};
 
 /// A Python object's signature: a callable's parameters and return type, or an attribute's
 /// annotation and value. A property keeps its annotation as its return type.
 #[derive(Default)]
 pub(super) struct PySig {
-    pub(super) params: Vec<RawParam>,
+    pub(super) params: Vec<Parameter>,
     pub(super) returns: Option<String>,
     pub(super) annotation: Option<String>,
     pub(super) value: Option<String>,
@@ -70,10 +70,10 @@ impl LayoutDialect for PyDialect {
             "function" if parent_kind == Some("class") && !staticmethod => {
                 entry.sig.params.insert(
                     0,
-                    RawParam {
+                    Parameter {
                         name: "self".into(),
-                        kind: "positional or keyword",
-                        ann: None,
+                        kind: ArgKind::PositionalOrKeyword,
+                        annotation: None,
                         default: None,
                     },
                 );
