@@ -1,9 +1,10 @@
 //! Turns the parsed DocC pages into one symbol graph per module, in the shape the JSON path reads.
 
 use super::dialect::SwiftDialect;
-use super::generics::generics;
-use super::links::{relationships, usr};
+use super::links::relationships;
+use super::path::{components, key};
 use super::sig::SwiftSig;
+use super::symbol::symbol;
 use crate::base::html::{Entry, Page, Reader};
 use anyhow::{Result, bail};
 use serde_json::{Value, json};
@@ -23,7 +24,7 @@ pub(crate) fn graphs(pages: &[&str]) -> Result<Vec<Value>> {
     let mut by_url: BTreeMap<String, String> = BTreeMap::new();
     let mut keys: BTreeMap<String, &Entry<SwiftSig>> = BTreeMap::new();
     for p in &parsed {
-        let key = p.path.clone();
+        let key = key(p);
         by_url
             .entry(p.sig.url.clone())
             .or_insert_with(|| key.clone());
@@ -39,7 +40,7 @@ pub(crate) fn graphs(pages: &[&str]) -> Result<Vec<Value>> {
     }
     let mut per_module: BTreeMap<String, (Vec<Value>, Vec<Value>)> = BTreeMap::new();
     for p in parsed.iter().filter(|p| p.kind == "module") {
-        per_module.entry(p.sig.components[0].clone()).or_default();
+        per_module.entry(components(p).remove(0)).or_default();
     }
     for (key, p) in &keys {
         if p.kind == "module" {
@@ -47,7 +48,7 @@ pub(crate) fn graphs(pages: &[&str]) -> Result<Vec<Value>> {
         }
         let rels = relationships(key, p, &by_url, &symbol_keys);
         let sym = symbol(key, p);
-        let entry = per_module.entry(p.sig.components[0].clone()).or_default();
+        let entry = per_module.entry(components(p).remove(0)).or_default();
         entry.0.push(sym);
         entry.1.extend(rels);
     }
@@ -55,26 +56,6 @@ pub(crate) fn graphs(pages: &[&str]) -> Result<Vec<Value>> {
         .into_iter()
         .map(|(module, (symbols, relationships))| module_graph(module, symbols, relationships))
         .collect())
-}
-
-/// The symbol record of one page, in the shape of a symbol-graph symbol.
-fn symbol(key: &str, p: &Entry<SwiftSig>) -> Value {
-    let mut sym = json!({
-        "kind": {"identifier": p.kind},
-        "identifier": {"precise": usr(key)},
-        "pathComponents": p.sig.components[1..],
-        "accessLevel": "public",
-        "declarationFragments": p.sig.decl,
-        "availability": p.sig.availability,
-    });
-    if let Some(g) = generics(&p.sig.decl) {
-        sym["swiftGenerics"] = g;
-    }
-    if let Some(docs) = &p.docs {
-        sym["docComment"] =
-            json!({"lines": docs.lines().map(|l| json!({"text": l})).collect::<Vec<_>>()});
-    }
-    sym
 }
 
 /// One module's symbol graph with the format header the JSON path expects.

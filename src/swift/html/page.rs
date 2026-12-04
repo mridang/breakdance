@@ -1,13 +1,12 @@
 //! One rendered DocC page read into an entry: its canonical path, declaration and badges.
 
-use super::badges::{availability, requirement};
+use super::badges::{deprecated, platforms, requirement};
 use super::dom::sel;
 use super::fragments::fragments;
 use super::kind::kind_for;
 use super::prose::{docs, supers};
 use super::sig::SwiftSig;
 use crate::base::html::{Entry, Page, Source};
-use serde_json::Value;
 
 /// Reads one page into an entry, or returns `None` for a page that does not document a symbol.
 pub(super) fn read_page(page: &Page) -> Option<Entry<SwiftSig>> {
@@ -37,23 +36,22 @@ pub(super) fn read_page(page: &Page) -> Option<Entry<SwiftSig>> {
     {
         fragments(c, &mut decl);
     }
-    let decl_text = decl
-        .iter()
-        .filter_map(|f| f.get("spelling").and_then(Value::as_str))
-        .collect::<String>();
+    let decl_text = decl.iter().map(|f| f.spelling.as_str()).collect::<String>();
     let kind = kind_for(&eyebrow, components.len() > 1, &decl_text)?;
     let name = components.last().cloned().unwrap_or_default();
     let prose = docs(doc);
+    let (supers, bases): (Vec<_>, Vec<_>) = supers(doc).into_iter().unzip();
     let sig = SwiftSig {
         url,
         decl,
-        availability: availability(doc),
+        platforms: platforms(doc),
+        deprecated: deprecated(doc),
         requirement: requirement(doc),
-        supers: supers(doc),
-        components,
+        supers,
     };
-    let mut entry = Entry::new(kind, sig.components.join("/"), vec![], sig);
+    let mut entry = Entry::new(kind, components.join("."), vec![], sig);
     entry.name = name;
+    entry.bases = bases;
     entry.docs = (!prose.is_empty()).then_some(prose);
     Some(entry)
 }

@@ -11,8 +11,10 @@ mod graphs;
 mod kind;
 mod links;
 mod page;
+mod path;
 mod prose;
 mod sig;
+mod symbol;
 
 pub(crate) use finish::finish;
 pub(crate) use graphs::graphs;

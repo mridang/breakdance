@@ -1,14 +1,14 @@
 //! Declaration fragments: the token classes DocC puts on rendered code, read into fragment records.
 
+use super::sig::{Fragment, FragmentKind};
 use scraper::{ElementRef, node::Node};
-use serde_json::{Value, json};
 
 /// Declaration fragments from the token classes DocC puts on the rendered code. Text outside any
 /// token class is kept as plain text, and wrapping elements are walked through.
-pub(super) fn fragments(e: ElementRef, out: &mut Vec<Value>) {
+pub(super) fn fragments(e: ElementRef, out: &mut Vec<Fragment>) {
     for child in e.children() {
         match child.value() {
-            Node::Text(t) => push(out, "text", &t.text.to_string()),
+            Node::Text(t) => push(out, FragmentKind::Text, &t.text),
             Node::Element(_) => {
                 let Some(c) = ElementRef::wrap(child) else {
                     continue;
@@ -25,23 +25,26 @@ pub(super) fn fragments(e: ElementRef, out: &mut Vec<Value>) {
 }
 
 /// The fragment kind for a DocC token class, or `None` for an element that is not a token.
-pub(super) fn token_kind(class: &str) -> Option<&'static str> {
+pub(super) fn token_kind(class: &str) -> Option<FragmentKind> {
     let known = class.split_whitespace().find_map(|c| match c {
-        "token-keyword" => Some("keyword"),
-        "token-identifier" => Some("identifier"),
-        "token-externalParam" => Some("externalParam"),
-        "token-internalParam" => Some("internalParam"),
-        "token-genericParameter" => Some("genericParameter"),
-        "token-attribute" => Some("attribute"),
-        "type-identifier-link" | "token-typeIdentifier" => Some("typeIdentifier"),
+        "token-keyword" => Some(FragmentKind::Keyword),
+        "token-identifier" => Some(FragmentKind::Identifier),
+        "token-externalParam" => Some(FragmentKind::ExternalParam),
+        "token-internalParam" => Some(FragmentKind::InternalParam),
+        "token-genericParameter" => Some(FragmentKind::GenericParameter),
+        "token-attribute" => Some(FragmentKind::Attribute),
+        "type-identifier-link" | "token-typeIdentifier" => Some(FragmentKind::TypeIdentifier),
         _ => None,
     });
-    known.or_else(|| class.contains("token-").then_some("text"))
+    known.or_else(|| class.contains("token-").then_some(FragmentKind::Text))
 }
 
 /// Appends a fragment unless its text is empty.
-pub(super) fn push(out: &mut Vec<Value>, kind: &str, spelling: &str) {
+pub(super) fn push(out: &mut Vec<Fragment>, kind: FragmentKind, spelling: &str) {
     if !spelling.is_empty() {
-        out.push(json!({"kind": kind, "spelling": spelling}));
+        out.push(Fragment {
+            kind,
+            spelling: spelling.to_string(),
+        });
     }
 }

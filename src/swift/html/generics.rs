@@ -1,18 +1,22 @@
 //! `swiftGenerics` read from a rendered declaration: its generic parameters and its `where` clause.
 
+use super::sig::{Fragment, FragmentKind};
 use serde_json::{Value, json};
 
 /// The generic parameter tokens (`<T, U>`) and the `where` clause, which DocC writes in full
 /// (`where T : Hashable`, `where T == U`). `None` when neither is present.
-pub(super) fn generics(decl: &[Value]) -> Option<Value> {
+pub(super) fn generics(decl: &[Fragment]) -> Option<Value> {
     let mut names: Vec<&str> = Vec::new();
-    for f in decl.iter().filter(|f| f["kind"] == "genericParameter") {
-        let name = f["spelling"].as_str().unwrap_or_default();
+    for f in decl
+        .iter()
+        .filter(|f| f.kind == FragmentKind::GenericParameter)
+    {
+        let name = f.spelling.as_str();
         if !names.contains(&name) {
             names.push(name);
         }
     }
-    let text: String = decl.iter().filter_map(|f| f["spelling"].as_str()).collect();
+    let text: String = decl.iter().map(|f| f.spelling.as_str()).collect();
     let constraints: Vec<Value> = text
         .split_once(" where ")
         .map(|(_, clause)| clause.split(", ").filter_map(constraint).collect())
