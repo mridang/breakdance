@@ -1,4 +1,4 @@
-//! Unit tests for `page_kind`, kept beside the code they check.
+//! Unit tests for `class_page`, kept beside the code they check.
 
 use super::*;
 

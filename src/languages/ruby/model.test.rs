@@ -1,4 +1,4 @@
-//! Unit tests for `sig`, kept beside the code they check.
+//! Unit tests for `model`, kept beside the code they check.
 
 use super::*;
 
