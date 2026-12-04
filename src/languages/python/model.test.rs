@@ -1,0 +1,90 @@
+//! Unit tests for `model`: the place an object is defined in, and how members inherit it.
+
+use super::*;
+use crate::base::html::Entry;
+
+/// An entry of `kind` at `path`, holding `members`.
+fn entry(kind: &'static str, path: &str, members: Vec<Entry<PySig>>) -> Entry<PySig> {
+    Entry {
+        members,
+        ..Entry::new(kind, path.to_string(), vec![], PySig::default())
+    }
+}
+
+#[test]
+fn a_module_holding_modules_or_at_the_top_is_a_package() {
+    assert_eq!(
+        Place::module("pkg", false),
+        Place::Derived("pkg/__init__.py".into())
+    );
+    assert_eq!(
+        Place::module("pkg.sub", true),
+        Place::Derived("pkg/sub/__init__.py".into())
+    );
+    assert_eq!(
+        Place::module("pkg.sub", false),
+        Place::Derived("pkg/sub.py".into())
+    );
+}
+
+#[test]
+fn a_member_takes_its_containers_file_without_the_line() {
+    let exact = Place::Exact(Location {
+        file: "src/pkg/mod.py".into(),
+        line: 12,
+    });
+    assert_eq!(exact.inner(), Place::File("src/pkg/mod.py".into()));
+    assert_eq!(exact.location().line, 12);
+    let derived = Place::Derived("pkg/mod.py".into());
+    assert_eq!(derived.inner(), derived);
+    assert_eq!(derived.location().line, 1);
+    assert!(derived.derived());
+    assert!(!Place::File("a.py".into()).derived());
+}
+
+#[test]
+fn objects_take_the_named_place_else_the_derived_or_inherited_one() {
+    let tree = entry(
+        "module",
+        "pkg",
+        vec![entry(
+            "module",
+            "pkg.mod",
+            vec![
+                entry(
+                    "class",
+                    "pkg.mod.C",
+                    vec![entry("attribute", "pkg.mod.C.x", vec![])],
+                ),
+                entry("function", "pkg.mod.f", vec![]),
+            ],
+        )],
+    );
+    let places = BTreeMap::from([(
+        "pkg.mod.C".to_string(),
+        Place::Exact(Location {
+            file: "src/pkg/mod.py".into(),
+            line: 4,
+        }),
+    )]);
+    let root = Object::from_entry(&tree, "pkg", None, &places).unwrap();
+    let module = &root.members["mod"];
+    assert_eq!(root.place, Some(Place::Derived("pkg/__init__.py".into())));
+    assert_eq!(module.place, Some(Place::File("src/pkg/mod.py".into())));
+    assert_eq!(module.members["f"].place, module.place);
+    assert_eq!(module.members["C"].place, places.get("pkg.mod.C").cloned());
+    assert_eq!(
+        module.members["C"].members["x"].place,
+        Some(Place::File("src/pkg/mod.py".into()))
+    );
+}
+
+#[test]
+fn a_members_file_confirms_a_derived_module_file_only_when_it_ends_with_it() {
+    let derived = Place::Derived("pkg/mod.py".into());
+    let other = Place::File("src/pkg/other.py".into());
+    let own = Place::File("src/pkg/mod.py".into());
+    assert_eq!(derived.clone().confirmed(vec![&other]), derived);
+    assert_eq!(derived.clone().confirmed(vec![&other, &own]), own);
+    assert_eq!(own.clone().confirmed(vec![&other]), own);
+}

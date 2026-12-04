@@ -159,3 +159,54 @@ fn the_definitions_give_the_file_and_the_mixins() {
     assert_eq!(ns.file(), Some("lib/z.rb"));
     assert!(ns.mixins("Extends:").is_empty());
 }
+
+/// A namespace is located in the first file `Defined in:` names, at line 1.
+#[test]
+fn a_namespace_is_located_in_the_first_file_it_is_defined_in() {
+    let ns = namespace(
+        "<dl><dt>Defined in:</dt><dd>./lib/z.rb<span class=\"defines\">,<br/>\n lib/z/more.rb\
+         </span></dd></dl>",
+    );
+    let (location, derived) = ns.location();
+    assert_eq!((location.file.as_str(), location.line), ("lib/z.rb", 1));
+    assert!(!derived);
+}
+
+/// A namespace no file is named for is located where the gem layout puts its name.
+#[test]
+fn a_namespace_without_a_file_is_located_by_its_name() {
+    let (location, derived) = namespace("").location();
+    assert_eq!(location.file, "lib/z.rb");
+    assert!(derived);
+}
+
+/// The gem layout puts each segment of a name in snake case under `lib/`.
+#[test]
+fn the_gem_layout_snake_cases_each_segment() {
+    assert_eq!(Namespace::snake("HTTPClient"), "http_client");
+    assert_eq!(Namespace::snake("Base64Coder"), "base64_coder");
+    assert_eq!(Namespace::snake("Rich"), "rich");
+    assert_eq!(Namespace::snake("URI"), "uri");
+}
+
+/// A block is located where its source table says, at line 1 when the table names no line.
+#[test]
+fn a_block_is_located_where_its_source_table_says() {
+    let ns = namespace(
+        "<div class=\"method_details\"><h3 class=\"signature\" id=\"a-instance_method\">\
+         <strong>a</strong></h3><table class=\"source_code\"><tr><td><pre class=\"code\">\
+         <span class=\"info file\"># File 'lib/z.rb', line 12</span></pre></td></tr></table>\
+         </div><div class=\"method_details\"><h3 class=\"signature\" id=\"b-instance_method\">\
+         <strong>b</strong></h3><table class=\"source_code\"><tr><td><pre class=\"code\">\
+         <span class=\"info file\"># File 'lib/z.rb'</span></pre></td></tr></table></div>\
+         <div class=\"method_details\"><h3 class=\"signature\" id=\"c-instance_method\">\
+         <strong>c</strong></h3></div>",
+    );
+    let located: Vec<Option<(String, u32)>> = ns
+        .blocks()
+        .iter()
+        .map(|b| b.location().map(|l| (l.file, l.line)))
+        .collect();
+    let at = |line| Some(("lib/z.rb".to_string(), line));
+    assert_eq!(located, [at(12), at(1), None]);
+}

@@ -1,11 +1,38 @@
 //! The mkdocstrings-python dialect: its page layout (declared with the shared `LayoutDialect`), its
 //! signature parts, and the refinements the layout cannot express (a property reads as a function,
-//! and a method gets an implicit `self`).
+//! and a method gets an implicit `self`). The source blocks the layout does not read are declared
+//! as a page spec of their own, read into the place each object is defined in.
 
-use super::model::{ArgKind, Parameter, PySig};
+use super::model::{ArgKind, Parameter, Place, PySig};
 use super::signature::{Attribute, Callable};
-use crate::base::html::{Entry, Layout, LayoutDialect, Page, Reader};
+use crate::base::html::spec::{Field, PageSpec, Read, Record, Section};
+use crate::base::html::{Entry, Layout, LayoutDialect, Node, Page, Reader};
+use crate::model::Location;
 use anyhow::Result;
+
+/// The collapsible blocks right inside an object's body: its source block, which follows the
+/// docstring, among the docstring's own collapsible admonitions.
+const BLOCKS: &str = ":scope > div.doc-contents > details";
+
+/// The ids an object's heading may carry: the heading is a direct child of the object.
+const HEADING_IDS: &str = ":scope > h1[id], :scope > h2[id], :scope > h3[id], :scope > h4[id], \
+    :scope > h5[id], :scope > h6[id]";
+
+/// The source blocks of a page: every object, by its heading's id, with the file its source block
+/// names and the first line the block numbers. Modules carry no source block.
+const SOURCES: PageSpec = PageSpec::new(
+    Record::new(&[]),
+    &[Section::new(
+        "div.doc-object",
+        "object",
+        Record::new(&[
+            Field::within("path", HEADING_IDS, Read::Attr("id")),
+            Field::within("file", BLOCKS, Read::With(Source::file)).many(),
+            Field::within("line", BLOCKS, Read::With(Source::line)).many(),
+        ]),
+    )
+    .requiring("path")],
+);
 
 /// The mkdocstrings-python dialect.
 pub(super) struct PyDialect;
@@ -25,7 +52,8 @@ impl LayoutDialect for PyDialect {
         signature: "code",
         labels: "span.doc-labels small.doc-label",
         contents: "doc-contents",
-        docs_skip: ".doc-children, .doc-class-bases, table, :has(.doc-section-title)",
+        docs_skip: ".doc-children, .doc-class-bases, table, :has(.doc-section-title), \
+            details.mkdocstrings-source, details.quote:has(summary > code)",
         bases: "p.doc-class-bases code",
         nests_in: &["module", "class"],
     };
@@ -91,6 +119,58 @@ impl PyDialect {
         let reader = Reader { dialect: PyDialect };
         reader.objects(&Page::parse(text))
     }
+
+    /// The places the source blocks of one rendered page name, each with the dotted path of the
+    /// object the block belongs to: the file and first line, or the file alone when the block
+    /// numbers no lines.
+    pub(super) fn read_places(text: &str) -> Vec<(String, Place)> {
+        let page = Page::parse(text);
+        let Some(values) = SOURCES.read(Node(page.root())) else {
+            return vec![];
+        };
+        values
+            .members
+            .iter()
+            .filter_map(|object| {
+                let path = object.values.text("path")?.to_string();
+                let file = object.values.list("file").first()?.clone();
+                let line = object.values.list("line").first();
+                let place = match line.and_then(|l| l.parse().ok()) {
+                    Some(line) => Place::Exact(Location { file, line }),
+                    None => Place::File(file),
+                };
+                Some((path, place))
+            })
+            .collect()
+    }
+}
+
+/// An object's source block: a `details` element whose summary names the file in a `code`
+/// element (`Source code in <code>pkg/mod.py</code>`) and whose highlighted code numbers its lines.
+struct Source;
+
+impl Source {
+    /// The elements that number the lines of a highlighted block, in the table, inline and
+    /// `pymdownx-inline` styles.
+    const NUMBERS: &'static str = ".linenos, .linenodiv, [data-linenos]";
+
+    /// The file a source block's summary names, or none for a block that is not a source block.
+    fn file(block: Node<'_>) -> Option<String> {
+        let file = block.child("summary")?.child("code")?.text();
+        let code = block.has(".highlight, pre");
+        (code && !file.is_empty()).then(|| file.replace('\\', "/"))
+    }
+
+    /// The first line a source block numbers, or none when it numbers none.
+    fn line(block: Node<'_>) -> Option<String> {
+        Self::file(block)?;
+        let numbers = block.first(Self::NUMBERS)?;
+        let text = numbers
+            .attr("data-linenos")
+            .map_or_else(|| numbers.text(), String::from);
+        let first = text.split_whitespace().next()?;
+        first.parse::<u32>().ok().map(|line| line.to_string())
+    }
 }
 
 impl Parameter {
@@ -104,3 +184,7 @@ impl Parameter {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "dialect.test.rs"]
+mod tests;
