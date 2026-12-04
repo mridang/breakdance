@@ -2,7 +2,7 @@
 
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
-use super_ast::languages::typescript::rules::bases::*;
+use super_ast::languages::typescript::rules::*;
 use super_ast::model::*;
 
 #[test]
@@ -14,7 +14,7 @@ fn class_removed_base_reports_a_dropped_extends() {
     }];
     let old = snapshot(vec![class("Base"), child]);
     let new = snapshot(vec![class("Base"), class("Child")]);
-    let findings = run(&ClassRemovedBase, &old, &new);
+    let findings = run(&TypeSupertypeRemoved, &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "Child");
     assert_eq!(

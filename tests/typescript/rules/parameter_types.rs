@@ -2,7 +2,7 @@
 
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
-use super_ast::languages::typescript::rules::parameter_types::*;
+use super_ast::languages::typescript::rules::*;
 
 #[test]
 fn parameter_changed_type_reports_the_old_and_new_text() {
@@ -18,7 +18,7 @@ fn parameter_changed_type_reports_the_old_and_new_text() {
         &[("payload", "number", false)],
         None,
     ));
-    let findings = run(&ParameterChangedType, &old, &new);
+    let findings = run(&ParameterTypeChanged, &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
@@ -40,5 +40,5 @@ fn parameter_changed_type_ignores_a_widening() {
         &[("payload", "string | number", false)],
         None,
     ));
-    assert!(run(&ParameterChangedType, &old, &new).is_empty());
+    assert!(run(&ParameterTypeChanged, &old, &new).is_empty());
 }
