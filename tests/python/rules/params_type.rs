@@ -2,8 +2,8 @@
 
 use super::parameter_fixtures::{f, two_positional};
 use super::testing::{package, param, run, without};
+use super_ast::languages::python::rules::params::*;
 use super_ast::model::ParamKind as Model;
-use super_ast::python::rules::params::*;
 
 fn annotated(name: &str, ty: &str) -> super_ast::model::Param {
     let mut p = param(name, Model::Positional, false, None);

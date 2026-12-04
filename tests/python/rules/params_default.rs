@@ -2,8 +2,8 @@
 
 use super::parameter_fixtures::{f, two_positional};
 use super::testing::{package, param, run};
+use super_ast::languages::python::rules::params::*;
 use super_ast::model::ParamKind as Model;
-use super_ast::python::rules::params::*;
 
 #[test]
 fn a_changed_default_is_one_finding_with_both_texts() {

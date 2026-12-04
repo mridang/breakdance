@@ -1,8 +1,8 @@
 //! html parser tests: html_trait_items_supertraits_and_dyn_compatibility.
 
 use crate::common::*;
+use super_ast::languages::rust::adapt_html;
 use super_ast::model::Kind;
-use super_ast::rust::adapt_html;
 
 #[test]
 fn html_trait_items_supertraits_and_dyn_compatibility() {

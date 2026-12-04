@@ -1,6 +1,6 @@
 //! Shared fixtures and snapshot helpers for the Go integration tests.
 
-use super_ast::go::parser::adapt_html;
+use super_ast::languages::go::parser::adapt_html;
 use super_ast::model::*;
 
 pub const HTML_LIB: &str = include_str!("../fixtures/go/samples/leakdemo-html-real/lib.html");

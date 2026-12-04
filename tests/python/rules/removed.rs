@@ -1,8 +1,8 @@
 //! OBJECT_REMOVED: a public member of a shared container disappears from the new snapshot.
 
 use super::testing::{class, member, package, run, without};
+use super_ast::languages::python::rules::removed::*;
 use super_ast::model::Kind;
-use super_ast::python::rules::removed::*;
 
 fn method(parent: &str, name: &str) -> super_ast::model::Symbol {
     member(&format!("{parent}.{name}"), Kind::Method, parent)

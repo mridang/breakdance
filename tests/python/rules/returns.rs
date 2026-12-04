@@ -1,8 +1,8 @@
 //! RETURN_CHANGED_TYPE: a return annotation disappears.
 
 use super::testing::{function, package, run};
+use super_ast::languages::python::rules::returns::*;
 use super_ast::model::Kind;
-use super_ast::python::rules::returns::*;
 
 #[test]
 fn a_removed_return_annotation_is_one_finding() {

@@ -1,7 +1,7 @@
 //! Input errors for malformed HTML.
 
 use crate::common::*;
-use super_ast::dart::parser::adapt_html;
+use super_ast::languages::dart::parser::adapt_html;
 
 #[test]
 fn html_input_errors() {

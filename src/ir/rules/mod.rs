@@ -11,27 +11,27 @@ fn shared() -> Vec<Box<dyn Rule>> {
 
 fn php_rules() -> Vec<Box<dyn Rule>> {
     let mut rules = shared();
-    rules.extend(crate::php::rules::rules());
+    rules.extend(crate::languages::php::rules::rules());
     rules
 }
 
 fn rust_rules() -> Vec<Box<dyn Rule>> {
     let mut rules = shared();
-    rules.extend(crate::rust::rules::rules());
+    rules.extend(crate::languages::rust::rules::rules());
     rules
 }
 
 const REGISTRY: &[(&str, Factory)] = &[
-    ("dart", crate::dart::rules::rules),
-    ("dotnet", crate::dotnet::rules::rules),
-    ("go", crate::go::rules::rules),
-    ("java", crate::java::rules::rules),
+    ("dart", crate::languages::dart::rules::rules),
+    ("dotnet", crate::languages::dotnet::rules::rules),
+    ("go", crate::languages::go::rules::rules),
+    ("java", crate::languages::java::rules::rules),
     ("php", php_rules),
-    ("python", crate::python::rules::rules),
-    ("ruby", crate::ruby::rules::rules),
+    ("python", crate::languages::python::rules::rules),
+    ("ruby", crate::languages::ruby::rules::rules),
     ("rust", rust_rules),
-    ("swift", crate::swift::rules::rules),
-    ("typescript", crate::typescript::rules::rules),
+    ("swift", crate::languages::swift::rules::rules),
+    ("typescript", crate::languages::typescript::rules::rules),
 ];
 
 pub fn for_language(language: &str) -> Option<Vec<Box<dyn Rule>>> {

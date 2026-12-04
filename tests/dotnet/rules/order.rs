@@ -1,7 +1,7 @@
 //! Breaking-change rule tests for the .NET adapter.
 
 use crate::common::rules::*;
-use super_ast::dotnet::rules::rules;
+use super_ast::languages::dotnet::rules::rules;
 
 #[test]
 fn identical_snapshots_give_no_findings() {

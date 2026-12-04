@@ -1,8 +1,8 @@
 //! OBJECT_CHANGED_KIND: a member at the same path changes its Griffe kind.
 
 use super::testing::{class, function, member, package, param, run};
+use super_ast::languages::python::rules::kind::*;
 use super_ast::model::{Kind, ParamKind};
-use super_ast::python::rules::kind::*;
 
 #[test]
 fn a_function_that_becomes_an_attribute_is_one_finding() {

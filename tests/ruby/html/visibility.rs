@@ -2,8 +2,8 @@
 //! are detected.
 
 use crate::common::{RICH, sym};
+use super_ast::languages::ruby::parser::adapt_html;
 use super_ast::model::*;
-use super_ast::ruby::parser::adapt_html;
 
 #[test]
 fn html_visibility_is_read_from_the_page_not_from_absence() {

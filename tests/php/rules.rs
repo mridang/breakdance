@@ -3,11 +3,11 @@
 use rusqlite::Connection;
 use super_ast::ir::load::load;
 use super_ast::ir::rule::{Finding, SnapshotPair};
+use super_ast::languages::php::rules::rules;
 use super_ast::model::{
     Kind, Param as ModelParam, ParamKind, SCHEMA_VERSION, Signature as ModelSignature, Snapshot,
     SourceInfo, Supertype, Symbol, TypeRef, Visibility as Vis,
 };
-use super_ast::php::rules::rules;
 
 mod builders;
 mod catalogue;

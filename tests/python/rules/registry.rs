@@ -1,7 +1,7 @@
 //! The registry: Python rule ids match `breaking/python.txt`, and every rule is breaking and names
 //! its symbol.
 
-use super_ast::python::rules::rules;
+use super_ast::languages::python::rules::rules;
 
 #[test]
 fn registry_ids_are_the_breaking_kinds_of_breaking_txt() {

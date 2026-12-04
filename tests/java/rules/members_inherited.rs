@@ -2,9 +2,9 @@
 
 use super::builders::*;
 use super::support::*;
-use super_ast::java::rules::field_removed_in_superclass::FieldRemovedInSuperclass;
-use super_ast::java::rules::method_removed::MethodRemoved;
-use super_ast::java::rules::method_removed_in_superclass::MethodRemovedInSuperclass;
+use super_ast::languages::java::rules::field_removed_in_superclass::FieldRemovedInSuperclass;
+use super_ast::languages::java::rules::method_removed::MethodRemoved;
+use super_ast::languages::java::rules::method_removed_in_superclass::MethodRemovedInSuperclass;
 
 #[test]
 fn an_inherited_method_lost_is_reported_on_the_container() {

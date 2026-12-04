@@ -2,7 +2,7 @@
 
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
-use super_ast::typescript::rules::abstracts::*;
+use super_ast::languages::typescript::rules::abstracts::*;
 
 #[test]
 fn class_became_abstract_reports_the_class() {

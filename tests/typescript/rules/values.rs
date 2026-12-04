@@ -2,8 +2,8 @@
 
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
+use super_ast::languages::typescript::rules::values::*;
 use super_ast::model::*;
-use super_ast::typescript::rules::values::*;
 
 #[test]
 fn constant_value_changed_reports_the_old_and_new_value() {

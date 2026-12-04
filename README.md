@@ -81,7 +81,7 @@ super-ast import dotnet site/api
 One run per target framework. Only the type pages are read; namespace pages, the table of contents and the
 index are skipped. Visibility and EditorBrowsable filtering are applied by the adapter, which is why the
 metadata run includes private members and disables DocFX's default filter. HTML has no enum member values;
-they are recorded as `ext.value_unrendered` (see `src/dotnet/mod.rs`).
+they are recorded as `ext.value_unrendered` (see `src/languages/dotnet/mod.rs`).
 
 ### PHP
 ```bash
@@ -98,7 +98,7 @@ in `tests/fixtures/php/samples/phpdocumentor-structure.sample.xml`.
 mkdocs build
 super-ast import python site
 ```
-The input is the HTML page that mkdocstrings-python renders for each module (see `src/python/mod.rs`). Pages
+The input is the HTML page that mkdocstrings-python renders for each module (see `src/languages/python/mod.rs`). Pages
 that hold no module object, such as the site index, are skipped. The repo has no HTML sample for Python yet.
 
 ### Ruby
@@ -132,7 +132,7 @@ devbox run -- .gobin/pkgsite -http=localhost:8087 /path/to/module &
 curl "http://localhost:8087/<module path>" > pkg.html    # one page per package; repeat per package
 super-ast import go pkg.html
 ```
-Pages are the only input. pkgsite shows only exported API, so unexported types are not seen (see `src/go/mod.rs`).
+Pages are the only input. pkgsite shows only exported API, so unexported types are not seen (see `src/languages/go/mod.rs`).
 The host GOOS/GOARCH decides what pkgsite sees; run once per target platform if the API differs.
 
 ### Rust
@@ -145,7 +145,7 @@ Binary-only crates have no API, so there is nothing to document. Pass the direct
 The HTML is read as stable `cargo doc` writes it; no nightly toolchain is needed.
 
 ### Swift
-The input is the DocC HTML pages of the package, read from one directory (see `src/swift/parser.rs`). Symbol
+The input is the DocC HTML pages of the package, read from one directory (see `src/languages/swift/parser.rs`). Symbol
 pages are the ones with a `.topictitle` and an eyebrow such as `Instance Method`. The repo has no DocC HTML
 sample; the leak-demo snapshot is `tests/fixtures/swift/snapshots/leakdemo-swift.json`. The command that writes
 the pages is upstream's Swift-DocC tooling and is not run in this repo, so it is not given here.

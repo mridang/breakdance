@@ -1,6 +1,6 @@
 //! Shared fixtures and helpers for the .NET parser tests.
 
-use super_ast::dotnet::parser::adapt_html;
+use super_ast::languages::dotnet::parser::adapt_html;
 use super_ast::model::*;
 
 pub fn get<'a>(s: &'a Snapshot, id: &str) -> &'a Symbol {

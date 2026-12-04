@@ -2,11 +2,11 @@
 
 use super::builders::*;
 use super::support::*;
-use super_ast::java::rules::field_now_final::FieldNowFinal;
-use super_ast::java::rules::field_now_instance::FieldNowInstance;
-use super_ast::java::rules::field_now_static::FieldNowStatic;
-use super_ast::java::rules::method_now_instance::MethodNowInstance;
-use super_ast::java::rules::method_now_static::MethodNowStatic;
+use super_ast::languages::java::rules::field_now_final::FieldNowFinal;
+use super_ast::languages::java::rules::field_now_instance::FieldNowInstance;
+use super_ast::languages::java::rules::field_now_static::FieldNowStatic;
+use super_ast::languages::java::rules::method_now_instance::MethodNowInstance;
+use super_ast::languages::java::rules::method_now_static::MethodNowStatic;
 
 #[test]
 fn a_method_that_becomes_static_is_reported() {

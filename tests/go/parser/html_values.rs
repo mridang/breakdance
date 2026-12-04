@@ -1,7 +1,7 @@
 //! Checks constants, variables, generics, variadics and deprecation read from pkg.go.dev pages.
 
 use crate::common::*;
-use super_ast::go::parser::adapt_html;
+use super_ast::languages::go::parser::adapt_html;
 use super_ast::model::*;
 
 #[test]

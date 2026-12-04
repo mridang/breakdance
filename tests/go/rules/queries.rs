@@ -1,7 +1,7 @@
 //! Checks that the rule queries read one snapshot through the schema indexes.
 
 use rusqlite::Connection;
-use super_ast::go::rules::query::{
+use super_ast::languages::go::rules::query::{
     params::param_query, signatures::signature_query, symbols::symbol_query,
 };
 

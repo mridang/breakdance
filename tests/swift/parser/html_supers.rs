@@ -1,8 +1,8 @@
 //! Parser-level Swift tests: DocC HTML pages through the public adapter entry points.
 
 use crate::common::*;
+use super_ast::languages::swift::parser::adapt_html;
 use super_ast::model::*;
-use super_ast::swift::parser::adapt_html;
 
 #[test]
 fn html_conformances_resolve_to_builtin_and_local_types() {

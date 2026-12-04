@@ -1,9 +1,9 @@
 //! MEMBER_BECAME_STATIC and MEMBER_BECAME_INSTANCE: a method stops or starts taking its receiver.
 
 use super::testing::{class, member, package, run};
+use super_ast::languages::python::rules::became_instance::*;
+use super_ast::languages::python::rules::scope::*;
 use super_ast::model::Kind;
-use super_ast::python::rules::became_instance::*;
-use super_ast::python::rules::scope::*;
 
 /// A method `pkg.C.m` with the given modifier words, inside the class `pkg.C`.
 fn method(modifiers: &[&str]) -> super_ast::model::Symbol {

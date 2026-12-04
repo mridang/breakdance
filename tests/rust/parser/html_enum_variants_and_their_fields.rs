@@ -4,8 +4,8 @@
 
 use crate::common::*;
 use serde_json::json;
+use super_ast::languages::rust::adapt_html;
 use super_ast::model::{Kind, Origin};
-use super_ast::rust::adapt_html;
 
 #[test]
 fn html_enum_variants_and_their_fields() {

@@ -1,8 +1,8 @@
 //! Breaking-change rule tests for the Swift adapter, one rule family per file.
 
 use super::snapshots::*;
+use super_ast::languages::swift::rules::rules;
 use super_ast::model::Visibility as Vis;
-use super_ast::swift::rules::rules;
 
 #[test]
 fn identical_swift_snapshots_give_no_findings() {

@@ -1,6 +1,6 @@
 //! The Java rule registry: every breaking kind listed once, in the order the rules run.
 
-use super_ast::java::rules::rules;
+use super_ast::languages::java::rules::rules;
 
 #[test]
 fn the_java_registry_has_every_breaking_kind_once_and_nothing_else() {

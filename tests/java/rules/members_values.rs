@@ -2,9 +2,9 @@
 
 use super::builders::*;
 use super::support::*;
-use super_ast::java::rules::constant_value_changed::ConstantValueChanged;
-use super_ast::java::rules::field_type_changed::FieldTypeChanged;
-use super_ast::java::rules::return_type_changed::ReturnTypeChanged;
+use super_ast::languages::java::rules::constant_value_changed::ConstantValueChanged;
+use super_ast::languages::java::rules::field_type_changed::FieldTypeChanged;
+use super_ast::languages::java::rules::return_type_changed::ReturnTypeChanged;
 
 #[test]
 fn a_constant_whose_value_changes_is_reported() {

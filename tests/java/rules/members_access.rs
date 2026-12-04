@@ -2,8 +2,8 @@
 
 use super::builders::*;
 use super::support::*;
-use super_ast::java::rules::member_less_accessible::MemberLessAccessible;
-use super_ast::java::rules::method_now_final::MethodNowFinal;
+use super_ast::languages::java::rules::member_less_accessible::MemberLessAccessible;
+use super_ast::languages::java::rules::method_now_final::MethodNowFinal;
 
 #[test]
 fn a_method_that_becomes_final_is_reported_on_the_method() {

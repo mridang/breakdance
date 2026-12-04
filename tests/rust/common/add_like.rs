@@ -3,8 +3,8 @@
 use rusqlite::Connection;
 use super_ast::ir::load::load;
 use super_ast::ir::rule::{Finding, Severity, SnapshotPair};
+use super_ast::languages::rust::rules::rules;
 use super_ast::model::{Deprecation, Snapshot, Supertype, TypeRef};
-use super_ast::rust::rules::rules;
 
 use super::*;
 

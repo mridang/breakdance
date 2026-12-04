@@ -4,8 +4,8 @@
 use rusqlite::Connection;
 use super_ast::ir::load::load;
 use super_ast::ir::rule::{Finding, SnapshotPair};
+use super_ast::languages::ruby::rules::rules;
 use super_ast::model::Snapshot;
-use super_ast::ruby::rules::rules;
 
 /// Loads both sides into one database and runs the rule with identifier `id` on the pair.
 pub fn run(id: &str, old: &Snapshot, new: &Snapshot) -> Vec<Finding> {

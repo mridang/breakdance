@@ -2,9 +2,9 @@
 
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
+use super_ast::languages::typescript::rules::visibility::*;
 use super_ast::model::Visibility as ModelVisibility;
 use super_ast::model::*;
-use super_ast::typescript::rules::visibility::*;
 
 #[test]
 fn visibility_narrowed_reports_a_public_member_made_private() {

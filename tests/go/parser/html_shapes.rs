@@ -1,7 +1,7 @@
 //! Checks how the HTML reading shapes multi-line, constant, interface and malformed declarations.
 
 use crate::common::*;
-use super_ast::go::parser::adapt_html;
+use super_ast::languages::go::parser::adapt_html;
 
 #[test]
 fn html_multi_line_entries_stay_whole() {

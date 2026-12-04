@@ -1,9 +1,9 @@
 //! Shared fixtures and helpers for the .NET rule tests.
 
 use rusqlite::Connection;
-use super_ast::dotnet::rules::rules;
 use super_ast::ir::load::load as load_snapshot;
 use super_ast::ir::rule::{Finding, SnapshotPair};
+use super_ast::languages::dotnet::rules::rules;
 use super_ast::model::*;
 
 pub const FIXTURE: &str = include_str!("../../fixtures/dotnet/snapshots/leakdemo-dotnet.json");

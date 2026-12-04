@@ -1,7 +1,7 @@
 //! CLASS_REMOVED_BASE: a class no longer inherits from a base it had before.
 
 use super::testing::{alias, base, class, package, run};
-use super_ast::python::rules::bases::*;
+use super_ast::languages::python::rules::bases::*;
 
 fn with_base(text: &str) -> super_ast::model::Symbol {
     let mut c = class("pkg.C", "pkg");

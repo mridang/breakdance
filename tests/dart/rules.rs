@@ -1,9 +1,9 @@
 //! Breaking-change rule tests for the Dart adapter, through the public rules and IR APIs.
 
 use rusqlite::Connection;
-use super_ast::dart::rules::rules;
 use super_ast::ir::load::load;
 use super_ast::ir::rule::{Finding, SnapshotPair};
+use super_ast::languages::dart::rules::rules;
 use super_ast::model::{SCHEMA_VERSION, Snapshot, SourceInfo, Symbol};
 
 mod classes;

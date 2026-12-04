@@ -2,7 +2,7 @@
 //! scan.
 
 use crate::common::*;
-use super_ast::rust::rules::{attribute_query, modifier_query, relation_query};
+use super_ast::languages::rust::rules::{attribute_query, modifier_query, relation_query};
 
 #[test]
 fn the_rust_queries_read_one_snapshot_through_an_index() {

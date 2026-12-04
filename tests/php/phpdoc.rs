@@ -1,8 +1,8 @@
 //! Parser tests for the phpDocumentor reader: structure.xml and the HTML class pages.
 
+use super_ast::languages::php::phpdoc::adapt_html;
+use super_ast::languages::php::phpdoc::adapt_xml;
 use super_ast::model::*;
-use super_ast::php::phpdoc::adapt_html;
-use super_ast::php::phpdoc::adapt_xml;
 
 mod fixture;
 mod html {

@@ -3,8 +3,8 @@
 use super::builders::*;
 use super::support::*;
 use super_ast::ir::rule::Severity;
-use super_ast::java::rules::abstract_method_added_to_class::AbstractMethodAddedToClass;
-use super_ast::java::rules::method_added_to_interface::MethodAddedToInterface;
+use super_ast::languages::java::rules::abstract_method_added_to_class::AbstractMethodAddedToClass;
+use super_ast::languages::java::rules::method_added_to_interface::MethodAddedToInterface;
 
 #[test]
 fn an_abstract_method_added_to_a_public_interface_is_reported_on_the_interface() {

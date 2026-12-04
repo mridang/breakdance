@@ -2,7 +2,7 @@
 
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
-use super_ast::typescript::rules::parameters::*;
+use super_ast::languages::typescript::rules::parameters::*;
 
 #[test]
 fn parameter_removed_reports_the_dropped_position() {

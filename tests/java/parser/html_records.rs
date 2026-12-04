@@ -3,7 +3,7 @@
 use crate::common::*;
 use crate::html_pages::{JAVA_LANG, page};
 use serde_json::json;
-use super_ast::java::parser::adapt_html;
+use super_ast::languages::java::parser::adapt_html;
 use super_ast::model::*;
 
 #[test]

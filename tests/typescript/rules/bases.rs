@@ -2,8 +2,8 @@
 
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
+use super_ast::languages::typescript::rules::bases::*;
 use super_ast::model::*;
-use super_ast::typescript::rules::bases::*;
 
 #[test]
 fn class_removed_base_reports_a_dropped_extends() {

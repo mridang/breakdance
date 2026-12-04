@@ -2,8 +2,8 @@
 
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
+use super_ast::languages::typescript::rules::parameter_defaults::*;
 use super_ast::model::ParamKind as ModelParamKind;
-use super_ast::typescript::rules::parameter_defaults::*;
 
 #[test]
 fn parameter_changed_default_reports_the_old_and_new_default() {

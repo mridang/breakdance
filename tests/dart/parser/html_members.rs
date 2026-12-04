@@ -1,7 +1,7 @@
 //! HTML members, parameters and origins of a class page.
 
 use crate::common::*;
-use super_ast::dart::parser::adapt_html;
+use super_ast::languages::dart::parser::adapt_html;
 use super_ast::model::*;
 
 const MEMBERS_PAGE: &str = include_str!("../../fixtures/dart/samples/html-members/page.html");

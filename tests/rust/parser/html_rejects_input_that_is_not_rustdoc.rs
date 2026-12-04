@@ -1,7 +1,7 @@
 //! html parser tests: html_rejects_input_that_is_not_rustdoc, html_skips_the_all_items_page.
 
 use crate::common::*;
-use super_ast::rust::adapt_html;
+use super_ast::languages::rust::adapt_html;
 
 #[test]
 fn html_rejects_input_that_is_not_rustdoc() {

@@ -36,7 +36,7 @@ mod visibility_narrowed;
 use crate::common::*;
 use serde_json::json;
 use super_ast::ir::rule::Severity;
-use super_ast::rust::rules::rules;
+use super_ast::languages::rust::rules::rules;
 
 #[test]
 fn identical_rust_snapshots_give_no_findings_from_any_rule() {

@@ -3,9 +3,9 @@
 use super::builders::*;
 use super::support::*;
 use super_ast::ir::rules::object_removed::ObjectRemoved;
-use super_ast::java::rules::class_less_accessible::ClassLessAccessible;
-use super_ast::java::rules::class_type_changed::ClassTypeChanged;
-use super_ast::java::rules::supertype_removed::SupertypeRemoved;
+use super_ast::languages::java::rules::class_less_accessible::ClassLessAccessible;
+use super_ast::languages::java::rules::class_type_changed::ClassTypeChanged;
+use super_ast::languages::java::rules::supertype_removed::SupertypeRemoved;
 
 #[test]
 fn a_public_class_that_becomes_package_private_is_reported() {

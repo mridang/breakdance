@@ -3,9 +3,9 @@
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
 use super_ast::ir::rule::Severity;
+use super_ast::languages::typescript::rules::removal::*;
 use super_ast::model::Visibility as ModelVisibility;
 use super_ast::model::*;
-use super_ast::typescript::rules::removal::*;
 
 #[test]
 fn object_removed_reports_a_removed_public_function() {

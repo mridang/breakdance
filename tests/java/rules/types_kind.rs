@@ -2,9 +2,9 @@
 
 use super::builders::*;
 use super::support::*;
-use super_ast::java::rules::class_now_abstract::ClassNowAbstract;
-use super_ast::java::rules::class_now_final::ClassNowFinal;
-use super_ast::java::rules::class_type_changed::ClassTypeChanged;
+use super_ast::languages::java::rules::class_now_abstract::ClassNowAbstract;
+use super_ast::languages::java::rules::class_now_final::ClassNowFinal;
+use super_ast::languages::java::rules::class_type_changed::ClassTypeChanged;
 
 #[test]
 fn a_type_that_changes_kind_is_reported_once() {

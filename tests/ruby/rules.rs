@@ -19,7 +19,7 @@ mod superclass;
 mod type_kind;
 mod visibility;
 
-use super_ast::ruby::rules::rules;
+use super_ast::languages::ruby::rules::rules;
 
 #[test]
 fn ruby_runs_each_rule_once_with_a_unique_id() {

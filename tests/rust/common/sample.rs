@@ -1,7 +1,7 @@
 //! Shared fixtures and helpers for the Rust adapter and rule tests.
 
+use super_ast::languages::rust::adapt_html;
 use super_ast::model::{Snapshot, Symbol};
-use super_ast::rust::adapt_html;
 
 /// The pages stable `cargo doc --no-deps` writes for the `sample_api` crate
 /// (generated from tests/fixtures/rust/sample_api).

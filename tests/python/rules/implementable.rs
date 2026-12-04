@@ -1,8 +1,8 @@
 //! MEMBER_ADDED_TO_IMPLEMENTABLE: a member is added to a Protocol or an abstract base class.
 
 use super::testing::{base, class, member, package, run};
+use super_ast::languages::python::rules::implementable::*;
 use super_ast::model::{Kind, Symbol};
-use super_ast::python::rules::implementable::*;
 
 fn protocol() -> Symbol {
     member("pkg.P", Kind::Protocol, "pkg")

@@ -1,17 +1,17 @@
 use super::format::InputFormat;
 use super::{HTML_LANGUAGES, LANGUAGES, XML_LANGUAGES};
 use crate::base::parser::LanguageParser;
-use crate::dart;
-use crate::dotnet;
-use crate::go::parser::GoParser;
-use crate::java;
+use crate::languages::dart;
+use crate::languages::dotnet;
+use crate::languages::go::parser::GoParser;
+use crate::languages::java;
+use crate::languages::php::phpdoc;
+use crate::languages::python;
+use crate::languages::ruby;
+use crate::languages::rust;
+use crate::languages::swift;
+use crate::languages::typescript;
 use crate::model::Snapshot;
-use crate::php::phpdoc;
-use crate::python;
-use crate::ruby;
-use crate::rust;
-use crate::swift;
-use crate::typescript;
 use anyhow::{Result, bail};
 
 pub fn adapt_with(language: &str, format: InputFormat, inputs: &[&str]) -> Result<Snapshot> {
