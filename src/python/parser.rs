@@ -1,17 +1,11 @@
-//! Entry points that read Python input, either Griffe JSON or mkdocstrings HTML, into a snapshot.
+//! Entry points that read mkdocstrings-python HTML pages into a snapshot.
 
 use super::html;
 use super::json::adapt_value;
 use crate::model::Snapshot;
-use anyhow::{Result, anyhow};
+use anyhow::Result;
 use serde_json::Value;
 
-/// Convert the raw python tool output into a [`Snapshot`].
-pub fn adapt(input: &str) -> Result<Snapshot> {
-    let root: Value =
-        serde_json::from_str(input).map_err(|e| anyhow!("invalid griffe JSON: {e}"))?;
-    adapt_value(&root, "griffe")
-}
 /// What the rendered pages do not carry, recorded on every symbol read from HTML.
 const HTML_MISSING: &[&str] = &[
     "decorators",

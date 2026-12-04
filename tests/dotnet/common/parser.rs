@@ -1,38 +1,13 @@
 //! Shared fixtures and helpers for the .NET parser tests.
 
-use super_ast::dotnet::parser::{adapt_html, adapt_many};
+use super_ast::dotnet::parser::adapt_html;
 use super_ast::model::*;
-
-pub const CLIENT: &str = include_str!("../../fixtures/dotnet/samples/docfx-rawmodel-sample.json");
-
-pub fn one(json: &str) -> Snapshot {
-    adapt_many(&[json]).unwrap()
-}
 
 pub fn get<'a>(s: &'a Snapshot, id: &str) -> &'a Symbol {
     s.symbols
         .iter()
         .find(|x| x.id == id)
         .unwrap_or_else(|| panic!("missing {id}"))
-}
-
-/// `docfx metadata` + `build` with `exportRawModel` on tests/fixtures/dotnet/leakdemo (all members
-/// and types, no default filter).
-pub const LEAK: [&str; 8] = [
-    include_str!("../../fixtures/dotnet/samples/leakdemo-docfx/Demo.Lib.Client.raw.json"),
-    include_str!("../../fixtures/dotnet/samples/leakdemo-docfx/Demo.Lib.Internal.Cache.raw.json"),
-    include_str!(
-        "../../fixtures/dotnet/samples/leakdemo-docfx/Demo.Lib.Internal.Plumbing.raw.json"
-    ),
-    include_str!("../../fixtures/dotnet/samples/leakdemo-docfx/Demo.Lib.Internal.raw.json"),
-    include_str!("../../fixtures/dotnet/samples/leakdemo-docfx/Demo.Lib.ITransport.raw.json"),
-    include_str!("../../fixtures/dotnet/samples/leakdemo-docfx/Demo.Lib.Response.raw.json"),
-    include_str!("../../fixtures/dotnet/samples/leakdemo-docfx/Demo.Lib.raw.json"),
-    include_str!("../../fixtures/dotnet/samples/leakdemo-docfx/toc.raw.json"),
-];
-
-pub fn leak() -> Snapshot {
-    adapt_many(&LEAK).unwrap()
 }
 
 /// A real `docfx build` page for `Rich.Repo<T>` (generic, abstract, nullable members).

@@ -1,6 +1,5 @@
-//! Adapter for the `java-api/1` JSON emitted by the external dump, and for the HTML
-//! that `javadoc -d` writes ([`adapt_html`]). Both build the same symbols; the HTML input notes what
-//! it cannot give in `ext["html_omits"]`.
+//! Builds symbols from the class records of the HTML that `javadoc -d` writes ([`adapt_html`]).
+//! The HTML input notes what it cannot give in `ext["html_omits"]`.
 //!
 //! Decisions:
 //! - Ids are built from names only: types use the qualified name (`com.x.Outer.Inner`), members

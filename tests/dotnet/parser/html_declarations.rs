@@ -1,14 +1,13 @@
 //! Parser tests for the .NET adapter.
 
 use crate::common::parser::*;
-use super_ast::dotnet::parser::adapt_many;
+use super_ast::dotnet::parser::adapt_html;
 use super_ast::model::*;
 
 #[test]
 fn errors_and_empty_inputs() {
-    assert!(adapt_many(&[]).is_err());
-    assert!(adapt_many(&["not json"]).is_err());
-    assert!(adapt_many(&[r#"{"type":"namespace","uid":"A"}"#]).is_err());
+    assert!(adapt_html(&[]).is_err());
+    assert!(adapt_html(&["<html><body></body></html>"]).is_err());
 }
 
 #[test]

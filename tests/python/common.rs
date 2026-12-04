@@ -1,14 +1,6 @@
 //! Shared fixtures and snapshot helpers for the Python integration tests.
 
 use super_ast::model::*;
-use super_ast::python::parser::adapt;
-
-pub const SAMPLE: &str =
-    include_str!("../fixtures/python/samples/zitadel_client.griffe.sample.json");
-
-pub fn snap() -> Snapshot {
-    adapt(SAMPLE).unwrap()
-}
 
 pub const HTML_PAGE: &str = r##"<html><body>
 <div class="doc doc-object doc-module">
@@ -65,17 +57,4 @@ pub fn get<'a>(s: &'a Snapshot, id: &str) -> &'a Symbol {
         .iter()
         .find(|x| x.id == id)
         .unwrap_or_else(|| panic!("missing {id}"))
-}
-
-pub fn mini(extra_member: &str) -> String {
-    format!(
-        r#"{{"pkg":{{"kind":"module","name":"pkg","exports":null,"imports":{{"deprecated":"warnings.deprecated"}},"members":{{{extra_member}}}}}}}"#
-    )
-}
-
-pub fn origins(t: &TypeRef, out: &mut Vec<Origin>) {
-    out.push(t.origin);
-    for a in &t.args {
-        origins(a, out);
-    }
 }

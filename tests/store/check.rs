@@ -14,7 +14,7 @@ fn check_from_the_store_gives_the_same_findings_as_file_mode() {
     ]);
     let file = run(&[
         "check",
-        &path("tests/fixtures/java/snapshots/leakdemo-java.json"),
+        &path("tests/fixtures/dart/snapshots/leakdemo-dart.json"),
         "--format",
         "json",
     ]);

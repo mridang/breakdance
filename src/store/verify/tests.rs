@@ -32,8 +32,8 @@ fn json_paths_collapse_arrays_and_nest_objects() {
 
 #[test]
 fn a_value_found_nowhere_in_the_rows_is_reported_with_its_path() {
-    let text = include_str!("../../../tests/fixtures/java/samples/leakdemo.json");
-    let (store, id) = stored("java", InputFormat::Json, text);
+    let text = include_str!("../../../tests/fixtures/dart/samples/leakdemo.json");
+    let (store, id) = stored("dart", InputFormat::Json, text);
     let report = audit(&store, id).unwrap();
     assert!(report.examined > 0);
     let name = report
@@ -43,9 +43,9 @@ fn a_value_found_nowhere_in_the_rows_is_reported_with_its_path() {
     assert!(name.is_none(), "qualified names are stored as ids");
     let mut doc: Value = serde_json::from_str(text).unwrap();
     doc["zzTop"] = Value::String("top-sentinel".into());
-    doc["types"][0]["zzTampered"] = Value::String("unmapped-sentinel".into());
+    doc["classes"][0]["zzTampered"] = Value::String("unmapped-sentinel".into());
     let tampered = doc.to_string();
-    let (store, id) = stored("java", InputFormat::Json, &tampered);
+    let (store, id) = stored("dart", InputFormat::Json, &tampered);
     let r = audit(&store, id).unwrap();
     let m = r
         .missing

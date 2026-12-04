@@ -3,8 +3,8 @@ use super::*;
 #[test]
 fn revisions_are_kept_apart() {
     let snap = crate::adapters::adapt(
-        "java",
-        include_str!("../../../tests/fixtures/java/samples/leakdemo.json"),
+        "dart",
+        include_str!("../../../tests/fixtures/dart/samples/leakdemo.json"),
     )
     .unwrap();
     let mut store = Store::in_memory().unwrap();
@@ -20,8 +20,8 @@ fn revisions_are_kept_apart() {
 #[test]
 fn scalar_top_level_keys_become_snapshot_extras() {
     let snap = crate::adapters::adapt(
-        "java",
-        include_str!("../../../tests/fixtures/java/samples/leakdemo.json"),
+        "dart",
+        include_str!("../../../tests/fixtures/dart/samples/leakdemo.json"),
     )
     .unwrap();
     let mut store = Store::in_memory().unwrap();

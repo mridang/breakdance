@@ -3,14 +3,6 @@
 use super_ast::model::*;
 use super_ast::typescript::parser::adapt_html;
 
-pub const PROBE: &str =
-    include_str!("../fixtures/typescript/samples/typedoc-probe-all-constructs.json");
-
-pub const ESLINT: &str =
-    include_str!("../fixtures/typescript/samples/typedoc-eslint-defaults.json");
-
-pub const LEAK_DEMO: &str = include_str!("../fixtures/typescript/samples/leakdemo.json");
-
 pub fn sym<'a>(s: &'a Snapshot, id: &str) -> &'a Symbol {
     s.symbols
         .iter()

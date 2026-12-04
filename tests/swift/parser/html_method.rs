@@ -1,4 +1,4 @@
-//! Parser-level Swift tests: symbol-graph and DocC HTML inputs through the public adapter entry points.
+//! Parser-level Swift tests: DocC HTML pages through the public adapter entry points.
 
 use crate::common::*;
 use super_ast::model::*;

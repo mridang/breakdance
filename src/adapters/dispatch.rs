@@ -53,25 +53,16 @@ fn adapt_xml(language: &str, inputs: &[&str]) -> Result<Snapshot> {
 
 fn adapt_json(language: &str, inputs: &[&str]) -> Result<Snapshot> {
     match language {
-        "swift" => match inputs {
-            [one] => swift::parser::adapt(one),
-            many => swift::parser::adapt_many(many),
-        },
-        "dotnet" => dotnet::parser::adapt_many(inputs),
         "go" => GoParser.parse(InputFormat::Json, inputs),
         _ => {
             let [input] = inputs else {
                 bail!("{language} takes exactly one input, got {}", inputs.len());
             };
             match language {
-                "java" => java::parser::adapt(input),
                 "php" => parser::adapt(input),
-                "python" => python::parser::adapt(input),
-                "ruby" => ruby::parser::adapt(input),
-                "typescript" => typescript::parser::adapt(input),
                 "rust" => rust::adapt(input),
                 "dart" => dart::parser::adapt(input),
-                other => bail!("unknown language {other}"),
+                other => bail!("{other} has no JSON input; HTML is supported for {HTML_LANGUAGES:?}"),
             }
         }
     }

@@ -1,8 +1,8 @@
 //! HTML tests for visibility: what a page states, what it leaves unknown, and which input formats are detected.
 
-use crate::common::{RICH, SAMPLE, sym};
+use crate::common::{RICH, sym};
 use super_ast::model::*;
-use super_ast::ruby::parser::{adapt, adapt_html};
+use super_ast::ruby::parser::adapt_html;
 
 #[test]
 fn html_visibility_is_read_from_the_page_not_from_absence() {
@@ -45,6 +45,4 @@ fn html_input_is_detected_and_needs_class_pages() {
         "{e}"
     );
     assert!(adapt_html(&[]).is_err());
-    let json = adapt(SAMPLE).unwrap();
-    assert!(json.source.tool.starts_with("yard+rbs"));
 }

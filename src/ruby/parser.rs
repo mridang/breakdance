@@ -1,56 +1,29 @@
-//! Entry points that read Ruby input, either the YARD and RBS dump or YARD's HTML pages, into a snapshot.
+//! Entry points that read Ruby input, YARD's HTML pages, into a snapshot.
 
 use super::convert::snapshot_from;
-use super::dump::Input;
 use super::html::read;
 use crate::adapters::InputFormat;
 use crate::base::parser::LanguageParser;
 use crate::model::{Snapshot, Unresolved};
-use anyhow::{Result, bail, ensure};
-use serde_json::{Value, json};
+use anyhow::{Result, ensure};
 
-/// The Ruby implementation of the language parser contract, accepting the JSON dump or YARD HTML pages.
+/// The Ruby implementation of the language parser contract, accepting YARD HTML pages.
 pub struct RubyParser;
 
 impl LanguageParser for RubyParser {
-    /// Ruby accepts the YARD and RBS dump, and the HTML pages `yard doc` writes.
+    /// Ruby accepts the HTML pages `yard doc` writes.
     fn formats(&self) -> &'static [InputFormat] {
-        &[InputFormat::Json, InputFormat::Html]
+        &[InputFormat::Html]
     }
 
-    /// Parses one JSON dump, or one or more HTML pages, into a Ruby snapshot.
+    /// Parses one or more HTML pages into a Ruby snapshot.
     fn parse(&self, format: InputFormat, inputs: &[&str]) -> Result<Snapshot> {
         ensure!(
             self.formats().contains(&format),
             "ruby has no {format:?} input"
         );
-        match (format, inputs) {
-            (InputFormat::Json, [one]) => adapt(one),
-            (InputFormat::Json, _) => {
-                bail!("ruby takes exactly one JSON input, got {}", inputs.len())
-            }
-            _ => adapt_html(inputs),
-        }
+        adapt_html(inputs)
     }
-}
-
-/// Parses a YARD and RBS JSON dump into a snapshot whose source names the YARD and RBS versions.
-pub fn adapt(input: &str) -> Result<Snapshot> {
-    let inp: Input = serde_json::from_str(input)?;
-    match &inp.format_version {
-        Some(v) if v != &json!(1) => bail!("unsupported ruby format_version {v}"),
-        _ => {}
-    }
-    let raw: Value = serde_json::from_str(input)?;
-    if raw.get("yard").is_none() && raw.get("rbs").is_none() {
-        bail!("ruby input has neither `yard` nor `rbs`");
-    }
-    let tool = format!(
-        "yard+rbs (yard {}, rbs {})",
-        inp.yard_version.as_deref().unwrap_or("?"),
-        inp.rbs_version.as_deref().unwrap_or("?")
-    );
-    snapshot_from(inp, tool, vec![])
 }
 
 /// Parses YARD's HTML pages (`yard doc`, default template) into a snapshot, noting what HTML cannot carry.

@@ -5,8 +5,8 @@ fn stored_symbol_count_matches_the_snapshot() {
     let db = imported("count.db");
     let o = run(&[
         "import",
-        "java",
-        &path("tests/fixtures/java/samples/leakdemo.json"),
+        "dart",
+        &path("tests/fixtures/dart/samples/leakdemo.json"),
     ]);
     let snap: serde_json::Value = serde_json::from_str(&stdout(&o)).unwrap();
     let want = snap["symbols"].as_array().unwrap().len() as i64;
@@ -23,7 +23,7 @@ fn stored_symbol_count_matches_the_snapshot() {
 #[test]
 fn raw_blob_is_byte_equal_to_the_input_and_hashed() {
     let db = imported("raw.db");
-    let input = std::fs::read(path("tests/fixtures/java/samples/leakdemo.json")).unwrap();
+    let input = std::fs::read(path("tests/fixtures/dart/samples/leakdemo.json")).unwrap();
     let c = rusqlite::Connection::open(&db).unwrap();
     let (sql, values) = Query::select()
         .columns([Revision::RawBlob, Revision::Sha256])
@@ -42,8 +42,8 @@ fn a_second_import_is_a_new_revision() {
     let db = imported("two.db");
     let o = run(&[
         "import",
-        "java",
-        &path("tests/fixtures/java/samples/api-sample.json"),
+        "dart",
+        &path("tests/fixtures/dart/samples/fixture-features.json"),
         "--db",
         &db,
     ]);

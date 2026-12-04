@@ -1,16 +1,7 @@
-//! The javadoc JSON dump as the Java adapter reads it: the document and its class records.
+//! The class records the Java adapter builds from javadoc HTML: types, members and parameters.
 
 mod members;
 mod types;
 
 pub(crate) use members::{JMember, JParam};
 pub(crate) use types::{JType, JTypeParam};
-
-use serde::Deserialize;
-
-#[derive(Deserialize)]
-pub(crate) struct Doc {
-    pub(crate) format: String,
-    #[serde(default)]
-    pub(crate) types: Vec<JType>,
-}

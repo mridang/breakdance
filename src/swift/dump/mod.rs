@@ -1,4 +1,4 @@
-//! The symbol-graph input: the serde shapes of one `<Module>.symbols.json` file and how it is read.
+//! The symbol-graph shapes that DocC HTML pages are rendered into, and how they are read.
 
 mod graph;
 mod relationship;

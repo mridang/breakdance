@@ -1,57 +1,35 @@
-//! The Java parser: the javadoc JSON dump and the javadoc HTML pages, read into one snapshot.
+//! The Java parser: the javadoc HTML pages, read into one snapshot.
 
 use super::convert::adapt_types;
-use super::dump::Doc;
 use super::html;
 use crate::adapters::InputFormat;
 use crate::base::parser::LanguageParser;
 use crate::model::{Snapshot, SourceInfo};
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Result, ensure};
 use serde_json::json;
 
-/// The Java implementation of the language parser contract, accepting javadoc JSON or javadoc HTML.
+/// The Java implementation of the language parser contract, accepting javadoc HTML.
 pub struct JavaParser;
 
 impl LanguageParser for JavaParser {
-    /// Java accepts the javadoc JSON dump and the javadoc HTML pages.
+    /// Java accepts the javadoc HTML pages.
     fn formats(&self) -> &'static [InputFormat] {
-        &[InputFormat::Json, InputFormat::Html]
+        &[InputFormat::Html]
     }
 
-    /// Parses one JSON dump, or one or more HTML pages, into a Java snapshot.
+    /// Parses one or more HTML pages into a Java snapshot.
     fn parse(&self, format: InputFormat, inputs: &[&str]) -> Result<Snapshot> {
         ensure!(
             self.formats().contains(&format),
             "java has no {format:?} input"
         );
-        match (format, inputs) {
-            (InputFormat::Json, [one]) => adapt(one),
-            (InputFormat::Json, _) => {
-                bail!("java takes exactly one input, got {}", inputs.len())
-            }
-            _ => adapt_html(inputs),
-        }
+        adapt_html(inputs)
     }
-}
-
-/// Convert the raw java tool output (the JsonDoclet dump) into a [`Snapshot`].
-pub fn adapt(input: &str) -> Result<Snapshot> {
-    let doc: Doc = serde_json::from_str(input).context("invalid java api json")?;
-    if !doc.format.starts_with("java-api/") {
-        bail!("unsupported java api format {:?}", doc.format);
-    }
-    let source = SourceInfo {
-        tool: "javadoc-json-doclet".into(),
-        tool_version: None,
-        format_version: doc.format.strip_prefix("java-api/").map(str::to_string),
-    };
-    adapt_types(&doc.types, source)
 }
 
 /// Converts the HTML `javadoc -d` writes (one page per class, interface, enum, record and
-/// annotation type, plus `constant-values.html`) into the same class records the JSON dump gives,
-/// so every rule above applies to both inputs. Pages that are not class pages (package, index,
-/// search) are skipped. Decisions, beyond the ones above:
+/// annotation type, plus `constant-values.html`) into class records, then into a snapshot. Pages that are not class pages (package, index,
+/// search) are skipped. Decisions:
 /// - Qualified names come from the page: the package from the `description` meta tag, the name from
 ///   the heading. A type link is qualified from its `title` (the package) and the file name it points
 ///   at (`Map.Entry.html`), so `Map<String, Entry>` reads as the JSON dump's `java.util.Map<...>`.

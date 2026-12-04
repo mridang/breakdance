@@ -1,9 +1,9 @@
-//! The Ruby language adapter: turns YARD and RBS dumps, and YARD HTML pages, into snapshots, and exposes the Ruby rules.
+//! The Ruby language adapter: turns YARD HTML pages into snapshots, and exposes the Ruby rules.
 
 mod convert;
 mod dump;
 mod html;
-/// The parser entry points: the Ruby language parser and the JSON and HTML adapters.
+/// The parser entry points: the Ruby language parser and the HTML adapter.
 pub mod parser;
 /// The Ruby breaking-change rules.
 pub mod rules;

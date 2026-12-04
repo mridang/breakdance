@@ -1,4 +1,4 @@
-//! Records of the DocFX raw model as read from JSON and HTML.
+//! Records of the DocFX raw model, built from the HTML pages.
 
 pub(crate) mod attrs;
 pub(crate) mod consts;

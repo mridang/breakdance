@@ -1,6 +1,6 @@
-//! Python adapter: converts a Griffe JSON dump (`griffe dump`) into a [`Snapshot`]. The HTML
-//! input ([`parser::adapt_html`]) is the page mkdocstrings-python renders for each module, read into the
-//! same dump shape and then handled by the same code.
+//! Python adapter: converts the mkdocstrings-python HTML page rendered for each module into a
+//! [`Snapshot`] ([`parser::adapt_html`]). The pages are read into the Griffe dump shape, then handled
+//! by the shared conversion in `json`.
 //!
 //! HTML input: what the page gives and what it does not.
 //! - Read: module, class, function, method, property and attribute objects, their dotted paths
@@ -44,7 +44,7 @@
 
 mod html;
 mod json;
-/// The Griffe JSON and mkdocstrings HTML readers that build snapshots.
+/// The mkdocstrings HTML reader that builds snapshots.
 pub mod parser;
 /// The Python breaking-change rules.
 pub mod rules;
@@ -52,29 +52,23 @@ pub mod rules;
 use crate::adapters::InputFormat;
 use crate::base::parser::LanguageParser;
 use crate::model::Snapshot;
-use anyhow::{Result, bail, ensure};
+use anyhow::{Result, ensure};
 
-/// The Python implementation of the language parser contract, accepting Griffe JSON or HTML input.
+/// The Python implementation of the language parser contract, accepting mkdocstrings-python HTML.
 pub struct PythonParser;
 
 impl LanguageParser for PythonParser {
-    /// Python accepts Griffe JSON and mkdocstrings-python HTML pages.
+    /// Python accepts mkdocstrings-python HTML pages only.
     fn formats(&self) -> &'static [InputFormat] {
-        &[InputFormat::Json, InputFormat::Html]
+        &[InputFormat::Html]
     }
 
-    /// Parses one Griffe JSON dump, or one or more HTML pages, into a Python snapshot.
+    /// Parses one or more HTML pages into a Python snapshot.
     fn parse(&self, format: InputFormat, inputs: &[&str]) -> Result<Snapshot> {
         ensure!(
             self.formats().contains(&format),
             "python has no {format:?} input"
         );
-        match (format, inputs) {
-            (InputFormat::Json, [one]) => parser::adapt(one),
-            (InputFormat::Json, _) => {
-                bail!("python takes exactly one input, got {}", inputs.len())
-            }
-            _ => parser::adapt_html(inputs),
-        }
+        parser::adapt_html(inputs)
     }
 }

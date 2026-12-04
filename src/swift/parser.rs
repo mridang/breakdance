@@ -1,4 +1,4 @@
-//! Entry points that read Swift input, symbol-graph JSON or DocC HTML, into a snapshot.
+//! Entry points that read DocC HTML pages into a Swift snapshot.
 
 use super::convert::build;
 use super::dump::read_graphs;
@@ -9,36 +9,28 @@ use crate::model::{Snapshot, SourceInfo};
 use anyhow::{Result, ensure};
 use serde_json::Value;
 
-/// The Swift implementation of the language parser contract, accepting symbol graphs or DocC HTML.
+/// The Swift implementation of the language parser contract, accepting DocC HTML pages.
 pub struct SwiftParser;
 
 impl LanguageParser for SwiftParser {
-    /// Swift accepts symbol-graph JSON and DocC HTML.
+    /// Swift accepts DocC HTML only.
     fn formats(&self) -> &'static [InputFormat] {
-        &[InputFormat::Json, InputFormat::Html]
+        &[InputFormat::Html]
     }
 
-    /// Parses one or more symbol graphs, or one or more DocC pages, into a Swift snapshot.
+    /// Parses one or more DocC pages into a Swift snapshot.
     fn parse(&self, format: InputFormat, inputs: &[&str]) -> Result<Snapshot> {
         ensure!(
             self.formats().contains(&format),
             "swift has no {format:?} input"
         );
-        match (format, inputs) {
-            (InputFormat::Json, [one]) => adapt(one),
-            (InputFormat::Json, _) => adapt_many(inputs),
-            _ => adapt_html(inputs),
-        }
+        adapt_html(inputs)
     }
 }
 
-/// Converts one symbol-graph file into a snapshot.
-pub fn adapt(input: &str) -> Result<Snapshot> {
-    adapt_many(&[input])
-}
-
-/// Merges several symbol-graph files (module graph plus extension graphs) into one snapshot.
-pub fn adapt_many(inputs: &[&str]) -> Result<Snapshot> {
+/// Merges several symbol graphs, given as JSON text, into one snapshot. HTML input reaches it
+/// through [`adapt_html`], which renders each page into a symbol graph first.
+fn adapt_many(inputs: &[&str]) -> Result<Snapshot> {
     let graphs = read_graphs(inputs)?;
     build(&graphs)
 }
@@ -51,9 +43,9 @@ pub fn adapt_many(inputs: &[&str]) -> Result<Snapshot> {
 /// first breadcrumb item. The declaration is rebuilt as fragments from the token classes of the
 /// rendered `pre.source`. `Conforms To` and `Inherits From` lists become supertype relationships
 /// (resolved through the page links when the target is in the input), and a `Required` badge on a
-/// protocol member becomes `requirementOf`. The result is a symbol graph with synthetic
-/// identifiers (`html:<Module>/<path>`) that goes through [`adapt_many`], so everything the JSON
-/// path does (signatures, generics, deprecation, relationships) applies unchanged.
+/// protocol member becomes `requirementOf`. The pages become a symbol graph with synthetic
+/// identifiers (`html:<Module>/<path>`) that goes through the shared graph conversion, so
+/// signatures, generics, deprecation and relationships apply unchanged.
 ///
 /// What HTML cannot give is recorded in `ext["html_gaps"]` on the first symbol.
 pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
