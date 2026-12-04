@@ -2,6 +2,7 @@
 //! reads, and the facts those pages cannot give.
 
 mod badges;
+mod dialect;
 mod dom;
 mod finish;
 mod fragments;
@@ -11,6 +12,7 @@ mod kind;
 mod links;
 mod page;
 mod prose;
+mod sig;
 
 pub(crate) use finish::finish;
 pub(crate) use graphs::graphs;

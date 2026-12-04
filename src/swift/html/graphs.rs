@@ -2,7 +2,9 @@
 
 use super::generics::generics;
 use super::links::{relationships, usr};
-use super::page::{Page, parse_page};
+use super::dialect::SwiftDialect;
+use super::sig::SwiftSig;
+use crate::base::html::{Entry, Page, Reader};
 use anyhow::{Result, bail};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -11,12 +13,18 @@ use std::collections::{BTreeMap, BTreeSet};
 /// with no public API renders only its module page, which gives an empty graph rather than an
 /// error.
 pub(crate) fn graphs(pages: &[&str]) -> Result<Vec<Value>> {
-    let parsed: Vec<Page> = pages.iter().filter_map(|p| parse_page(p)).collect();
+    let reader = Reader {
+        dialect: SwiftDialect,
+    };
+    let mut parsed: Vec<Entry<SwiftSig>> = Vec::new();
+    for text in pages {
+        parsed.extend(reader.objects(&Page::parse(text))?);
+    }
     let mut by_url: BTreeMap<String, String> = BTreeMap::new();
-    let mut keys: BTreeMap<String, &Page> = BTreeMap::new();
+    let mut keys: BTreeMap<String, &Entry<SwiftSig>> = BTreeMap::new();
     for p in &parsed {
-        let key = p.path.join("/");
-        by_url.entry(p.url.clone()).or_insert_with(|| key.clone());
+        let key = p.path.clone();
+        by_url.entry(p.sig.url.clone()).or_insert_with(|| key.clone());
         keys.entry(key).or_insert(p);
     }
     let symbol_keys: BTreeSet<&String> = keys
@@ -29,7 +37,7 @@ pub(crate) fn graphs(pages: &[&str]) -> Result<Vec<Value>> {
     }
     let mut per_module: BTreeMap<String, (Vec<Value>, Vec<Value>)> = BTreeMap::new();
     for p in parsed.iter().filter(|p| p.kind == "module") {
-        per_module.entry(p.path[0].clone()).or_default();
+        per_module.entry(p.sig.components[0].clone()).or_default();
     }
     for (key, p) in &keys {
         if p.kind == "module" {
@@ -37,7 +45,7 @@ pub(crate) fn graphs(pages: &[&str]) -> Result<Vec<Value>> {
         }
         let rels = relationships(key, p, &by_url, &symbol_keys);
         let sym = symbol(key, p);
-        let entry = per_module.entry(p.path[0].clone()).or_default();
+        let entry = per_module.entry(p.sig.components[0].clone()).or_default();
         entry.0.push(sym);
         entry.1.extend(rels);
     }
@@ -48,21 +56,21 @@ pub(crate) fn graphs(pages: &[&str]) -> Result<Vec<Value>> {
 }
 
 /// The symbol record of one page, in the shape of a symbol-graph symbol.
-fn symbol(key: &str, p: &Page) -> Value {
+fn symbol(key: &str, p: &Entry<SwiftSig>) -> Value {
     let mut sym = json!({
         "kind": {"identifier": p.kind},
         "identifier": {"precise": usr(key)},
-        "pathComponents": p.path[1..],
+        "pathComponents": p.sig.components[1..],
         "accessLevel": "public",
-        "declarationFragments": p.decl,
-        "availability": p.availability,
+        "declarationFragments": p.sig.decl,
+        "availability": p.sig.availability,
     });
-    if let Some(g) = generics(&p.decl) {
+    if let Some(g) = generics(&p.sig.decl) {
         sym["swiftGenerics"] = g;
     }
-    if !p.docs.is_empty() {
+    if let Some(docs) = &p.docs {
         sym["docComment"] =
-            json!({"lines": p.docs.lines().map(|l| json!({"text": l})).collect::<Vec<_>>()});
+            json!({"lines": docs.lines().map(|l| json!({"text": l})).collect::<Vec<_>>()});
     }
     sym
 }

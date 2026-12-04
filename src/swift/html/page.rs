@@ -1,37 +1,17 @@
-//! One rendered DocC page: its canonical path, its declaration and the facts the JSON path reads.
+//! One rendered DocC page read into an entry: its canonical path, declaration and badges.
 
 use super::badges::{availability, requirement};
 use super::dom::sel;
 use super::fragments::fragments;
 use super::kind::kind_for;
 use super::prose::{docs, supers};
-use crate::base::html::Source;
-use scraper::Html;
+use super::sig::SwiftSig;
+use crate::base::html::{Entry, Page, Source};
 use serde_json::Value;
 
-/// A rendered page that documents a module or a symbol.
-pub(super) struct Page {
-    /// Canonical names: the module, the breadcrumb, then the title.
-    pub(super) path: Vec<String>,
-    /// `module`, or a `swift.*` kind from the eyebrow.
-    pub(super) kind: &'static str,
-    /// Lowercase path of the canonical URL (`documentation/` onward), used to match links.
-    pub(super) url: String,
-    /// The declaration fragments.
-    pub(super) decl: Vec<Value>,
-    /// The availability entries: platform versions and an unconditional deprecation badge.
-    pub(super) availability: Vec<Value>,
-    /// `requirementOf` or `optionalRequirementOf` when the page carries a requirement badge.
-    pub(super) requirement: Option<&'static str>,
-    /// The prose, one paragraph per line.
-    pub(super) docs: String,
-    /// (relationship kind, link to an input page if any, text as shown).
-    pub(super) supers: Vec<(&'static str, Option<String>, String)>,
-}
-
-/// Reads one page into a [`Page`], or returns `None` for a page that does not document a symbol.
-pub(super) fn parse_page(src: &str) -> Option<Page> {
-    let doc = Html::parse_document(src);
+/// Reads one page into an entry, or returns `None` for a page that does not document a symbol.
+pub(super) fn read_page(page: &Page) -> Option<Entry<SwiftSig>> {
+    let doc = page.root();
     let eyebrow = doc
         .select(&sel(".topictitle .eyebrow"))
         .next()
@@ -49,7 +29,7 @@ pub(super) fn parse_page(src: &str) -> Option<Page> {
         .select(&sel(".hierarchy-item a.parent"))
         .map(|e| Source::Text.read(e))
         .collect();
-    let path = canonical_path(ancestors, title);
+    let components = canonical_path(ancestors, title);
     let mut decl = Vec::new();
     if let Some(c) = doc
         .select(&sel("section.declaration pre.source code"))
@@ -61,17 +41,21 @@ pub(super) fn parse_page(src: &str) -> Option<Page> {
         .iter()
         .filter_map(|f| f.get("spelling").and_then(Value::as_str))
         .collect::<String>();
-    let kind = kind_for(&eyebrow, path.len() > 1, &decl_text)?;
-    Some(Page {
-        path,
-        kind,
+    let kind = kind_for(&eyebrow, components.len() > 1, &decl_text)?;
+    let name = components.last().cloned().unwrap_or_default();
+    let prose = docs(doc);
+    let sig = SwiftSig {
         url,
         decl,
-        availability: availability(&doc),
-        requirement: requirement(&doc),
-        docs: docs(&doc),
-        supers: supers(&doc),
-    })
+        availability: availability(doc),
+        requirement: requirement(doc),
+        supers: supers(doc),
+        components,
+    };
+    let mut entry = Entry::new(kind, sig.components.join("/"), vec![], sig);
+    entry.name = name;
+    entry.docs = (!prose.is_empty()).then_some(prose);
+    Some(entry)
 }
 
 /// The canonical path: the breadcrumb, then the symbol's own name. A member's title carries its

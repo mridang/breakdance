@@ -1,6 +1,7 @@
 //! The relationships of one DocC page: its membership, its requirement and its supertype links.
 
-use super::page::Page;
+use super::sig::SwiftSig;
+use crate::base::html::Entry;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -14,21 +15,21 @@ pub(super) fn usr(key: &str) -> String {
 /// text as a fallback.
 pub(super) fn relationships(
     key: &str,
-    p: &Page,
+    p: &Entry<SwiftSig>,
     by_url: &BTreeMap<String, String>,
     symbol_keys: &BTreeSet<&String>,
 ) -> Vec<Value> {
     let mut rels = Vec::new();
-    if p.path.len() > 2 {
-        let parent = p.path[..p.path.len() - 1].join("/");
+    if p.sig.components.len() > 2 {
+        let parent = p.sig.components[..p.sig.components.len() - 1].join("/");
         if symbol_keys.contains(&parent) {
             rels.push(json!({"kind": "memberOf", "source": usr(key), "target": usr(&parent)}));
-            if let Some(req) = p.requirement {
+            if let Some(req) = p.sig.requirement {
                 rels.push(json!({"kind": req, "source": usr(key), "target": usr(&parent)}));
             }
         }
     }
-    for (rel, link, text) in &p.supers {
+    for (rel, link, text) in &p.sig.supers {
         let resolved = link.as_ref().and_then(|l| by_url.get(l));
         match resolved {
             Some(target) => {
