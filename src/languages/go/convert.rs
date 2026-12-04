@@ -1,603 +1,345 @@
-//! Converts a Go dump into a model snapshot: packages, named types with their fields and methods,
-//! functions, and constants or variables, each with its type references, signature and `ext`
-//! entries.
+//! Builds the Go snapshot from the package pages. Each page gives its package, then each named
+//! type with its fields, its interface methods and the methods whose receiver it is, then its
+//! functions, then its constants and variables. What a page cannot say is noted against its
+//! package: objects that do not read, and methods whose receiver type is not on the page.
 
-use super::ext::{self, Ext};
-use super::model::{
-    Dump, FieldSpec, FuncSpec, NamedSpec, PackageSpec, SignatureSpec, TypeSpec, ValueSpec,
+use super::decl::{Code, Func, Named, Shape, TypeDecl, ValueDecl};
+use super::page::{Object, Package};
+use super::types::Types;
+use crate::base::convert::names::OwnMatch;
+use crate::base::convert::{Ext, Names, SnapshotBuilder};
+use crate::model::{
+    Deprecation, Kind, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype, Symbol,
+    TypeParam, TypeRef, Unresolved, Visibility,
 };
-use super::signature::{PREDECLARED, SQUARE, element_head, recv_tparams, split_top, strip_recv};
-use crate::model::*;
-use std::collections::{BTreeMap, BTreeSet};
+use serde_json::{Value, json};
 use std::iter::once;
 
-/// The symbols and the unresolved notes one declaration produces, in output order.
-type Converted = (Vec<Symbol>, Vec<Unresolved>);
-
-/// What the conversion carries down a dump: the module path, the known type names and the type
-/// parameters in scope.
-#[derive(Clone)]
-struct ConvertContext<'a> {
-    /// The module path the dump belongs to.
-    module: &'a str,
-    /// The qualified names of every type on the pages.
-    known: &'a BTreeSet<String>,
-    /// The type parameters in scope.
-    tparams: Vec<String>,
+/// One conversion: the pages, and the names they declare.
+pub(crate) struct Conversion<'a> {
+    /// The pages, in input order.
+    pages: &'a [Package],
+    /// The module the import paths share, and the id of every type the pages declare.
+    names: Names,
 }
 
-impl<'a> ConvertContext<'a> {
-    /// This context with the given type parameter names in scope.
-    fn with_tparams(&self, names: Vec<String>) -> ConvertContext<'a> {
-        ConvertContext {
-            tparams: names,
-            ..self.clone()
-        }
-    }
-}
-
-/// Converts an extractor dump into a snapshot. The tool name and the unresolved notes from reading
-/// the input are recorded with the notes the conversion adds.
-pub fn snapshot_from_dump(
-    dump: Dump,
-    tool: &str,
-    unresolved: Vec<Unresolved>,
-) -> anyhow::Result<Snapshot> {
-    let paths: Vec<&str> = dump
-        .packages
-        .iter()
-        .map(|p| p.import_path.as_str())
-        .collect();
-    let inferred = infer_module(&paths);
-    let module = if dump.module.is_empty() {
-        inferred.clone()
-    } else {
-        dump.module.clone()
-    };
-    let notes: Vec<Unresolved> = if dump.module.is_empty() && !inferred.is_empty() {
-        vec![Unresolved {
-            symbol: None,
-            reason: format!("module path not in input; inferred `{inferred}` from import paths"),
-        }]
-    } else {
-        vec![]
-    };
-    let known: BTreeSet<String> = dump
-        .packages
-        .iter()
-        .flat_map(|p| {
-            p.types
+impl<'a> Conversion<'a> {
+    /// The conversion of the pages.
+    pub(crate) fn new(pages: &'a [Package]) -> Self {
+        let declared = pages.iter().flat_map(|page| {
+            let types: Vec<TypeDecl> = page
+                .objects()
                 .iter()
-                .map(move |t| format!("{}.{}", p.import_path, t.name))
-        })
-        .collect();
-    let cx = ConvertContext {
-        module: &module,
-        known: &known,
-        tparams: vec![],
-    };
-    let (symbols, unresolved_out): (Vec<Vec<Symbol>>, Vec<Vec<Unresolved>>) = dump
-        .packages
-        .iter()
-        .map(|p| adapt_package(&cx, &dump, p))
-        .unzip();
-    let symbols: Vec<Symbol> = symbols.into_iter().flatten().collect();
-    let symbols = sorted(symbols, |s| s.id.clone());
-    let unresolved_all: Vec<Unresolved> = unresolved
-        .into_iter()
-        .chain(unresolved_out.into_iter().flatten())
-        .chain(notes)
-        .collect();
-    let unresolved = sorted(unresolved_all, |u| (u.symbol.clone(), u.reason.clone()));
-    Ok(Snapshot {
-        schema_version: SCHEMA_VERSION,
-        language: "go".into(),
-        package: module,
-        source: SourceInfo {
-            tool: tool.into(),
+                .filter_map(Object::type_decl)
+                .collect();
+            types
+                .into_iter()
+                .map(|t| format!("{}.{}", page.path(), t.name))
+        });
+        let names = Names::new(&Self::module(pages)).with_own_match(OwnMatch::UnderOrSelf);
+        let names = names.with_declared(declared);
+        Self { pages, names }
+    }
+
+    /// The module the import paths share: their longest common path, cut to the module root,
+    /// which is three segments after a domain and four when the fourth is a major version.
+    fn module(pages: &[Package]) -> String {
+        let paths: Vec<Vec<&str>> = pages
+            .iter()
+            .map(|p| p.path().split('/').collect())
+            .collect();
+        let common = paths.iter().fold(paths[0].clone(), |common, path| {
+            let shared = common.iter().zip(path).take_while(|(a, b)| a == b).count();
+            common[..shared].to_vec()
+        });
+        let major = |s: &str| s.len() > 1 && s[1..].bytes().all(|b| b.is_ascii_digit());
+        let root = match common.first() {
+            Some(domain) if domain.contains('.') && common.len() > 3 => {
+                3 + usize::from(common[3].starts_with('v') && major(common[3]))
+            }
+            _ => common.len(),
+        };
+        common[..root].join("/")
+    }
+
+    /// The snapshot of the pages, noting the module it inferred.
+    pub(crate) fn snapshot(&self) -> Snapshot {
+        let module = self.names.package();
+        let inferred = (!module.is_empty()).then(|| Unresolved {
+            symbol: None,
+            reason: format!("module path not in input; inferred `{module}` from import paths"),
+        });
+        let (symbols, notes): (Vec<_>, Vec<_>) = self.pages.iter().map(|p| self.page(p)).unzip();
+        let tool = "godoc-html (pkg.go.dev layout)".to_string();
+        let source = SourceInfo {
+            tool,
             tool_version: None,
             format_version: None,
-        },
-        symbols,
-        unresolved,
-    })
-}
+        };
+        SnapshotBuilder::new("go", module)
+            .source(source)
+            .symbols(symbols.into_iter().flatten())
+            .notes(notes.into_iter().flatten().chain(inferred))
+            .keep_duplicate_notes()
+            .build()
+    }
 
-/// The items sorted by their key. Items with equal keys keep their input order.
-fn sorted<T, K: Ord>(items: Vec<T>, key: impl Fn(&T) -> K) -> Vec<T> {
-    items
-        .into_iter()
-        .enumerate()
-        .map(|(i, item)| ((key(&item), i), item))
-        .collect::<BTreeMap<_, _>>()
-        .into_values()
-        .collect()
-}
-
-/// Infers a module path from import paths: their longest common path prefix, trimmed to the module
-/// root. Empty when there are no paths.
-fn infer_module(paths: &[&str]) -> String {
-    let Some(first) = paths.first() else {
-        return String::new();
-    };
-    let common = paths[1..]
-        .iter()
-        .fold(first.split('/').collect::<Vec<&str>>(), |common, p| {
-            let n = common
+    /// The symbols and notes of one page. A method goes with the first type of its receiver's
+    /// name, and is noted when the page has no such type.
+    fn page(&self, page: &Package) -> (Vec<Symbol>, Vec<Unresolved>) {
+        let objects = page.objects();
+        let types: Vec<(&Object, TypeDecl)> = objects
+            .iter()
+            .filter_map(|o| Some((o, o.type_decl()?)))
+            .collect();
+        let methods = objects.iter().filter(|o| o.kind() == "method");
+        let methods: Vec<(&Object, Func)> =
+            methods.filter_map(|o| Some((o, o.function()?))).collect();
+        let first = |name: &str| types.iter().position(|(_, t)| t.name == name);
+        let named = types.iter().enumerate().flat_map(|(at, (o, t))| {
+            let own = methods
                 .iter()
-                .zip(p.split('/'))
-                .take_while(|(a, b)| **a == *b)
-                .count();
-            common[..n].to_vec()
+                .filter(move |(m, _)| first(m.owner()) == Some(at));
+            let own = own.map(|(m, f)| self.function(m, f, Some(&t.name)));
+            self.named(o, t).into_iter().chain(own)
         });
-    let common = if common.first().is_some_and(|h| h.contains('.')) && common.len() > 3 {
-        let n = if is_version(common[3]) { 4 } else { 3 };
-        common[..n].to_vec()
-    } else {
-        common
-    };
-    common.join("/")
-}
-
-/// Whether a path segment is a major version such as `v2`.
-fn is_version(s: &str) -> bool {
-    s.len() > 1 && s.starts_with('v') && s[1..].bytes().all(|b| b.is_ascii_digit())
-}
-
-/// Converts one package: its package symbol, then its types, functions and values.
-fn adapt_package(cx: &ConvertContext<'_>, dump: &Dump, p: &PackageSpec) -> Converted {
-    let pid = p.import_path.clone();
-    let package = Symbol {
-        visibility: vis(&p.visibility),
-        ext: ext::merged([
-            ext::text("goos", &dump.goos),
-            ext::text("goarch", &dump.goarch),
-            ext::text("tags", &dump.tags),
-            ext::kept("visibility", &p.visibility),
-        ]),
-        ..base(&pid, Kind::Package, &p.name, None, &p.doc, "")
-    };
-    let types = concat(p.types.iter().map(|t| adapt_type(cx, &pid, t)).collect());
-    let funcs: Vec<Symbol> = p
-        .funcs
-        .iter()
-        .map(|f| adapt_function(cx, &pid, f))
-        .collect();
-    let values = concat(p.values.iter().map(|v| adapt_value(cx, &pid, v)).collect());
-    (
-        once(package)
-            .chain(types.0)
-            .chain(funcs)
-            .chain(values.0)
-            .collect(),
-        types.1.into_iter().chain(values.1).collect(),
-    )
-}
-
-/// Joins several conversions into one, keeping their order.
-fn concat(parts: Vec<Converted>) -> Converted {
-    let (symbols, unresolved): (Vec<Vec<Symbol>>, Vec<Vec<Unresolved>>) = parts.into_iter().unzip();
-    (
-        symbols.into_iter().flatten().collect(),
-        unresolved.into_iter().flatten().collect(),
-    )
-}
-
-/// Maps a dump visibility word to a model visibility, defaulting to public.
-fn vis(v: &str) -> Visibility {
-    match v {
-        "private" => Visibility::Private,
-        "internal" => Visibility::Internal,
-        _ => Visibility::Public,
+        let functions = objects.iter().filter(|o| o.kind() == "function");
+        let functions = functions.filter_map(|o| Some(self.function(o, &o.function()?, None)));
+        let values = objects.iter().flat_map(|o| {
+            let values: Vec<Symbol> = o.values().iter().map(|v| self.value(o, v)).collect();
+            values
+        });
+        let symbols = once(Self::package(page))
+            .chain(named)
+            .chain(functions)
+            .chain(values);
+        let orphans = methods.iter().filter(|(m, _)| first(m.owner()).is_none());
+        let orphans = orphans
+            .map(|(m, f)| format!("method {}: receiver type {} not on page", f.name, m.owner()));
+        let notes = objects.iter().filter_map(Object::warning).chain(orphans);
+        let notes = notes.map(|reason| Unresolved {
+            symbol: Some(page.path().to_string()),
+            reason,
+        });
+        (symbols.collect(), notes.collect())
     }
-}
 
-/// A symbol with its identity, parent, documentation and deprecation filled in. The visibility is
-/// public until the caller sets it.
-fn base(id: &str, kind: Kind, name: &str, parent: Option<&str>, doc: &str, dep: &str) -> Symbol {
-    let message = if dep.is_empty() {
-        deprecated_from_doc(doc)
-    } else {
-        Some(dep.to_string())
-    };
-    Symbol {
-        parent: parent.map(String::from),
-        visibility: Visibility::Public,
-        docs: (!doc.trim().is_empty()).then(|| doc.trim_end().to_string()),
-        deprecated: message.map(|m| Deprecation {
-            message: (!m.is_empty()).then_some(m),
-            since: None,
-            for_removal: false,
-        }),
-        ..Symbol::new(id, kind, name)
+    /// The type reader of an object.
+    fn types<'b>(&'b self, object: &'b Object<'_>) -> Types<'b> {
+        Types::new(&self.names, object.page.path(), object.links())
     }
-}
 
-/// The text of a `Deprecated:` paragraph in the docstring, without its label.
-fn deprecated_from_doc(doc: &str) -> Option<String> {
-    doc.split("\n\n")
-        .map(str::trim)
-        .find_map(|p| p.strip_prefix("Deprecated:").map(|r| r.trim().to_string()))
-}
+    /// A symbol of a page's package under `parent`, with the visibility the package has, the
+    /// docs, and the deprecation a `Deprecated:` paragraph of the docs gives.
+    fn symbol(page: &Package, id: &str, kind: Kind, parent: &str, docs: &str) -> Symbol {
+        let (visibility, word) = match page.internal() {
+            true => (Visibility::Internal, "internal"),
+            false => (Visibility::Public, "public"),
+        };
+        let paragraphs = docs.split("\n\n").map(str::trim);
+        let deprecated = paragraphs
+            .filter_map(|p| p.strip_prefix("Deprecated:"))
+            .next();
+        let symbol = Symbol {
+            parent: Some(parent.to_string()),
+            visibility,
+            docs: (!docs.trim().is_empty()).then(|| docs.trim_end().to_string()),
+            deprecated: deprecated.map(|message| Deprecation {
+                message: Some(message.trim().to_string()).filter(|m| !m.is_empty()),
+                since: None,
+                for_removal: false,
+            }),
+            ..Symbol::new(id, kind, id.rsplit('.').next().unwrap_or(id))
+        };
+        Ext::new().text("visibility", word).apply(symbol)
+    }
 
-/// The names of the type parameters, in declaration order.
-fn tparam_names(params: &[NamedSpec]) -> Vec<String> {
-    params.iter().map(|p| p.name.clone()).collect()
-}
+    /// The package symbol, with the build environment HTML does not show.
+    fn package(page: &Package) -> Symbol {
+        let symbol = Symbol {
+            name: page.name().to_string(),
+            parent: None,
+            ..Self::symbol(page, page.path(), Kind::Package, page.path(), &page.doc())
+        };
+        let ext = Ext::new().text("goos", "").text("goarch", "");
+        ext.text("tags", "").apply(symbol)
+    }
 
-/// Converts dump type parameters into model type parameters with their bounds.
-fn type_params(cx: &ConvertContext<'_>, ps: &[NamedSpec]) -> Vec<TypeParam> {
-    ps.iter()
-        .map(|p| TypeParam {
+    /// A named type, then its fields and its interface methods.
+    fn named(&self, object: &Object<'_>, t: &TypeDecl) -> Vec<Symbol> {
+        let (types, scope, page) = (self.types(object), t.scope(), object.page);
+        let id = format!("{}.{}", page.path(), t.name);
+        let (kind, word, ty) = match &t.shape {
+            Shape::Alias(text) => (Kind::TypeAlias, "alias", Some(text)),
+            Shape::Defined(text) => (Kind::TypeAlias, "defined", Some(text)),
+            Shape::Struct(_) => (Kind::Struct, "struct", None),
+            Shape::Interface(_) => (Kind::Interface, "interface", None),
+        };
+        let embeds = t.embeds().into_iter().map(|embed| Supertype {
+            relation: "embeds".into(),
+            ty: types.read(&embed, &scope),
+        });
+        let symbol = Symbol {
+            modifiers: ty.map(|_| word.to_string()).into_iter().collect(),
+            ty: ty.map(|text| types.read(text, &scope)),
+            supertypes: embeds.collect(),
+            type_params: Self::type_params(&types, &t.tparams, &scope),
+            ..Self::symbol(page, &id, kind, page.path(), &object.docs())
+        };
+        let member = |name: &str, kind| Self::symbol(page, &format!("{id}.{name}"), kind, &id, "");
+        let fields = t.fields().into_iter().map(|f| {
+            let field = Symbol {
+                ty: Some(types.read(&f.ty, &scope)),
+                ..member(&f.name, Kind::Field)
+            };
+            let tag = Some(f.tag).filter(|tag| !tag.is_empty());
+            let ext = Ext::new().text_opt("tag", tag);
+            ext.flag("embedded", f.embedded).apply(field)
+        });
+        let receiver = match scope.is_empty() {
+            true => id.clone(),
+            false => format!("{id}[{}]", scope.join(", ")),
+        };
+        let methods = t.methods().into_iter().map(|f| {
+            let (signature, ext) = Self::signature(&types, &f, &scope);
+            let method = Symbol {
+                signature: Some(signature),
+                ..member(&f.name, Kind::Method)
+            };
+            let ext = ext.text("recv", receiver.as_str());
+            ext.flag("interfaceMethod", true).apply(method)
+        });
+        let symbol = Ext::new().text("kind", word).apply(symbol);
+        once(symbol).chain(fields).chain(methods).collect()
+    }
+
+    /// A function, or a method of the type `owner` with its receiver.
+    fn function(&self, object: &Object<'_>, f: &Func, owner: Option<&str>) -> Symbol {
+        let (types, scope, path) = (self.types(object), f.scope(), object.page.path());
+        let parent = owner.map_or(path.to_string(), |owner| format!("{path}.{owner}"));
+        let kind = owner.map_or(Kind::Function, |_| Kind::Method);
+        let (signature, ext) = Self::signature(&types, f, &scope);
+        let id = format!("{parent}.{}", f.name);
+        let symbol = Symbol {
+            signature: Some(signature),
+            ..Self::symbol(object.page, &id, kind, &parent, &object.docs())
+        };
+        let Some(_) = owner else {
+            let type_params = Self::type_params(&types, &f.tparams, &scope);
+            return ext.apply(Symbol {
+                type_params,
+                ..symbol
+            });
+        };
+        let receiver = f.receiver.as_deref().map(|r| types.read(r, &scope).text);
+        let receiver = receiver.unwrap_or_default();
+        let pointer = f.receiver.as_deref().is_some_and(|r| r.starts_with('*'));
+        let bare = receiver.trim_start_matches('*').split('[').next();
+        let ext = ext.text_opt("recv", Some(&receiver).filter(|r| !r.is_empty()));
+        let ext = ext.text("receiver", &receiver).flag("ptrRecv", pointer);
+        let modifiers = pointer.then(|| "pointer-receiver".to_string());
+        ext.flag("promoted", bare != Some(parent.as_str()))
+            .apply(Symbol {
+                modifiers: modifiers.into_iter().collect(),
+                ..symbol
+            })
+    }
+
+    /// A constant or variable. Without a type, its type is the untyped kind of its literal.
+    fn value(&self, object: &Object<'_>, v: &ValueDecl) -> Symbol {
+        let (types, path) = (self.types(object), object.page.path());
+        let kind = if v.kind == "const" {
+            Kind::Constant
+        } else {
+            Kind::Variable
+        };
+        let ty = match v.ty.is_empty() {
+            true => types.reference(v.untyped(), &[]),
+            false => types.read(&v.ty, &[]),
+        };
+        let id = format!("{path}.{}", v.name);
+        let value = Symbol {
+            ty: Some(ty),
+            value: Some(v.value.clone()).filter(|value| !value.is_empty()),
+            ..Self::symbol(object.page, &id, kind, path, &object.value_docs())
+        };
+        Ext::new().text("kind", v.kind).apply(value)
+    }
+
+    /// The type parameters of a list, each bound by the terms of its constraint's union.
+    fn type_params(types: &Types<'_>, params: &[Named], scope: &[String]) -> Vec<TypeParam> {
+        let param = |p: &Named| TypeParam {
             name: p.name.clone(),
-            bounds: split_top(&p.ty, '|')
+            bounds: Code(&p.ty)
+                .split('|')
                 .iter()
-                .map(|b| type_ref(cx, b))
+                .map(|b| types.read(b, scope))
                 .collect(),
             variance: None,
             default: None,
-        })
-        .collect()
-}
-
-/// Converts a named type into a type symbol, followed by its fields and its methods.
-fn adapt_type(cx: &ConvertContext<'_>, pid: &str, t: &TypeSpec) -> Converted {
-    let tid = format!("{pid}.{}", t.name);
-    let (kind, unresolved) = match t.kind.as_str() {
-        "struct" => (Kind::Struct, vec![]),
-        "interface" => (Kind::Interface, vec![]),
-        "alias" | "defined" => (Kind::TypeAlias, vec![]),
-        other => (
-            Kind::Other,
-            vec![Unresolved {
-                symbol: Some(tid.clone()),
-                reason: format!("unknown type kind `{other}`"),
-            }],
-        ),
-    };
-    let tcx = cx.with_tparams(tparam_names(&t.type_params));
-    let (modifiers, ty) = match t.kind.as_str() {
-        "alias" => (vec!["alias".into()], Some(type_ref(&tcx, &t.alias_of))),
-        "defined" => (vec!["defined".into()], Some(type_ref(&tcx, &t.underlying))),
-        _ => (vec![], None),
-    };
-    let supertypes: Vec<Supertype> = t
-        .embeds
-        .iter()
-        .map(|e| embeds(&tcx, e))
-        .chain(
-            t.fields
-                .iter()
-                .filter(|f| f.embedded)
-                .map(|f| embeds(&tcx, &f.ty)),
-        )
-        .collect();
-    let symbol = Symbol {
-        visibility: vis(&t.visibility),
-        modifiers,
-        supertypes,
-        ty,
-        type_params: type_params(&tcx, &t.type_params),
-        ext: ext::merged([
-            ext::kept("kind", &t.kind),
-            ext::kept("visibility", &t.visibility),
-        ]),
-        ..base(&tid, kind, &t.name, Some(pid), &t.doc, &t.deprecated)
-    };
-    let fields = adapt_fields(&tcx, &tid, t);
-    let methods = adapt_methods(cx, &tid, t);
-    (
-        once(symbol).chain(fields).chain(methods).collect(),
-        unresolved,
-    )
-}
-
-/// The supertype relation of an embedded type.
-fn embeds(cx: &ConvertContext<'_>, text: &str) -> Supertype {
-    Supertype {
-        relation: "embeds".into(),
-        ty: type_ref(cx, text),
+        };
+        params.iter().map(param).collect()
     }
-}
 
-/// One field symbol for each struct field of the type.
-fn adapt_fields(cx: &ConvertContext<'_>, tid: &str, t: &TypeSpec) -> Vec<Symbol> {
-    t.fields.iter().map(|f| adapt_field(cx, tid, f)).collect()
-}
-
-/// One field symbol, with its type, tag and whether it is embedded.
-fn adapt_field(cx: &ConvertContext<'_>, tid: &str, f: &FieldSpec) -> Symbol {
-    Symbol {
-        visibility: vis(&f.visibility),
-        ty: Some(type_ref(cx, &f.ty)),
-        ext: ext::merged([
-            ext::kept("visibility", &f.visibility),
-            ext::kept("tag", &f.tag),
-            ext::flag_if(f.embedded, "embedded"),
-        ]),
-        ..base(
-            &format!("{tid}.{}", f.name),
-            Kind::Field,
-            &f.name,
-            Some(tid),
-            "",
-            "",
-        )
-    }
-}
-
-/// The interface methods, then the concrete methods, of a type.
-fn adapt_methods(cx: &ConvertContext<'_>, tid: &str, t: &TypeSpec) -> Vec<Symbol> {
-    let owner_tparams = tparam_names(&t.type_params);
-    let interface = t.interface_methods.iter().map(|m| {
-        method(
-            cx,
-            tid,
-            m,
-            false,
-            &owner_tparams,
-            ext::flag_if(true, "interfaceMethod"),
-        )
-    });
-    let concrete = t.methods.iter().map(|m| {
-        let promoted = strip_recv(&m.recv) != tid;
-        method(
-            cx,
-            tid,
-            m,
-            true,
-            &owner_tparams,
-            ext::flag_if(promoted, "promoted"),
-        )
-    });
-    interface.chain(concrete).collect()
-}
-
-/// One method symbol. A concrete method records its receiver and whether the receiver is a pointer;
-/// `extra` holds the flags the caller adds.
-fn method(
-    cx: &ConvertContext<'_>,
-    owner: &str,
-    m: &FuncSpec,
-    concrete: bool,
-    owner_tparams: &[String],
-    extra: Ext,
-) -> Symbol {
-    let names = recv_tparams(&m.recv).unwrap_or_else(|| owner_tparams.to_vec());
-    let receiver = if concrete {
-        merged_receiver(m)
-    } else {
-        Ext::new()
-    };
-    let pointer_receiver = concrete && m.ptr_recv;
-    Symbol {
-        visibility: vis(&m.visibility),
-        modifiers: if pointer_receiver {
-            vec!["pointer-receiver".into()]
-        } else {
-            vec![]
-        },
-        signature: Some(fill_signature(&cx.with_tparams(names), &m.sig)),
-        ext: ext::merged([
-            ext::kept("visibility", &m.visibility),
-            ext::kept("recv", &m.recv),
-            receiver,
-            ext::signature(&m.sig),
-            extra,
-        ]),
-        ..base(
-            &format!("{owner}.{}", m.name),
-            Kind::Method,
-            &m.name,
-            Some(owner),
-            &m.doc,
-            &m.deprecated,
-        )
-    }
-}
-
-/// The receiver entries of a concrete method: its receiver text and whether it is a pointer.
-fn merged_receiver(m: &FuncSpec) -> Ext {
-    ext::merged([
-        ext::text("receiver", &m.recv),
-        ext::flag_if(m.ptr_recv, "ptrRecv"),
-    ])
-}
-
-/// One function symbol, with its type parameters and signature.
-fn adapt_function(cx: &ConvertContext<'_>, pid: &str, f: &FuncSpec) -> Symbol {
-    let fcx = cx.with_tparams(tparam_names(&f.sig.type_params));
-    Symbol {
-        visibility: vis(&f.visibility),
-        type_params: type_params(&fcx, &f.sig.type_params),
-        signature: Some(fill_signature(&fcx, &f.sig)),
-        ext: ext::merged([
-            ext::kept("visibility", &f.visibility),
-            ext::signature(&f.sig),
-        ]),
-        ..base(
-            &format!("{pid}.{}", f.name),
-            Kind::Function,
-            &f.name,
-            Some(pid),
-            &f.doc,
-            &f.deprecated,
-        )
-    }
-}
-
-/// One constant or variable symbol. A block kind that is neither reports an unresolved note and
-/// reads as a variable.
-fn adapt_value(cx: &ConvertContext<'_>, pid: &str, v: &ValueSpec) -> Converted {
-    let id = format!("{pid}.{}", v.name);
-    let (kind, unresolved) = match v.kind.as_str() {
-        "const" => (Kind::Constant, vec![]),
-        "var" => (Kind::Variable, vec![]),
-        other => (
-            Kind::Variable,
-            vec![Unresolved {
-                symbol: Some(id.clone()),
-                reason: format!("unknown value kind `{other}`"),
-            }],
-        ),
-    };
-    let symbol = Symbol {
-        visibility: vis(&v.visibility),
-        ty: Some(type_ref(cx, &v.ty)),
-        value: (!v.value.is_empty()).then(|| v.value.clone()),
-        ext: ext::merged([
-            ext::kept("kind", &v.kind),
-            ext::kept("visibility", &v.visibility),
-        ]),
-        ..base(&id, kind, &v.name, Some(pid), &v.doc, &v.deprecated)
-    };
-    (vec![symbol], unresolved)
-}
-
-/// The signature of a function or method: its parameters, its results and the variadic marker.
-fn fill_signature(cx: &ConvertContext<'_>, sig: &SignatureSpec) -> Signature {
-    let n = sig.params.len();
-    let params = sig
-        .params
-        .iter()
-        .enumerate()
-        .map(|(i, p)| {
-            let variadic = sig.variadic && i + 1 == n;
-            let text = if variadic {
-                p.ty.strip_prefix("[]").unwrap_or(&p.ty)
-            } else {
-                &p.ty
-            };
+    /// The signature of a function, and its ext entries: the variadic flag with the variadic
+    /// parameter's slice type, and the results. Several results return their tuple.
+    fn signature(types: &Types<'_>, f: &Func, scope: &[String]) -> (Signature, Ext) {
+        let (variadic, last) = (f.variadic(), f.params.len().saturating_sub(1));
+        let param = |(at, p): (usize, &Named)| {
+            let spread = variadic && at == last;
+            let ty = p.ty.strip_prefix("...").filter(|_| spread).unwrap_or(&p.ty);
             Param {
-                name: if p.name.is_empty() {
-                    "_".into()
-                } else {
-                    p.name.clone()
-                },
-                kind: if variadic {
-                    ParamKind::Variadic
-                } else {
-                    ParamKind::Positional
-                },
-                ty: Some(type_ref(cx, text)),
-                optional: variadic,
+                name: Some(p.name.clone())
+                    .filter(|n| !n.is_empty())
+                    .unwrap_or("_".into()),
+                kind: spread
+                    .then_some(ParamKind::Variadic)
+                    .unwrap_or(ParamKind::Positional),
+                ty: Some(types.read(ty, scope)),
+                optional: spread,
                 default: None,
             }
-        })
-        .collect();
-    let returns = match sig.results.as_slice() {
-        [] => None,
-        [only] => Some(type_ref(cx, &only.ty)),
-        many => Some(TypeRef {
-            text: format!(
-                "({})",
-                many.iter()
-                    .map(|r| r.ty.as_str())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            ),
-            origin: Origin::Unknown,
-            target: None,
-            args: many.iter().map(|r| type_ref(cx, &r.ty)).collect(),
-            nullable: None,
-        }),
-    };
-    Signature {
-        params,
-        returns,
-        throws: vec![],
+        };
+        let params: Vec<Param> = f.params.iter().enumerate().map(param).collect();
+        let results: Vec<TypeRef> = f.results.iter().map(|r| types.read(&r.ty, scope)).collect();
+        let listed = f
+            .results
+            .iter()
+            .zip(&results)
+            .map(|(r, t)| match r.name.as_str() {
+                "" => json!({"type": t.text}),
+                name => json!({"name": name, "type": t.text}),
+            });
+        let listed: Vec<Value> = listed.collect();
+        let spread = params
+            .last()
+            .and_then(|p| p.ty.as_ref())
+            .filter(|_| variadic);
+        let ext = Ext::new().flag("variadic", variadic);
+        let ext = ext.text_opt("variadicParamType", spread.map(|t| format!("[]{}", t.text)));
+        let ext = ext.opt_value(
+            "results",
+            (!listed.is_empty()).then_some(Value::Array(listed)),
+        );
+        let texts: Vec<&str> = results.iter().map(|t| t.text.as_str()).collect();
+        let returns = match results.as_slice() {
+            [] => None,
+            [only] => Some(only.clone()),
+            many => Some(TypeRef {
+                args: many.to_vec(),
+                ..TypeRef::text(format!("({})", texts.join(", ")))
+            }),
+        };
+        let signature = Signature {
+            params,
+            returns,
+            throws: vec![],
+        };
+        (signature, ext)
     }
 }
 
-/// Reads Go type text into a model type reference, with its origin, its resolved target and its
-/// generic arguments.
-fn type_ref(cx: &ConvertContext<'_>, text: &str) -> TypeRef {
-    let text = text.trim();
-    let plain = TypeRef {
-        nullable: text.starts_with('*').then_some(true),
-        ..TypeRef::text(text)
-    };
-    match text.strip_prefix("untyped ") {
-        Some(rest) if !rest.is_empty() => TypeRef {
-            origin: Origin::Builtin,
-            ..plain
-        },
-        Some(_) => plain,
-        None => named_type(cx, text, plain),
-    }
-}
-
-/// The reference for a type text that names something, classified and with its arguments read.
-fn named_type(cx: &ConvertContext<'_>, text: &str, plain: TypeRef) -> TypeRef {
-    let Some(head) = element_head(text) else {
-        return plain;
-    };
-    let end = head
-        .find(|c: char| !(c.is_alphanumeric() || "_./-~".contains(c)))
-        .unwrap_or(head.len());
-    let (run, rest) = head.split_at(end);
-    if run.is_empty() || matches!(run, "func" | "struct" | "interface") {
-        return plain;
-    }
-    if cx.tparams.iter().any(|p| p == run) {
-        return TypeRef {
-            origin: Origin::TypeParam,
-            ..plain
-        };
-    }
-    let classified = classify(cx, run, plain);
-    let args = match rest.strip_prefix('[') {
-        Some(inner) if SQUARE.matching_close(rest, 0) == Some(rest.len() - 1) => {
-            split_top(&inner[..inner.len() - 1], ',')
-                .iter()
-                .map(|a| type_ref(cx, a))
-                .collect()
-        }
-        _ => vec![],
-    };
-    TypeRef { args, ..classified }
-}
-
-/// Decides where a referenced type comes from: this module, an external module, the standard
-/// library or the predeclared set. A type of this module links to its symbol when the module has
-/// it.
-fn classify(cx: &ConvertContext<'_>, run: &str, t: TypeRef) -> TypeRef {
-    let Some(i) = run.rfind('.') else {
-        return if PREDECLARED.contains(&run) {
-            TypeRef {
-                origin: Origin::Builtin,
-                ..t
-            }
-        } else {
-            t
-        };
-    };
-    let (path, name) = (&run[..i], &run[i + 1..]);
-    let internal = !cx.module.is_empty()
-        && (path == cx.module
-            || path
-                .strip_prefix(cx.module)
-                .is_some_and(|r| r.starts_with('/')));
-    if internal {
-        let id = format!("{path}.{name}");
-        let target = if cx.known.contains(&id) {
-            Some(id)
-        } else {
-            t.target.clone()
-        };
-        return TypeRef {
-            origin: Origin::Internal,
-            target,
-            ..t
-        };
-    }
-    let dotted = path.split('/').next().is_some_and(|f| f.contains('.'));
-    TypeRef {
-        origin: if dotted {
-            Origin::External
-        } else {
-            Origin::Builtin
-        },
-        ..t
-    }
-}
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "convert.test.rs"]
+mod tests;

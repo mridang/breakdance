@@ -1,0 +1,75 @@
+//! Unit tests for `convert`, kept beside the code they check.
+
+use super::*;
+
+/// The page of package `path` with the given body.
+fn page(path: &str, body: &str) -> Package {
+    let head = format!("<html><head><title>x package - {path} - Go Packages</title></head>");
+    Package::read(&format!("{head}<body>{body}</body></html>")).unwrap()
+}
+
+/// The module is the common path, cut to the root after a domain, with its major version.
+#[test]
+fn the_module_is_the_shared_root() {
+    let module = |paths: &[&str]| {
+        let pages: Vec<Package> = paths.iter().map(|p| page(p, "")).collect();
+        Conversion::module(&pages)
+    };
+    assert_eq!(
+        module(&["github.com/o/r/v3/a", "github.com/o/r/v3/b"]),
+        "github.com/o/r/v3"
+    );
+    assert_eq!(
+        module(&["github.com/o/r/a/b", "github.com/o/r/a/c"]),
+        "github.com/o/r"
+    );
+    assert_eq!(module(&["ex.com/m/p"]), "ex.com/m/p");
+}
+
+/// A method goes under its receiver type, or is noted when the type is not on the page.
+#[test]
+fn methods_go_under_their_receiver() {
+    let pages = [page(
+        "ex.com/m",
+        "<h3 id=\"T\" data-kind=\"type\">t</h3><pre>type T struct{}</pre>\
+         <h4 id=\"T.M\" data-kind=\"method\">m</h4><pre>func (t *T) M(xs ...int) (int, error)</pre>\
+         <h4 id=\"G.X\" data-kind=\"method\">x</h4><pre>func (G) X()</pre>",
+    )];
+    let snapshot = Conversion::new(&pages).snapshot();
+    let m = snapshot
+        .symbols
+        .iter()
+        .find(|s| s.id == "ex.com/m.T.M")
+        .unwrap();
+    assert_eq!(m.modifiers, ["pointer-receiver"]);
+    assert_eq!(m.ext["variadicParamType"], "[]int");
+    let sig = m.signature.as_ref().unwrap();
+    assert_eq!(sig.params[0].kind, ParamKind::Variadic);
+    assert_eq!(sig.returns.as_ref().unwrap().text, "(int, error)");
+    let reasons: Vec<&str> = snapshot
+        .unresolved
+        .iter()
+        .map(|u| u.reason.as_str())
+        .collect();
+    assert!(reasons.contains(&"method X: receiver type G not on page"));
+}
+
+/// A `Deprecated:` paragraph deprecates the symbol, and the package is internal by its path.
+#[test]
+fn docs_deprecate_and_paths_hide() {
+    let pages = [page(
+        "ex.com/m/internal/p",
+        "<h3 id=\"F\" data-kind=\"function\">f</h3><pre>func F()</pre>\
+         <p>F does.</p><p>Deprecated: use G.</p>",
+    )];
+    let snapshot = Conversion::new(&pages).snapshot();
+    let f = snapshot
+        .symbols
+        .iter()
+        .find(|s| s.id.ends_with(".F"))
+        .unwrap();
+    let message = f.deprecated.as_ref().and_then(|d| d.message.as_deref());
+    assert_eq!(message, Some("use G."));
+    assert_eq!(f.visibility, Visibility::Internal);
+    assert_eq!(f.ext["visibility"], "internal");
+}

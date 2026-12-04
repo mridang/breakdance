@@ -1,12 +1,11 @@
 //! Entry points that read pkg.go.dev HTML pages into a snapshot.
 
-use super::convert::snapshot_from_dump;
-use super::model::Dump;
-use super::package_page::parse;
+use super::convert::Conversion;
+use super::page::Package;
 use crate::adapters::InputFormat;
 use crate::base::parser::LanguageParser;
-use crate::model::{Snapshot, Unresolved};
-use anyhow::ensure;
+use crate::model::Snapshot;
+use anyhow::{Result, ensure};
 
 /// The Go implementation of the language parser contract, accepting HTML input only.
 pub struct GoParser;
@@ -18,7 +17,7 @@ impl LanguageParser for GoParser {
     }
 
     /// Parses one or more HTML pages into a Go snapshot.
-    fn parse(&self, format: InputFormat, inputs: &[&str]) -> anyhow::Result<Snapshot> {
+    fn parse(&self, format: InputFormat, inputs: &[&str]) -> Result<Snapshot> {
         ensure!(
             self.formats().contains(&format),
             "go has no {format:?} input"
@@ -27,30 +26,12 @@ impl LanguageParser for GoParser {
     }
 }
 
-/// Parses one or more pkg.go.dev HTML pages into a snapshot, recording warnings as unresolved
-/// entries.
-pub fn adapt_html(pages: &[&str]) -> anyhow::Result<Snapshot> {
+/// Parses one or more pkg.go.dev HTML pages into a snapshot, noting what could not be read.
+pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
     ensure!(!pages.is_empty(), "no go HTML pages given");
-    let parsed = pages
+    let pages = pages
         .iter()
-        .map(|page| parse(page))
-        .collect::<anyhow::Result<Vec<_>>>()?;
-    let unresolved: Vec<Unresolved> = parsed
-        .iter()
-        .flat_map(|(pkg, warnings)| {
-            warnings.iter().map(move |reason| Unresolved {
-                symbol: Some(pkg.import_path.clone()),
-                reason: reason.clone(),
-            })
-        })
-        .collect();
-    let packages = parsed.into_iter().map(|(pkg, _)| pkg).collect();
-    let dump = Dump {
-        module: String::new(),
-        goos: String::new(),
-        goarch: String::new(),
-        tags: String::new(),
-        packages,
-    };
-    snapshot_from_dump(dump, "godoc-html (pkg.go.dev layout)", unresolved)
+        .map(|text| Package::read(text))
+        .collect::<Result<Vec<_>>>()?;
+    Ok(Conversion::new(&pages).snapshot())
 }

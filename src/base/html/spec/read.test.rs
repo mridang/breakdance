@@ -98,3 +98,24 @@ fn with_reads_the_element_by_the_given_function() {
     let p = Node(doc.root_element()).first("p").unwrap();
     assert_eq!(Read::With(tag).of(p, &[], None), Some("P".to_string()));
 }
+
+#[test]
+fn each_read_once_gives_its_first_value_and_all_gives_every_value() {
+    let words: fn(Node<'_>) -> Vec<String> =
+        |node| node.text().split(' ').map(String::from).collect();
+    let doc = Html::parse_fragment("<p>x y</p>");
+    let p = Node(doc.root_element()).first("p").unwrap();
+    assert_eq!(Read::Each(words).of(p, &[], None), Some("x".to_string()));
+    assert_eq!(
+        Read::Each(words).all(p, &[], None),
+        vec!["x".to_string(), "y".to_string()]
+    );
+}
+
+#[test]
+fn all_gives_the_one_value_of_any_other_read() {
+    let doc = Html::parse_fragment("<a href=\"x\">t</a>");
+    let a = Node(doc.root_element()).first("a").unwrap();
+    assert_eq!(Read::Text.all(a, &[], None), vec!["t".to_string()]);
+    assert!(Read::Attr("title").all(a, &[], None).is_empty());
+}

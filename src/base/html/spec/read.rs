@@ -28,6 +28,9 @@ pub enum Read {
     /// A hand-written read of the element, for what the other reads cannot say. `None` means the
     /// element has no value.
     With(fn(Node<'_>) -> Option<String>),
+    /// A hand-written read that gives several values from one element, in order. A field read
+    /// once takes the first of them; a field that reads [`many`](super::Field::many) takes all.
+    Each(fn(Node<'_>) -> Vec<String>),
 }
 
 impl Read {
@@ -43,7 +46,17 @@ impl Read {
             Read::Docs(docs) => Some(docs.read(node)),
             Read::Lines(breaks) => Some(Self::lines(node, breaks)),
             Read::With(read) => read(node),
+            Read::Each(read) => read(node).into_iter().next(),
             Read::Exists => None,
+        }
+    }
+
+    /// Every text this read takes from one element: all the values of [`Read::Each`], and the one
+    /// value, if any, of every other read.
+    pub fn all(&self, node: Node<'_>, skip: &[&str], links: Option<&dyn Links>) -> Vec<String> {
+        match self {
+            Read::Each(read) => read(node),
+            _ => self.of(node, skip, links).into_iter().collect(),
         }
     }
 

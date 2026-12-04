@@ -16,6 +16,9 @@ enum Select {
     /// The element right after the scope element, when it matches the selector. A member's own
     /// docblock, or a `dd` after its `dt`, is read this way.
     Beside(&'static str),
+    /// The elements that follow the scope element, as long as each one matches the selector. The
+    /// blocks after a heading, up to the first element that is not one, are read this way.
+    After(&'static str),
 }
 
 /// A field of a record. It selects one element, or every match when `many` is set, under the
@@ -51,6 +54,12 @@ impl Field {
     /// This is how a member's docblock is read from the element that follows its heading.
     pub const fn beside(name: &'static str, select: &'static str, read: Read) -> Self {
         Self::of(name, Select::Beside(select), read)
+    }
+
+    /// A field that reads the elements after the scope element, as long as each one matches
+    /// `select`. Read once, it takes the first of them; with [`Field::many`], every one.
+    pub const fn after(name: &'static str, select: &'static str, read: Read) -> Self {
+        Self::of(name, Select::After(select), read)
     }
 
     /// A field with no skipped elements, read once and not split.
@@ -100,7 +109,7 @@ impl Field {
             let texts: Vec<String> = self
                 .targets(scope)
                 .into_iter()
-                .filter_map(|node| self.read.of(node, self.skip, links))
+                .flat_map(|node| self.read.all(node, self.skip, links))
                 .flat_map(|text| self.parts(text))
                 .collect();
             return Some(Value::List(texts));
@@ -130,6 +139,14 @@ impl Field {
             Select::Within(css) => scope.all(css),
             Select::Itself => vec![scope],
             Select::Beside(_) => self.target(scope).into_iter().collect(),
+            Select::After(css) => {
+                let selector = Selector::parse(css).expect("static selector");
+                scope
+                    .next_siblings()
+                    .into_iter()
+                    .take_while(|next| selector.matches(&next.0))
+                    .collect()
+            }
         }
     }
 
@@ -147,6 +164,7 @@ impl Field {
                     .filter(|next| selector.matches(next))
                     .map(Node)
             }
+            Select::After(_) => self.targets(scope).into_iter().next(),
         }
     }
 }

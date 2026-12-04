@@ -1,20 +1,16 @@
-//! The Go language adapter: turns pkg.go.dev HTML into snapshots and exposes the Go rules.
-//! `package_page` reads one package page into the records of `model`, `decl` and `signature` read
-//! declaration text, `convert` builds the snapshot, and `ext` writes the JSON the symbols carry.
+//! The Go language adapter: turns pkg.go.dev HTML pages into snapshots, and exposes the Go rules.
+//! `page` describes a package page as a spec and reads it through views, `decl` reads declaration
+//! text, `types` reads type text, and `convert` builds the snapshot from the pages.
 
-/// Builds the snapshot from the dump the page readers produce.
+/// Builds the snapshot from the package pages.
 mod convert;
-/// The declaration readers: functions, methods, types and constant or variable blocks.
+/// Declaration text read into functions, named types and values.
 mod decl;
-/// The single place that writes a symbol's `ext` JSON.
-mod ext;
-/// The page model: the dump records, the object read from a page and the declaration context.
-mod model;
-/// One pkg.go.dev package page read into its package record and warnings.
-mod package_page;
-/// Entry points that read pkg.go.dev HTML into a snapshot, and the parser it implements.
+/// The page spec of a pkg.go.dev package page, and the views over what it reads.
+mod page;
+/// The parser entry points: the Go language parser and the HTML adapter.
 pub mod parser;
 /// The Go breakage rules.
 pub mod rules;
-/// The text readers for Go types and signatures: scans, lists, signatures and qualification.
-mod signature;
+/// Go type text qualified and read into type references.
+mod types;
