@@ -17,7 +17,9 @@
 //!   [`TypeSyntax::with_builtins_first`] and the `java.` and `jdk.` roots.
 //! - `dotnet/convert.rs`: `Ctx::parse` and `Ctx::origin`. The CLR `` `N `` arity suffix is read
 //!   by [`TypeSyntax::with_arity_suffix`], a trailing `*` by [`TypeSyntax::with_pointer`], and the
-//!   `[,]` ranks by [`TypeSyntax::with_rank_arrays`].
+//!   `[,]` ranks by [`TypeSyntax::with_rank_arrays`], a generic name is looked up with its arity
+//!   by [`TypeSyntax::with_arity_lookup`], and [`TypeSyntax::with_own_first`] keeps an assembly
+//!   named under `System.` its own.
 //! - `dart/types.rs`: `Names::type_ref`, `split_top` and the `TYPE_BRACKETS` constant. Dart sets
 //!   [`TypeSyntax::with_unmarked_nullable`] and matches bare names with [`Names::with_bare_names`].
 //! - `php/types.rs`: `Ctx::origin`, `TypeExpr::parse` and `depth_parts`. PHP sets
@@ -109,6 +111,11 @@ pub struct TypeSyntax {
     /// Whether a trailing `` `N `` arity suffix is stripped from a base name before lookup. The
     /// CLR writes its generic arity this way.
     arity_suffix: bool,
+    /// Whether a generic base name is looked up with its argument count appended as `` `N ``, the
+    /// way the CLR spells the name of a generic type.
+    arity_lookup: bool,
+    /// Whether a name of the analysed package is placed before the builtin names are checked.
+    own_first: bool,
     /// The hook that decides the origin of a base name first, from [`OriginHook`].
     origin_hook: Option<OriginHook>,
     /// The hook that parses each generic argument, from [`ArgumentHook`].
@@ -143,6 +150,8 @@ impl TypeSyntax {
             builtins_first: false,
             case_insensitive: false,
             arity_suffix: false,
+            arity_lookup: false,
+            own_first: false,
             origin_hook: None,
             argument_hook: None,
             text_arguments: false,
@@ -282,6 +291,24 @@ impl TypeSyntax {
         }
     }
 
+    /// This syntax where a generic base name is looked up with its argument count appended as
+    /// `` `N ``, so `Box<int>` is looked up as ``Box`1``, the way the CLR names a generic type.
+    pub const fn with_arity_lookup(self) -> Self {
+        Self {
+            arity_lookup: true,
+            ..self
+        }
+    }
+
+    /// This syntax where a name under the analysed package is internal even when it also lies
+    /// under a standard-library root. .NET needs this for an assembly named under `System.`.
+    pub const fn with_own_first(self) -> Self {
+        Self {
+            own_first: true,
+            ..self
+        }
+    }
+
     /// This syntax with a hook that decides the origin of a base name before the built-in rules.
     /// PHP uses it for namespace candidates, and Ruby uses it for the leading `::`.
     pub const fn with_origin(self, hook: OriginHook) -> Self {
@@ -397,7 +424,12 @@ impl TypeSyntax {
             }
             None => {
                 let (base, args) = self.split_generic(core);
-                let (origin, target) = self.origin(base, scope, names);
+                let key = if self.arity_lookup && !args.is_empty() {
+                    format!("{base}`{}", args.len())
+                } else {
+                    base.to_string()
+                };
+                let (origin, target) = self.origin(&key, scope, names);
                 let args = if self.text_arguments {
                     vec![]
                 } else {
@@ -509,7 +541,8 @@ impl TypeSyntax {
     /// The origin of a base name by the built-in rules, tried in order: a type parameter in scope,
     /// a builtin when builtins come first, a type the snapshot declares, a builtin, a name of the
     /// analysed package that the snapshot does not list, a qualified name from a dependency, and
-    /// otherwise an unknown bare name.
+    /// otherwise an unknown bare name. With the package first, a name of the analysed package is
+    /// placed before the builtins are.
     fn origin_by_rules(
         &self,
         base: &str,
@@ -525,10 +558,12 @@ impl TypeSyntax {
             (Origin::Builtin, None)
         } else if let Some(id) = declared {
             (Origin::Internal, Some(id))
-        } else if builtin {
+        } else if builtin && !self.own_first {
             (Origin::Builtin, None)
         } else if names.is_own(base, self.separator) {
             (Origin::Internal, None)
+        } else if builtin {
+            (Origin::Builtin, None)
         } else if base.contains(self.separator) {
             (Origin::External, None)
         } else {
