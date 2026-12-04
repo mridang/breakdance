@@ -1,4 +1,4 @@
-//! Unit tests for `sig_text`, kept beside the private code they check.
+//! Unit tests for `signature`, kept beside the code they check.
 
 use super::*;
 
@@ -46,4 +46,15 @@ fn html_signature_text_gives_names_optionality_rest_and_types() {
     assert_eq!(s.tparams.as_deref(), Some("<T extends object>"));
     let s = SigText::parse("new Base<T>(value: T): Base<T>");
     assert_eq!(s.ty.as_deref(), Some("Base<T>"));
+}
+
+#[test]
+fn html_type_parameters_keep_bounds_and_defaults() {
+    let tp = type_params("<T extends object = {}, U>");
+    assert_eq!(tp.len(), 2);
+    assert_eq!(tp[0].name, "T");
+    assert_eq!(tp[0].bounds[0].text, "object");
+    assert_eq!(tp[0].default.as_ref().unwrap().text, "{}");
+    assert_eq!(tp[1].name, "U");
+    assert!(tp[1].bounds.is_empty() && tp[1].default.is_none());
 }

@@ -1,4 +1,4 @@
-//! Unit tests for `dialect`, kept beside the code they check.
+//! Unit tests for `parser`, kept beside the code they check.
 
 use super::*;
 
