@@ -56,7 +56,7 @@ fn imported(name: &str) -> String {
     let o = run(&[
         "import",
         "rust",
-        &path("tests/fixtures/rust/samples/leakdemo.json"),
+        &path("tests/fixtures/rust/samples/leakdemo-html"),
         "--db",
         &db,
     ]);

@@ -2,16 +2,12 @@ use super::*;
 
 #[test]
 fn revisions_are_kept_apart() {
-    let snap = crate::adapters::adapt(
-        "rust",
-        include_str!("../../../tests/fixtures/rust/samples/leakdemo.json"),
-    )
-    .unwrap();
+    let snap = rust_snapshot();
     let mut store = Store::in_memory().unwrap();
-    let a = store.put(&snap, InputFormat::Json, &[]).unwrap();
+    let a = store.put(&snap, InputFormat::Html, &[]).unwrap();
     let mut smaller = snap.clone();
     smaller.symbols.truncate(1);
-    let b = store.put(&smaller, InputFormat::Json, &[]).unwrap();
+    let b = store.put(&smaller, InputFormat::Html, &[]).unwrap();
     assert_eq!(store.snapshot(a).unwrap(), snap);
     assert_eq!(store.snapshot(b).unwrap(), smaller);
     assert_eq!(store.resolve("latest").unwrap(), b);
@@ -19,13 +15,9 @@ fn revisions_are_kept_apart() {
 
 #[test]
 fn scalar_top_level_keys_become_snapshot_extras() {
-    let snap = crate::adapters::adapt(
-        "rust",
-        include_str!("../../../tests/fixtures/rust/samples/leakdemo.json"),
-    )
-    .unwrap();
+    let snap = rust_snapshot();
     let mut store = Store::in_memory().unwrap();
-    let id = store.put(&snap, InputFormat::Json, &[]).unwrap();
+    let id = store.put(&snap, InputFormat::Html, &[]).unwrap();
     assert_eq!(
         store.extras(id).unwrap().len(),
         0,

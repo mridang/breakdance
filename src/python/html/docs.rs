@@ -28,7 +28,7 @@ pub(super) fn docs_of(el: &ElementRef) -> Option<String> {
         {
             continue;
         }
-        let t = text_of(child);
+        let t = Source::Text.read(child);
         if !t.is_empty() {
             parts.push(t);
         }
@@ -43,6 +43,10 @@ pub(super) fn bases_of(el: &ElementRef) -> Vec<String> {
     c.children()
         .filter_map(ElementRef::wrap)
         .filter(|p| has_class(p, "doc-class-bases"))
-        .flat_map(|p| p.select(&sel("code")).map(text_of).collect::<Vec<_>>())
+        .flat_map(|p| {
+            p.select(&sel("code"))
+                .map(|e| Source::Text.read(e))
+                .collect::<Vec<_>>()
+        })
         .collect()
 }

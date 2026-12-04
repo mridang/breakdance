@@ -1,14 +1,8 @@
-//! Public entry points of the Rust adapter: rustdoc JSON and the HTML pages that stable `cargo doc`
-//! writes.
+//! Public entry point of the Rust adapter: the HTML pages that stable `cargo doc` writes.
 
-use super::{html, json};
+use super::html;
 use crate::model::Snapshot;
 use anyhow::Result;
-
-/// Convert rustdoc JSON (format_version 61) into a [`Snapshot`].
-pub fn adapt(input: &str) -> Result<Snapshot> {
-    json::adapt(input)
-}
 
 /// Convert the HTML pages stable `cargo doc` writes for one crate into a [`Snapshot`]. Pass every
 /// `.html` file under `target/doc/<crate>/`; pages that are not rustdoc pages are skipped.

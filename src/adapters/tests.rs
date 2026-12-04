@@ -60,13 +60,8 @@ fn dotnet_html_goes_through_the_docfx_html_adapter() {
 }
 
 #[test]
-fn json_still_goes_through_the_json_adapter() {
-    let s = adapt(
-        "rust",
-        include_str!("../../tests/fixtures/rust/samples/leakdemo.json"),
-    )
-    .unwrap();
-    assert_eq!(s.source.tool, "rustdoc-json");
-    assert!(adapt("rust", "{}").is_err());
+fn json_is_rejected_for_every_language() {
+    let json = r#"{"symbols": []}"#;
+    assert!(adapt("rust", json).is_err());
     assert!(adapt("cobol", "{}").is_err());
 }

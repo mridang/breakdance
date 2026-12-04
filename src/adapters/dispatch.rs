@@ -51,12 +51,6 @@ fn adapt_xml(language: &str, inputs: &[&str]) -> Result<Snapshot> {
     }
 }
 
-fn adapt_json(language: &str, inputs: &[&str]) -> Result<Snapshot> {
-    match language {
-        "rust" => match inputs {
-            [input] => rust::adapt(input),
-            _ => bail!("rust takes exactly one input, got {}", inputs.len()),
-        },
-        other => bail!("{other} has no JSON input; HTML is supported for {HTML_LANGUAGES:?}"),
-    }
+fn adapt_json(language: &str, _inputs: &[&str]) -> Result<Snapshot> {
+    bail!("{language} has no JSON input; HTML is supported for {HTML_LANGUAGES:?}")
 }

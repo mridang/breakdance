@@ -1,13 +1,25 @@
 use super::*;
 
+const SAMPLE: &str = "tests/fixtures/rust/samples/leakdemo-html";
+
+/// The HTML pages of a directory, sorted and concatenated the way `import` stores them.
+fn html_bytes(rel: &str) -> Vec<u8> {
+    let mut files: Vec<_> = std::fs::read_dir(path(rel))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e == "html"))
+        .collect();
+    files.sort();
+    files
+        .iter()
+        .flat_map(|p| std::fs::read(p).unwrap())
+        .collect()
+}
+
 #[test]
 fn stored_symbol_count_matches_the_snapshot() {
     let db = imported("count.db");
-    let o = run(&[
-        "import",
-        "rust",
-        &path("tests/fixtures/rust/samples/leakdemo.json"),
-    ]);
+    let o = run(&["import", "rust", &path(SAMPLE)]);
     let snap: serde_json::Value = serde_json::from_str(&stdout(&o)).unwrap();
     let want = snap["symbols"].as_array().unwrap().len() as i64;
     assert!(want > 0);
@@ -23,7 +35,7 @@ fn stored_symbol_count_matches_the_snapshot() {
 #[test]
 fn raw_blob_is_byte_equal_to_the_input_and_hashed() {
     let db = imported("raw.db");
-    let input = std::fs::read(path("tests/fixtures/rust/samples/leakdemo.json")).unwrap();
+    let input = html_bytes(SAMPLE);
     let c = rusqlite::Connection::open(&db).unwrap();
     let (sql, values) = Query::select()
         .columns([Revision::RawBlob, Revision::Sha256])
@@ -43,7 +55,7 @@ fn a_second_import_is_a_new_revision() {
     let o = run(&[
         "import",
         "rust",
-        &path("tests/fixtures/rust/samples/sample_api.json"),
+        &path("tests/fixtures/rust/samples/html"),
         "--db",
         &db,
     ]);

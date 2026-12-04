@@ -22,6 +22,19 @@ fn snapshot_files() -> Vec<std::path::PathBuf> {
     v
 }
 
+/// The pages of the Rust leak demo, as `cargo doc --document-private-items` writes them.
+pub(super) const RUST_PAGES: [&str; 5] = [
+    include_str!("../../../tests/fixtures/rust/samples/leakdemo-html/index.html"),
+    include_str!("../../../tests/fixtures/rust/samples/leakdemo-html/struct.Client.html"),
+    include_str!("../../../tests/fixtures/rust/samples/leakdemo-html/struct.Internals.html"),
+    include_str!("../../../tests/fixtures/rust/samples/leakdemo-html/struct.Response.html"),
+    include_str!("../../../tests/fixtures/rust/samples/leakdemo-html/trait.Transport.html"),
+];
+
+pub(super) fn rust_snapshot() -> crate::model::Snapshot {
+    crate::adapters::adapt_with("rust", InputFormat::Html, &RUST_PAGES).unwrap()
+}
+
 #[test]
 fn sha256_matches_known_vectors() {
     assert_eq!(

@@ -1,16 +1,26 @@
 use super::*;
 
 #[test]
-fn verify_names_the_unrepresented_json_keys_of_a_sample() {
-    let raw = std::fs::read_to_string(path("tests/fixtures/rust/samples/leakdemo.json")).unwrap();
-    let mut json: serde_json::Value = serde_json::from_str(&raw).unwrap();
-    json["zz_unmapped_field"] = serde_json::json!(true);
-    let copy = std::env::temp_dir().join("super-ast-verify-unmapped.json");
-    std::fs::write(&copy, json.to_string()).unwrap();
-    let o = run(&["verify", copy.to_str().unwrap(), "rust"]);
+fn verify_names_the_unrepresented_html_text_of_a_sample() {
+    let extra = std::env::temp_dir().join(format!(
+        "super-ast-verify-unmapped-{}.html",
+        std::process::id()
+    ));
+    std::fs::write(&extra, "<html><body><p>zz_unmapped_text</p></body></html>").unwrap();
+    let o = run(&[
+        "verify",
+        &path("tests/fixtures/rust/samples/leakdemo-html"),
+        extra.to_str().unwrap(),
+        "rust",
+        "--examples",
+        "100",
+    ]);
     let out = stdout(&o);
-    assert!(out.contains("JSON leaves unrepresented"), "{out}");
-    assert!(out.contains("zz_unmapped_field"), "{out}");
+    assert!(out.contains("HTML text nodes unrepresented"), "{out}");
+    assert!(
+        out.contains("html>body>p  1/1  e.g. \"zz_unmapped_text\""),
+        "{out}"
+    );
     assert_eq!(o.status.code(), Some(1));
 }
 

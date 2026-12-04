@@ -5,16 +5,21 @@ use crate::adapters;
 use crate::adapters::InputFormat;
 use crate::store::RawInput;
 use crate::store::Store;
-use serde_json::Value;
+use crate::store::tests::RUST_PAGES;
 
-fn stored(language: &str, format: InputFormat, text: &str) -> (Store, i64) {
-    let snap = adapters::adapt_with(language, format, &[text]).unwrap();
+fn stored(pages: &[String]) -> (Store, i64) {
+    let refs: Vec<&str> = pages.iter().map(String::as_str).collect();
+    let snap = adapters::adapt_with("rust", InputFormat::Html, &refs).unwrap();
     let mut store = Store::in_memory().unwrap();
-    let raw = RawInput {
-        name: "in".into(),
-        bytes: text.as_bytes().to_vec(),
-    };
-    let id = store.put(&snap, format, &[raw]).unwrap();
+    let raws: Vec<RawInput> = pages
+        .iter()
+        .enumerate()
+        .map(|(i, text)| RawInput {
+            name: format!("{i}.html"),
+            bytes: text.clone().into_bytes(),
+        })
+        .collect();
+    let id = store.put(&snap, InputFormat::Html, &raws).unwrap();
     (store, id)
 }
 
@@ -32,31 +37,21 @@ fn json_paths_collapse_arrays_and_nest_objects() {
 
 #[test]
 fn a_value_found_nowhere_in_the_rows_is_reported_with_its_path() {
-    let text = include_str!("../../../tests/fixtures/rust/samples/leakdemo.json");
-    let (store, id) = stored("rust", InputFormat::Json, text);
+    let pages: Vec<String> = RUST_PAGES.iter().map(|p| p.to_string()).collect();
+    let (store, id) = stored(&pages);
     let report = audit(&store, id).unwrap();
     assert!(report.examined > 0);
-    let name = report
-        .missing
-        .iter()
-        .find(|m| m.path == "types[].qualifiedName");
-    assert!(name.is_none(), "qualified names are stored as ids");
-    let mut doc: Value = serde_json::from_str(text).unwrap();
-    doc["zzTop"] = Value::String("top-sentinel".into());
-    doc["zzTampered"] = Value::Bool(true);
-    let tampered = doc.to_string();
-    let (store, id) = stored("rust", InputFormat::Json, &tampered);
+    let mut tampered = pages.clone();
+    tampered[0] = tampered[0].replacen("</body>", "<p>zz-tampered-sentinel</p></body>", 1);
+    assert_ne!(tampered[0], pages[0], "index.html has no body to tamper");
+    let (store, id) = stored(&tampered);
     let r = audit(&store, id).unwrap();
     let m = r
         .missing
         .iter()
-        .find(|m| m.path.ends_with("zzTampered"))
+        .find(|m| m.example == "zz-tampered-sentinel")
         .unwrap();
-    assert_eq!(m.example, "zzTampered: true");
-    assert!(
-        r.missing.iter().all(|m| m.path != "zzTop"),
-        "scalar top-level keys are kept as snapshot extras"
-    );
+    assert_eq!(m.path, "html>body>p");
 }
 
 #[test]

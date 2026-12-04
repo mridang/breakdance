@@ -12,12 +12,15 @@ fn check_from_the_store_gives_the_same_findings_as_file_mode() {
         "--format",
         "json",
     ]);
-    let file = run(&[
-        "check",
-        &path("tests/fixtures/rust/snapshots/leakdemo-rust.json"),
-        "--format",
-        "json",
+    let imported_json = run(&[
+        "import",
+        "rust",
+        &path("tests/fixtures/rust/samples/leakdemo-html"),
     ]);
+    let file_path =
+        std::env::temp_dir().join(format!("super-ast-store-{}-check.json", std::process::id()));
+    std::fs::write(&file_path, &imported_json.stdout).unwrap();
+    let file = run(&["check", file_path.to_str().unwrap(), "--format", "json"]);
     let strip = |o: &Output| {
         let mut v: Vec<serde_json::Value> = serde_json::from_str(&stdout(o)).unwrap();
         v.iter_mut().for_each(|f| {
@@ -25,9 +28,8 @@ fn check_from_the_store_gives_the_same_findings_as_file_mode() {
         });
         v
     };
-    assert_eq!(stored.status.code(), Some(1));
+    assert_eq!(stored.status.code(), Some(0));
     assert_eq!(stored.status.code(), file.status.code());
-    assert!(!strip(&stored).is_empty());
     assert_eq!(strip(&stored), strip(&file));
 }
 

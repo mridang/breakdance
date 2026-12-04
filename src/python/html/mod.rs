@@ -11,6 +11,7 @@ mod place;
 mod read;
 mod signature;
 
+use crate::base::html::{Source, has_class};
 use anyhow::{Result, bail};
 use scraper::{ElementRef, Html, Selector};
 use serde_json::{Map, Value, json};

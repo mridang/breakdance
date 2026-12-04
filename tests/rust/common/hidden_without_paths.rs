@@ -1,9 +1,6 @@
 //! Shared fixtures and helpers for the Rust adapter and rule tests.
 
 use super_ast::model::Snapshot;
-use super_ast::rust::adapt;
-
-use super::*;
 
 /// One rustdoc page: the skeleton `cargo doc` writes around `body`.
 pub fn rd_page(kind: &str, title: &str, body: &str) -> String {
@@ -25,10 +22,6 @@ pub const HTML_PT: &str = r##"<pre class="rust item-decl"><code>pub struct Pt&lt
 <div id="implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-Pt%3CT%3E" class="impl"><h3 class="code-header">impl&lt;T&gt; <a class="struct" href="struct.Pt.html" title="struct demo::inner::Pt">Pt</a>&lt;T&gt;</h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.get" class="method"><h4 class="code-header">pub fn <a href="#method.get" class="fn">get</a>(&amp;self, n: <a class="primitive" href="https://doc.rust-lang.org/1.96.0/std/primitive.usize.html">usize</a>) -&gt; T</h4></section></summary><div class="docblock"><p>Gets.</p></div></details></div></details></div>
 <h2 id="trait-implementations">Trait Implementations</h2>
 <div id="trait-implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-Clone-for-Pt%3CT%3E" class="impl"><h3 class="code-header">impl&lt;T: Clone&gt; <a class="trait" href="https://doc.rust-lang.org/1.96.0/core/clone/trait.Clone.html" title="trait core::clone::Clone">Clone</a> for <a class="struct" href="struct.Pt.html" title="struct demo::inner::Pt">Pt</a>&lt;T&gt;</h3></section></summary></details></div>"##;
-
-pub fn sample() -> Snapshot {
-    adapt(SAMPLE).unwrap()
-}
 
 pub fn symbol_mut<'a>(snap: &'a mut Snapshot, id: &str) -> &'a mut super_ast::model::Symbol {
     snap.symbols

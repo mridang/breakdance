@@ -23,23 +23,19 @@ fn every_snapshot_round_trips_through_the_rows() {
 
 #[test]
 fn raw_inputs_come_back_byte_equal_and_split_again() {
-    let snap = crate::adapters::adapt(
-        "rust",
-        include_str!("../../../tests/fixtures/rust/samples/leakdemo.json"),
-    )
-    .unwrap();
+    let snap = rust_snapshot();
     let inputs = vec![
         RawInput {
-            name: "a.json".into(),
+            name: "a.html".into(),
             bytes: vec![0, 159, 146, 150],
         },
         RawInput {
-            name: "b.json".into(),
-            bytes: b"{}".to_vec(),
+            name: "b.html".into(),
+            bytes: b"<p>x</p>".to_vec(),
         },
     ];
     let mut store = Store::in_memory().unwrap();
-    let id = store.put(&snap, InputFormat::Json, &inputs).unwrap();
+    let id = store.put(&snap, InputFormat::Html, &inputs).unwrap();
     let rev = store.revision(id).unwrap();
     assert_eq!(rev.inputs, inputs);
     assert_eq!(rev.sha256.len(), 64);

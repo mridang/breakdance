@@ -10,10 +10,10 @@ pub(super) fn read_object(el: ElementRef, in_class: bool) -> Option<(String, Ite
         Some(h) => (
             h.select(&sel("code"))
                 .next()
-                .map(text_of)
+                .map(|e| Source::Text.read(e))
                 .unwrap_or_default(),
             h.select(&sel("span.doc-labels small.doc-label"))
-                .map(text_of)
+                .map(|e| Source::Text.read(e))
                 .collect::<Vec<_>>(),
         ),
         None => (String::new(), vec![]),

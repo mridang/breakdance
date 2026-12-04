@@ -1,7 +1,7 @@
 # super-ast
 
 Detect breaking API changes across languages. Each language's own documentation tool writes the
-public API as HTML (PHP writes XML, Rust writes JSON or HTML); a Rust binary reads that output and
+public API as HTML (PHP writes XML, Rust writes HTML); a Rust binary reads that output and
 normalises it into one language-agnostic snapshot that can be checked and queried.
 
 ```
@@ -25,7 +25,7 @@ super-ast ir rules --language <language>
 
 `<language>` is one of: `java dotnet php python ruby typescript go rust swift dart`. `import` takes one
 or more inputs. A directory contributes every `.html` or `.htm` file under it. `php` takes exactly one
-phpDocumentor `structure.xml`, and `rust` takes exactly one rustdoc JSON file. Without `-o` the snapshot
+phpDocumentor `structure.xml`, and `rust` takes the HTML pages of `cargo doc`, as a directory or as files. Without `-o` the snapshot
 goes to stdout. Snapshots follow `src/model/` (`schema_version` 1).
 
 `check` loads each snapshot separately, applies the policy and prints the API leaks it finds. Exit code:
@@ -56,7 +56,7 @@ below assume this repository is checked out at `$SUPER_AST`. Sample outputs are 
 | Ruby | YARD `doc` | sources | HTML |
 | TypeScript | TypeDoc `--html` | sources + tsconfig | HTML |
 | Go | pkgsite HTML (`golang.org/x/pkgsite` v0.7.0, pkg.go.dev layout) | module served locally | HTML |
-| Rust | rustdoc JSON, or the HTML of stable `cargo doc` | a lib crate; nightly only for JSON | JSON or HTML |
+| Rust | HTML of stable `cargo doc` | a lib crate | HTML |
 | Swift | DocC HTML pages | a buildable SwiftPM package | HTML |
 | Dart | `dart doc` | `dart pub get` done | HTML |
 
@@ -138,15 +138,12 @@ The host GOOS/GOARCH decides what pkgsite sees; run once per target platform if 
 
 ### Rust
 ```bash
-devbox run -- cargo +nightly rustdoc --lib -- -Z unstable-options --output-format json
-# output: target/doc/<crate>.json   (add --features / --all-features / -p <crate> as needed)
+devbox run -- cargo doc --no-deps --lib
+# output: target/doc/<crate>/   (add --features / --all-features / -p <crate> as needed)
+super-ast import rust target/doc/<crate>/
 ```
-Binary-only crates have no API. The rustdoc JSON `format_version` must match what the adapter
-supports (61 at the time of writing).
-
-The HTML that stable `cargo doc` writes is read too, with no nightly: `cargo doc --no-deps --lib`,
-then `super-ast import rust target/doc/<crate>/` (the directory, not `index.html`). Crates that need
-a nightly feature to build cannot be documented on stable, so they still need the JSON path.
+Binary-only crates have no API, so there is nothing to document. Pass the directory, not `index.html`.
+The HTML is read as stable `cargo doc` writes it; no nightly toolchain is needed.
 
 ### Swift
 The input is the DocC HTML pages of the package, read from one directory (see `src/swift/parser.rs`). Symbol
@@ -211,7 +208,8 @@ public-API symbols (they report for themselves), so the enclosing classes and pa
 the reach are not listed. `--all-reaching` lifts that and prints every enclosing symbol too.
 
 **Known limits of the demo snapshots** (the leak-demo fixtures under `tests/fixtures`): TypeScript's unexported `Hidden` has no
-symbol; rust's `doc(hidden)` is absent from rustdoc JSON; dotnet and swift plant a public type marked
+symbol; rust's `doc(hidden)` is absent from the `cargo doc` HTML, and that HTML marks no item as private, so the
+rust leak demo shows no leak; dotnet and swift plant a public type marked
 internal because a true internal leak cannot compile. Types the extractor could not resolve are not
 checked (origin `unknown`).
 

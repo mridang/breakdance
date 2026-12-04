@@ -1,4 +1,4 @@
-//! Parser-level Rust tests: JSON and HTML inputs through the public adapter entry points.
+//! Parser-level Rust tests: HTML inputs through the public adapter entry point.
 
 mod html_enum_variants_and_their_fields;
 mod html_rejects_input_that_is_not_rustdoc;

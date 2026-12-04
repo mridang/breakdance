@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
-# Builds the leakdemo-rust workspace and writes its rustdoc JSON API to tests/fixtures/rust/samples/leakdemo.json.
-# The rustdoc JSON format is unstable, so the nightly toolchain is kept inside the project (.devbox/rustup).
+# Builds the leakdemo-rust workspace and writes the stable cargo doc HTML of demo_lib to
+# tests/fixtures/rust/samples/leakdemo-html. The private items are documented too, as the leak
+# demo needs them. all.html is skipped; the rest of the pages (index and item pages) are copied.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../../.." && pwd)"
-OUT="${1:-$ROOT/tests/fixtures/rust/samples/leakdemo.json}"
-export RUSTUP_HOME="$ROOT/.devbox/rustup"
-rustup toolchain install nightly --profile minimal --no-self-update >&2
-# The devbox cargo is not a rustup proxy, so put the nightly toolchain's bin directory first.
-export PATH="$(dirname "$(rustup which --toolchain nightly cargo)"):$PATH"
+OUT="${1:-$ROOT/tests/fixtures/rust/samples/leakdemo-html}"
 cd "$HERE"
-cargo rustdoc -p demo_lib --lib -- -Z unstable-options --output-format json --document-private-items
-cp target/doc/demo_lib.json "$OUT"
+cargo doc --no-deps -p demo_lib --document-private-items --color never
+mkdir -p "$OUT"
+find "$OUT" -maxdepth 1 -name '*.html' -delete
+find target/doc/demo_lib -maxdepth 1 -name '*.html' ! -name all.html -exec cp {} "$OUT/" \;
 echo "wrote $OUT"

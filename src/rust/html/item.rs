@@ -32,7 +32,14 @@ pub(crate) fn item(page: &Page, acc: &mut Acc, krate: &str) {
     if raw.contains("variants omitted") {
         sym.ext.insert("has_stripped_variants".into(), json!(true));
     }
-    for line in raw.lines().map(str::trim).filter(|l| l.starts_with("#[")) {
+    let attrs: Vec<String> = decl_el
+        .map(|e| {
+            e.select(&sel("div.code-attribute"))
+                .map(|a| ws(&raw_text(a, keep)))
+                .collect()
+        })
+        .unwrap_or_default();
+    for line in &attrs {
         let ann = line
             .trim_start_matches("#[")
             .trim_end_matches(']')
@@ -79,3 +86,7 @@ pub(crate) fn item(page: &Page, acc: &mut Acc, krate: &str) {
     acc.symbols.append(&mut members.symbols);
     acc.unresolved.append(&mut members.unresolved);
 }
+
+#[cfg(test)]
+#[path = "item.test.rs"]
+mod tests;
