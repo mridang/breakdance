@@ -1,10 +1,7 @@
 //! The Ruby property type rule: a property whose declared type text changes.
 
-use super::finding::finding;
-use super::symbols::{matched, symbols};
+use super::facts::symbols::Symbols;
 use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::ir::schema;
-use crate::ir::vocab::SymbolKind;
 use anyhow::Result;
 use rusqlite::Connection;
 
@@ -35,25 +32,20 @@ impl Rule for PropertyTypeChanged {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = (symbols(conn, pair.old)?, symbols(conn, pair.new)?);
-        let mut out = Vec::new();
-        for (o, n) in matched(&old, &new) {
-            if o.kind != Some(SymbolKind::Property) || n.kind != Some(SymbolKind::Property) {
-                continue;
+        let old = Symbols::load(conn, pair.old)?;
+        let new = Symbols::load(conn, pair.new)?;
+        old.each_pair(&new, |c| {
+            if !c.old.is_property() || !c.new.is_property() {
+                return Ok(Vec::new());
             }
-            if let (Some(a), Some(b)) = (o.type_id, n.type_id) {
-                let from = schema::type_row(conn, a)?.text;
-                let to = schema::type_row(conn, b)?.text;
-                if from != to {
-                    out.push(finding(
-                        self,
-                        o,
-                        n,
-                        &[("from", from.as_str()), ("to", to.as_str())],
-                    ));
+            let from = c.old.type_text(conn)?;
+            let to = c.new.type_text(conn)?;
+            Ok(match (from, to) {
+                (Some(from), Some(to)) if from != to => {
+                    vec![c.finding(self, &[("from", from.as_str()), ("to", to.as_str())])]
                 }
-            }
-        }
-        Ok(out)
+                _ => Vec::new(),
+            })
+        })
     }
 }

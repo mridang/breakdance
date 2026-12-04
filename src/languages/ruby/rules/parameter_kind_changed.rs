@@ -1,10 +1,7 @@
 //! The Ruby parameter kind rule: a parameter whose kind changes, such as positional to keyword.
 
-use super::finding::finding;
-use super::params::same_name;
-use super::symbols::{callable, matched, symbols};
+use super::facts::symbols::Symbols;
 use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::ir::schema;
 use anyhow::Result;
 use rusqlite::Connection;
 
@@ -35,34 +32,29 @@ impl Rule for ParameterKindChanged {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = (symbols(conn, pair.old)?, symbols(conn, pair.new)?);
-        let mut out = Vec::new();
-        for (o, n) in matched(&old, &new) {
-            if !callable(o) {
-                continue;
+        let old = Symbols::load(conn, pair.old)?;
+        let new = Symbols::load(conn, pair.new)?;
+        old.each_pair(&new, |c| {
+            if !c.old.is_callable() {
+                return Ok(Vec::new());
             }
-            let before = schema::params_of(conn, o.id)?;
-            let after = schema::params_of(conn, n.id)?;
-            for p in &before {
-                let Some(q) = same_name(&p.name, &after) else {
-                    continue;
-                };
-                if let (Some(from), Some(to)) = (p.param_kind, q.param_kind) {
-                    if from != to {
-                        out.push(finding(
-                            self,
-                            o,
-                            n,
-                            &[
-                                ("param", p.name.as_str()),
-                                ("from", from.as_str()),
-                                ("to", to.as_str()),
-                            ],
-                        ));
-                    }
-                }
-            }
-        }
-        Ok(out)
+            let before = c.old.parameters(conn)?;
+            let after = c.new.parameters(conn)?;
+            let pairs = before.paired_by_name(&after);
+            Ok(pairs
+                .iter()
+                .filter_map(|p| match (p.old.param_kind, p.new.param_kind) {
+                    (Some(from), Some(to)) if from != to => Some(c.finding(
+                        self,
+                        &[
+                            ("param", p.old.name.as_str()),
+                            ("from", from.as_str()),
+                            ("to", to.as_str()),
+                        ],
+                    )),
+                    _ => None,
+                })
+                .collect())
+        })
     }
 }

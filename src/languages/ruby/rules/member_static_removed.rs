@@ -1,8 +1,6 @@
 //! The Ruby member scope rule: a public singleton method or property that becomes an instance member.
 
-use super::finding::finding;
-use super::scope::scope_changed;
-use super::symbols::symbols;
+use super::facts::symbols::Symbols;
 use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
@@ -36,10 +34,12 @@ impl Rule for MemberStaticRemoved {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = (symbols(conn, pair.old)?, symbols(conn, pair.new)?);
-        Ok(scope_changed(&old, &new, false)
-            .into_iter()
-            .map(|(o, n)| finding(self, o, n, &[]))
+        let old = Symbols::load(conn, pair.old)?;
+        let new = Symbols::load(conn, pair.new)?;
+        Ok(old
+            .scope_changes(&new, false)
+            .iter()
+            .map(|c| c.finding(self, &[]))
             .collect())
     }
 }

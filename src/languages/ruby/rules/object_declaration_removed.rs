@@ -1,8 +1,6 @@
 //! The Ruby removal rule: a public member that is gone, unless a superclass still provides it.
 
-use super::ancestry::reachable_through_ancestor;
-use super::scope::scope_twin_of;
-use super::symbols::symbols;
+use super::facts::symbols::Symbols;
 use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 use crate::ir::rules::object_removed::ObjectRemoved;
 use anyhow::Result;
@@ -40,28 +38,21 @@ impl Rule for ObjectDeclarationRemoved {
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
         let found = ObjectRemoved.check(conn, pair)?;
-        if found.is_empty() {
-            return Ok(found);
-        }
-        let old = symbols(conn, pair.old)?;
-        let new = symbols(conn, pair.new)?;
-        let mut kept = Vec::new();
-        for f in found {
-            let f = Finding {
-                rule: self.id(),
-                ..f
-            };
-            let moved = match old.get(&f.symbol) {
-                Some(row) => {
-                    reachable_through_ancestor(conn, row, &new)?
-                        || scope_twin_of(row, &new).is_some()
-                }
-                None => false,
-            };
-            if !moved {
-                kept.push(f);
-            }
-        }
-        Ok(kept)
+        let old = Symbols::load(conn, pair.old)?;
+        let new = Symbols::load(conn, pair.new)?;
+        let kept: Vec<Option<Finding>> = found
+            .into_iter()
+            .map(|f| -> Result<Option<Finding>> {
+                let moved = match old.get(&f.symbol) {
+                    Some(member) => member.is_moved(conn, &new)?,
+                    None => false,
+                };
+                Ok((!moved).then(|| Finding {
+                    rule: self.id(),
+                    ..f
+                }))
+            })
+            .collect::<Result<Vec<Option<Finding>>>>()?;
+        Ok(kept.into_iter().flatten().collect())
     }
 }

@@ -1,10 +1,7 @@
 //! The Ruby parameter removal rule: a callable that stops accepting a parameter it used to take.
 
-use super::finding::finding;
-use super::param_diff::removed_parameters;
-use super::symbols::{callable, matched, symbols};
+use super::facts::symbols::Symbols;
 use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::ir::schema;
 use anyhow::Result;
 use rusqlite::Connection;
 
@@ -38,18 +35,19 @@ impl Rule for ParameterDeclarationRemoved {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = (symbols(conn, pair.old)?, symbols(conn, pair.new)?);
-        let mut out = Vec::new();
-        for (o, n) in matched(&old, &new) {
-            if !callable(o) {
-                continue;
+        let old = Symbols::load(conn, pair.old)?;
+        let new = Symbols::load(conn, pair.new)?;
+        old.each_pair(&new, |c| {
+            if !c.old.is_callable() {
+                return Ok(Vec::new());
             }
-            let before = schema::params_of(conn, o.id)?;
-            let after = schema::params_of(conn, n.id)?;
-            for name in removed_parameters(&before, &after) {
-                out.push(finding(self, o, n, &[("param", name.as_str())]));
-            }
-        }
-        Ok(out)
+            let before = c.old.parameters(conn)?;
+            let after = c.new.parameters(conn)?;
+            let removed = before.removed_by(&after);
+            Ok(removed
+                .iter()
+                .map(|name| c.finding(self, &[("param", name.as_str())]))
+                .collect())
+        })
     }
 }

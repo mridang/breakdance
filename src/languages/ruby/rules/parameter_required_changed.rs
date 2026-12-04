@@ -1,10 +1,7 @@
 //! The Ruby required rule: an optional parameter that becomes required.
 
-use super::finding::finding;
-use super::params::same_name;
-use super::symbols::{callable, matched, symbols};
+use super::facts::symbols::Symbols;
 use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::ir::schema;
 use anyhow::Result;
 use rusqlite::Connection;
 
@@ -36,22 +33,20 @@ impl Rule for ParameterRequiredChanged {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = (symbols(conn, pair.old)?, symbols(conn, pair.new)?);
-        let mut out = Vec::new();
-        for (o, n) in matched(&old, &new) {
-            if !callable(o) {
-                continue;
+        let old = Symbols::load(conn, pair.old)?;
+        let new = Symbols::load(conn, pair.new)?;
+        old.each_pair(&new, |c| {
+            if !c.old.is_callable() {
+                return Ok(Vec::new());
             }
-            let before = schema::params_of(conn, o.id)?;
-            let after = schema::params_of(conn, n.id)?;
-            for p in &before {
-                if let Some(q) = same_name(&p.name, &after) {
-                    if p.optional && !q.optional {
-                        out.push(finding(self, o, n, &[("param", p.name.as_str())]));
-                    }
-                }
-            }
-        }
-        Ok(out)
+            let before = c.old.parameters(conn)?;
+            let after = c.new.parameters(conn)?;
+            let pairs = before.paired_by_name(&after);
+            Ok(pairs
+                .iter()
+                .filter(|p| p.old.optional && !p.new.optional)
+                .map(|p| c.finding(self, &[("param", p.old.name.as_str())]))
+                .collect())
+        })
     }
 }

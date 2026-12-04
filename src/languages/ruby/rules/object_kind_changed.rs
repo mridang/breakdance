@@ -1,9 +1,7 @@
 //! The Ruby kind rule: a public class that becomes a module, or a module that becomes a class.
 
-use super::finding::finding;
-use super::symbols::{is_namespace, matched, symbols};
+use super::facts::symbols::Symbols;
 use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::ir::vocab::Visibility;
 use anyhow::Result;
 use rusqlite::Connection;
 
@@ -34,20 +32,15 @@ impl Rule for ObjectKindChanged {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = (symbols(conn, pair.old)?, symbols(conn, pair.new)?);
-        let mut out = Vec::new();
-        for (o, n) in matched(&old, &new) {
-            let (Some(before), Some(after)) = (o.kind, n.kind) else {
-                continue;
-            };
-            if before != after
-                && is_namespace(before)
-                && is_namespace(after)
-                && o.visibility != Some(Visibility::Private)
-            {
-                out.push(finding(self, o, n, &[("to", after.as_str())]));
-            }
-        }
-        Ok(out)
+        let old = Symbols::load(conn, pair.old)?;
+        let new = Symbols::load(conn, pair.new)?;
+        old.each_pair(&new, |c| {
+            Ok(match c.new.kind() {
+                Some(after) if c.changes_namespace_kind() => {
+                    vec![c.finding(self, &[("to", after.as_str())])]
+                }
+                _ => Vec::new(),
+            })
+        })
     }
 }

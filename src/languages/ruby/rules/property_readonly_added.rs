@@ -1,10 +1,7 @@
 //! The Ruby property rule: a public property that becomes read-only.
 
-use super::finding::finding;
-use super::symbols::{matched, symbols};
+use super::facts::symbols::Symbols;
 use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::ir::schema;
-use crate::ir::vocab::{Modifier, SymbolKind};
 use anyhow::Result;
 use rusqlite::Connection;
 
@@ -16,13 +13,6 @@ use rusqlite::Connection;
 /// It breaks users because assignments such as `client.name = value` raise `NoMethodError`.
 /// Exceptions: a property that was already read-only, or that gains a writer, is not reported.
 pub(crate) struct PropertyReadonlyAdded;
-
-/// True when the symbol carries the readonly modifier.
-pub(crate) fn readonly(conn: &Connection, symbol_id: i64) -> Result<bool> {
-    Ok(schema::modifiers_of(conn, symbol_id)?
-        .iter()
-        .any(|m| m.modifier == Some(Modifier::Readonly)))
-}
 
 impl Rule for PropertyReadonlyAdded {
     fn category(&self) -> Category {
@@ -42,16 +32,17 @@ impl Rule for PropertyReadonlyAdded {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = (symbols(conn, pair.old)?, symbols(conn, pair.new)?);
-        let mut out = Vec::new();
-        for (o, n) in matched(&old, &new) {
-            if o.kind != Some(SymbolKind::Property) || n.kind != Some(SymbolKind::Property) {
-                continue;
+        let old = Symbols::load(conn, pair.old)?;
+        let new = Symbols::load(conn, pair.new)?;
+        old.each_pair(&new, |c| {
+            if !c.old.is_property() || !c.new.is_property() {
+                return Ok(Vec::new());
             }
-            if !readonly(conn, o.id)? && readonly(conn, n.id)? {
-                out.push(finding(self, o, n, &[]));
+            if !c.old.is_readonly(conn)? && c.new.is_readonly(conn)? {
+                Ok(vec![c.finding(self, &[])])
+            } else {
+                Ok(Vec::new())
             }
-        }
-        Ok(out)
+        })
     }
 }

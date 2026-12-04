@@ -1,8 +1,6 @@
 //! The Ruby return rule: a method whose declared return type text changes.
 
-use super::finding::finding;
-use super::return_text::return_text;
-use super::symbols::{callable, matched, symbols};
+use super::facts::symbols::Symbols;
 use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
@@ -35,23 +33,20 @@ impl Rule for ReturnTypeChanged {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = (symbols(conn, pair.old)?, symbols(conn, pair.new)?);
-        let mut out = Vec::new();
-        for (o, n) in matched(&old, &new) {
-            if !callable(o) {
-                continue;
+        let old = Symbols::load(conn, pair.old)?;
+        let new = Symbols::load(conn, pair.new)?;
+        old.each_pair(&new, |c| {
+            if !c.old.is_callable() {
+                return Ok(Vec::new());
             }
-            if let (Some(from), Some(to)) = (return_text(conn, o.id)?, return_text(conn, n.id)?) {
-                if from != to {
-                    out.push(finding(
-                        self,
-                        o,
-                        n,
-                        &[("from", from.as_str()), ("to", to.as_str())],
-                    ));
+            let from = c.old.return_text(conn)?;
+            let to = c.new.return_text(conn)?;
+            Ok(match (from, to) {
+                (Some(from), Some(to)) if from != to => {
+                    vec![c.finding(self, &[("from", from.as_str()), ("to", to.as_str())])]
                 }
-            }
-        }
-        Ok(out)
+                _ => Vec::new(),
+            })
+        })
     }
 }

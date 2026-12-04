@@ -1,23 +1,23 @@
 //! Breaking-change rule tests for the Ruby adapter, one module per rule file, through the public
 //! rules API.
 
-mod constant_value;
+mod class_superclass_changed;
+mod constant_value_changed;
 mod fixtures;
-mod member_scope;
-mod object_removed;
-mod parameter_default;
-mod parameter_kind;
-mod parameter_removed;
-mod parameter_required;
-mod parameter_type;
-mod property_readonly;
-mod property_type;
-mod required_parameter;
-mod return_type;
+mod member_static_added;
+mod object_declaration_removed;
+mod object_kind_changed;
+mod object_visibility_narrowed;
+mod parameter_declaration_removed;
+mod parameter_default_changed;
+mod parameter_kind_changed;
+mod parameter_required_added;
+mod parameter_required_changed;
+mod parameter_type_changed;
+mod property_readonly_added;
+mod property_type_changed;
+mod return_type_changed;
 mod run;
-mod superclass;
-mod type_kind;
-mod visibility;
 
 use super_ast::languages::ruby::rules::rules;
 

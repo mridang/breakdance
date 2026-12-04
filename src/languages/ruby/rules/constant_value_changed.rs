@@ -1,9 +1,8 @@
 //! The Ruby constant rule: a public constant whose assigned value changes.
 
-use super::finding::finding;
-use super::symbols::{matched, symbols};
+use super::facts::symbols::Symbols;
 use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::ir::vocab::{SymbolKind, Visibility};
+use crate::ir::vocab::SymbolKind;
 use anyhow::Result;
 use rusqlite::Connection;
 
@@ -36,23 +35,18 @@ impl Rule for ConstantValueChanged {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = (symbols(conn, pair.old)?, symbols(conn, pair.new)?);
-        let mut out = Vec::new();
-        for (o, n) in matched(&old, &new) {
-            if o.kind != Some(SymbolKind::Constant) || o.visibility != Some(Visibility::Public) {
-                continue;
+        let old = Symbols::load(conn, pair.old)?;
+        let new = Symbols::load(conn, pair.new)?;
+        old.each_pair(&new, |c| {
+            if c.old.kind() != Some(SymbolKind::Constant) || !c.old.is_public() {
+                return Ok(Vec::new());
             }
-            if let (Some(from), Some(to)) = (&o.value, &n.value) {
-                if from != to {
-                    out.push(finding(
-                        self,
-                        o,
-                        n,
-                        &[("from", from.as_str()), ("to", to.as_str())],
-                    ));
+            Ok(match (c.old.value(), c.new.value()) {
+                (Some(from), Some(to)) if from != to => {
+                    vec![c.finding(self, &[("from", from), ("to", to)])]
                 }
-            }
-        }
-        Ok(out)
+                _ => Vec::new(),
+            })
+        })
     }
 }

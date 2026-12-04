@@ -1,7 +1,6 @@
 //! The Ruby visibility rule: a public member that is narrowed to protected or private.
 
-use super::finding::finding;
-use super::symbols::{matched, rank, symbols};
+use super::facts::symbols::Symbols;
 use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
 use anyhow::Result;
 use rusqlite::Connection;
@@ -35,23 +34,15 @@ impl Rule for ObjectVisibilityNarrowed {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = (symbols(conn, pair.old)?, symbols(conn, pair.new)?);
-        let mut out = Vec::new();
-        for (o, n) in matched(&old, &new) {
-            let (Some(from), Some(to)) = (o.visibility, n.visibility) else {
-                continue;
-            };
-            if let (Some(before), Some(after)) = (rank(from), rank(to)) {
-                if after < before {
-                    out.push(finding(
-                        self,
-                        o,
-                        n,
-                        &[("from", from.as_str()), ("to", to.as_str())],
-                    ));
+        let old = Symbols::load(conn, pair.old)?;
+        let new = Symbols::load(conn, pair.new)?;
+        old.each_pair(&new, |c| {
+            Ok(match (c.old.visibility(), c.new.visibility()) {
+                (Some(from), Some(to)) if c.visibility_narrowed() => {
+                    vec![c.finding(self, &[("from", from.as_str()), ("to", to.as_str())])]
                 }
-            }
-        }
-        Ok(out)
+                _ => Vec::new(),
+            })
+        })
     }
 }

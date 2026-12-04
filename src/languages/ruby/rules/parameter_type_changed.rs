@@ -1,10 +1,7 @@
 //! The Ruby parameter type rule: a parameter whose declared type text changes.
 
-use super::finding::finding;
-use super::param_types::changed_types;
-use super::symbols::{callable, matched, symbols};
+use super::facts::symbols::Symbols;
 use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::ir::schema;
 use anyhow::Result;
 use rusqlite::Connection;
 
@@ -36,27 +33,28 @@ impl Rule for ParameterTypeChanged {
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let (old, new) = (symbols(conn, pair.old)?, symbols(conn, pair.new)?);
-        let mut out = Vec::new();
-        for (o, n) in matched(&old, &new) {
-            if !callable(o) {
-                continue;
+        let old = Symbols::load(conn, pair.old)?;
+        let new = Symbols::load(conn, pair.new)?;
+        old.each_pair(&new, |c| {
+            if !c.old.is_callable() {
+                return Ok(Vec::new());
             }
-            let before = schema::params_of(conn, o.id)?;
-            let after = schema::params_of(conn, n.id)?;
-            for (name, from, to) in changed_types(conn, &before, &after)? {
-                out.push(finding(
-                    self,
-                    o,
-                    n,
-                    &[
-                        ("param", name.as_str()),
-                        ("from", from.as_str()),
-                        ("to", to.as_str()),
-                    ],
-                ));
-            }
-        }
-        Ok(out)
+            let before = c.old.parameters(conn)?;
+            let after = c.new.parameters(conn)?;
+            let changed = before.type_changes(conn, &after)?;
+            Ok(changed
+                .iter()
+                .map(|(name, from, to)| {
+                    c.finding(
+                        self,
+                        &[
+                            ("param", name.as_str()),
+                            ("from", from.as_str()),
+                            ("to", to.as_str()),
+                        ],
+                    )
+                })
+                .collect())
+        })
     }
 }

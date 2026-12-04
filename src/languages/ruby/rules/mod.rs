@@ -1,29 +1,22 @@
 //! The Ruby breaking-change rules: the members, parameters and types a Ruby caller depends on.
 
-mod ancestry;
 mod class_superclass_changed;
 mod constant_value_changed;
-mod finding;
+mod facts;
 mod member_static_added;
 mod member_static_removed;
 mod object_declaration_removed;
 mod object_kind_changed;
 mod object_visibility_narrowed;
-mod param_diff;
-mod param_types;
 mod parameter_declaration_removed;
 mod parameter_default_changed;
 mod parameter_kind_changed;
 mod parameter_required_added;
 mod parameter_required_changed;
 mod parameter_type_changed;
-mod params;
 mod property_readonly_added;
 mod property_type_changed;
-mod return_text;
 mod return_type_changed;
-mod scope;
-mod symbols;
 
 use crate::ir::rule::Rule;
 use class_superclass_changed::ClassSuperclassChanged;
