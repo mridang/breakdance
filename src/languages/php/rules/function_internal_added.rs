@@ -1,10 +1,6 @@
-//! The PHP rule FUNCTION_INTERNAL_ADDED: A function is newly marked `@internal` in its
-//! documentation.
+//! The PHP rule FUNCTION_INTERNAL_ADDED: A function is newly marked `@internal`.
 
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::languages::php::rules::facts::comparison::Comparison;
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// A function is newly marked `@internal` in its documentation.
 ///
@@ -16,29 +12,15 @@ use rusqlite::Connection;
 /// Exceptions: a function that was already `@internal` is not reported again.
 pub struct FunctionInternalAdded;
 
-impl Rule for FunctionInternalAdded {
-    /// The rule id, as `breaking.txt` names it.
-    fn id(&self) -> &'static str {
-        "FUNCTION_INTERNAL_ADDED"
-    }
+impl Compare for FunctionInternalAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "FUNCTION_INTERNAL_ADDED",
+        severity: Severity::Breaking,
+        category: Category::Modifier,
+        message: "{symbol} became {detail}",
+    };
 
-    /// Every PHP breaking change is reported with breaking severity.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The generic category of the rule's findings.
-    fn category(&self) -> Category {
-        Category::Modifier
-    }
-
-    /// The message template of the rule.
-    fn message(&self) -> &'static str {
-        "{symbol} became {detail}"
-    }
-
-    /// Loads the old and new snapshots and returns one finding for each breaking change.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        Ok(Comparison::load(conn, pair)?.judge(self, |c| c.function_became_internal()))
+    fn hits(change: &Change) -> Vec<Hit> {
+        PhpChange::of(change).became_internal(|pair| PhpChange::stays(pair, SymbolKind::Function))
     }
 }

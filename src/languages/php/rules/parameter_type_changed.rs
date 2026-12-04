@@ -1,10 +1,6 @@
-//! The PHP rule PARAMETER_TYPE_CHANGED: A parameter's type changes to something other than the old
-//! type or the old type with `null` added.
+//! The PHP rule PARAMETER_TYPE_CHANGED: A parameter's type changes by more than adding `null`.
 
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::languages::php::rules::facts::comparison::Comparison;
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// A parameter's type changes to something other than the old type or the old type with `null`
 /// added.
@@ -17,29 +13,24 @@ use rusqlite::Connection;
 /// value.
 pub struct ParameterTypeChanged;
 
-impl Rule for ParameterTypeChanged {
-    /// The rule id, as `breaking.txt` names it.
-    fn id(&self) -> &'static str {
-        "PARAMETER_TYPE_CHANGED"
-    }
+impl Compare for ParameterTypeChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_TYPE_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Type,
+        message: "parameter of {symbol} changed type: {detail}",
+    };
 
-    /// Every PHP breaking change is reported with breaking severity.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The generic category of the rule's findings.
-    fn category(&self) -> Category {
-        Category::Type
-    }
-
-    /// The message template of the rule.
-    fn message(&self) -> &'static str {
-        "parameter of {symbol} changed type: {detail}"
-    }
-
-    /// Loads the old and new snapshots and returns one finding for each breaking change.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        Ok(Comparison::load(conn, pair)?.judge(self, |c| c.parameter_type_changed()))
+    fn hits(change: &Change) -> Vec<Hit> {
+        PhpChange::of(change).callable_hits(|pair| {
+            pair.old
+                .params()
+                .iter()
+                .zip(pair.new.params())
+                .map(|(o, n)| (o, o.written_type(), n.written_type()))
+                .filter(|(_, _, new)| !new.is_empty() && *new != "mixed")
+                .filter(|(_, old, new)| old != new && *new != format!("{old}|null"))
+                .map(|(o, old, new)| format!("{}: {} -> {new}", o.name(), PhpChange::label(old)))
+        })
     }
 }

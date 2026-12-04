@@ -1,71 +1,29 @@
-//! One parameter of a callable, read into the facts the rules compare.
+//! How a PHP parameter is passed.
 
-use crate::ir::schema::{ParamRow, params_of, type_row};
-use anyhow::Result;
-use rusqlite::Connection;
+use crate::ir::rules::core::param::Param;
 
-/// One parameter's facts: its name, type and the flags the rules compare.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Param {
-    pub(crate) name: String,
-    /// Passed by reference rather than by value.
-    pub(crate) by_ref: bool,
-    /// Has a default value, or is variadic; a caller may omit it.
-    pub(crate) optional: bool,
-    pub(crate) variadic: bool,
-    /// Declared type text, empty when the parameter has no type.
-    pub(crate) ty: String,
+/// The PHP facts of a parameter: whether it is variadic, passed by reference, or required.
+pub(crate) trait Passing {
+    /// Whether the parameter collects the remaining arguments, as `...$items` does.
+    fn is_variadic(&self) -> bool;
+
+    /// Whether the parameter is passed by reference, as `&$items` is.
+    fn is_by_ref(&self) -> bool;
+
+    /// Whether a caller must pass the parameter: it has no default and is not variadic.
+    fn is_required(&self) -> bool;
 }
 
-impl Param {
-    /// Reads the parameters of the callable with the given symbol id, in position order.
-    pub(crate) fn read_all(conn: &Connection, symbol_id: i64) -> Result<Vec<Self>> {
-        params_of(conn, symbol_id)?
-            .into_iter()
-            .map(|row| Param::read(conn, row))
-            .collect()
+impl Passing for Param {
+    fn is_variadic(&self) -> bool {
+        self.kind() == "variadic"
     }
 
-    /// Reads one parameter row into the facts the rules compare.
-    fn read(conn: &Connection, row: ParamRow) -> Result<Self> {
-        let ty = match row.type_id {
-            Some(id) => type_row(conn, id)?.text,
-            None => String::new(),
-        };
-        Ok(Param {
-            name: row.name,
-            by_ref: row.source_kind == "by_ref",
-            optional: row.optional,
-            variadic: row.source_kind == "variadic",
-            ty,
-        })
+    fn is_by_ref(&self) -> bool {
+        self.kind() == "by_ref"
     }
 
-    /// A caller must pass the parameter: it is neither optional nor variadic.
-    pub(crate) fn is_required(&self) -> bool {
-        !self.optional && !self.variadic
-    }
-
-    /// A caller may omit the parameter: it is optional and not variadic.
-    pub(crate) fn is_optional_positional(&self) -> bool {
-        self.optional && !self.variadic
-    }
-
-    /// The kind word a message shows: `variadic` or `positional`.
-    pub(crate) fn kind_word(&self) -> &'static str {
-        if self.variadic {
-            "variadic"
-        } else {
-            "positional"
-        }
-    }
-
-    /// The type as a message shows it: `no type` when the type text is empty.
-    pub(crate) fn type_label(&self) -> &str {
-        if self.ty.is_empty() {
-            "no type"
-        } else {
-            &self.ty
-        }
+    fn is_required(&self) -> bool {
+        !self.is_optional() && !self.is_variadic()
     }
 }

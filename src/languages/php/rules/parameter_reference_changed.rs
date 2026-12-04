@@ -1,10 +1,6 @@
-//! The PHP rule PARAMETER_REFERENCE_CHANGED: A parameter switches between by-value and by-
-//! reference, matched by position.
+//! The PHP rule PARAMETER_REFERENCE_CHANGED: A parameter changes between by-value and by-reference.
 
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::languages::php::rules::facts::comparison::Comparison;
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// A parameter switches between by-value and by-reference, matched by position.
 ///
@@ -16,29 +12,25 @@ use rusqlite::Connection;
 /// Exceptions: private callables are not compared.
 pub struct ParameterReferenceChanged;
 
-impl Rule for ParameterReferenceChanged {
-    /// The rule id, as `breaking.txt` names it.
-    fn id(&self) -> &'static str {
-        "PARAMETER_REFERENCE_CHANGED"
-    }
+impl Compare for ParameterReferenceChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_REFERENCE_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Modifier,
+        message: "parameter of {symbol} changed by-reference: {detail}",
+    };
 
-    /// Every PHP breaking change is reported with breaking severity.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The generic category of the rule's findings.
-    fn category(&self) -> Category {
-        Category::Modifier
-    }
-
-    /// The message template of the rule.
-    fn message(&self) -> &'static str {
-        "parameter of {symbol} changed by-reference: {detail}"
-    }
-
-    /// Loads the old and new snapshots and returns one finding for each breaking change.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        Ok(Comparison::load(conn, pair)?.judge(self, |c| c.parameter_reference_changed()))
+    fn hits(change: &Change) -> Vec<Hit> {
+        PhpChange::of(change).callable_hits(|pair| {
+            pair.old
+                .params()
+                .iter()
+                .zip(pair.new.params())
+                .filter_map(|(o, n)| match (o.is_by_ref(), n.is_by_ref()) {
+                    (true, false) => Some(format!("{}: by-reference -> by-value", o.name())),
+                    (false, true) => Some(format!("{}: by-value -> by-reference", o.name())),
+                    _ => None,
+                })
+        })
     }
 }

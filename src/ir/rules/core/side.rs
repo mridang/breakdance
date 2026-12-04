@@ -94,6 +94,33 @@ impl Side {
             .collect()
     }
 
+    /// The symbol that contains `symbol`, when the snapshot declares it.
+    pub(crate) fn parent_of(&self, symbol: &Symbol) -> Option<&Symbol> {
+        symbol.parent().and_then(|parent| self.get(parent))
+    }
+
+    /// Every ancestor of the named symbol through any depth: the transitive closure of the
+    /// supertype names the snapshot records. A cycle of supertypes ends the walk.
+    pub(crate) fn ancestors(&self, qualified: &str) -> BTreeSet<String> {
+        self.climb(BTreeSet::from([qualified.to_string()]), BTreeSet::new())
+    }
+
+    /// Walks one more level of supertypes from the frontier, keeping only the ancestors not
+    /// found yet.
+    fn climb(&self, frontier: BTreeSet<String>, found: BTreeSet<String>) -> BTreeSet<String> {
+        let fresh: BTreeSet<String> = frontier
+            .iter()
+            .filter_map(|name| self.get(name))
+            .flat_map(|symbol| symbol.shape().supertype_names().iter().cloned())
+            .filter(|name| !found.contains(name))
+            .collect();
+        if fresh.is_empty() {
+            return found;
+        }
+        let found = found.union(&fresh).cloned().collect();
+        self.climb(fresh, found)
+    }
+
     /// The symbols of the snapshot that are public API.
     pub(crate) fn public_symbols(&self) -> impl Iterator<Item = &Symbol> {
         self.symbols
@@ -136,3 +163,7 @@ impl Side {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "side.test.rs"]
+mod tests;

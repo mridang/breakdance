@@ -1,10 +1,6 @@
-//! The PHP rule PROPERTY_TYPE_CHANGED: A property's native type changes, shown with each type as a
-//! short label.
+//! The PHP rule PROPERTY_TYPE_CHANGED: A property's native type changes.
 
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::languages::php::rules::facts::comparison::Comparison;
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// A property's native type changes, shown with each type as a short label.
 ///
@@ -15,29 +11,17 @@ use rusqlite::Connection;
 /// Exceptions: none.
 pub struct PropertyTypeChanged;
 
-impl Rule for PropertyTypeChanged {
-    /// The rule id, as `breaking.txt` names it.
-    fn id(&self) -> &'static str {
-        "PROPERTY_TYPE_CHANGED"
-    }
+impl Compare for PropertyTypeChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PROPERTY_TYPE_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Type,
+        message: "property {symbol} type changed: {detail}",
+    };
 
-    /// Every PHP breaking change is reported with breaking severity.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The generic category of the rule's findings.
-    fn category(&self) -> Category {
-        Category::Type
-    }
-
-    /// The message template of the rule.
-    fn message(&self) -> &'static str {
-        "property {symbol} type changed: {detail}"
-    }
-
-    /// Loads the old and new snapshots and returns one finding for each breaking change.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        Ok(Comparison::load(conn, pair)?.judge(self, |c| c.property_type_changed()))
+    fn hits(change: &Change) -> Vec<Hit> {
+        PhpChange::of(change).attribute_hits(SymbolKind::Property, |_, (old, _), (new, _)| {
+            (old != new).then(|| format!("{} -> {}", PhpChange::label(old), PhpChange::label(new)))
+        })
     }
 }

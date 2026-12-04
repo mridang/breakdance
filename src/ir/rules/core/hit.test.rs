@@ -44,6 +44,13 @@ fn extra_placeholders_and_a_replaced_kind_fill_the_message() {
 }
 
 #[test]
+fn an_unlocated_hit_has_no_file_or_line() {
+    let finding = Hit::at(&symbol()).unlocated().into_finding(&SPEC);
+    assert_eq!((finding.file, finding.line), (None, None));
+    assert_eq!(finding.symbol, "pkg.Client");
+}
+
+#[test]
 fn a_hit_without_extras_fills_only_kind_symbol_and_detail() {
     let finding = Hit::about(&symbol(), "!".into()).into_finding(&SPEC);
     assert_eq!(

@@ -34,6 +34,12 @@ fn an_empty_value_is_recorded_as_no_value() {
 }
 
 #[test]
+fn value_text_keeps_an_empty_value_as_written() {
+    let symbol = Symbol::new(row("constant", Some("")), None, false, Vec::new());
+    assert_eq!(symbol.value_text(), Some(""));
+}
+
+#[test]
 fn only_functions_and_methods_take_parameters() {
     let method = Symbol::new(row("method", None), None, false, Vec::new());
     let struct_ = Symbol::new(row("struct", None), None, false, Vec::new());

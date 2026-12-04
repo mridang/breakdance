@@ -1,10 +1,6 @@
 //! The PHP rule CLASS_TO_TRAIT: A class changes kind and becomes a trait under the same name.
 
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::ir::vocab::SymbolKind;
-use crate::languages::php::rules::facts::comparison::Comparison;
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// A class changes kind and becomes a trait under the same name.
 ///
@@ -15,31 +11,15 @@ use rusqlite::Connection;
 /// Exceptions: none; the reported kind is the new one.
 pub struct ClassToTrait;
 
-impl Rule for ClassToTrait {
-    /// The rule id, as `breaking.txt` names it.
-    fn id(&self) -> &'static str {
-        "CLASS_TO_TRAIT"
-    }
+impl Compare for ClassToTrait {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "CLASS_TO_TRAIT",
+        severity: Severity::Breaking,
+        category: Category::Kind,
+        message: "class {symbol} became a {detail}",
+    };
 
-    /// Every PHP breaking change is reported with breaking severity.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The generic category of the rule's findings.
-    fn category(&self) -> Category {
-        Category::Kind
-    }
-
-    /// The message template of the rule.
-    fn message(&self) -> &'static str {
-        "class {symbol} became a {detail}"
-    }
-
-    /// Loads the old and new snapshots and returns one finding for each breaking change.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        Ok(Comparison::load(conn, pair)?.judge(self, |c| {
-            c.changed_kind(SymbolKind::Class, SymbolKind::Trait)
-        }))
+    fn hits(change: &Change) -> Vec<Hit> {
+        PhpChange::of(change).became(SymbolKind::Class, SymbolKind::Trait)
     }
 }

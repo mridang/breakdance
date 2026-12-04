@@ -1,10 +1,6 @@
-//! The PHP rule TYPE_SUPERTYPE_REMOVED: A class, interface or trait loses an ancestor it had in the
-//! old snapshot, direct or inherited.
+//! The PHP rule TYPE_SUPERTYPE_REMOVED: A class-like type loses a direct or inherited ancestor.
 
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::languages::php::rules::facts::comparison::Comparison;
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// A class, interface or trait loses an ancestor it had in the old snapshot, direct or inherited.
 ///
@@ -16,29 +12,24 @@ use rusqlite::Connection;
 /// Exceptions: an ancestor that is still reachable through another path is not reported.
 pub struct TypeSupertypeRemoved;
 
-impl Rule for TypeSupertypeRemoved {
-    /// The rule id, as `breaking.txt` names it.
-    fn id(&self) -> &'static str {
-        "TYPE_SUPERTYPE_REMOVED"
-    }
+impl Compare for TypeSupertypeRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "TYPE_SUPERTYPE_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Supertype,
+        message: "{symbol} no longer has the ancestor {detail}",
+    };
 
-    /// Every PHP breaking change is reported with breaking severity.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The generic category of the rule's findings.
-    fn category(&self) -> Category {
-        Category::Supertype
-    }
-
-    /// The message template of the rule.
-    fn message(&self) -> &'static str {
-        "{symbol} no longer has the ancestor {detail}"
-    }
-
-    /// Loads the old and new snapshots and returns one finding for each breaking change.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        Ok(Comparison::load(conn, pair)?.judge(self, |c| c.supertypes_removed()))
+    fn hits(change: &Change) -> Vec<Hit> {
+        PhpChange::of(change).hits(|pair| {
+            let name = pair.old.qualified();
+            let after = change.new().ancestors(name);
+            let before = change.old().ancestors(name);
+            if PhpChange::is_any(pair.old, &CLASS_LIKE) {
+                before.difference(&after).cloned().collect()
+            } else {
+                Vec::new()
+            }
+        })
     }
 }

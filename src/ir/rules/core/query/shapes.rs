@@ -29,11 +29,23 @@ impl ShapeQuery {
             Self::grouped(db::fetch(conn, &self.modifiers(), |r| {
                 Ok((r.get(0)?, r.get(1)?))
             })?);
-        let supertypes: BTreeMap<i64, BTreeSet<(String, String)>> =
-            Self::grouped(db::fetch(conn, &self.relations(), |r| {
+        let relations: Vec<(i64, (String, String, Option<String>))> =
+            db::fetch(conn, &self.relations(), |r| {
                 let text: Option<String> = r.get(2)?;
-                Ok((r.get(0)?, (r.get(1)?, text.unwrap_or_default())))
-            })?);
+                Ok((r.get(0)?, (r.get(1)?, text.unwrap_or_default(), r.get(3)?)))
+            })?;
+        let supertypes: BTreeMap<i64, BTreeSet<(String, String)>> = Self::grouped(
+            relations
+                .iter()
+                .map(|(id, (relation, text, _))| (*id, (relation.clone(), text.clone())))
+                .collect(),
+        );
+        let supertype_names: BTreeMap<i64, BTreeSet<String>> = Self::grouped(
+            relations
+                .into_iter()
+                .map(|(id, (_, text, target))| (id, target.unwrap_or(text)))
+                .collect(),
+        );
         let type_params = self.type_params(conn)?;
         let attributes: BTreeMap<i64, BTreeMap<String, String>> =
             Self::grouped(db::fetch(conn, &self.attributes(), |r| {
@@ -54,7 +66,8 @@ impl ShapeQuery {
                     supertypes.get(&id).cloned().unwrap_or_default(),
                     type_params.get(&id).cloned().unwrap_or_default(),
                     attributes.get(&id).cloned().unwrap_or_default(),
-                );
+                )
+                .with_supertype_names(supertype_names.get(&id).cloned().unwrap_or_default());
                 (id, shape)
             })
             .collect())
@@ -101,7 +114,8 @@ impl ShapeQuery {
             .take()
     }
 
-    /// The supertypes of the snapshot's symbols: symbol id, relation, written type.
+    /// The supertypes of the snapshot's symbols: symbol id, relation, written type, resolved
+    /// target.
     fn relations(&self) -> SelectStatement {
         self.under_symbol(IrRelation::Table, IrRelation::SymbolId)
             .column((IrRelation::Table, IrRelation::SourceRelation))
@@ -109,6 +123,7 @@ impl ShapeQuery {
                 Expr::col((IrType::Table, IrType::Text)),
                 Alias::new("type_text"),
             )
+            .column((IrType::Table, IrType::TargetName))
             .left_join(
                 IrType::Table,
                 Expr::col((IrType::Table, IrType::Id))

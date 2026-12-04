@@ -27,7 +27,7 @@ pub(crate) struct Symbol {
 
 impl Symbol {
     /// Builds a symbol from its row, its signature (when it has one), its alias flag and its
-    /// parameters. An empty value is recorded as no value.
+    /// parameters. The value is kept as written; `value` reads an empty one as no value.
     pub(crate) fn new(
         row: SymbolRow,
         signature: Option<Option<String>>,
@@ -43,7 +43,7 @@ impl Symbol {
             visibility: row.visibility,
             internal: row.internal,
             parent: row.parent_name,
-            value: row.value.filter(|v| !v.is_empty()),
+            value: row.value,
             type_text: row.type_text,
             is_alias,
             params,
@@ -150,8 +150,13 @@ impl Symbol {
         self.type_text.as_deref().unwrap_or("")
     }
 
-    /// The constant value of the symbol, when one is recorded.
+    /// The constant value of the symbol, when a non-empty one is recorded.
     pub(crate) fn value(&self) -> Option<&str> {
+        self.value.as_deref().filter(|v| !v.is_empty())
+    }
+
+    /// The value text exactly as the snapshot records it, an empty value included.
+    pub(crate) fn value_text(&self) -> Option<&str> {
         self.value.as_deref()
     }
 

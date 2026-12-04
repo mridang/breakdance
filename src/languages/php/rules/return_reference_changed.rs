@@ -1,10 +1,6 @@
-//! The PHP rule RETURN_REFERENCE_CHANGED: A callable switches between returning by reference and
-//! returning by value.
+//! The PHP rule RETURN_REFERENCE_CHANGED: A callable starts or stops returning by reference.
 
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::languages::php::rules::facts::comparison::Comparison;
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// A callable switches between returning by reference and returning by value.
 ///
@@ -15,29 +11,21 @@ use rusqlite::Connection;
 /// Exceptions: private callables are not compared.
 pub struct ReturnReferenceChanged;
 
-impl Rule for ReturnReferenceChanged {
-    /// The rule id, as `breaking.txt` names it.
-    fn id(&self) -> &'static str {
-        "RETURN_REFERENCE_CHANGED"
-    }
+impl Compare for ReturnReferenceChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "RETURN_REFERENCE_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Modifier,
+        message: "return of {symbol} changed by-reference: {detail}",
+    };
 
-    /// Every PHP breaking change is reported with breaking severity.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The generic category of the rule's findings.
-    fn category(&self) -> Category {
-        Category::Modifier
-    }
-
-    /// The message template of the rule.
-    fn message(&self) -> &'static str {
-        "return of {symbol} changed by-reference: {detail}"
-    }
-
-    /// Loads the old and new snapshots and returns one finding for each breaking change.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        Ok(Comparison::load(conn, pair)?.judge(self, |c| c.return_reference_changed()))
+    fn hits(change: &Change) -> Vec<Hit> {
+        let by_ref =
+            |symbol: &Symbol| symbol.shape().attribute("ext.returns_by_ref") == Some("true");
+        PhpChange::of(change).callable_hits(|pair| match (by_ref(pair.old), by_ref(pair.new)) {
+            (true, false) => Some("by-reference -> by-value".to_string()),
+            (false, true) => Some("by-value -> by-reference".to_string()),
+            _ => None,
+        })
     }
 }

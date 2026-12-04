@@ -1,10 +1,6 @@
-//! The PHP rule CONSTANT_VALUE_CHANGED: A public or protected constant changes its value text,
-//! shown as `old -> new`.
+//! The PHP rule CONSTANT_VALUE_CHANGED: A public or protected constant changes its value text.
 
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use crate::languages::php::rules::facts::comparison::Comparison;
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// A public or protected constant changes its value text, shown as `old -> new`.
 ///
@@ -15,29 +11,17 @@ use rusqlite::Connection;
 /// Exceptions: private constants are not compared.
 pub struct ConstantValueChanged;
 
-impl Rule for ConstantValueChanged {
-    /// The rule id, as `breaking.txt` names it.
-    fn id(&self) -> &'static str {
-        "CONSTANT_VALUE_CHANGED"
-    }
+impl Compare for ConstantValueChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "CONSTANT_VALUE_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Value,
+        message: "constant {symbol} changed value: {detail}",
+    };
 
-    /// Every PHP breaking change is reported with breaking severity.
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    /// The generic category of the rule's findings.
-    fn category(&self) -> Category {
-        Category::Value
-    }
-
-    /// The message template of the rule.
-    fn message(&self) -> &'static str {
-        "constant {symbol} changed value: {detail}"
-    }
-
-    /// Loads the old and new snapshots and returns one finding for each breaking change.
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        Ok(Comparison::load(conn, pair)?.judge(self, |c| c.constant_value_changed()))
+    fn hits(change: &Change) -> Vec<Hit> {
+        PhpChange::of(change).attribute_hits(SymbolKind::Constant, |pair, (_, old), (_, new)| {
+            (PhpChange::is_reachable(pair.old) && old != new).then(|| format!("{old} -> {new}"))
+        })
     }
 }
