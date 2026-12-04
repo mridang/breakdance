@@ -1,18 +1,17 @@
-//! Reads the parameters of a signature on a `dart doc` page into the dump's parameter objects.
+//! Reads the parameters of a signature on a `dart doc` page into typed parameters.
 
-use super::super::json::Obj;
 use super::context::Cx;
 use super::dom::sel;
+use super::sig::{Param, ParamKind};
 use super::types::type_text;
 use crate::base::html::{Source, has_class};
 use scraper::ElementRef;
 use scraper::node::Node;
-use serde_json::{Value, json};
 
 /// The parameters of a signature in document order. dartdoc writes the braces of named and
 /// optional parameters as text between the `span.parameter` elements, so the walk tracks
 /// them as it goes. Inside a type or return type, braces belong to a function type.
-pub(super) fn params(sig: ElementRef, cx: &mut Cx) -> Vec<Value> {
+pub(super) fn params(sig: ElementRef, cx: &mut Cx) -> Vec<Param> {
     let (mut named, mut optional) = (false, false);
     let mut out = vec![];
     for n in sig.descendants() {
@@ -49,17 +48,15 @@ pub(super) fn params(sig: ElementRef, cx: &mut Cx) -> Vec<Value> {
                 };
                 let required = Source::Text.read(p).starts_with("required ");
                 let kind = match (named, optional, required) {
-                    (true, _, true) => "requiredNamed",
-                    (true, _, false) => "optionalNamed",
-                    (false, true, _) => "optionalPositional",
-                    _ => "requiredPositional",
+                    (true, _, true) => ParamKind::RequiredNamed,
+                    (true, _, false) => ParamKind::OptionalNamed,
+                    (false, true, _) => ParamKind::OptionalPositional,
+                    _ => ParamKind::RequiredPositional,
                 };
-                let mut o = Obj::new();
-                o.insert("name".into(), json!(name));
-                o.insert("kind".into(), json!(kind));
-                if let Some(t) = p.select(&sel(".type-annotation")).next() {
-                    o.insert("type".into(), json!(type_text(t, cx)));
-                }
+                let ty = p
+                    .select(&sel(".type-annotation"))
+                    .next()
+                    .map(|t| type_text(t, cx));
                 let default = p
                     .select(&sel(".default-value"))
                     .next()
@@ -70,10 +67,12 @@ pub(super) fn params(sig: ElementRef, cx: &mut Cx) -> Vec<Value> {
                             .split_once(" = ")
                             .map(|(_, d)| d.to_string())
                     });
-                if let Some(d) = default {
-                    o.insert("default".into(), json!(d.trim_start_matches('=').trim()));
-                }
-                out.push(Value::Object(o));
+                out.push(Param {
+                    name,
+                    kind,
+                    ty,
+                    default: default.map(|d| d.trim_start_matches('=').trim().to_string()),
+                });
             }
             _ => {}
         }

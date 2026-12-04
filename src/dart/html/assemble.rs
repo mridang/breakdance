@@ -2,9 +2,11 @@
 
 use super::super::json::Obj;
 use super::context::arr;
-use super::entries::{Sig, list, section};
+use super::entries::{list, section};
+use super::render::render;
+use super::render_decl::render_decl;
+use super::sig::Sig;
 use crate::base::html::Entry;
-use serde_json::json;
 use std::collections::BTreeMap;
 
 /// The annotations and `factory` flag of each member page, by (owner, name).
@@ -17,17 +19,13 @@ pub(super) fn place(root: &mut Obj, e: Entry<Sig>, src: &mut MemberSource) {
         src.entry((m.owner, e.name))
             .or_insert((m.annotations, m.factory));
     } else if let Some(sec) = section(e.kind) {
-        let mut o = e.sig.obj;
-        for m in e.members {
-            arr(&mut o, list(m.kind), m.sig.obj);
-        }
-        if let Some(d) = e.sig.declared {
-            o.insert("declaredIn".into(), json!(d.declared_in));
-            o.insert("exportedAs".into(), json!(d.exported_as));
+        let mut o = render_decl(&e);
+        for m in &e.members {
+            arr(&mut o, list(m.kind), render(m));
         }
         arr(root, sec, o);
     } else {
-        arr(root, list(e.kind), e.sig.obj);
+        arr(root, list(e.kind), render(&e));
     }
 }
 

@@ -1,11 +1,8 @@
 use super::*;
-use serde_json::json;
 
 #[test]
-fn entry_is_named_by_its_object() {
-    let mut o = Obj::new();
-    o.insert("name".into(), json!("Foo.bar"));
-    let e = entry("method", o);
+fn entry_is_named_as_given() {
+    let e = entry("method", "Foo.bar");
     assert_eq!((e.kind, e.name.as_str()), ("method", "Foo.bar"));
 }
 

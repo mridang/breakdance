@@ -1,8 +1,9 @@
 //! What a member's declaration source says that its summary row does not: a getter, a setter's
 //! parameter and a pair's setter.
 
-use super::super::json::Obj;
-use serde_json::json;
+use super::entries::entry;
+use super::sig::{Param, ParamKind, Sig};
+use crate::base::html::Entry;
 
 /// Whether a member's declaration has `kw name` as two words (`get name`, `set name(`).
 pub(super) fn declares(decl: &str, kw: &str, name: &str) -> bool {
@@ -46,18 +47,24 @@ pub(super) fn setter_param(decl: &str, name: &str) -> Option<String> {
 }
 
 /// The setter that a getter-and-setter pair declares: the getter's type, one parameter.
-pub(super) fn pair_setter(g: &Obj) -> Obj {
-    let mut o = Obj::new();
-    o.insert("name".into(), g.get("name").cloned().unwrap_or(json!("")));
-    let mut p = json!({"name": "value", "kind": "requiredPositional"});
-    if let Some(t) = g.get("returnType") {
-        p["type"] = t.clone();
-    }
-    o.insert("parameters".into(), json!([p]));
-    for key in ["static", "declaredIn"] {
-        if let Some(v) = g.get(key) {
-            o.insert(key.into(), v.clone());
-        }
-    }
-    o
+pub(super) fn pair_setter(g: &Entry<Sig>) -> Entry<Sig> {
+    let mut e = entry("setter", &g.name);
+    e.sig.params = Some(vec![Param {
+        name: "value".into(),
+        kind: ParamKind::RequiredPositional,
+        ty: g.sig.returns.clone(),
+        default: None,
+    }]);
+    e.sig.flags.is_static = g.sig.flags.is_static;
+    e.sig.declared = g.sig.declared.clone();
+    e
+}
+
+/// The enum constant of a member: its name, docs, deprecation and annotations.
+pub(super) fn enum_constant(m: &Entry<Sig>) -> Entry<Sig> {
+    let mut e = entry("constant", &m.name);
+    e.docs = m.docs.clone();
+    e.labels = m.labels.clone();
+    e.sig.deprecated = m.sig.deprecated;
+    e
 }
