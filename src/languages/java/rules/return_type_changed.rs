@@ -1,9 +1,6 @@
 //! The RETURN_TYPE_CHANGED breakage rule, one of the Java rules over the IR.
 
-use super::facts::Change;
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// Catches a public or protected method of a public class whose result type changes.
 /// Example: `public int size()` becomes `public long size()`.
@@ -12,25 +9,18 @@ use rusqlite::Connection;
 /// container.
 pub struct ReturnTypeChanged;
 
-impl Rule for ReturnTypeChanged {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::rule::Category::Type
-    }
+impl Compare for ReturnTypeChanged {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "RETURN_TYPE_CHANGED",
+        severity: Severity::Breaking,
+        category: Category::Type,
+        message: "{kind} {symbol} changed return type",
+    };
 
-    fn id(&self) -> &'static str {
-        "RETURN_TYPE_CHANGED"
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn message(&self) -> &'static str {
-        "{kind} {symbol} changed return type"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        Ok(change.report(self, change.return_type_changes()))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.changed_members(
+            &[SymbolKind::Method],
+            |pair| matches!((pair.old.returns(), pair.new.returns()), (Some(a), Some(b)) if a != b),
+        )
     }
 }

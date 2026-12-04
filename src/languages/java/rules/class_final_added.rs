@@ -1,9 +1,6 @@
 //! The CLASS_FINAL_ADDED breakage rule, one of the Java rules over the IR.
 
-use super::facts::Change;
-use crate::ir::rule::{Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// Catches a public class that gains the final modifier.
 /// Example: `public class Base {}` becomes `public final class Base {}`.
@@ -11,25 +8,15 @@ use rusqlite::Connection;
 /// Exceptions: a class that was already final.
 pub struct ClassFinalAdded;
 
-impl Rule for ClassFinalAdded {
-    fn category(&self) -> crate::ir::rule::Category {
-        crate::ir::rule::Category::Modifier
-    }
+impl Compare for ClassFinalAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "CLASS_FINAL_ADDED",
+        severity: Severity::Breaking,
+        category: Category::Modifier,
+        message: "public {kind} {symbol} became final",
+    };
 
-    fn id(&self) -> &'static str {
-        "CLASS_FINAL_ADDED"
-    }
-
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn message(&self) -> &'static str {
-        "public {kind} {symbol} became final"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        Ok(change.report(self, change.classes_made_final()))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.changed_types(SymbolKind::Class, |pair| pair.gained_modifier("final"))
     }
 }
