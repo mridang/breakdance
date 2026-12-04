@@ -6,16 +6,21 @@ use super_ast::model::*;
 #[test]
 fn html_class_members_keep_modifiers_visibility_docs_and_location() {
     let body = r##"
-<section class="tsd-panel tsd-comment"><div class="tsd-comment tsd-typography"><p>A store.</p></div></section>
-<section class="tsd-panel tsd-member"><h3 id="value"><code class="tsd-tag">Readonly</code><span>value</span></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">value</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">T</span></div>
+<section class="tsd-panel tsd-comment"><div
+class="tsd-comment tsd-typography"><p>A store.</p></div></section>
+<section class="tsd-panel tsd-member"><h3 id="value"><code
+class="tsd-tag">Readonly</code><span>value</span></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">value</span><span
+class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">T</span></div>
 <div class="tsd-comment tsd-typography"><p>the value</p></div>
 <aside class="tsd-sources"><ul><li>Defined in index.ts:7</li></ul></aside></section>
-<section class="tsd-panel tsd-member tsd-is-protected"><h3 id="get"><code class="tsd-tag">Protected</code><span>get</span></h3>
+<section class="tsd-panel tsd-member tsd-is-protected"><h3 id="get"><code
+class="tsd-tag">Protected</code><span>get</span></h3>
 <ul class="tsd-signatures"><li><div class="tsd-signature">get(key: string): T | undefined</div>
 <div class="tsd-description"><div class="tsd-comment tsd-typography"><p>Gets it.</p></div>
 <h4 class="tsd-returns-title">Returns T | undefined</h4>
-<div class="tsd-comment"><div class="tsd-tag-deprecated"><h4>Deprecated</h4><p>use fetch</p></div></div>
+<div class="tsd-comment"><div
+class="tsd-tag-deprecated"><h4>Deprecated</h4><p>use fetch</p></div></div>
 <aside class="tsd-sources"><ul><li>Defined in index.ts:9</li></ul></aside></div></li></ul></section>
 "##;
     let title = r#"Class Store&lt;T&gt;<code class="tsd-tag">Abstract</code>"#;

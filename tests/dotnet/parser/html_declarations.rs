@@ -36,7 +36,9 @@ fn html_enum_cases_have_no_values_and_say_so() {
 #[test]
 fn html_delegate_invoke_signature_is_read_from_the_declaration() {
     let body = r#"<h5 class="parameters">Parameters</h5>
-<table><tbody><tr><td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.eventargs">EventArgs</a></td><td><span class="parametername">e</span></td><td></td></tr></tbody></table>"#;
+<table><tbody><tr><td><a class="xref"
+href="https://learn.microsoft.com/dotnet/api/system.eventargs">EventArgs</a></td><td><span
+class="parametername">e</span></td><td></td></tr></tbody></table>"#;
     let page = type_page(
         "Delegate",
         "Handler",

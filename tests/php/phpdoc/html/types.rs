@@ -7,8 +7,12 @@ use super::super::*;
 fn constant(default: &str) -> String {
     format!(
         r#"<article class="phpdocumentor-element -constant -public">
-<h4 class="phpdocumentor-element__name" id="constant_K">K<a href="classes/Demo-Lib-C.html#constant_K" class="headerlink"></a></h4>
-<code class="phpdocumentor-code phpdocumentor-signature"><span class="phpdocumentor-signature__visibility">public</span> <span class="phpdocumentor-signature__name">K</span><span> = </span><span class="phpdocumentor-signature__default-value">{default}</span></code>
+<h4 class="phpdocumentor-element__name" id="constant_K">K<a
+href="classes/Demo-Lib-C.html#constant_K" class="headerlink"></a></h4>
+<code class="phpdocumentor-code phpdocumentor-signature"><span
+class="phpdocumentor-signature__visibility">public</span> <span
+class="phpdocumentor-signature__name">K</span><span> = </span><span
+class="phpdocumentor-signature__default-value">{default}</span></code>
 </article>"#
     )
 }

@@ -29,7 +29,9 @@ fn class_page(dir: &str, method: &str) -> String {
         &format!(
             r#"<h1><span class="kind-class">ClassA</span> class</h1>
 <section class="summary offset-anchor" id="instance-methods"><dl class="callables">
-<dt id="{method}" class="callable"><span class="name"><a href="../{dir}/ClassA/{method}.html">{method}</a></span><span class="signature">() <span class="returntype parameter">&#8594; void</span></span></dt>
+<dt id="{method}" class="callable"><span class="name"><a
+href="../{dir}/ClassA/{method}.html">{method}</a></span><span class="signature">() <span
+class="returntype parameter">&#8594; void</span></span></dt>
 <dd>Member.</dd></dl></section>"#
         ),
     )

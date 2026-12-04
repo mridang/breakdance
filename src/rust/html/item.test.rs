@@ -11,7 +11,10 @@ const CRATE: &str = concat!(
 
 #[test]
 fn an_attribute_div_in_the_declaration_is_read_as_an_annotation() {
-    let kind = r#"<!DOCTYPE html><html><head><meta name="generator" content="rustdoc"><title>Kind in demo - Rust</title></head><body class="rustdoc enum"><main><section id="main-content" class="content"><pre class="rust item-decl"><code><div class="code-attribute">#[non_exhaustive]</div>pub enum Kind {
+    let kind = r#"<!DOCTYPE html><html><head><meta name="generator"
+    content="rustdoc"><title>Kind in demo - Rust</title></head><body
+    class="rustdoc enum"><main><section id="main-content" class="content"><pre
+    class="rust item-decl"><code><div class="code-attribute">#[non_exhaustive]</div>pub enum Kind {
     A,
 }</code></pre></section></main></body></html>"#;
     let s = adapt_html(&[CRATE, kind]).unwrap();

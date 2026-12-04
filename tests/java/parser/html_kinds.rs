@@ -41,10 +41,15 @@ fn annotation_page_has_element_defaults_and_implicit_supertype() {
         "demo",
         "Annotation Interface Level",
         r#"<section class="class-description"><div class="block">Levels.</div>
-<div class="type-signature"><span class="modifiers">public @interface </span><span class="element-name type-name-label">Level</span></div></section>
-<section class="details" id="annotation-interface-element-detail"><section class="member-details"><ul class="member-list"><li>
-<section class="detail" id="value()"><h3>value</h3><div class="horizontal-scroll"><div class="member-signature"><span class="return-type">int</span>&nbsp;<span class="element-name">value</span></div>
-<div class="block">The level.</div><dl class="notes"><dt>Default:</dt><dd>1</dd></dl></div></section></li></ul></section></section>"#,
+<div class="type-signature"><span class="modifiers">public @interface </span><span
+class="element-name type-name-label">Level</span></div></section>
+<section class="details" id="annotation-interface-element-detail"><section
+class="member-details"><ul class="member-list"><li>
+<section class="detail" id="value()"><h3>value</h3><div class="horizontal-scroll"><div
+class="member-signature"><span class="return-type">int</span>&nbsp;<span
+class="element-name">value</span></div>
+<div class="block">The level.</div><dl
+class="notes"><dt>Default:</dt><dd>1</dd></dl></div></section></li></ul></section></section>"#,
     );
     let s = adapt_html(&[&page]).unwrap();
     let a = get(&s, "demo.Level");

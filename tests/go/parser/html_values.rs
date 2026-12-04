@@ -13,9 +13,11 @@ fn html_values_generics_and_variadics() {
 	B
 	C, D = 1, 2
 )</pre><p>Modes.</p><pre>const Pi = 3.14</pre></section>
-<section class="Documentation-variables"><pre>var ErrX = <a href="/errors#New">errors.New</a>("x")</pre></section>
+<section class="Documentation-variables"><pre>var ErrX = <a
+href="/errors#New">errors.New</a>("x")</pre></section>
 <h3 id="Map" data-kind="function">func Map</h3>
-<pre>func Map[T, U any](in []T, f func(T) U, rest ...<a href="/ex.com/m/p#Opt">Opt</a>) (out []U, err error)</pre>
+<pre>func Map[T, U any](in []T, f func(T) U, rest ...<a
+href="/ex.com/m/p#Opt">Opt</a>) (out []U, err error)</pre>
 <p>Map maps.</p><p>Deprecated: use Other.</p>
 <h3 id="Box" data-kind="type">type Box</h3>
 <pre>type Box[K comparable, V any] struct {

@@ -4,7 +4,8 @@ use super::*;
 
 fn objects(title: &str, body: &str) -> Vec<Entry<TsSig>> {
     let text = format!(
-        r#"<html><body><div class="col-content"><div class="tsd-page-title"><ul class="tsd-breadcrumb"><li><a>Store</a></li></ul><h1>{title}</h1></div>{body}</div></body></html>"#
+        r#"<html><body><div class="col-content"><div class="tsd-page-title"><ul
+        class="tsd-breadcrumb"><li><a>Store</a></li></ul><h1>{title}</h1></div>{body}</div></body></html>"#
     );
     TypeScript.objects(&Page::parse(&text)).unwrap()
 }
@@ -17,8 +18,10 @@ fn a_page_without_a_declaration_title_has_no_objects() {
 #[test]
 fn a_class_page_nests_its_members_and_merges_accessors() {
     let body = r#"<section class="tsd-member"><h3><span>size</span></h3>
-<ul class="tsd-signatures"><li><div class="tsd-signature"><span class="tsd-kind-get-signature">get</span> size(): number</div></li>
-<li><div class="tsd-signature"><span class="tsd-kind-set-signature">set</span> size(v: number): void</div></li></ul></section>"#;
+<ul class="tsd-signatures"><li><div class="tsd-signature"><span
+class="tsd-kind-get-signature">get</span> size(): number</div></li>
+<li><div class="tsd-signature"><span
+class="tsd-kind-set-signature">set</span> size(v: number): void</div></li></ul></section>"#;
     let out = objects("Class Store", body);
     assert_eq!(out.len(), 1);
     assert_eq!(out[0].kind, "class");

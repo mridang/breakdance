@@ -9,7 +9,8 @@ fn html_hierarchy_and_implements_give_supertypes_and_inherited_members() {
         &[],
         "Animal",
         "Class Animal",
-        r##"<section class="tsd-panel"><h4>Implements</h4><ul class="tsd-hierarchy"><li><a href="../interfaces/Shape.html">Shape</a></li></ul></section>"##,
+        r##"<section class="tsd-panel"><h4>Implements</h4><ul class="tsd-hierarchy"><li><a
+        href="../interfaces/Shape.html">Shape</a></li></ul></section>"##,
     );
     let shape = html_page(&[], "Shape", "Interface Shape", "");
     let dog = html_page(
@@ -18,10 +19,13 @@ fn html_hierarchy_and_implements_give_supertypes_and_inherited_members() {
         "Class Dog",
         r##"<section class="tsd-panel tsd-hierarchy"><h4>Hierarchy</h4><ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><a href="Animal.html">Animal</a><ul class="tsd-hierarchy">
-<li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">Dog</span></li></ul></li></ul></section>
+<li class="tsd-hierarchy-item"><span
+class="tsd-hierarchy-target">Dog</span></li></ul></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited"><h3 id="count"><span>count</span></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">count</span>: <span class="tsd-signature-type">number</span></div>
-<aside class="tsd-sources"><p>Inherited from <a href="Animal.html">Animal</a>.<a href="Animal.html#count">count</a></p></aside></section>"##,
+<div class="tsd-signature"><span class="tsd-kind-property">count</span>: <span
+class="tsd-signature-type">number</span></div>
+<aside class="tsd-sources"><p>Inherited from <a href="Animal.html">Animal</a>.<a
+href="Animal.html#count">count</a></p></aside></section>"##,
     );
     let s = html_snapshot(&[animal, shape, dog]);
 
@@ -49,7 +53,8 @@ fn html_overloads_and_accessors_follow_the_json_ids() {
         "Function f",
         r##"<section class="tsd-panel"><ul class="tsd-signatures">
 <li><div class="tsd-signature">f(a: string): void</div><div class="tsd-description"></div></li>
-<li><div class="tsd-signature">f(a: number): void</div><div class="tsd-description"></div></li></ul></section>"##,
+<li><div class="tsd-signature">f(a: number): void</div><div
+class="tsd-description"></div></li></ul></section>"##,
     );
     let box_page = html_page(
         &[],
@@ -59,7 +64,8 @@ fn html_overloads_and_accessors_follow_the_json_ids() {
 <ul class="tsd-signatures"><li><div class="tsd-signature">get size(): number</div></li>
 <li><div class="tsd-signature">set size(v: number)</div></li></ul></section>
 <section class="tsd-panel tsd-member"><h3 id="id"><span>id</span></h3>
-<ul class="tsd-signatures"><li><div class="tsd-signature">get id(): string</div></li></ul></section>"##,
+<ul class="tsd-signatures"><li><div
+class="tsd-signature">get id(): string</div></li></ul></section>"##,
     );
     let s = html_snapshot(&[f, box_page]);
     assert_eq!(sym(&s, "f(string)").kind, Kind::Function);

@@ -7,16 +7,35 @@ use super_ast::model::*;
 fn html_named_and_optional_parameters_and_typedef_names() {
     let lib = library(
         r#"<section class="summary" id="typedefs"><dl>
-<dt id="Callback" class="callable"><span class="name"><a href="Callback.html">Callback</a></span><span class="signature"><span class="returntype parameter">= void Function<span class="signature">(<span class="parameter" id="param-message"><span class="type-annotation"><a href="https://api.dart.dev/stable/3.13.0/dart-core/String-class.html">String</a></span> <span class="parameter-name">message</span></span>)</span></span></span></dt>
+<dt id="Callback" class="callable"><span class="name"><a
+href="Callback.html">Callback</a></span><span class="signature"><span
+class="returntype parameter">= void Function<span class="signature">(<span class="parameter"
+id="param-message"><span class="type-annotation"><a
+href="https://api.dart.dev/stable/3.13.0/dart-core/String-class.html">String</a></span> <span
+class="parameter-name">message</span></span>)</span></span></span></dt>
 <dd>Callback type.</dd></dl></section>"#,
     );
     let class = page(
         API_DESC,
         r#"<h1><span class="kind-class">Api</span> class</h1>
 <section class="summary offset-anchor" id="instance-methods"><h2>Methods</h2><dl class="callables">
-<dt id="find" class="callable"><span class="name"><a href="../demo_lib/Api/find.html">find</a></span><span class="signature">(<wbr><span class="parameter" id="find-param-key"><span class="type-annotation">String</span> <span class="parameter-name">key</span>, {</span><span class="parameter" id="find-param-limit"><span>required</span> <span class="type-annotation"><a href="https://api.dart.dev/stable/3.13.0/dart-core/int-class.html">int</a></span> <span class="parameter-name">limit</span>, </span><span class="parameter" id="find-param-offset"><span class="type-annotation"><a href="https://api.dart.dev/stable/3.13.0/dart-core/int-class.html">int</a></span> <span class="parameter-name">offset</span> = <span class="default-value">0</span></span>}) <span class="returntype parameter">&#8594; String?</span></span></dt>
+<dt id="find" class="callable"><span class="name"><a
+href="../demo_lib/Api/find.html">find</a></span><span class="signature">(<wbr><span
+class="parameter" id="find-param-key"><span class="type-annotation">String</span> <span
+class="parameter-name">key</span>, {</span><span class="parameter"
+id="find-param-limit"><span>required</span> <span class="type-annotation"><a
+href="https://api.dart.dev/stable/3.13.0/dart-core/int-class.html">int</a></span> <span
+class="parameter-name">limit</span>, </span><span class="parameter" id="find-param-offset"><span
+class="type-annotation"><a
+href="https://api.dart.dev/stable/3.13.0/dart-core/int-class.html">int</a></span> <span
+class="parameter-name">offset</span> = <span class="default-value">0</span></span>}) <span
+class="returntype parameter">&#8594; String?</span></span></dt>
 <dd>Find one.</dd>
-<dt id="pick" class="callable"><span class="name"><a href="../demo_lib/Api/pick.html">pick</a></span><span class="signature">([<span class="parameter" id="pick-param-x"><span class="type-annotation">int</span> <span class="parameter-name">x</span></span>]) <span class="returntype parameter">&#8594; void</span></span></dt>
+<dt id="pick" class="callable"><span class="name"><a
+href="../demo_lib/Api/pick.html">pick</a></span><span class="signature">([<span class="parameter"
+id="pick-param-x"><span class="type-annotation">int</span> <span
+class="parameter-name">x</span></span>]) <span
+class="returntype parameter">&#8594; void</span></span></dt>
 <dd>Pick.</dd>
 </dl></section>"#,
     );
@@ -48,7 +67,9 @@ fn html_single_library_keeps_declarations_named_by_another_directive() {
         language.",
         r#"<h1><span class="kind-class">Api</span> class</h1>
 <section class="summary offset-anchor" id="instance-methods"><dl class="callables">
-<dt id="run" class="callable"><span class="name"><a href="../demo_lib/Api/run.html">run</a></span><span class="signature">() <span class="returntype parameter">&#8594; void</span></span></dt>
+<dt id="run" class="callable"><span class="name"><a
+href="../demo_lib/Api/run.html">run</a></span><span class="signature">() <span
+class="returntype parameter">&#8594; void</span></span></dt>
 <dd>Run.</dd></dl></section>"#,
     );
     let s = snap(&[library(""), class]);
@@ -66,7 +87,12 @@ fn html_renamed_single_library_keeps_nullable_parameter_types() {
         language.",
         r#"<h1><span class="kind-class">Api</span> class</h1>
 <section class="summary offset-anchor" id="instance-methods"><dl class="callables">
-<dt id="set" class="callable"><span class="name"><a href="../demo_lib/Api/set.html">set</a></span><span class="signature">(<span class="parameter" id="set-param-value"><span class="type-annotation"><a href="https://api.dart.dev/stable/3.13.0/dart-core/String-class.html">String</a>?</span> <span class="parameter-name">value</span></span>) <span class="returntype parameter">&#8594; void</span></span></dt>
+<dt id="set" class="callable"><span class="name"><a
+href="../demo_lib/Api/set.html">set</a></span><span class="signature">(<span class="parameter"
+id="set-param-value"><span class="type-annotation"><a
+href="https://api.dart.dev/stable/3.13.0/dart-core/String-class.html">String</a>?</span> <span
+class="parameter-name">value</span></span>) <span
+class="returntype parameter">&#8594; void</span></span></dt>
 <dd>Set.</dd></dl></section>"#,
     );
     let s = snap(&[library(""), class]);

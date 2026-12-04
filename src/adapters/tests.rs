@@ -47,7 +47,8 @@ fn go_input_defaults_to_pkgsite_html() {
 fn dotnet_html_goes_through_the_docfx_html_adapter() {
     let page = r#"<html><body><article class="content wrap" data-uid="Lib.W">
 <h1 id="w" data-uid="Lib.W" class="text-break">Class W</h1>
-<h5 id="w_syntax">Syntax</h5><div class="codewrapper"><pre><code class="lang-csharp hljs">public class W</code></pre></div>
+<h5 id="w_syntax">Syntax</h5><div class="codewrapper"><pre><code
+class="lang-csharp hljs">public class W</code></pre></div>
 </article></body></html>"#;
     assert_eq!(
         InputFormat::detect(Some("Lib.W.html"), page),

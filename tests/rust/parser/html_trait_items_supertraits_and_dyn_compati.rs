@@ -9,15 +9,21 @@ fn html_trait_items_supertraits_and_dyn_compatibility() {
     let tr = rd_page(
         "trait",
         "Tr in demo - Rust",
-        r##"<pre class="rust item-decl"><code>pub trait Tr&lt;X&gt;: Clone + Send <div class="where">where X: Sized,</div>{
+        r##"<pre class="rust item-decl"><code>pub trait Tr&lt;X&gt;: Clone + Send <div
+        class="where">where X: Sized,</div>{
     type Out: Default;
     fn req(&amp;self, a: X) -&gt; Self::Out;
     fn prov(&amp;mut self) where Self: Sized { ... }
 }</code></pre>
-<div class="methods"><section id="associatedtype.Out" class="method"><h4 class="code-header">type Out: Default</h4></section></div>
-<div class="methods"><section id="tymethod.req" class="method"><h4 class="code-header">fn req(&amp;self, a: X) -&gt; Self::Out</h4></section></div>
-<div class="methods"><section id="method.prov" class="method"><h4 class="code-header">fn prov(&amp;mut self)<div class="where">where Self: Sized,</div></h4></section></div>
-<h2 id="dyn-compatibility">Dyn Compatibility</h2><div class="dyn-compatibility-info"><p>This trait is <b>not</b> dyn compatible.</p></div>"##,
+<div class="methods"><section id="associatedtype.Out" class="method"><h4
+class="code-header">type Out: Default</h4></section></div>
+<div class="methods"><section id="tymethod.req" class="method"><h4
+class="code-header">fn req(&amp;self, a: X) -&gt; Self::Out</h4></section></div>
+<div class="methods"><section id="method.prov" class="method"><h4
+class="code-header">fn prov(&amp;mut self)<div
+class="where">where Self: Sized,</div></h4></section></div>
+<h2 id="dyn-compatibility">Dyn Compatibility</h2><div
+class="dyn-compatibility-info"><p>This trait is <b>not</b> dyn compatible.</p></div>"##,
     );
     let root = rd_page("mod crate", "demo - Rust", "");
     let s = adapt_html(&[&root, &tr]).unwrap();
@@ -59,12 +65,14 @@ fn html_where_self_bound_reads_as_a_supertrait() {
     let colon = rd_page(
         "trait",
         "Co in demo - Rust",
-        r##"<pre class="rust item-decl"><code>pub trait Co: Base&lt;Assoc = u8&gt; { }</code></pre>"##,
+        r##"<pre
+        class="rust item-decl"><code>pub trait Co: Base&lt;Assoc = u8&gt; { }</code></pre>"##,
     );
     let wh = rd_page(
         "trait",
         "Wh in demo - Rust",
-        r##"<pre class="rust item-decl"><code>pub trait Wh<div class="where">where Self: Base&lt;Assoc = u8&gt;,</div>{ }</code></pre>"##,
+        r##"<pre class="rust item-decl"><code>pub trait Wh<div
+        class="where">where Self: Base&lt;Assoc = u8&gt;,</div>{ }</code></pre>"##,
     );
     let s = adapt_html(&[&root, &colon, &wh]).unwrap();
     let rels = |id: &str| -> Vec<(String, String)> {

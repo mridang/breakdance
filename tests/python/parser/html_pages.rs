@@ -49,7 +49,8 @@ fn html_docstring_is_rendered_text_without_tables_or_titles() {
 fn html_submodule_page_nests_under_its_package_and_pages_without_modules_are_skipped() {
     let sub_only = r##"<div class="doc doc-object doc-module"><a id="pkg.sub"></a><h1>pkg.sub</h1>
 <div class="doc doc-contents"><div class="doc doc-children">
-<div class="doc doc-object doc-function"><h2 id="pkg.sub.f" class="doc doc-heading"><code>f()</code></h2></div>
+<div class="doc doc-object doc-function"><h2 id="pkg.sub.f"
+class="doc doc-heading"><code>f()</code></h2></div>
 </div></div></div>"##;
     let s = adapt_html(&[sub_only, "<html><body><h1>404</h1></body></html>"]).unwrap();
     assert_eq!(s.package, "pkg");

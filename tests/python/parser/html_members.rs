@@ -30,10 +30,12 @@ fn html_bases_are_read_as_written_and_inherited_members_come_from_them() {
 <div class="doc doc-contents"><div class="doc doc-children">
 <div class="doc doc-object doc-class"><h2 id="m.Base" class="doc doc-heading"><code>Base</code></h2>
 <div class="doc doc-contents"><div class="doc doc-children">
-<div class="doc doc-object doc-function"><h3 id="m.Base.go" class="doc doc-heading"><code>go(value)</code></h3></div>
+<div class="doc doc-object doc-function"><h3 id="m.Base.go"
+class="doc doc-heading"><code>go(value)</code></h3></div>
 </div></div></div>
 <div class="doc doc-object doc-class"><h2 id="m.Sub" class="doc doc-heading"><code>Sub</code></h2>
-<div class="doc doc-contents"><p class="doc doc-class-bases">Bases: <code><span title="">Base</span></code></p></div></div>
+<div class="doc doc-contents"><p class="doc doc-class-bases">Bases: <code><span
+title="">Base</span></code></p></div></div>
 </div></div></div>"##;
     let s = adapt_html(&[page]).unwrap();
     let sub = get(&s, "m.Sub");

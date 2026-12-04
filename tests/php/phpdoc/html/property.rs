@@ -4,8 +4,12 @@ use super::super::*;
 
 /// A public property `$x` whose page signature shows the type `int`.
 const TYPED: &str = r#"<article class="phpdocumentor-element -property -public">
-<h4 class="phpdocumentor-element__name" id="property_x">$x<a href="classes/Demo-Lib-P.html#property_x" class="headerlink"></a></h4>
-<code class="phpdocumentor-code phpdocumentor-signature"><span class="phpdocumentor-signature__visibility">public</span> <span class="phpdocumentor-signature__type">int</span> <span class="phpdocumentor-signature__name">$x</span></code>
+<h4 class="phpdocumentor-element__name" id="property_x">$x<a
+href="classes/Demo-Lib-P.html#property_x" class="headerlink"></a></h4>
+<code class="phpdocumentor-code phpdocumentor-signature"><span
+class="phpdocumentor-signature__visibility">public</span> <span
+class="phpdocumentor-signature__type">int</span> <span
+class="phpdocumentor-signature__name">$x</span></code>
 </article>"#;
 
 #[test]

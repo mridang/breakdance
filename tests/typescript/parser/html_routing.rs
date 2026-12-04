@@ -12,7 +12,8 @@ fn html_internal_tag_and_function_location() {
         r##"<section class="tsd-panel"><ul class="tsd-signatures"><li>
 <div class="tsd-signature">hidden(): void</div>
 <div class="tsd-description"><code class="tsd-tag">Internal</code>
-<aside class="tsd-sources"><ul><li>Defined in src/lib/hidden.ts:12</li></ul></aside></div></li></ul></section>"##,
+<aside
+class="tsd-sources"><ul><li>Defined in src/lib/hidden.ts:12</li></ul></aside></div></li></ul></section>"##,
     );
     let class = html_page(
         &[],

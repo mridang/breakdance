@@ -31,13 +31,15 @@ fn html_enum_members_and_const_variables() {
         "Num",
         "Enumeration Num",
         r##"<section class="tsd-panel tsd-member"><h3 id="a"><span>A</span></h3>
-<div class="tsd-signature"><span class="tsd-kind-enum-member">A</span>: <span class="tsd-signature-type">1</span></div></section>"##,
+<div class="tsd-signature"><span class="tsd-kind-enum-member">A</span>: <span
+class="tsd-signature-type">1</span></div></section>"##,
     );
     let limit = html_page(
         &[],
         "LIMIT",
         r#"Variable LIMIT<code class="tsd-tag">Const</code>"#,
-        r##"<div class="tsd-signature"><span class="tsd-kind-variable">LIMIT</span>: <span class="tsd-signature-type">number</span> = 10</div>"##,
+        r##"<div class="tsd-signature"><span class="tsd-kind-variable">LIMIT</span>: <span
+        class="tsd-signature-type">number</span> = 10</div>"##,
     );
     let s = html_snapshot(&[num, limit]);
     let a = sym(&s, "Num.A");
@@ -56,9 +58,12 @@ fn html_interface_call_and_index_signatures_are_kept() {
         "Interface Config",
         r##"<div class="tsd-signature"><span>interface</span> <span>Config</span> {<br/>
 port: number;<br/>    (x: number): string;<br/>}</div>
-<section class="tsd-panel"><ul class="tsd-signatures"><li class="tsd-index-signature"><div class="tsd-signature">[key: string]: unknown</div></li></ul></section>
-<section class="tsd-panel tsd-member"><h3 id="port"><code class="tsd-tag">Readonly</code><span>port</span></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">port</span>: <span class="tsd-signature-type">number</span></div></section>"##,
+<section class="tsd-panel"><ul class="tsd-signatures"><li class="tsd-index-signature"><div
+class="tsd-signature">[key: string]: unknown</div></li></ul></section>
+<section class="tsd-panel tsd-member"><h3 id="port"><code
+class="tsd-tag">Readonly</code><span>port</span></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">port</span>: <span
+class="tsd-signature-type">number</span></div></section>"##,
     );
     let s = html_snapshot(&[config]);
     let call = sym(&s, "Config#()(number)");

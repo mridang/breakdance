@@ -37,7 +37,8 @@ fn html_signed_untyped_constant_is_untyped() {
 #[test]
 fn html_interface_method_names_are_not_qualified() {
     let page = r#"<html><head><title>p package - ex.com/m/p - Go Packages</title></head><body>
-<section class="Documentation-variables"><pre>var V11 interface{ M(<a href="/builtin#int">int</a>) }</pre></section></body></html>"#;
+<section class="Documentation-variables"><pre>var V11 interface{ M(<a
+href="/builtin#int">int</a>) }</pre></section></body></html>"#;
     let s = adapt_html(&[page]).unwrap();
     assert_eq!(
         find(&s, "ex.com/m/p.V11").ty.as_ref().unwrap().text,

@@ -24,8 +24,11 @@ fn html_interface_method_is_abstract_and_typed_from_the_signature() {
 #[test]
 fn html_constructor_without_a_declared_return_has_none() {
     let ctor = r#"<article class="phpdocumentor-element -method -public">
-<h4 class="phpdocumentor-element__name" id="method___construct">__construct()<a href="classes/Demo-Lib-Client.html#method___construct" class="headerlink"></a></h4>
-<code class="phpdocumentor-code phpdocumentor-signature"><span class="phpdocumentor-signature__visibility">public</span> <span class="phpdocumentor-signature__name">__construct</span><span>(</span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">mixed</span></code>
+<h4 class="phpdocumentor-element__name" id="method___construct">__construct()<a
+href="classes/Demo-Lib-Client.html#method___construct" class="headerlink"></a></h4>
+<code class="phpdocumentor-code phpdocumentor-signature"><span
+class="phpdocumentor-signature__visibility">public</span> <span
+class="phpdocumentor-signature__name">__construct</span><span>(</span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">mixed</span></code>
 </article>"#;
     let page = class_page("Demo-Lib-Client", "class", ctor);
     let s = adapt_html(&[&page]).unwrap();
@@ -61,8 +64,11 @@ class="phpdocumentor-signature__name">__construct</span><span>(</span><span clas
 #[test]
 fn html_member_flags_survive_a_name_that_appears_in_the_flag_words() {
     let member = r#"<article class="phpdocumentor-element -method -public">
-<h4 class="phpdocumentor-element__name" id="method_a">a()<a href="classes/Demo-Lib-Client.html#method_a" class="headerlink"></a></h4>
-<code class="phpdocumentor-code phpdocumentor-signature"><span class="phpdocumentor-signature__visibility">public static</span> <span class="phpdocumentor-signature__name">a</span><span>(</span><span>)</span></code>
+<h4 class="phpdocumentor-element__name" id="method_a">a()<a
+href="classes/Demo-Lib-Client.html#method_a" class="headerlink"></a></h4>
+<code class="phpdocumentor-code phpdocumentor-signature"><span
+class="phpdocumentor-signature__visibility">public static</span> <span
+class="phpdocumentor-signature__name">a</span><span>(</span><span>)</span></code>
 </article>"#;
     let page = class_page("Demo-Lib-Client", "class", member);
     let s = adapt_html(&[&page]).unwrap();

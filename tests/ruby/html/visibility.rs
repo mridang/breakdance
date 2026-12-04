@@ -7,18 +7,24 @@ use super_ast::ruby::parser::adapt_html;
 
 #[test]
 fn html_visibility_is_read_from_the_page_not_from_absence() {
-    const Z: &str = r##"<html><head><title>Class: Z (YARD 0.9.45)</title></head><body><div id="content">
+    const Z: &str = r##"<html><head><title>Class: Z (YARD 0.9.45)</title></head><body><div
+    id="content">
 <h1>Class: Z</h1>
 <ul class="summary">
 <li class="public "><span class="summary_signature"><a href="#a-instance_method">#a</a></span></li>
-<li class="protected "><span class="summary_signature"><a href="#b-instance_method">#b</a></span></li>
+<li class="protected "><span class="summary_signature"><a
+href="#b-instance_method">#b</a></span></li>
 <li><span class="summary_signature"><a href="#c-instance_method">#c</a></span></li>
 </ul>
 <div id="instance_method_details" class="method_details_list">
-<div class="method_details"><h3 class="signature" id="a-instance_method"><strong>a</strong></h3></div>
-<div class="method_details"><h3 class="signature" id="b-instance_method"><strong>b</strong></h3></div>
-<div class="method_details"><h3 class="signature" id="c-instance_method"><strong>c</strong></h3></div>
-<div class="method_details"><h3 class="signature" id="d-instance_method"><strong>d</strong> <span class="extras">private</span></h3></div>
+<div class="method_details"><h3 class="signature"
+id="a-instance_method"><strong>a</strong></h3></div>
+<div class="method_details"><h3 class="signature"
+id="b-instance_method"><strong>b</strong></h3></div>
+<div class="method_details"><h3 class="signature"
+id="c-instance_method"><strong>c</strong></h3></div>
+<div class="method_details"><h3 class="signature" id="d-instance_method"><strong>d</strong> <span
+class="extras">private</span></h3></div>
 </div>
 </div></body></html>"##;
     let s = adapt_html(&[Z]).unwrap();

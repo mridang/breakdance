@@ -22,9 +22,11 @@ fn html_enum_variants_and_their_fields() {
 }</code></pre>
 <h2 id="variants">Variants</h2><div class="variants">
 <section id="variant.A" class="variant"><h3 class="code-header">A</h3></section>
-<section id="variant.B" class="variant"><h3 class="code-header">B(u32, &amp;'static str)</h3></section>
+<section id="variant.B" class="variant"><h3
+class="code-header">B(u32, &amp;'static str)</h3></section>
 <section id="variant.C" class="variant"><h3 class="code-header">C</h3></section>
-<div class="sub-variant" id="variant.C.fields"><h4>Fields</h4><div class="sub-variant-field">§<code>k: i64</code></div></div>
+<div class="sub-variant" id="variant.C.fields"><h4>Fields</h4><div
+class="sub-variant-field">§<code>k: i64</code></div></div>
 <section id="variant.D" class="variant"><h3 class="code-header">D = 5</h3></section></div>"##,
     );
     let root = rd_page("mod crate", "demo - Rust", "");
@@ -65,7 +67,8 @@ fn html_free_function_signature_and_bounds() {
     let f = rd_page(
         "fn",
         "make in demo - Rust",
-        r##"<pre class="rust item-decl"><code>pub const unsafe fn make&lt;T, U&gt;(x: T, f: impl Fn(&amp;T) -&gt; U, ...) -&gt; Option&lt;U&gt;<div class="where">where T: Clone,
+        r##"<pre
+        class="rust item-decl"><code>pub const unsafe fn make&lt;T, U&gt;(x: T, f: impl Fn(&amp;T) -&gt; U, ...) -&gt; Option&lt;U&gt;<div class="where">where T: Clone,
     U: Default,</div></code></pre>"##,
     );
     let root = rd_page("mod crate", "demo - Rust", "");

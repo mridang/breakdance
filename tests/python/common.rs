@@ -9,32 +9,43 @@ pub const HTML_PAGE: &str = r##"<html><body>
 <div class="doc doc-contents first"><p>Module doc.</p>
 <div class="doc doc-children">
 <div class="doc doc-object doc-attribute">
-<h2 id="pkg.LIMIT" class="doc doc-heading"><code class="highlight language-python">LIMIT: int = 5</code>
-<span class="doc doc-labels"><small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small></span></h2>
+<h2 id="pkg.LIMIT" class="doc doc-heading"><code
+class="highlight language-python">LIMIT: int = 5</code>
+<span class="doc doc-labels"><small
+class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small></span></h2>
 <div class="doc doc-contents "></div></div>
 <div class="doc doc-object doc-function">
-<h2 id="pkg.pos" class="doc doc-heading"><code class="highlight language-python">pos(a: int, /, b=None, *, c: float = 1.5) -&gt; str</code></h2>
+<h2 id="pkg.pos" class="doc doc-heading"><code
+class="highlight language-python">pos(a: int, /, b=None, *, c: float = 1.5) -&gt; str</code></h2>
 <div class="doc doc-contents "><p>Positional.</p></div></div>
 <div class="doc doc-object doc-function">
-<h2 id="pkg.spread" class="doc doc-heading"><code class="highlight language-python">spread(a, *rest: int, k: str = &#39;x&#39;, **kw: str)</code></h2>
+<h2 id="pkg.spread" class="doc doc-heading"><code
+class="highlight language-python">spread(a, *rest: int, k: str = &#39;x&#39;, **kw: str)</code></h2>
 <div class="doc doc-contents "></div></div>
 <div class="doc doc-object doc-class">
 <h2 id="pkg.Base" class="doc doc-heading"><code>Base</code></h2>
 <div class="doc doc-contents ">
-<p class="doc doc-class-bases">Bases: <code><span title="">ValueError</span></code>, <code><span title="">Mixin</span></code></p>
+<p class="doc doc-class-bases">Bases: <code><span title="">ValueError</span></code>, <code><span
+title="">Mixin</span></code></p>
 <div class="doc doc-children">
 <div class="doc doc-object doc-function">
-<h3 id="pkg.Base.method" class="doc doc-heading"><code class="highlight language-python">method(value: int = 2) -&gt; None</code></h3>
+<h3 id="pkg.Base.method" class="doc doc-heading"><code
+class="highlight language-python">method(value: int = 2) -&gt; None</code></h3>
 <div class="doc doc-contents "><p>Do it.</p>
 <p><span class="doc-section-title">Parameters:</span></p>
-<table><tbody><tr class="doc-section-item"><td><code>value</code></td></tr></tbody></table></div></div>
+<table><tbody><tr
+class="doc-section-item"><td><code>value</code></td></tr></tbody></table></div></div>
 <div class="doc doc-object doc-function">
-<h3 id="pkg.Base.build" class="doc doc-heading"><code class="highlight language-python">build(x: str) -&gt; Base</code>
-<span class="doc doc-labels"><small class="doc doc-label doc-label-staticmethod"><code>staticmethod</code></small></span></h3>
+<h3 id="pkg.Base.build" class="doc doc-heading"><code
+class="highlight language-python">build(x: str) -&gt; Base</code>
+<span class="doc doc-labels"><small
+class="doc doc-label doc-label-staticmethod"><code>staticmethod</code></small></span></h3>
 <div class="doc doc-contents "></div></div>
 <div class="doc doc-object doc-attribute">
-<h3 id="pkg.Base.size" class="doc doc-heading"><code class="highlight language-python">size: int</code>
-<span class="doc doc-labels"><small class="doc doc-label doc-label-property"><code>property</code></small></span></h3>
+<h3 id="pkg.Base.size" class="doc doc-heading"><code
+class="highlight language-python">size: int</code>
+<span class="doc doc-labels"><small
+class="doc doc-label doc-label-property"><code>property</code></small></span></h3>
 <div class="doc doc-contents "></div></div>
 </div></div></div>
 </div></div>

@@ -10,11 +10,15 @@ fn html_inherited_and_extension_members_are_not_declared_here() {
         API_DESC,
         r#"<h1><span class="kind-class">Api</span> class</h1>
 <section class="summary offset-anchor" id="instance-methods"><h2>Methods</h2><dl class="callables">
-<dt id="toString" class="callable inherited"><span class="name">toString</span><span class="signature">() <span class="returntype parameter">&#8594; String</span></span></dt>
+<dt id="toString" class="callable inherited"><span class="name">toString</span><span
+class="signature">() <span class="returntype parameter">&#8594; String</span></span></dt>
 <dd class="inherited">Inherited.</dd>
-<dt id="name" class="property"><span class="name">name</span><span class="signature">&#8594; String</span></dt>
-<dd><p class="from-extension"><span>Available on Enum, provided by the EnumName extension</span></p>The name.</dd>
-<dt id="shout" class="callable"><span class="name">shout</span><span class="signature">() <span class="returntype parameter">&#8594; String</span></span></dt>
+<dt id="name" class="property"><span class="name">name</span><span
+class="signature">&#8594; String</span></dt>
+<dd><p
+class="from-extension"><span>Available on Enum, provided by the EnumName extension</span></p>The name.</dd>
+<dt id="shout" class="callable"><span class="name">shout</span><span class="signature">() <span
+class="returntype parameter">&#8594; String</span></span></dt>
 <dd>Shouts.<div class="features"><span class="feature">inherited</span></div></dd></dl></section>"#,
     );
     let s = snap(&[library(""), class]);
@@ -35,8 +39,10 @@ fn html_enum_values_generic_names_and_kinds_from_the_heading() {
         r#"<h1><span class="kind-enum">Level</span> enum</h1>
 <section class="desc markdown"><p>Levels.</p></section>
 <section class="summary offset-anchor" id="values"><h2>Values</h2><dl class="properties">
-<dt id="low" class="constant"><span class="name">low</span> <span class="signature">&#8594; const <a href="../demo_lib/Level.html">Level</a></span></dt>
-<dd><p>Low.</p><div><span class="signature"><code>const Level(1)</code></span></div></dd></dl></section>"#,
+<dt id="low" class="constant"><span class="name">low</span> <span
+class="signature">&#8594; const <a href="../demo_lib/Level.html">Level</a></span></dt>
+<dd><p>Low.</p><div><span
+class="signature"><code>const Level(1)</code></span></div></dd></dl></section>"#,
     );
     let repo = page(
         "API docs for the Repo class from the demo_lib library, for the Dart programming language.",

@@ -9,7 +9,9 @@ fn html_method_page_gives_labels_defaults_and_return() {
     let module = docc_page("lib", &[], "Framework", "Lib", "", "");
     let user = docc_page("lib/user", &["Lib"], "Structure", "User", "", "");
     let body = format!(
-        r#"<div class="summary-section availability"><span class="platform">macOS 12.0+</span></div>{}<div class="primary-content"><div class="content"><p>Greets someone.</p></div></div>"#,
+        r#"<div class="summary-section availability"><span
+        class="platform">macOS 12.0+</span></div>{}<div class="primary-content"><div
+        class="content"><p>Greets someone.</p></div></div>"#,
         html_decl(GREET_TOKENS)
     );
     let greet = docc_page(

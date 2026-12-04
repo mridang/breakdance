@@ -48,7 +48,8 @@ fn html_required_member_is_a_protocol_requirement() {
         "save(_:)",
         "",
         &format!(
-            r#"{}<div class="primary-content"><div class="description"><p class="requirement-metadata"><strong>Required</strong></p></div></div>"#,
+            r#"{}<div class="primary-content"><div class="description"><p
+            class="requirement-metadata"><strong>Required</strong></p></div></div>"#,
             html_decl(concat!(
                 r#"<span class="token-keyword">func</span> <span "#,
                 r#"class="token-identifier">save</span>(<span "#,

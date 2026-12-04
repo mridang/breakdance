@@ -9,12 +9,29 @@ fn html_property_kinds_follow_the_member_page() {
         API_DESC,
         r#"<h1><span class="kind-class">Api</span> class</h1>
 <section class="summary offset-anchor" id="instance-properties"><dl class="properties">
-<dt id="count" class="property"><span class="name"><a href="../demo_lib/Api/count.html">count</a></span> <span class="signature">&#8594; int</span></dt><dd>Count.<div class="features"><span class="feature">no setter</span></div></dd>
-<dt id="name" class="property"><span class="name"><a href="../demo_lib/Api/name.html">name</a></span> <span class="signature">&#8596; String</span></dt><dd>Name.<div class="features"><span class="feature">getter/setter pair</span></div></dd>
-<dt id="level" class="property"><span class="name"><a href="../demo_lib/Api/level.html">level</a></span> <span class="signature">&#8596; int</span></dt><dd>Level.<div class="features"><span class="feature">getter/setter pair</span></div></dd>
-<dt id="sink" class="property"><span class="name"><a href="../demo_lib/Api/sink.html">sink</a></span> <span class="signature">&#8592; void Function(int)</span></dt><dd>Sink.<div class="features"><span class="feature">no getter</span></div></dd>
-<dt id="limit" class="property"><span class="name"><a href="../demo_lib/Api/limit.html">limit</a></span> <span class="signature">&#8594; int</span></dt><dd>Limit.<div class="features"><span class="feature">final</span></div></dd>
-<dt id="ceiling" class="property"><span class="name"><a href="../demo_lib/Api/ceiling.html">ceiling</a></span> <span class="signature">&#8594; int</span></dt><dd>Ceiling.</dd>
+<dt id="count" class="property"><span class="name"><a
+href="../demo_lib/Api/count.html">count</a></span> <span
+class="signature">&#8594; int</span></dt><dd>Count.<div class="features"><span
+class="feature">no setter</span></div></dd>
+<dt id="name" class="property"><span class="name"><a
+href="../demo_lib/Api/name.html">name</a></span> <span
+class="signature">&#8596; String</span></dt><dd>Name.<div class="features"><span
+class="feature">getter/setter pair</span></div></dd>
+<dt id="level" class="property"><span class="name"><a
+href="../demo_lib/Api/level.html">level</a></span> <span
+class="signature">&#8596; int</span></dt><dd>Level.<div class="features"><span
+class="feature">getter/setter pair</span></div></dd>
+<dt id="sink" class="property"><span class="name"><a
+href="../demo_lib/Api/sink.html">sink</a></span> <span
+class="signature">&#8592; void Function(int)</span></dt><dd>Sink.<div class="features"><span
+class="feature">no getter</span></div></dd>
+<dt id="limit" class="property"><span class="name"><a
+href="../demo_lib/Api/limit.html">limit</a></span> <span
+class="signature">&#8594; int</span></dt><dd>Limit.<div class="features"><span
+class="feature">final</span></div></dd>
+<dt id="ceiling" class="property"><span class="name"><a
+href="../demo_lib/Api/ceiling.html">ceiling</a></span> <span
+class="signature">&#8594; int</span></dt><dd>Ceiling.</dd>
 </dl></section>"#,
     );
     let member = |name: &str, code: &str| {
@@ -25,7 +42,8 @@ fn html_property_kinds_follow_the_member_page() {
             ),
             &format!(
                 r#"<h1><span class="kind-property">{name}</span> property</h1>
-<section class="summary source-code" id="source"><pre class="language-dart"><code class="language-dart">{code}</code></pre></section>"#
+<section class="summary source-code" id="source"><pre class="language-dart"><code
+class="language-dart">{code}</code></pre></section>"#
             ),
         )
     };

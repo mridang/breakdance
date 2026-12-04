@@ -16,12 +16,18 @@ pub fn docc_page(
         .iter()
         .map(|c| {
             format!(
-                r#"<li class="nav-menu-item hierarchy-item"><a class="parent item" href="/documentation/x">{c}</a></li>"#
+                r#"<li class="nav-menu-item hierarchy-item"><a class="parent item"
+                href="/documentation/x">{c}</a></li>"#
             )
         })
         .collect();
     format!(
-        r#"<html><head><meta property="og:url" content="https://docs.example/documentation/{url}/"></head><body><main><ul>{items}<li class="nav-menu-item hierarchy-item"><span class="current item">{title}</span>{badge}</li></ul><div class="topictitle"><span class="eyebrow">{eyebrow}</span><h1 class="title"><span>{title}</span></h1></div>{body}</main></body></html>"#
+        r#"<html><head><meta property="og:url"
+        content="https://docs.example/documentation/{url}/"></head><body><main><ul>{items}<li
+        class="nav-menu-item hierarchy-item"><span
+        class="current item">{title}</span>{badge}</li></ul><div class="topictitle"><span
+        class="eyebrow">{eyebrow}</span><h1
+        class="title"><span>{title}</span></h1></div>{body}</main></body></html>"#
     )
 }
 

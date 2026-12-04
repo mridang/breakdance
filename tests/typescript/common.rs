@@ -18,7 +18,9 @@ pub fn html_page(owner: &[&str], name: &str, title: &str, body: &str) -> String 
         .collect();
     crumbs += &format!(r#"<li><a href="" aria-current="page">{name}</a></li>"#);
     format!(
-        r#"<!DOCTYPE html><html><body><div class="col-content"><div class="tsd-page-title"><ul class="tsd-breadcrumb" aria-label="Breadcrumb">{crumbs}</ul><h1>{title}</h1></div>{body}</div></body></html>"#
+        r#"<!DOCTYPE html><html><body><div class="col-content"><div class="tsd-page-title"><ul
+        class="tsd-breadcrumb"
+        aria-label="Breadcrumb">{crumbs}</ul><h1>{title}</h1></div>{body}</div></body></html>"#
     )
 }
 
