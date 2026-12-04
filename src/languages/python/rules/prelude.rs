@@ -1,0 +1,7 @@
+//! The names every Python rule reads: the rule contract, the shared rules core and the Python
+//! facts, so a rule file imports them all in one line.
+
+pub(crate) use super::facts::{Container, MemberPair, ParamChange, PyChange, Scope};
+pub(crate) use crate::ir::rule::{Category, Severity};
+pub(crate) use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+pub(crate) use crate::ir::vocab::Visibility;
