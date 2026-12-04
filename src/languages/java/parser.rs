@@ -1,11 +1,16 @@
 //! The Java parser: the javadoc HTML pages, read into one snapshot.
 
-use super::convert::{Ext, adapt_types};
-use super::html::{Javadoc, Omits};
+use super::class_page;
+use super::constants_page::Constants;
+use super::convert;
+use super::ext;
+use super::model::Type;
+use super::node::Node;
 use crate::adapters::InputFormat;
+use crate::base::html::Page;
 use crate::base::parser::LanguageParser;
 use crate::model::{Snapshot, SourceInfo};
-use anyhow::{Result, ensure};
+use anyhow::{Result, bail, ensure};
 
 /// The Java implementation of the language parser contract, accepting javadoc HTML.
 pub struct JavaParser;
@@ -58,16 +63,30 @@ impl LanguageParser for JavaParser {
 ///   final field and no `constant-values.html` in the input) and `unlinked_type` (a type printed by
 ///   its simple name because javadoc did not link it, so its package is unknown).
 pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
-    let javadoc = Javadoc::read(pages)?;
+    let parsed: Vec<Page> = pages.iter().map(|page| Page::parse(page)).collect();
+    let roots: Vec<Node<'_>> = parsed.iter().map(|page| Node(page.root())).collect();
+    let constants = Constants::read(&roots);
+    let has_constants = constants.is_some();
+    let consts = constants.unwrap_or_default();
+    let types: Vec<Type> = roots
+        .iter()
+        .filter_map(|root| class_page::read(*root, &consts))
+        .collect();
+    if types.is_empty() {
+        bail!("no javadoc class pages in the java HTML input");
+    }
     let source = SourceInfo {
         tool: "javadoc-html".into(),
         tool_version: None,
         format_version: None,
     };
-    let mut snap = adapt_types(&javadoc.types, source)?;
-    for s in &mut snap.symbols {
-        let omits = Omits::of(s, javadoc.has_constants);
-        Ext::html_omits(omits.names()).apply(s);
-    }
-    Ok(snap)
+    let snapshot = convert::snapshot(&types, source);
+    Ok(Snapshot {
+        symbols: snapshot
+            .symbols
+            .into_iter()
+            .map(|s| ext::with_html_omits(s, has_constants))
+            .collect(),
+        ..snapshot
+    })
 }
