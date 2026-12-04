@@ -434,3 +434,49 @@ fn bare_names_make_a_bare_type_internal() {
     assert_eq!(t.origin, Origin::Internal);
     assert_eq!(t.target.as_deref(), Some("lib.Foo"));
 }
+
+#[test]
+/// With the arity lookup on, a generic name is looked up with its argument count appended.
+fn arity_lookup_finds_the_generic_id() {
+    let names = Names::new("lib").with_declared(["lib.Box`1".to_string()]);
+    let dotnet = TypeSyntax::new(".").with_arity_lookup();
+    let t = dotnet.parse("lib.Box<int>", &Scope::default(), &names);
+    assert_eq!(t.origin, Origin::Internal);
+    assert_eq!(t.target.as_deref(), Some("lib.Box`1"));
+    assert_eq!(t.text, "lib.Box<int>");
+}
+
+#[test]
+/// By default a generic name is looked up without its arity, so the generic id is not found.
+fn generic_name_is_looked_up_without_arity_by_default() {
+    let names = Names::new("lib").with_declared(["lib.Box`1".to_string()]);
+    let t = TypeSyntax::new(".").parse("lib.Box<int>", &Scope::default(), &names);
+    assert_eq!(t.origin, Origin::Internal);
+    assert_eq!(t.target, None);
+}
+
+#[test]
+/// A name with no generic arguments is looked up as written even with the arity lookup on.
+fn arity_lookup_leaves_a_plain_name_alone() {
+    let dotnet = TypeSyntax::new(".").with_arity_lookup();
+    let t = dotnet.parse("com.acme.Foo", &Scope::default(), &names());
+    assert_eq!(t.target.as_deref(), Some("com.acme.Foo"));
+}
+
+#[test]
+/// With the package first, a name of a package under a standard-library root is internal.
+fn own_first_beats_a_stdlib_root() {
+    let names = Names::new("java.acme");
+    let t = JAVA
+        .with_own_first()
+        .parse("java.acme.Bar", &Scope::default(), &names);
+    assert_eq!(t.origin, Origin::Internal);
+}
+
+#[test]
+/// By default a standard-library root wins over the analysed package.
+fn stdlib_root_beats_the_package_by_default() {
+    let names = Names::new("java.acme");
+    let t = JAVA.parse("java.acme.Bar", &Scope::default(), &names);
+    assert_eq!(t.origin, Origin::Builtin);
+}
