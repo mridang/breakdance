@@ -2,14 +2,17 @@
 //! one page per declaration and the member pages.
 
 mod annotations;
+mod assemble;
 mod attach;
 mod classify;
 mod context;
 mod decl;
 mod decl_members;
 mod declared;
+mod dialect;
 mod dom;
 mod dump;
+mod entries;
 mod exports;
 mod inheritance;
 mod keywords;
@@ -22,6 +25,7 @@ mod member_routine;
 mod notes;
 mod page;
 mod pages;
+mod referenced;
 mod params;
 mod summary;
 mod typeparams;

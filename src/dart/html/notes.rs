@@ -6,7 +6,7 @@ use super::dom::sel;
 use super::keywords::SKIP;
 use crate::base::html::Source;
 use crate::model::Unresolved;
-use scraper::Html;
+use scraper::ElementRef;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
@@ -16,7 +16,7 @@ use std::collections::BTreeSet;
 pub(super) fn unlinked_notes(
     root: &mut Obj,
     cx: &Cx,
-    docs: &[Html],
+    docs: &[ElementRef],
     prefix: &str,
     notes: &mut Vec<Unresolved>,
 ) {
