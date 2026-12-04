@@ -1,14 +1,16 @@
-//! A rendered element of a TypeDoc page, with the queries the page objects run on it.
+//! The element wrapper the TypeDoc page readers query: CSS lookups, child lookups, class checks and
+//! whitespace-collapsed text. Every page reader goes through this type, so it is the one place
+//! that touches the HTML tree directly.
 
 use crate::base::html::collapse_whitespace;
 use scraper::{ElementRef, Selector};
 
-/// The page objects' view of one element: CSS queries, child lookups, class checks and text.
+/// A rendered element of a TypeDoc page, read through the queries the page readers run on it.
 #[derive(Clone, Copy)]
 pub(crate) struct Element<'a>(ElementRef<'a>);
 
 impl<'a> Element<'a> {
-    /// Containers whose content is a member, not the page itself.
+    /// Containers whose content is a member of the page, not the page itself.
     const MEMBER_SCOPES: &'static [&'static str] = &[
         "tsd-member",
         "tsd-member-group",
@@ -18,6 +20,7 @@ impl<'a> Element<'a> {
         "tsd-hierarchy",
     ];
 
+    /// Wraps a scraper element.
     pub(crate) fn new(element: ElementRef<'a>) -> Self {
         Self(element)
     }
@@ -67,6 +70,11 @@ impl<'a> Element<'a> {
         self.0.value().classes().any(|c| c == class)
     }
 
+    /// Whether any class of the element starts with `prefix`.
+    pub(crate) fn has_class_prefix(self, prefix: &str) -> bool {
+        self.0.value().classes().any(|c| c.starts_with(prefix))
+    }
+
     /// The element's text, whitespace collapsed.
     pub(crate) fn text(self) -> String {
         collapse_whitespace(&self.0.text().collect::<String>())
@@ -74,16 +82,17 @@ impl<'a> Element<'a> {
 
     /// The text without the text of the children named in `skip`, whitespace collapsed.
     pub(crate) fn own_text(self, skip: &[&str]) -> String {
-        let mut out = String::new();
-        for child in self.0.children() {
-            if let Some(t) = child.value().as_text() {
-                out.push_str(t);
-            } else if let Some(c) = ElementRef::wrap(child)
-                && !skip.contains(&c.value().name())
-            {
-                out.push_str(&c.text().collect::<String>());
-            }
-        }
+        let out: String = self
+            .0
+            .children()
+            .map(|child| match child.value().as_text() {
+                Some(t) => t.to_string(),
+                None => match ElementRef::wrap(child) {
+                    Some(c) if !skip.contains(&c.value().name()) => c.text().collect::<String>(),
+                    _ => String::new(),
+                },
+            })
+            .collect();
         collapse_whitespace(&out)
     }
 
