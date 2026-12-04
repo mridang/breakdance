@@ -1,37 +1,35 @@
-//! Reads the `dart doc` page layout into the dump format the JSON adapter reads: the library page,
-//! one page per declaration and the member pages.
+//! Reads the `dart doc` pages of a package into the typed package the symbol builder reads. Each
+//! region of a page is a page object that wraps its node and exposes what it reads; the dialect
+//! files what they read as entries, and the site assembles the package.
 
-mod annotations;
-mod assemble;
-mod attach;
-mod classify;
 mod context;
-mod decl;
+mod decl_header;
 mod decl_members;
-mod declared;
+mod decl_page;
 mod dialect;
-mod dom;
-mod dump;
-mod entries;
+mod doc;
+mod doc_lines;
 mod exports;
+mod heading;
 mod inheritance;
-mod keywords;
 mod libraries;
-mod library;
+mod library_page;
+mod link;
 mod member;
 mod member_fill;
 mod member_kind;
+mod member_page;
 mod member_routine;
-mod notes;
-mod page;
-mod pages;
+mod node;
+mod page_kind;
 mod params;
-mod referenced;
-mod render;
-mod render_decl;
-mod sig;
+mod row;
+mod signature;
+mod site;
+mod source_text;
 mod summary;
-mod typeparams;
-mod types;
+mod type_params;
+mod type_text;
+mod unlinked;
 
-pub(crate) use dump::dump;
+pub(crate) use site::Site;

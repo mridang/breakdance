@@ -1,27 +1,25 @@
-//! The declarations the entry library of a `dart doc` package lists, with their library
-//! directories.
+//! The declarations the entry library lists, with the directories of the libraries that declare
+//! them.
 
-use super::dom::sel;
-use super::page::Page;
-use scraper::ElementRef;
+use super::doc::Doc;
+use super::page_kind::PageKind;
 use std::collections::BTreeSet;
 
 /// The declarations the entry library lists, as (directory, name). Its page links each one to the
 /// page of the library that declares it (`../types_a/ClassA-class.html`), so the links give the
-/// exports, and a declaration the entry does not list (a same-named class in another library)
-/// does not match.
+/// exports, and a declaration the entry does not list does not match.
 pub(super) fn exported_decls(
-    docs: &[ElementRef],
-    kinds: &[Option<Page>],
+    docs: &[Doc<'_>],
+    kinds: &[Option<PageKind<'_>>],
     entry_dir: &str,
 ) -> BTreeSet<(String, String)> {
     let mut out = BTreeSet::new();
     for (doc, kind) in docs.iter().zip(kinds) {
-        if !matches!(kind, Some(Page::Library { dir, .. }) if dir == entry_dir) {
+        if !matches!(kind, Some(PageKind::Library(lib)) if lib.dir() == entry_dir) {
             continue;
         }
-        for a in doc.select(&sel("a[href]")) {
-            out.extend(a.value().attr("href").and_then(|h| decl_link(h, entry_dir)));
+        for href in doc.hrefs() {
+            out.extend(decl_link(&href, entry_dir));
         }
     }
     out
