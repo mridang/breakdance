@@ -25,6 +25,7 @@ pub(crate) struct Symbol {
     file: Option<String>,
     line: Option<i64>,
     shape: Shape,
+    public_api: bool,
 }
 
 impl Symbol {
@@ -54,12 +55,25 @@ impl Symbol {
             file: row.file,
             line: row.line,
             shape: Shape::default(),
+            public_api: false,
         }
     }
 
     /// The same symbol with the modifiers, supertypes, type parameters and attributes it declares.
     pub(crate) fn with_shape(self, shape: Shape) -> Self {
         Self { shape, ..self }
+    }
+
+    /// The same symbol, marked as public API or not on its own row: it is public and so is every
+    /// enclosing symbol its row links to. Two symbols that share a qualified name can differ.
+    pub(crate) fn with_public_api(self, public_api: bool) -> Self {
+        Self { public_api, ..self }
+    }
+
+    /// Whether this very symbol is public API, as `with_public_api` marked it. A symbol that was
+    /// never marked is not.
+    pub(crate) fn in_public_api(&self) -> bool {
+        self.public_api
     }
 
     /// The fully qualified name of the symbol.

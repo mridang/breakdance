@@ -1,10 +1,6 @@
 //! INTERFACE_MEMBER_ADDED: a required member is added to an interface that exists on both sides.
 
-use super::facts::change::Change;
-use super::facts::hit::Hits;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// INTERFACE_MEMBER_ADDED: a required member is added to an interface that exists on both sides.
 ///
@@ -15,38 +11,21 @@ use rusqlite::Connection;
 /// sides.
 pub struct InterfaceMemberAdded;
 
-impl Rule for InterfaceMemberAdded {
-    fn id(&self) -> &'static str {
-        "INTERFACE_MEMBER_ADDED"
-    }
+impl Compare for InterfaceMemberAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "INTERFACE_MEMBER_ADDED",
+        severity: Severity::Breaking,
+        category: Category::Added,
+        message: "{symbol} was added as a required interface member",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Added
-    }
-
-    fn message(&self) -> &'static str {
-        "{symbol} was added as a required interface member"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
+    fn hits(change: &Change) -> Vec<Hit> {
         let (old, new) = (change.old(), change.new());
-        Ok(new
-            .members()
+        let added = new
+            .symbols()
             .iter()
-            .filter(|m| {
-                m.is_public()
-                    && !m.optional
-                    && !old.has_path(&m.path)
-                    && old.is_interface(m.parent_name())
-                    && new.is_interface(m.parent_name())
-            })
-            .map(|m| m.hit(""))
-            .collect::<Hits>()
-            .findings(self))
+            .filter(|m| m.is_declared_public() && !m.is_optional() && !old.has_path(&m.path()))
+            .filter(|m| old.is_interface(m.container()) && new.is_interface(m.container()));
+        Hit::first_per_detail(added.map(|m| m.hit("")).collect())
     }
 }

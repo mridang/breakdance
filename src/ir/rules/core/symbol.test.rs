@@ -107,6 +107,13 @@ fn a_symbol_reads_its_name_and_deprecation_from_the_row() {
 }
 
 #[test]
+fn a_symbol_is_in_public_api_only_once_marked() {
+    let symbol = Symbol::new(row("method", None), None, false, Vec::new());
+    assert!(!symbol.in_public_api());
+    assert!(symbol.with_public_api(true).in_public_api());
+}
+
+#[test]
 fn kind_reads_the_mapped_kind_and_nothing_for_an_unmapped_one() {
     let mapped = SymbolRow {
         kind: Some("Class".into()),

@@ -1,7 +1,7 @@
 //! The consumer-facing group of a TypeScript symbol kind: a change of group is a change of what
 //! the name is.
 
-use crate::ir::schema::SymbolRow;
+use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::vocab::SymbolKind;
 
 /// The consumer-facing group of a symbol kind.
@@ -19,10 +19,10 @@ pub(crate) enum Group {
 }
 
 impl Group {
-    /// The group of a row's kind. TypeDoc's `other` kind files under namespace; kinds with no
-    /// group (events, macros, ...) give `None`.
-    pub(crate) fn of(row: &SymbolRow) -> Option<Group> {
-        Some(match row.kind {
+    /// The group of a symbol's kind. TypeDoc's `other` kind, which has no normalised kind, files
+    /// under namespace; kinds with no group (events, macros, ...) give `None`.
+    pub(crate) fn of(symbol: &Symbol) -> Option<Group> {
+        Some(match symbol.kind() {
             Some(SymbolKind::Package) => Group::Namespace,
             Some(SymbolKind::Class) => Group::Class,
             Some(SymbolKind::Interface) => Group::Interface,
@@ -34,7 +34,7 @@ impl Group {
             }
             Some(SymbolKind::Property | SymbolKind::Field) => Group::Property,
             Some(SymbolKind::Variable | SymbolKind::Constant) => Group::Value,
-            None if row.source_kind == "other" => Group::Namespace,
+            None if symbol.source_kind() == "other" => Group::Namespace,
             _ => return None,
         })
     }

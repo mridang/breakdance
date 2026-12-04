@@ -121,6 +121,43 @@ fn child(qualified: &str, parent: &str) -> Symbol {
     Symbol::new(row, None, false, Vec::new())
 }
 
+#[test]
+fn loaded_symbols_carry_their_supertypes_in_order_by_resolved_name() {
+    let side = side();
+    assert_eq!(side.get("B").unwrap().shape().supertypes_in_order(), ["A"]);
+    assert_eq!(side.get("C").unwrap().shape().supertypes_in_order(), ["B"]);
+    let run = side.get("B::run()").unwrap();
+    assert!(run.shape().supertypes_in_order().is_empty());
+}
+
+/// Two overloads that share the qualified name `B::go()`, one public and one private, both
+/// linked to the public class `B`.
+const OVERLOADS: &str = "
+INSERT INTO ir_symbol (id, snapshot_id, kind, source_kind, visibility, source_visibility,
+    parent_id, parent_name, name, qualified_name, internal, deprecated, deprecation_for_removal)
+VALUES
+    (5, 1, 'Method', 'method', 'public', 'public', 3, 'B', 'go', 'B::go()', 0, 0, 0),
+    (6, 1, 'Method', 'method', 'private', 'private', 3, 'B', 'go', 'B::go()', 0, 0, 0);
+";
+
+#[test]
+fn loaded_symbols_are_marked_public_api_on_their_own_row() {
+    let conn = Connection::open_in_memory().unwrap();
+    crate::ir::schema::create(&conn).unwrap();
+    conn.execute_batch(ROWS).unwrap();
+    conn.execute_batch(OVERLOADS).unwrap();
+    let side = Side::load(&conn, 1).unwrap();
+    let overloads: Vec<bool> = side
+        .symbols()
+        .iter()
+        .filter(|s| s.qualified() == "B::go()")
+        .map(Symbol::in_public_api)
+        .collect();
+    assert_eq!(overloads, [true, false]);
+    assert!(side.get("B").unwrap().in_public_api());
+    assert!(!side.get("B::run()").unwrap().in_public_api());
+}
+
 /// A symbol named `qualified` inside `parent`, with the given visibility.
 fn nested(qualified: &str, parent: Option<&str>, visibility: &str) -> Symbol {
     let row = SymbolRow {

@@ -1,11 +1,6 @@
 //! MEMBER_READONLY_ADDED: an existing property gains `readonly`.
 
-use super::facts::change::Change;
-use super::facts::group::Group;
-use super::facts::hit::Hits;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// MEMBER_READONLY_ADDED: an existing property gains `readonly`.
 ///
@@ -14,31 +9,18 @@ use rusqlite::Connection;
 /// Exceptions: a property that was already readonly, and members that are not properties.
 pub struct MemberReadonlyAdded;
 
-impl Rule for MemberReadonlyAdded {
-    fn id(&self) -> &'static str {
-        "MEMBER_READONLY_ADDED"
-    }
+impl Compare for MemberReadonlyAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "MEMBER_READONLY_ADDED",
+        severity: Severity::Breaking,
+        category: Category::Added,
+        message: "{symbol} became readonly",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Added
-    }
-
-    fn message(&self) -> &'static str {
-        "{symbol} became readonly"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        Ok(change
-            .grouped()
-            .into_iter()
-            .filter(|p| p.both_are(Group::Property) && p.new.readonly && !p.old.readonly)
-            .map(|p| p.new.hit("readonly"))
-            .collect::<Hits>()
-            .findings(self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.grouped_hits(|pair| {
+            (pair.both_are(Group::Property) && pair.gained(Modifier::Readonly))
+                .then(|| pair.new.hit("readonly"))
+        })
     }
 }

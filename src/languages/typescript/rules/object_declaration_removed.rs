@@ -1,11 +1,7 @@
 //! OBJECT_DECLARATION_REMOVED: a public member at a path the old snapshot had is gone from the new
 //! one.
 
-use super::facts::change::Change;
-use super::facts::hit::Hits;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// OBJECT_DECLARATION_REMOVED: a public member at a path the old snapshot had is gone from the new
 /// one.
@@ -16,32 +12,22 @@ use rusqlite::Connection;
 /// container on both sides; a changed signature at the same path is not a removal.
 pub struct ObjectDeclarationRemoved;
 
-impl Rule for ObjectDeclarationRemoved {
-    fn id(&self) -> &'static str {
-        "OBJECT_DECLARATION_REMOVED"
-    }
+impl Compare for ObjectDeclarationRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "OBJECT_DECLARATION_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Removed,
+        message: "public {kind} {symbol} was removed",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Removed
-    }
-
-    fn message(&self) -> &'static str {
-        "public {kind} {symbol} was removed"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        Ok(change
-            .old()
-            .public_members(change.new())
-            .into_iter()
-            .filter(|m| !change.new().has_path(&m.path))
-            .map(|m| m.hit(""))
-            .collect::<Hits>()
-            .findings(self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        let (old, new) = (change.old(), change.new());
+        let removed = old.public_members(new).into_iter();
+        Hit::first_per_detail(
+            removed
+                .filter(|m| !new.has_path(&m.path()))
+                .map(|m| m.hit(""))
+                .collect(),
+        )
     }
 }

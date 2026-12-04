@@ -1,10 +1,6 @@
 //! PARAMETER_DECLARATION_REMOVED: a parameter position the old signature had is gone.
 
-use super::facts::change::Change;
-use super::facts::hit::Hits;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// PARAMETER_DECLARATION_REMOVED: a parameter position the old signature had is gone.
 ///
@@ -13,30 +9,18 @@ use rusqlite::Connection;
 /// Exceptions: a position that is still present under the same index, even if renamed.
 pub struct ParameterDeclarationRemoved;
 
-impl Rule for ParameterDeclarationRemoved {
-    fn id(&self) -> &'static str {
-        "PARAMETER_DECLARATION_REMOVED"
-    }
+impl Compare for ParameterDeclarationRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "PARAMETER_DECLARATION_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Removed,
+        message: "{symbol} parameter {detail} was removed",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Removed
-    }
-
-    fn message(&self) -> &'static str {
-        "{symbol} parameter {detail} was removed"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        Ok(change
-            .callables()
-            .into_iter()
-            .flat_map(|p| p.removed_parameters())
-            .collect::<Hits>()
-            .findings(self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.callable_hits(|pair| {
+            let removed = pair.removed_params().into_iter();
+            removed.map(move |param| pair.new.hit(param.name()))
+        })
     }
 }

@@ -1,11 +1,10 @@
-//! The fact classes the TypeScript rules read: a loaded snapshot side, its members, their groups,
-//! declared type text, paired old and new members, and the hits a rule renders.
+//! The facts that only the TypeScript rules read: the group of a kind, the path a member is
+//! matched by, the public members of a snapshot, the pairing of members by path, and the
+//! assignability of declared type text. Everything else comes from the shared rules core.
 
 pub(crate) mod change;
 pub(crate) mod group;
-pub(crate) mod hit;
 pub(crate) mod member;
 pub(crate) mod pair;
-pub(crate) mod param;
 pub(crate) mod side;
 pub(crate) mod type_text;

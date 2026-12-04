@@ -57,6 +57,29 @@ impl Hit {
             .collect()
     }
 
+    /// The hits in the order they were found, without any whose symbol and detail repeat an
+    /// earlier hit's, for a rule that reports each change of a symbol once.
+    pub(crate) fn first_per_detail(hits: Vec<Hit>) -> Vec<Hit> {
+        let keys: Vec<(String, String)> = hits
+            .iter()
+            .map(|hit| (hit.symbol.clone(), hit.detail.clone()))
+            .collect();
+        hits.into_iter()
+            .enumerate()
+            .filter(|(i, _)| !keys[..*i].contains(&keys[*i]))
+            .map(|(_, hit)| hit)
+            .collect()
+    }
+
+    /// The same hit reported under another symbol name, such as a member path that leaves out
+    /// the parameter list an overload's qualified name carries.
+    pub(crate) fn with_symbol(self, symbol: impl Into<String>) -> Hit {
+        Hit {
+            symbol: symbol.into(),
+            ..self
+        }
+    }
+
     /// The same hit with one more placeholder value, which fills `{key}` in the message.
     pub(crate) fn with(self, key: &'static str, value: impl Into<String>) -> Hit {
         Hit {

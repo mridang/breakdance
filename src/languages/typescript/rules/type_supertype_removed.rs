@@ -1,11 +1,6 @@
 //! TYPE_SUPERTYPE_REMOVED: a class or interface stops extending or implementing a type.
 
-use super::facts::change::Change;
-use super::facts::group::Group;
-use super::facts::hit::Hits;
-use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
-use anyhow::Result;
-use rusqlite::Connection;
+use super::prelude::*;
 
 /// TYPE_SUPERTYPE_REMOVED: a class or interface stops extending or implementing a type.
 ///
@@ -15,31 +10,23 @@ use rusqlite::Connection;
 /// same target name.
 pub struct TypeSupertypeRemoved;
 
-impl Rule for TypeSupertypeRemoved {
-    fn id(&self) -> &'static str {
-        "TYPE_SUPERTYPE_REMOVED"
-    }
+impl Compare for TypeSupertypeRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "TYPE_SUPERTYPE_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Supertype,
+        message: "{symbol} no longer extends or implements {detail}",
+    };
 
-    fn severity(&self) -> Severity {
-        Severity::Breaking
-    }
-
-    fn category(&self) -> Category {
-        Category::Supertype
-    }
-
-    fn message(&self) -> &'static str {
-        "{symbol} no longer extends or implements {detail}"
-    }
-
-    fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
-        let change = Change::load(conn, pair)?;
-        Ok(change
-            .grouped()
-            .into_iter()
-            .filter(|p| p.old_satisfies(Group::is_class_or_interface))
-            .flat_map(|p| p.dropped_bases())
-            .collect::<Hits>()
-            .findings(self))
+    fn hits(change: &Change) -> Vec<Hit> {
+        change.grouped_hits(|pair| {
+            let typed = pair.old.group().is_some_and(Group::is_class_or_interface);
+            let bases = if typed {
+                pair.dropped_bases()
+            } else {
+                Vec::new()
+            };
+            bases.into_iter().map(move |base| pair.new.hit(base))
+        })
     }
 }
