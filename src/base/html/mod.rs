@@ -17,6 +17,8 @@ mod source;
 mod table;
 mod text;
 
+pub mod spec;
+
 pub use docs::Docs;
 pub use entry::Entry;
 pub use layout::Layout;
