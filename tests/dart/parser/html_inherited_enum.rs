@@ -59,7 +59,8 @@ class="signature"><code>const Level(1)</code></span></div></dd></dl></section>"#
         r#"<h1><span class="kind-class">StringExt</span> extension</h1>"#,
     );
     let ext_type = page(
-        "API docs for the UserId extension type from the demo_lib library, for the Dart programming \
+        "API docs for the UserId extension type from the demo_lib library, for the Dart \
+        programming \
         language.",
         r#"<h1><span class="kind-class">UserId</span> extension type</h1>"#,
     );

@@ -11,9 +11,11 @@ pub const USAGE: &str = "usage:
      row represents)
   super-ast ir import <language> <input>... [--format json|html|xml] --db <file.db>
     (writes the snapshot of the inputs into the normalised IR tables and prints its id)
-  super-ast ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> [--format text|json]
+  super-ast ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> [--format \
+  text|json]
     (runs every rule registered for the language; exit 1 when a finding is breaking)
   super-ast ir rules --language <language>
     (lists the rules registered for the language)
 
-exit codes (check, verify, ir check): 0 clean, 1 findings or unrepresented values, 2 usage or I/O error";
+exit codes (check, verify, ir check): 0 clean, 1 findings or unrepresented values, 2 usage or I/O \
+error";

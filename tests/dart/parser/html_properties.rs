@@ -37,7 +37,8 @@ class="signature">&#8594; int</span></dt><dd>Ceiling.</dd>
     let member = |name: &str, code: &str| {
         page(
             &format!(
-                "API docs for the {name} property from Class Api from the demo_lib library, for the \
+                "API docs for the {name} property from Class Api from the demo_lib library, for \
+                the \
                 Dart programming language."
             ),
             &format!(

@@ -44,7 +44,8 @@ pub(crate) const STD_CRATES: &[&str] = &["std", "core", "alloc", "proc_macro", "
 pub(crate) const GAPS: &[&str] = &[
     "doc(hidden) items are not rendered",
     "derives appear as plain trait implementations with no derive marker",
-    "trait implementations of a local trait for foreign types are only in the trait's JavaScript data",
+    "trait implementations of a local trait for foreign types are only in the trait's JavaScript \
+    data",
     "cfg features appear only as the rendered portability note (ext portability)",
     "`pub use x as _` re-exports are not rendered",
 ];

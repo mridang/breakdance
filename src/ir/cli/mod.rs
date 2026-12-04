@@ -20,7 +20,8 @@ const USAGE: &str = "usage:
   super-ast ir import <language> <input>... [--format json|html|xml] --db <file.db>
     (reads the inputs as `import` does, or a single snapshot JSON as `import -o` writes it, and
      writes the snapshot into the IR tables of <file.db>; prints the snapshot id)
-  super-ast ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> [--format text|json]
+  super-ast ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> [--format \
+  text|json]
     (runs every rule registered for the language and prints the findings;
      exit 1 when a finding is breaking)
   super-ast ir rules --language <language>

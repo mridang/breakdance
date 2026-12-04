@@ -76,7 +76,9 @@ pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
     snap.unresolved.push(Unresolved {
         symbol: None,
         reason: "phpDocumentor HTML omits @internal classes, attributes, docblock types, readonly \
-        and promoted flags; extends, implements, traits and enum cases are not read from HTML; a function's `mixed` return is read as undeclared".into(),
+        and promoted flags; extends, implements, traits and enum cases are not read from HTML; a \
+        function's `mixed` return is read as undeclared"
+            .into(),
     });
     Ok(snap)
 }
