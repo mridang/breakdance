@@ -2,9 +2,8 @@
 
 use super::*;
 
-pub(crate) fn read_page(text: &str) -> Option<HtmlPage> {
-    let doc = Html::parse_document(text);
-    let root = doc.root_element();
+pub(crate) fn read_page(page: &Page) -> Option<HtmlPage> {
+    let root = page.root();
     let h1 = one(root, "div.tsd-page-title h1")?;
     let title = own_text(h1, &["code"]);
     let (kind, rest) = KIND_WORDS
@@ -34,7 +33,6 @@ pub(crate) fn read_page(text: &str) -> Option<HtmlPage> {
         .collect::<Vec<_>>()
         .join(".");
     Some(HtmlPage {
-        doc,
         kind,
         name,
         owner: crumbs,

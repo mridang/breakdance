@@ -1,10 +1,13 @@
-//! Builds functions, methods and constructors from HTML signature entries.
+//! Builds functions, methods and constructors from signature entries.
 
+use super::base::slot;
 use super::*;
 
 impl HtmlCtx {
-    pub(crate) fn callable(&mut self, kind: Kind, slot: Slot, entry: &Entry, scope: &[String]) {
-        let Some(params) = entry.sig.params.as_ref() else {
+    pub(crate) fn callable(&mut self, kind: Kind, e: &Entry<TsSig>, scope: &[String]) {
+        let slot = slot(e);
+        let sig = &e.sig.sig;
+        let Some(params) = sig.params.as_ref() else {
             return;
         };
         let key = params
@@ -16,8 +19,7 @@ impl HtmlCtx {
             .collect::<Vec<_>>()
             .join(",");
         let id = self.unique(format!("{}({key})", slot.base));
-        let type_params = entry
-            .sig
+        let type_params = sig
             .tparams
             .as_deref()
             .map(parse_tparams)
@@ -28,7 +30,8 @@ impl HtmlCtx {
             params: params
                 .iter()
                 .map(|q| {
-                    let default = entry
+                    let default = e
+                        .sig
                         .defaults
                         .iter()
                         .find(|(n, _)| *n == q.name)
@@ -46,11 +49,11 @@ impl HtmlCtx {
                     }
                 })
                 .collect(),
-            returns: entry.sig.ty.as_deref().map(|t| type_ref(t, &scope)),
+            returns: sig.ty.as_deref().map(|t| type_ref(t, &scope)),
             throws: vec![],
         };
         let mut modifiers = slot.modifiers.clone();
-        if entry.sig.optional && !modifiers.iter().any(|m| m == "optional") {
+        if sig.optional && !modifiers.iter().any(|m| m == "optional") {
             modifiers.push("optional".into());
         }
         let mut s = Symbol::new(id, kind, slot.name.clone());
@@ -59,7 +62,7 @@ impl HtmlCtx {
         s.modifiers = modifiers;
         s.type_params = type_params;
         s.signature = Some(signature);
-        self.decorate(&mut s, entry);
+        self.decorate(&mut s, e);
         self.out.push(s);
     }
 }
