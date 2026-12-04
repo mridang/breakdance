@@ -1,7 +1,8 @@
 //! The summary tables of a dartdoc page: a section lists its members as rows, each a `dt` that
 //! names the member and the `dd` that describes it.
 
-use super::node::{Node, collapse};
+use super::docs::raw_text;
+use crate::base::html::{Node, collapse_whitespace};
 use scraper::ElementRef;
 use scraper::node::Node as DomNode;
 
@@ -16,7 +17,7 @@ impl<'a> Summary<'a> {
 
     /// Every summary section under the node, in document order.
     pub(crate) fn all(main: Node<'a>) -> Vec<Self> {
-        main.select(Self::SECTION).into_iter().map(Self).collect()
+        main.all(Self::SECTION).into_iter().map(Self).collect()
     }
 
     /// The id of the section, which names the kind of its members.
@@ -27,14 +28,21 @@ impl<'a> Summary<'a> {
     /// The rows of the section: each `dt` with the `dd` that follows it.
     pub(crate) fn rows(&self) -> Vec<Row<'a>> {
         self.0
-            .select(Self::ROW)
+            .all(Self::ROW)
             .into_iter()
             .map(|dt| Row {
                 dt,
-                dd: dt.next_sibling_named("dd"),
+                dd: next_dd(dt),
             })
             .collect()
     }
+}
+
+/// The first `dd` element that follows the node among its siblings, when there is one.
+pub(crate) fn next_dd(node: Node<'_>) -> Option<Node<'_>> {
+    node.next_siblings()
+        .into_iter()
+        .find(|sibling| sibling.tag() == "dd")
 }
 
 /// A summary row: the `dt` that names a member and the `dd` that describes it.
@@ -85,15 +93,12 @@ impl<'a> Row<'a> {
     pub(crate) fn features(&self) -> Vec<String> {
         std::iter::once(self.dt)
             .chain(self.dd)
-            .flat_map(|row| row.select(Self::FEATURES))
+            .flat_map(|row| row.all(Self::FEATURES))
             .flat_map(|block| {
-                let spans: Vec<String> = block
-                    .select(Self::FEATURE)
-                    .iter()
-                    .map(|f| f.read())
-                    .collect();
+                let spans: Vec<String> =
+                    block.all(Self::FEATURE).iter().map(|f| f.text()).collect();
                 if spans.is_empty() {
-                    vec![block.read()]
+                    vec![block.text()]
                 } else {
                     spans
                 }
@@ -110,26 +115,25 @@ impl<'a> Row<'a> {
     /// line of an extension member and the signature shown under an enum value.
     pub(crate) fn summary(&self) -> Option<String> {
         let dd = self.dd?;
-        let out: String = dd
-            .element()
-            .children()
-            .filter_map(|n| match n.value() {
-                DomNode::Text(t) => {
-                    let text: &str = t;
-                    Some(text.to_string())
-                }
-                DomNode::Element(_) => ElementRef::wrap(n)
-                    .map(Node::wrap)
-                    .filter(|c| {
-                        !(c.has_class(Self::FEATURE_CLASS)
-                            || c.has_class("from-extension")
-                            || c.first(Self::SIGNATURE).is_some())
-                    })
-                    .map(|c| c.text()),
-                _ => None,
-            })
-            .collect();
-        let out = collapse(&out);
+        let out: String =
+            dd.0.children()
+                .filter_map(|n| match n.value() {
+                    DomNode::Text(t) => {
+                        let text: &str = t;
+                        Some(text.to_string())
+                    }
+                    DomNode::Element(_) => ElementRef::wrap(n)
+                        .map(Node)
+                        .filter(|c| {
+                            !(c.has_class(Self::FEATURE_CLASS)
+                                || c.has_class("from-extension")
+                                || c.first(Self::SIGNATURE).is_some())
+                        })
+                        .map(raw_text),
+                    _ => None,
+                })
+                .collect();
+        let out = collapse_whitespace(&out);
         (!out.is_empty()).then_some(out)
     }
 }

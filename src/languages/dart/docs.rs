@@ -1,6 +1,15 @@
 //! Docstrings in both directions: the text of a page's description becomes `///` comment lines,
 //! and a raw docstring the page wrote loses its comment markers.
 
+use crate::base::html::Node;
+
+/// The text of an element as the markup holds it, with its line breaks and inner spacing kept. The
+/// shared reader collapses whitespace, which would change the paragraphs a description is made of
+/// and the source a member page shows.
+pub(crate) fn raw_text(node: Node<'_>) -> String {
+    node.0.text().collect()
+}
+
 /// The lines of a description, to be written as `///` comments.
 pub(crate) struct DocLines<'a>(&'a str);
 

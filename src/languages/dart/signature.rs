@@ -3,13 +3,25 @@
 
 use super::link::{Seen, TypeText};
 use super::model::{Param, ParamKind, TypeParam};
-use super::node::Node;
 use super::row::Row;
 use super::site::Ctx;
+use crate::base::html::{Brackets, Node};
 use scraper::ElementRef;
 use scraper::node::Node as DomNode;
 use std::iter::once;
-use std::ops::ControlFlow;
+
+/// The round brackets of a declaration's source: only `(` and `)` count, and no string literal is
+/// read, as a Dart declaration's parameter list is scanned.
+const PARENS: Brackets = Brackets {
+    pairs: &[('(', ')')],
+    quotes: &[],
+    arrows: false,
+};
+
+/// Reports whether the node sits inside an element that carries the class.
+fn within(node: &Node<'_>, class: &str) -> bool {
+    node.ancestors().iter().any(|a| a.has_class(class))
+}
 
 /// The `.signature` element of a member row.
 #[derive(Clone, Copy)]
@@ -26,6 +38,10 @@ impl<'a> Signature<'a> {
     const DEFAULT_VALUE: &'static str = ".default-value";
     /// The parameter elements of a signature.
     const PARAMETER: &'static str = ".parameter";
+    /// The class of a return type, whose braces belong to a function type.
+    const RETURN_TYPE_CLASS: &'static str = "returntype";
+    /// The class of a type annotation, whose braces belong to a function type.
+    const TYPE_ANNOTATION_CLASS: &'static str = "type-annotation";
 
     /// Wraps a `.signature` element.
     pub(crate) fn new(node: Node<'a>) -> Self {
@@ -39,64 +55,66 @@ impl<'a> Signature<'a> {
 
     /// The signature text, with its whitespace collapsed.
     pub(crate) fn text(&self) -> String {
-        self.0.read()
+        self.0.text()
     }
 
     /// Whether the signature lists parameters.
     pub(crate) fn has_parameters(&self) -> bool {
-        self.0.first(Self::PARAMETER).is_some()
+        self.0.has(Self::PARAMETER)
     }
 
     /// The parameters in document order, with what their types say. Dartdoc writes the braces of
-    /// named and optional parameters as text between the `.parameter` elements, so a walk tracks
-    /// them as it goes. Inside a type or a return type, braces belong to a function type, so those
-    /// are not parameters.
+    /// named and optional parameters as text between the `.parameter` elements, so the walk
+    /// carries which groups are open as it goes. Inside a type or a return type, braces belong to
+    /// a function type, so those are not parameters.
     pub(crate) fn params(&self, cx: &Ctx) -> (Vec<Param>, Seen) {
-        let found: Vec<(Param, Seen)> = self
-            .0
-            .element()
-            .descendants()
-            .scan((false, false), |state, n| {
-                let in_type = n.ancestors().any(|x| {
-                    x.value()
-                        .as_element()
-                        .and_then(|el| el.attr("class"))
-                        .is_some_and(|c| {
-                            c.split_whitespace()
-                                .any(|k| matches!(k, "type-annotation" | "returntype"))
+        let start: ((bool, bool), Vec<(Param, Seen)>) = ((false, false), vec![]);
+        let (_, found) = self.0.0.descendants().fold(start, |(braces, found), n| {
+            let in_type = n.ancestors().any(|x| {
+                x.value()
+                    .as_element()
+                    .and_then(|el| el.attr("class"))
+                    .is_some_and(|c| {
+                        c.split_whitespace().any(|k| {
+                            k == Self::RETURN_TYPE_CLASS || k == Self::TYPE_ANNOTATION_CLASS
                         })
-                });
-                Some(match n.value() {
-                    DomNode::Text(t) => {
-                        if !in_type {
-                            state.0 = (state.0 || t.contains('{')) && !t.contains('}');
-                            state.1 = (state.1 || t.contains('[')) && !t.contains(']');
-                        }
-                        None
-                    }
-                    DomNode::Element(_) => ElementRef::wrap(n)
-                        .map(Node::wrap)
+                    })
+            });
+            match n.value() {
+                DomNode::Text(_) if in_type => (braces, found),
+                DomNode::Text(t) => (braces_after(braces, t), found),
+                DomNode::Element(_) => {
+                    let parameter = ElementRef::wrap(n)
+                        .map(Node)
                         .filter(|p| {
                             p.has_class(Self::PARAMETER_CLASS)
-                                && !p.has_class("returntype")
+                                && !p.has_class(Self::RETURN_TYPE_CLASS)
                                 && !in_type
                         })
-                        .map(|p| (p, state.0, state.1)),
-                    _ => None,
-                })
-            })
-            .flatten()
-            .filter_map(|(p, named, optional)| param(p, named, optional, cx))
-            .collect();
+                        .and_then(|p| param(p, braces.0, braces.1, cx));
+                    (braces, found.into_iter().chain(parameter).collect())
+                }
+                _ => (braces, found),
+            }
+        });
         let (params, seen): (Vec<Param>, Vec<Seen>) = found.into_iter().unzip();
         (params, Seen::all(seen))
     }
 }
 
+/// The brace groups open after a run of text: the named-parameter group and the optional group. A
+/// run that opens a group sets it, and a run that closes one clears it.
+fn braces_after((named, optional): (bool, bool), text: &str) -> (bool, bool) {
+    (
+        (named || text.contains('{')) && !text.contains('}'),
+        (optional || text.contains('[')) && !text.contains(']'),
+    )
+}
+
 /// Reads one parameter element: its name, how it is passed, its type and its default value.
 fn param(p: Node<'_>, named: bool, optional: bool, cx: &Ctx) -> Option<(Param, Seen)> {
-    let name = p.first(Signature::PARAMETER_NAME).map(|e| e.read())?;
-    let required = p.read().starts_with("required ");
+    let name = p.first(Signature::PARAMETER_NAME).map(|e| e.text())?;
+    let required = p.text().starts_with("required ");
     let kind = match (named, optional, required) {
         (true, _, true) => ParamKind::RequiredNamed,
         (true, _, false) => ParamKind::OptionalNamed,
@@ -112,8 +130,8 @@ fn param(p: Node<'_>, named: bool, optional: bool, cx: &Ctx) -> Option<(Param, S
     };
     let default = p
         .first(Signature::DEFAULT_VALUE)
-        .map(|e| e.read())
-        .or_else(|| p.read().split_once(" = ").map(|(_, d)| d.to_string()))
+        .map(|e| e.text())
+        .or_else(|| p.text().split_once(" = ").map(|(_, d)| d.to_string()))
         .map(|d| d.trim_start_matches('=').trim().to_string());
     Some((
         Param {
@@ -132,9 +150,9 @@ impl<'a> Row<'a> {
     pub(crate) fn signatures(&self) -> (Option<Signature<'a>>, Option<Signature<'a>>) {
         let sigs: Vec<Signature<'a>> = self
             .dt
-            .select(Self::SIGNATURE)
+            .all(Self::SIGNATURE)
             .into_iter()
-            .filter(|s| !s.has_ancestor_class("signature"))
+            .filter(|s| !within(s, "signature"))
             .map(Signature::new)
             .collect();
         let sig = sigs
@@ -152,11 +170,11 @@ impl TypeParam {
     /// parameters inside the outer span, so those are not new ones.
     pub(crate) fn read_in(scope: &Node<'_>, css: &str) -> Vec<TypeParam> {
         scope
-            .select(css)
+            .all(css)
             .into_iter()
-            .filter(|p| !p.has_ancestor_class("type-parameter"))
+            .filter(|p| !within(p, "type-parameter"))
             .map(|p| {
-                let t = p.read();
+                let t = p.text();
                 match t.split_once(" extends ") {
                     Some((n, b)) => TypeParam {
                         name: n.to_string(),
@@ -195,21 +213,13 @@ impl<'a> SourceText<'a> {
     pub(crate) fn setter_param(&self, name: &str) -> Option<String> {
         let flat = self.0.split_whitespace().collect::<Vec<_>>().join(" ");
         let head = format!("set {name}(");
-        let at = flat.find(&head)? + head.len();
-        let inner_end = flat[at..]
-            .char_indices()
-            .try_fold(1usize, |depth, (i, c)| match c {
-                '(' => ControlFlow::Continue(depth + 1),
-                ')' if depth == 1 => ControlFlow::Break(i),
-                ')' => ControlFlow::Continue(depth - 1),
-                _ => ControlFlow::Continue(depth),
-            })
-            .break_value()?;
-        let inner = &flat[at..at + inner_end];
+        let open = flat.find(&head)? + head.len() - 1;
+        let close = PARENS.matching_close(&flat, open)?;
+        let inner = &flat[open + 1..close];
         let last: String = inner
             .chars()
             .rev()
-            .take_while(|c| c.is_alphanumeric() || *c == '_' || *c == '$')
+            .take_while(|c| c.is_alphanumeric() || ['_', '$'].contains(c))
             .collect::<String>()
             .chars()
             .rev()
@@ -254,15 +264,10 @@ fn annotations(text: &str) -> (Vec<String>, &str) {
     }
 }
 
-/// The byte length of the balanced parenthesis group at the start of `text`, or the whole text.
+/// The byte length of the balanced parenthesis group at the start of `text`, or the whole text
+/// when the group never closes.
 fn closing_paren(text: &str) -> usize {
-    text.char_indices()
-        .try_fold(0usize, |depth, (i, c)| match c {
-            '(' => ControlFlow::Continue(depth + 1),
-            ')' if depth == 1 => ControlFlow::Break(i + 1),
-            ')' => ControlFlow::Continue(depth - 1),
-            _ => ControlFlow::Continue(depth),
-        })
-        .break_value()
-        .unwrap_or(text.len())
+    PARENS
+        .matching_close(text, 0)
+        .map_or(text.len(), |close| close + 1)
 }

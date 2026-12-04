@@ -4,9 +4,9 @@ use super::docs::DocLines;
 use super::link::{Read, Seen, TypeText};
 use super::member::MemberKind;
 use super::model::{Entry, Flags, Kind, Sig};
-use super::node::Node;
 use super::row::{Row, Summary};
 use super::site::Ctx;
+use crate::base::html::Node;
 use std::iter::once;
 
 /// The library a page documents: its name, the directory of its page, and its entry file.
@@ -97,8 +97,8 @@ fn library_row(sec: &str, row: &Row<'_>, prefix: &str, cx: &Ctx) -> Vec<Read> {
 
 /// The typedef a summary row declares: its name, the type it aliases and its docs.
 fn typedef(row: &Row<'_>, cx: &Ctx) -> Option<Read> {
-    let name = row.name().map(|e| e.read())?;
-    let (aliased, seen) = match row.dt.first(".signature") {
+    let name = row.name().map(|e| e.text())?;
+    let (aliased, seen) = match row.dt.first(Row::SIGNATURE) {
         Some(s) => TypeText::new(s).read(cx),
         None => (String::new(), Seen::default()),
     };

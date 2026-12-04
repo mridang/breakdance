@@ -3,10 +3,11 @@
 //! reads every kind shares: the package name, the entry file, the description and the links.
 
 use super::decl_page::DeclPage;
+use super::docs::raw_text;
 use super::library_page::LibraryPage;
 use super::member_page::MemberPage;
 use super::model::Kind;
-use super::node::Node;
+use crate::base::html::{Node, collapse_whitespace};
 
 /// The main content and the page-level facts a `dart doc` page states.
 pub(crate) struct Doc<'a> {
@@ -40,14 +41,14 @@ impl<'a> Doc<'a> {
 
     /// The package name the page gives, when it has a package name element at all.
     pub(crate) fn package_name(&self) -> Option<String> {
-        self.root.first(Self::PACKAGE).map(|e| e.read())
+        self.root.first(Self::PACKAGE).map(|e| e.text())
     }
 
     /// The entry file the library breadcrumb names, when it names a Dart file.
     pub(crate) fn entry_file(&self) -> Option<String> {
         self.root
             .first(Self::CRUMB)
-            .map(|e| e.read())
+            .map(|e| e.text())
             .filter(|e| e.ends_with(".dart"))
     }
 
@@ -63,7 +64,7 @@ impl<'a> Doc<'a> {
     /// The `href` of every link on the page.
     pub(crate) fn hrefs(&self) -> Vec<String> {
         self.root
-            .select(Self::LINK)
+            .all(Self::LINK)
             .iter()
             .filter_map(|a| a.attr("href").map(String::from))
             .collect()
@@ -72,9 +73,9 @@ impl<'a> Doc<'a> {
     /// The names of the type parameters the page's headings declare.
     pub(crate) fn type_parameter_names(&self) -> Vec<String> {
         self.root
-            .select(Self::TYPE_PARAM)
+            .all(Self::TYPE_PARAM)
             .iter()
-            .filter_map(|p| p.read().split_whitespace().next().map(String::from))
+            .filter_map(|p| p.text().split_whitespace().next().map(String::from))
             .collect()
     }
 }
@@ -110,14 +111,13 @@ impl<'a> Heading<'a> {
 
     /// The name of the object, with its type arguments and bounds dropped.
     pub(crate) fn name(&self) -> String {
-        strip_generics(&self.span.text())
+        strip_generics(&raw_text(self.span))
     }
 
     /// The heading text after the name: a declaration's word (`class`, `mixin`, ...).
     pub(crate) fn after_name(&self) -> String {
-        let span = self.span.text();
-        self.h1
-            .text()
+        let span = raw_text(self.span);
+        raw_text(self.h1)
             .split_once(span.as_str())
             .map(|(_, after)| after.to_string())
             .unwrap_or_default()
@@ -211,23 +211,22 @@ fn declaration_word(word: &str) -> Option<&'static str> {
 
 /// Drops `<...>` (type arguments and bounds) from a heading, and collapses the whitespace left.
 fn strip_generics(s: &str) -> String {
-    let kept: String = s
-        .chars()
-        .scan(0usize, |depth, c| {
-            Some(match c {
-                '<' => {
-                    *depth += 1;
-                    None
-                }
-                '>' => {
-                    *depth = depth.saturating_sub(1);
-                    None
-                }
-                _ if *depth == 0 => Some(c),
-                _ => None,
-            })
-        })
-        .flatten()
-        .collect();
-    kept.split_whitespace().collect::<Vec<_>>().join(" ")
+    collapse_whitespace(&outside_angles(s, 0))
+}
+
+/// The text of `s` outside every `<...>` group, given the number of groups open before it. A `>`
+/// with no group open is dropped and leaves the count at zero.
+fn outside_angles(s: &str, depth: usize) -> String {
+    match s.chars().next() {
+        None => String::new(),
+        Some(c) => {
+            let rest = &s[c.len_utf8()..];
+            match c {
+                '<' => outside_angles(rest, depth + 1),
+                '>' => outside_angles(rest, depth.saturating_sub(1)),
+                _ if depth == 0 => format!("{c}{}", outside_angles(rest, depth)),
+                _ => outside_angles(rest, depth),
+            }
+        }
+    }
 }

@@ -149,7 +149,7 @@ impl<'a> Row<'a> {
             return None;
         }
         let feats = self.features();
-        let shown = self.name()?.read();
+        let shown = self.name()?.text();
         let (sig, generic) = self.signatures();
         let (ret, ret_seen) = match self.dt.first(Self::RETURN_TYPE) {
             Some(r) => {

@@ -628,7 +628,7 @@ fn ann_name(a: &str) -> &str {
 fn string_literal(src: &str) -> Option<String> {
     let src = src.trim().trim_start_matches("message:").trim();
     let src = src.strip_prefix('r').unwrap_or(src);
-    let q = src.chars().next().filter(|c| *c == '\'' || *c == '"')?;
+    let q = src.chars().next().filter(|c| ['\'', '"'].contains(c))?;
     let rest = &src[1..];
     let end = rest.find(q)?;
     Some(rest[..end].to_string())
