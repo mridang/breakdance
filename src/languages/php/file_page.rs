@@ -1,29 +1,31 @@
 //! The file page of phpDocumentor HTML (`files/<name>.html`): the namespace-level functions it
 //! documents.
 
-use crate::base::html::Page;
+use crate::base::html::{Node, Page};
 use crate::languages::php::article::Article;
 use crate::languages::php::model::{Method, Ty};
-use crate::languages::php::node::Element;
 use anyhow::{Context, Result};
+
+/// The articles of the page, each a declaration or the file itself.
+const ARTICLE: &str = "article";
 
 /// One file page: the page's root element, read for its functions.
 pub(crate) struct FilePage<'a> {
     /// The root element of the page.
-    root: Element<'a>,
+    root: Node<'a>,
 }
 
 impl<'a> FilePage<'a> {
     /// Wraps the root of a parsed page.
     pub(crate) fn new(page: &'a Page) -> Self {
         Self {
-            root: Element::new(page.root()),
+            root: Node(page.root()),
         }
     }
 
     /// Every article of the page, in document order.
     fn articles(&self) -> impl Iterator<Item = Article<'a>> {
-        self.root.all("article").into_iter().map(Article::new)
+        self.root.all(ARTICLE).into_iter().map(Article::new)
     }
 
     /// Whether the page is a file page, which may hold no function.

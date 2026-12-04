@@ -5,7 +5,7 @@ use crate::languages::dart;
 use crate::languages::dotnet;
 use crate::languages::go::parser::GoParser;
 use crate::languages::java;
-use crate::languages::php::phpdoc;
+use crate::languages::php;
 use crate::languages::python;
 use crate::languages::ruby;
 use crate::languages::rust;
@@ -35,7 +35,7 @@ fn adapt_html(language: &str, inputs: &[&str]) -> Result<Snapshot> {
         "java" => java::parser::adapt_html(inputs),
         "ruby" => ruby::parser::adapt_html(inputs),
         "dotnet" => dotnet::parser::adapt_html(inputs),
-        "php" => phpdoc::adapt_html(inputs),
+        "php" => php::parser::adapt_html(inputs),
         other => bail!(
             "{other} has no HTML input; HTML is supported for \
             {HTML_LANGUAGES:?})"
@@ -45,7 +45,7 @@ fn adapt_html(language: &str, inputs: &[&str]) -> Result<Snapshot> {
 
 fn adapt_xml(language: &str, inputs: &[&str]) -> Result<Snapshot> {
     match (language, inputs) {
-        ("php", [one]) => phpdoc::adapt_xml(one),
+        ("php", [one]) => php::parser::adapt_xml(one),
         ("php", _) => bail!("php takes exactly one structure.xml, got {}", inputs.len()),
         (other, _) => bail!("{other} has no XML input; XML is supported for {XML_LANGUAGES:?}"),
     }

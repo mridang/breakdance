@@ -2,12 +2,12 @@
 //! words before the name, the parameters, the types and the default value. The type text of a
 //! fragment is read by `TypeText`.
 
+use crate::base::html::Node;
 use crate::languages::php::model::{Parameter, Ty};
-use crate::languages::php::node::Element;
-use scraper::{ElementRef, Node};
+use scraper::{ElementRef, Node as DomNode};
 
 /// The signature block of one declaration. A declaration may have none.
-pub(crate) struct Signature<'a>(Option<Element<'a>>);
+pub(crate) struct Signature<'a>(Option<Node<'a>>);
 
 impl<'a> Signature<'a> {
     /// The name element of the signature.
@@ -26,12 +26,12 @@ impl<'a> Signature<'a> {
     const ARGUMENT_TYPE: &'static str = ".phpdocumentor-signature__argument__type";
 
     /// Wraps the signature element, when the declaration has one.
-    pub(crate) fn new(element: Option<Element<'a>>) -> Self {
+    pub(crate) fn new(element: Option<Node<'a>>) -> Self {
         Self(element)
     }
 
     /// The name element of the signature.
-    fn name_element(&self) -> Option<Element<'a>> {
+    fn name_element(&self) -> Option<Node<'a>> {
         self.0.as_ref()?.first(Self::NAME)
     }
 
@@ -47,9 +47,9 @@ impl<'a> Signature<'a> {
         let Some(sig) = self.0.as_ref() else {
             return vec![];
         };
-        let name_id = self.name_element().map(|n| n.node().id());
+        let name_id = self.name_element().map(|n| n.0.id());
         let head: String = sig
-            .node()
+            .0
             .descendants()
             .take_while(|node| name_id != Some(node.id()))
             .filter_map(|node| node.value().as_text())
@@ -101,10 +101,16 @@ impl<'a> Signature<'a> {
     }
 }
 
+/// The text of an element exactly as the page holds it, whitespace included. The shared reader's
+/// `text` collapses whitespace, and a default value is cut at its `=` from the raw text.
+fn raw_text(node: Node<'_>) -> String {
+    node.0.text().collect()
+}
+
 /// One argument element of a signature, read into a typed parameter. A parameter is optional when
 /// its text has a `[`, or when it has a default; variadic when it has `...`; by reference when it
 /// has `&`. The default is the text after the first `=`, without a closing `]`.
-fn parameter(arg: Element<'_>, position: u64) -> Parameter {
+fn parameter(arg: Node<'_>, position: u64) -> Parameter {
     let full = arg.text();
     let name = arg
         .first(Signature::ARGUMENT_NAME)
@@ -115,8 +121,7 @@ fn parameter(arg: Element<'_>, position: u64) -> Parameter {
     let ty = arg
         .first(Signature::ARGUMENT_TYPE)
         .and_then(|t| TypeText::new(t).ty());
-    let default = arg
-        .raw_text()
+    let default = raw_text(arg)
         .split_once('=')
         .map(|(_, d)| d.trim().trim_end_matches(']').trim().to_string())
         .filter(|d| !d.is_empty());
@@ -132,28 +137,29 @@ fn parameter(arg: Element<'_>, position: u64) -> Parameter {
 }
 
 /// One type fragment of a signature, such as a response type or an argument type.
-pub(crate) struct TypeText<'a>(Element<'a>);
+pub(crate) struct TypeText<'a>(Node<'a>);
 
 impl<'a> TypeText<'a> {
     /// Wraps the fragment element.
-    pub(crate) fn new(element: Element<'a>) -> Self {
+    pub(crate) fn new(element: Node<'a>) -> Self {
         Self(element)
     }
 
     /// The text of the fragment, normalised. An `<abbr title="\Ns\C">` gives the FQCN, not its
-    /// label, and a nested element is read the same way.
+    /// label, and a nested element is read the same way. The children are read as the DOM holds
+    /// them, text nodes included, which the shared reader's element children would leave out.
     pub(crate) fn text(&self) -> String {
         let raw: String = self
             .0
-            .node()
+            .0
             .children()
             .map(|child| match child.value() {
-                Node::Text(t) => String::from(&**t),
-                Node::Element(el) if el.name() == "abbr" && el.attr("title").is_some() => {
+                DomNode::Text(t) => String::from(&**t),
+                DomNode::Element(el) if el.name() == "abbr" && el.attr("title").is_some() => {
                     el.attr("title").unwrap_or_default().to_string()
                 }
-                Node::Element(_) => ElementRef::wrap(child)
-                    .map(|inner| TypeText::new(Element::new(inner)).text())
+                DomNode::Element(_) => ElementRef::wrap(child)
+                    .map(|inner| TypeText::new(Node(inner)).text())
                     .unwrap_or_default(),
                 _ => String::new(),
             })

@@ -3,6 +3,7 @@
 //! split of a type text, the scope of type parameters, and the tables of pseudo-types and
 //! standard library classes.
 
+use crate::base::html::Brackets;
 use crate::model::*;
 use std::collections::BTreeMap;
 
@@ -189,8 +190,7 @@ impl<'a> TypeExpr<'a> {
         let parsed = self.parse(&text);
         let computed = || {
             parsed.text.starts_with('?')
-                || DepthSplit::new(&parsed.text, '|')
-                    .parts()
+                || depth_parts(&parsed.text, '|')
                     .iter()
                     .any(|p| p.eq_ignore_ascii_case("null"))
         };
@@ -203,14 +203,14 @@ impl<'a> TypeExpr<'a> {
     /// Parses one type expression, splitting unions, intersections, nullable and generic forms.
     fn parse(&self, text: &str) -> TypeRef {
         let text = text.trim();
-        let unions = DepthSplit::new(text, '|').parts();
+        let unions = depth_parts(text, '|');
         if unions.len() > 1 {
             return TypeRef {
                 args: unions.iter().map(|p| self.parse(p)).collect(),
                 ..TypeRef::text(text)
             };
         }
-        let inters = DepthSplit::new(text, '&').parts();
+        let inters = depth_parts(text, '&');
         if inters.len() > 1 {
             return TypeRef {
                 args: inters.iter().map(|p| self.parse(p)).collect(),
@@ -243,11 +243,7 @@ impl<'a> TypeExpr<'a> {
             origin,
             target,
             args: args.map_or_else(Vec::new, |a| {
-                DepthSplit::new(a, ',')
-                    .parts()
-                    .iter()
-                    .map(|p| self.parse(p))
-                    .collect()
+                depth_parts(a, ',').iter().map(|p| self.parse(p)).collect()
             }),
             ..TypeRef::text(text)
         }
@@ -292,61 +288,19 @@ impl<'a> Namespace<'a> {
     }
 }
 
-/// A type text and the separator to split it on.
-pub(crate) struct DepthSplit<'a> {
-    /// The type text.
-    text: &'a str,
-    /// The separator, which counts only at nesting depth 0.
-    sep: char,
-}
-
-/// The state of a split: the parts so far, the part being read and the nesting depth.
-#[derive(Default)]
-struct Split {
-    /// The finished parts.
-    parts: Vec<String>,
-    /// The part being read.
-    cur: String,
-    /// The bracket depth at the current character.
-    depth: i32,
-}
-
-/// Reads one character of a type text into the split.
-fn split_step(st: Split, ch: char, sep: char) -> Split {
-    let depth = match ch {
-        '<' | '(' | '{' | '[' => st.depth + 1,
-        '>' | ')' | '}' | ']' => st.depth - 1,
-        _ => st.depth,
-    };
-    if ch == sep && depth == 0 {
-        Split {
-            parts: [st.parts, vec![st.cur.trim().to_string()]].concat(),
-            cur: String::new(),
-            depth,
-        }
-    } else {
-        Split {
-            parts: st.parts,
-            cur: format!("{}{ch}", st.cur),
-            depth,
-        }
+/// The parts of a type text split on `sep` outside every bracket, each trimmed. Brackets `<>`,
+/// `()`, `{}` and `[]` nest, and the separator counts only at depth 0. Empty parts are kept, so
+/// `int||string` has three parts. A type text has no string literals, so quotes are not scanned
+/// as literals; the shared bracket scanner's default does scan them, so its quotes are off here.
+fn depth_parts(text: &str, sep: char) -> Vec<String> {
+    Brackets {
+        quotes: &[],
+        ..Brackets::with_angles(false)
     }
-}
-
-impl<'a> DepthSplit<'a> {
-    /// Splits the text on `sep` when it is not nested in brackets.
-    pub(crate) fn new(text: &'a str, sep: char) -> Self {
-        Self { text, sep }
-    }
-
-    /// The parts, each trimmed. Brackets `<>`, `()`, `{}` and `[]` raise the depth.
-    pub(crate) fn parts(&self) -> Vec<String> {
-        let st = self
-            .text
-            .chars()
-            .fold(Split::default(), |st, ch| split_step(st, ch, self.sep));
-        [st.parts, vec![st.cur.trim().to_string()]].concat()
-    }
+    .split_top(text, sep)
+    .into_iter()
+    .map(|part| part.trim().to_string())
+    .collect()
 }
 
 /// The type parameters in scope of a symbol, and the marking of each reference to one as a
@@ -448,3 +402,7 @@ impl Scope {
             .collect()
     }
 }
+
+#[cfg(test)]
+#[path = "types.test.rs"]
+mod tests;
