@@ -1,148 +1,315 @@
-//! One class page of `javadoc -d`, read top to bottom into the type it declares: the heading gives
-//! the kind, package and simple name; the notes of the description say whether the type is nested;
-//! the type signature gives the modifiers, annotations, supertypes and, for a record, the
-//! components;
-//! the description gives the type's docs; and each `section.detail` gives one member.
+//! One class page of `javadoc -d`, read into the type it declares. The page spec names the
+//! selectors and what each one reads; the methods here turn those values into the model: the
+//! heading gives the kind and name, the signature gives the modifiers, supertypes and record
+//! components, the description gives the type's docs, and each member section gives one member.
 
 use super::constants_page::Constants;
 use super::model::{Member, MemberKind, Modifier, Nesting, Parameter, Type, TypeKind};
 use super::signature::{Heritage, Text};
+use crate::base::html::spec::{
+    Field, Member as SpecMember, PageSpec, Read, Record, Section, Values,
+};
 use crate::base::html::{Links, Node, collapse_whitespace};
-use scraper::Node as DomNode;
 
-/// The head of a class page: the `title` attribute of its heading.
-const HEADING: &str = "div.header h1";
-/// The `description` meta tag, whose content names the package.
-const PACKAGE_META: &str = "meta[name=description]";
 /// The type signature block that declares the type.
-const TYPE_SIGNATURE: &str = "div.type-signature";
-/// The class description section, which holds the type's docs and notes.
-const DESCRIPTION: &str = "section.class-description";
-/// A note label naming the enclosing type of a nested type.
-const ENCLOSING: &str = "dl.notes dt";
-/// One member's detail section.
-const DETAIL: &str = "section.detail";
-/// The name element of a signature.
-const NAME: &str = "span.element-name";
-/// The modifier words of a signature.
-const MODIFIERS: &str = "span.modifiers";
-/// The annotations a signature prints.
-const ANNOTATIONS: &str = "span.annotations";
-/// The `extends` and `implements` text of a type signature.
-const HERITAGE: &str = "span.extends-implements";
+const SIGNATURE: &str = "div.type-signature";
 /// A member's signature block.
 const MEMBER_SIGNATURE: &str = "div.member-signature";
-/// The type parameters a signature declares.
-const TYPE_PARAMETERS: &str = "span.type-parameters";
-/// The result type a member signature prints.
-const RETURN_TYPE: &str = "span.return-type";
-/// The parenthesised parameter list a member signature prints.
-const PARAMETERS: &str = "span.parameters";
-/// The exception types after `throws`.
-const EXCEPTIONS: &str = "span.exceptions";
-/// The description and deprecation blocks of a section.
-const DOC_BLOCKS: &str = "div.block, div.deprecation-block";
-/// The label that marks a deprecated declaration.
-const DEPRECATED: &str = "span.deprecated-label";
-/// The definition lists of notes: parameters, returns, throws, since and default values.
-const NOTES: &str = "dl.notes";
+/// The elements whose text starts a new line in a docstring.
+const BREAKS: &[&str] = &["p", "br", "li", "pre", "div", "dd", "dt"];
+/// The links of a page, named by the package their titles give.
+const LINKS: &'static dyn Links = &JavadocLinks;
 
-/// Reads one class page into the type it declares. Returns `None` when the page has no type
-/// signature, no titled heading or no name, which is how the other pages of `javadoc -d` are
-/// skipped.
-pub(crate) fn read(root: Node<'_>, consts: &Constants) -> Option<Type> {
-    let signature = root.first(TYPE_SIGNATURE)?;
-    let (kind, qualified_name) = heading(root)?;
-    let name = signature.first(NAME)?;
-    let scope = root.first(DESCRIPTION).unwrap_or(root);
-    let nesting = nesting_of(scope);
-    let docs = docs_of(scope);
-    let heritage = Heritage::read(&heritage_text(signature), kind, &qualified_name);
-    let owner = Owner {
-        kind,
-        qualified_name: &qualified_name,
-    };
-    let name_text = collapse_whitespace(&name.linked_text(&JavadocLinks));
-    let members = read_members(root, signature, name, &owner, consts);
-    Some(Type {
-        kind,
-        qualified_name,
-        nesting,
-        modifiers: Text::type_modifiers(
-            &text_of(signature, MODIFIERS),
+/// The fields of a class page, read from the whole page: the heading, the type signature and the
+/// class description's docs and notes.
+const OWN: Record = Record::new(&[
+    Field::within("title", "div.header h1", Read::Attr("title")),
+    Field::within("package", "meta[name=description]", Read::Attr("content")),
+    Field::within("name", "div.type-signature span.element-name", Read::Linked),
+    Field::within("signature", SIGNATURE, Read::Linked),
+    Field::within("modifiers", "div.type-signature span.modifiers", Read::Text),
+    Field::within(
+        "annotations",
+        "div.type-signature span.annotations",
+        Read::Linked,
+    ),
+    Field::within(
+        "heritage",
+        "div.type-signature span.extends-implements",
+        Read::Linked,
+    ),
+    Field::within(
+        "enclosing",
+        "section.class-description dl.notes dt",
+        Read::Text,
+    )
+    .many(),
+    Field::within(
+        "deprecations",
+        "section.class-description div.deprecation-block",
+        Read::With(DeprecationBlock::message),
+    )
+    .many(),
+    Field::within(
+        "text",
+        "section.class-description div.block",
+        Read::Lines(BREAKS),
+    ),
+    Field::within(
+        "notes",
+        "section.class-description dl.notes",
+        Read::With(NoteList::tags),
+    )
+    .many(),
+]);
+
+/// The fields of one member, read from its `section.detail`: its signature, and its own docs.
+const MEMBER: Record = Record::new(&[
+    Field::within("signature", MEMBER_SIGNATURE, Read::Text),
+    Field::within("name", "div.member-signature span.element-name", Read::Text),
+    Field::within(
+        "modifiers",
+        "div.member-signature span.modifiers",
+        Read::Text,
+    ),
+    Field::within(
+        "annotations",
+        "div.member-signature span.annotations",
+        Read::Linked,
+    ),
+    Field::within(
+        "type_parameters",
+        "div.member-signature span.type-parameters",
+        Read::Linked,
+    ),
+    Field::within(
+        "return_type",
+        "div.member-signature span.return-type",
+        Read::Linked,
+    ),
+    Field::within(
+        "parameters",
+        "div.member-signature span.parameters",
+        Read::Linked,
+    ),
+    Field::within(
+        "throws",
+        "div.member-signature span.exceptions",
+        Read::Linked,
+    ),
+    Field::within(
+        "deprecations",
+        "div.deprecation-block",
+        Read::With(DeprecationBlock::message),
+    )
+    .many(),
+    Field::within("text", "div.block", Read::Lines(BREAKS)),
+    Field::within("notes", "dl.notes", Read::With(NoteList::tags)).many(),
+    Field::within("defaults", "dl.notes", Read::With(NoteList::defaults)).many(),
+]);
+
+/// The member sections of a class page. Each `section.detail` is a member of the kind its section
+/// names; a detail without a member signature is not a member.
+const SECTIONS: &[Section] = &[
+    Section::new(
+        "section.constructor-details section.detail",
+        "constructor",
+        MEMBER,
+    )
+    .requiring("signature"),
+    Section::new("section.method-details section.detail", "method", MEMBER).requiring("signature"),
+    Section::new("section.member-details section.detail", "method", MEMBER).requiring("signature"),
+    Section::new("section.field-details section.detail", "field", MEMBER).requiring("signature"),
+    Section::new(
+        "section.constant-details section.detail",
+        "constant",
+        MEMBER,
+    )
+    .requiring("signature"),
+];
+
+/// The spec of a class page: a page with a type signature, and with a heading and a name.
+const PAGE: PageSpec = PageSpec::new(OWN, SECTIONS)
+    .recognised_by(SIGNATURE)
+    .requiring(&["title", "name"])
+    .linking(LINKS);
+
+/// Reads class pages into the types they declare.
+pub(crate) struct ClassPage;
+
+impl ClassPage {
+    /// Reads one class page into the type it declares. Returns `None` when the page has no type
+    /// signature, no titled heading or no name, which is how the other pages of `javadoc -d` are
+    /// skipped.
+    pub(crate) fn read(root: Node<'_>, consts: &Constants) -> Option<Type> {
+        let page = PAGE.read(root)?;
+        let own = &page.own;
+        let (kind, qualified_name) = Self::heading(own)?;
+        let nesting = Self::nesting_of(own);
+        let docs = Comment::from_values(own);
+        let heritage = Heritage::read(
+            own.text("heritage").unwrap_or_default(),
             kind,
-            nesting == Nesting::Member,
-        ),
-        annotations: annotations_of(signature),
-        deprecated: docs.deprecated,
-        doc: docs.comment(),
-        type_parameters: Text::type_parameters_of_name(&name_text),
-        superclass: heritage.superclass,
-        interfaces: heritage.interfaces,
-        permits: heritage.permits,
-        members,
-    })
-}
-
-/// The kind a heading's title names, and the package-qualified name: the package from the page's
-/// `description` meta tag, and the simple name, the last word of the title. `None` when the page
-/// has no titled heading.
-fn heading(root: Node<'_>) -> Option<(TypeKind, String)> {
-    let title = root.first(HEADING)?.attr("title")?;
-    let simple_name = title.split_whitespace().next_back()?;
-    let qualified_name = match package_of(root) {
-        "" => simple_name.to_string(),
-        package => format!("{package}.{simple_name}"),
-    };
-    Some((TypeKind::from_title(title), qualified_name))
-}
-
-/// The package named in the page's `description` meta tag, or empty for the unnamed package.
-fn package_of(root: Node<'_>) -> &str {
-    root.first(PACKAGE_META)
-        .and_then(|meta| meta.attr("content"))
-        .and_then(|content| content.split_once("package: "))
-        .and_then(|(_, rest)| rest.split(',').next())
-        .map(str::trim)
-        .filter(|package| !package.is_empty() && *package != "unnamed package")
-        .unwrap_or_default()
-}
-
-/// A type is nested when the notes of its description name an enclosing type.
-fn nesting_of(scope: Node<'_>) -> Nesting {
-    match scope
-        .all(ENCLOSING)
-        .iter()
-        .any(|dt| dt.text().starts_with("Enclosing"))
-    {
-        true => Nesting::Member,
-        false => Nesting::TopLevel,
-    }
-}
-
-/// The collapsed text of the first element matching the selector, or empty when none matches.
-fn text_of(node: Node<'_>, css: &str) -> String {
-    node.first(css).map(Node::text).unwrap_or_default()
-}
-
-/// The `extends`, `implements` and `permits` text the type signature prints.
-fn heritage_text(signature: Node<'_>) -> String {
-    signature
-        .first(HERITAGE)
-        .map(|heritage| collapse_whitespace(&heritage.linked_text(&JavadocLinks)))
-        .unwrap_or_default()
-}
-
-/// The annotations a signature prints before its declaration, with their arguments.
-fn annotations_of(node: Node<'_>) -> Vec<String> {
-    node.first(ANNOTATIONS)
-        .map(|annotations| {
-            Text::take_annotations(&collapse_whitespace(
-                &annotations.linked_text(&JavadocLinks),
-            ))
-            .0
+            &qualified_name,
+        );
+        let owner = Owner {
+            kind,
+            qualified_name: &qualified_name,
+        };
+        let components = match kind {
+            TypeKind::Record => Self::components(own),
+            _ => Vec::new(),
+        };
+        let members = components.into_iter().chain(
+            page.members
+                .iter()
+                .map(|member| Self::member(member, &owner, consts)),
+        );
+        Some(Type {
+            kind,
+            qualified_name: qualified_name.clone(),
+            nesting,
+            modifiers: Text::type_modifiers(
+                own.text("modifiers").unwrap_or_default(),
+                kind,
+                nesting == Nesting::Member,
+            ),
+            annotations: Text::take_annotations(own.text("annotations").unwrap_or_default()).0,
+            deprecated: docs.deprecated,
+            doc: docs.comment(),
+            type_parameters: Text::type_parameters_of_name(own.text("name").unwrap_or_default()),
+            superclass: heritage.superclass,
+            interfaces: heritage.interfaces,
+            permits: heritage.permits,
+            members: members.collect(),
         })
-        .unwrap_or_default()
+    }
+
+    /// The kind a heading's title names, and the package-qualified name: the package from the
+    /// page's `description` meta tag, and the simple name, the last word of the title. `None` when
+    /// the page has no titled heading.
+    fn heading(own: &Values) -> Option<(TypeKind, String)> {
+        let title = own.text("title")?;
+        let simple_name = title.split_whitespace().next_back()?;
+        let qualified_name = match Self::package_of(own.text("package")) {
+            package if package.is_empty() => simple_name.to_string(),
+            package => format!("{package}.{simple_name}"),
+        };
+        Some((TypeKind::from_title(title), qualified_name))
+    }
+
+    /// The package named in the `description` meta tag's content, or empty for the unnamed
+    /// package.
+    fn package_of(content: Option<&str>) -> String {
+        content
+            .and_then(|content| content.split_once("package: "))
+            .and_then(|(_, rest)| rest.split(',').next())
+            .map(str::trim)
+            .filter(|package| !package.is_empty() && *package != "unnamed package")
+            .unwrap_or_default()
+            .to_string()
+    }
+
+    /// A type is nested when the notes of its description name an enclosing type.
+    fn nesting_of(own: &Values) -> Nesting {
+        match own
+            .list("enclosing")
+            .iter()
+            .any(|label| label.starts_with("Enclosing"))
+        {
+            true => Nesting::Member,
+            false => Nesting::TopLevel,
+        }
+    }
+
+    /// The record components: the parenthesised list after the name in the signature, each read as
+    /// a public member of its declared type.
+    fn components(own: &Values) -> Vec<Member> {
+        let whole = own.text("signature").unwrap_or_default();
+        let name = own.text("name").unwrap_or_default();
+        let inner = whole
+            .find(name)
+            .and_then(|at| Text::parenthesised(whole[at + name.len()..].trim_start()));
+        inner
+            .map(|list| Text::parameters(list).0)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|component| Member {
+                kind: MemberKind::RecordComponent,
+                name: component.name,
+                modifiers: vec![Modifier::Public],
+                ty: Some(component.ty),
+                ..Member::default()
+            })
+            .collect()
+    }
+
+    /// One member from its spec values. The kind comes from the section it sits in, and a
+    /// constructor takes the name `<init>` and the result `void`.
+    fn member(member: &SpecMember, owner: &Owner<'_>, consts: &Constants) -> Member {
+        let values = &member.values;
+        let kind = match member.kind {
+            "constructor" => MemberKind::Constructor,
+            "method" => MemberKind::Method,
+            "field" => MemberKind::Field,
+            _ => MemberKind::EnumConstant,
+        };
+        let docs = Comment::from_values(values);
+        let name = values.text("name").unwrap_or_default().to_string();
+        let return_type = values.text("return_type").map(Text::normalize);
+        let (name, return_type, ty) = match kind {
+            MemberKind::Constructor => ("<init>".to_string(), Some("void".to_string()), None),
+            MemberKind::Method => (name, return_type, None),
+            _ => (name, None, return_type),
+        };
+        let (parameters, var_args) = Self::parameters(values.text("parameters"));
+        let constant_value = match kind {
+            MemberKind::Field => consts
+                .get(&format!("{}.{name}", owner.qualified_name))
+                .map(|constant| constant.literal()),
+            _ => None,
+        };
+        Member {
+            kind,
+            name,
+            modifiers: Text::member_modifiers(
+                values.text("modifiers").unwrap_or_default(),
+                kind,
+                owner.kind.is_interface(),
+            ),
+            annotations: Text::take_annotations(values.text("annotations").unwrap_or_default()).0,
+            deprecated: docs.deprecated,
+            doc: docs.comment(),
+            type_parameters: Text::type_parameters_of_name(
+                values.text("type_parameters").unwrap_or_default(),
+            ),
+            return_type,
+            var_args,
+            default_value: docs.default,
+            parameters,
+            throws: Self::throws(values.text("throws")),
+            ty,
+            constant_value,
+        }
+    }
+
+    /// The parameters a member signature prints, and whether the last one is variadic.
+    fn parameters(list: Option<&str>) -> (Vec<Parameter>, bool) {
+        let text = list.unwrap_or_default();
+        let inner = text
+            .strip_prefix('(')
+            .and_then(|rest| rest.strip_suffix(')'))
+            .unwrap_or(text);
+        Text::parameters(inner)
+    }
+
+    /// The exception types a member signature prints after `throws`.
+    fn throws(list: Option<&str>) -> Vec<String> {
+        Text::split_outside(list.unwrap_or_default(), ',')
+            .iter()
+            .map(|exception| Text::normalize(exception))
+            .collect()
+    }
 }
 
 /// The type a member belongs to: its kind decides the implicit modifiers of its members, and its
@@ -154,147 +321,161 @@ struct Owner<'a> {
     qualified_name: &'a str,
 }
 
-/// The record components, then every member detail in document order.
-fn read_members(
-    root: Node<'_>,
-    signature: Node<'_>,
-    name: Node<'_>,
-    owner: &Owner<'_>,
-    consts: &Constants,
-) -> Vec<Member> {
-    let components = match owner.kind {
-        TypeKind::Record => record_components(signature, name),
-        _ => Vec::new(),
-    };
-    let details = root
-        .all(DETAIL)
-        .into_iter()
-        .filter_map(|detail| member(detail, owner, consts));
-    components.into_iter().chain(details).collect()
+/// The docs of a declaration, read from its description blocks, deprecation labels and notes.
+struct Comment {
+    /// Whether a deprecation label marks the declaration.
+    deprecated: bool,
+    /// The text after the last deprecation label, which may be empty.
+    message: Option<String>,
+    /// The first description block that carries no deprecation label.
+    text: Option<String>,
+    /// The tag lines the notes render: `@param`, `@return`, `@throws` and `@since`.
+    notes: Vec<String>,
+    /// The value of the last `Default:` note.
+    default: Option<String>,
 }
 
-/// The record components: the parenthesised list after the name in the signature, each read as a
-/// public member of its declared type.
-fn record_components(signature: Node<'_>, name: Node<'_>) -> Vec<Member> {
-    let whole = collapse_whitespace(&signature.linked_text(&JavadocLinks));
-    let name = collapse_whitespace(&name.linked_text(&JavadocLinks));
-    let inner = whole
-        .find(&name)
-        .and_then(|at| Text::parenthesised(whole[at + name.len()..].trim_start()));
-    let components = inner
-        .map(|list| Text::parameters(list).0)
-        .unwrap_or_default();
-    components
-        .into_iter()
-        .map(|component| Member {
-            kind: MemberKind::RecordComponent,
-            name: component.name,
-            modifiers: vec![Modifier::Public],
-            ty: Some(component.ty),
-            ..Member::default()
-        })
-        .collect()
-}
+impl Comment {
+    /// The docs a section's spec values hold.
+    fn from_values(values: &Values) -> Self {
+        let deprecations = values.list("deprecations");
+        let lines = |field: &str| -> Vec<String> {
+            values
+                .list(field)
+                .iter()
+                .flat_map(|entry| entry.split('\n'))
+                .map(String::from)
+                .collect()
+        };
+        Self {
+            deprecated: !deprecations.is_empty(),
+            message: deprecations.last().cloned(),
+            text: values.text("text").map(String::from),
+            notes: lines("notes"),
+            default: lines("defaults").pop(),
+        }
+    }
 
-/// One `section.detail` as a member. Its kind comes from the section it sits in. `None` when that
-/// section is not a member section, or the detail has no signature.
-fn member(detail: Node<'_>, owner: &Owner<'_>, consts: &Constants) -> Option<Member> {
-    let kind = member_kind_of(detail)?;
-    let signature = detail.first(MEMBER_SIGNATURE)?;
-    let name = text_of(signature, NAME);
-    let docs = docs_of(detail);
-    let (params, var_args) = parameters_of(signature);
-    let constant_value = match kind {
-        MemberKind::Field => consts
-            .get(&format!("{}.{name}", owner.qualified_name))
-            .map(|constant| constant.literal()),
-        _ => None,
-    };
-    let return_type = signature
-        .first(RETURN_TYPE)
-        .map(|result| Text::normalize(&result.linked_text(&JavadocLinks)));
-    let (name, return_type, ty) = match kind {
-        MemberKind::Constructor => ("<init>".to_string(), Some("void".to_string()), None),
-        MemberKind::Method => (name, return_type, None),
-        _ => (name, None, return_type),
-    };
-    Some(Member {
-        kind,
-        name,
-        modifiers: Text::member_modifiers(
-            &text_of(signature, MODIFIERS),
-            kind,
-            owner.kind.is_interface(),
-        ),
-        annotations: annotations_of(signature),
-        deprecated: docs.deprecated,
-        doc: docs.comment(),
-        type_parameters: signature
-            .first(TYPE_PARAMETERS)
-            .map(|found| {
-                Text::type_parameters_of_name(&collapse_whitespace(
-                    &found.linked_text(&JavadocLinks),
-                ))
-            })
-            .unwrap_or_default(),
-        return_type,
-        var_args,
-        default_value: docs.default,
-        parameters: params,
-        throws: throws_of(signature),
-        ty,
-        constant_value,
-    })
-}
-
-/// The kind of member a detail section holds, from the nearest enclosing `section` element.
-fn member_kind_of(detail: Node<'_>) -> Option<MemberKind> {
-    let section = detail
-        .ancestors()
-        .into_iter()
-        .find(|element| element.tag() == "section")?;
-    if section.has_class("constructor-details") {
-        Some(MemberKind::Constructor)
-    } else if section.has_class("method-details") || section.has_class("member-details") {
-        Some(MemberKind::Method)
-    } else if section.has_class("field-details") {
-        Some(MemberKind::Field)
-    } else if section.has_class("constant-details") {
-        Some(MemberKind::EnumConstant)
-    } else {
-        None
+    /// The docs as the raw comment would show them: the description, the `@deprecated` line and the
+    /// tag lines. `None` when there are none.
+    fn comment(&self) -> Option<String> {
+        let deprecated = self.message.as_ref().map(|message| {
+            if message.is_empty() {
+                "@deprecated".to_string()
+            } else {
+                format!("@deprecated {message}")
+            }
+        });
+        let lines: Vec<String> = self
+            .text
+            .iter()
+            .cloned()
+            .chain(deprecated)
+            .chain(self.notes.iter().cloned())
+            .collect();
+        (!lines.is_empty()).then(|| lines.join("\n"))
     }
 }
 
-/// The parameters a member signature prints, and whether the last one is variadic.
-fn parameters_of(signature: Node<'_>) -> (Vec<Parameter>, bool) {
-    signature
-        .first(PARAMETERS)
-        .map(|list| {
-            let text = collapse_whitespace(&list.linked_text(&JavadocLinks));
-            let inner = text
-                .strip_prefix('(')
-                .and_then(|rest| rest.strip_suffix(')'))
-                .unwrap_or(text.as_str());
-            Text::parameters(inner)
-        })
-        .unwrap_or_default()
+/// A deprecation block: the message after its label, read when the block carries a label.
+struct DeprecationBlock;
+
+impl DeprecationBlock {
+    /// The message of a labelled deprecation block, with the label removed. `None` when the block
+    /// has no label.
+    fn message(block: Node<'_>) -> Option<String> {
+        let label = block.first(DEPRECATED)?.text();
+        let whole =
+            collapse_whitespace(&Read::Lines(BREAKS).of(block, &[], None).unwrap_or_default());
+        Some(
+            whole
+                .strip_prefix(label.as_str())
+                .unwrap_or(whole.as_str())
+                .trim()
+                .to_string(),
+        )
+    }
 }
 
-/// The exception types a member signature prints after `throws`.
-fn throws_of(signature: Node<'_>) -> Vec<String> {
-    signature
-        .first(EXCEPTIONS)
-        .map(|exceptions| {
-            Text::split_outside(
-                &collapse_whitespace(&exceptions.linked_text(&JavadocLinks)),
-                ',',
-            )
-            .iter()
-            .map(|exception| Text::normalize(exception))
+/// The label that marks a deprecated declaration.
+const DEPRECATED: &str = "span.deprecated-label";
+
+/// One entry of a notes list: a tag line the docs carry, or the value of a `Default:` label.
+enum Note {
+    /// A tag line, such as `@param name description`.
+    Tag(String),
+    /// The default value of an annotation element.
+    Default(String),
+}
+
+impl Note {
+    /// The entry a `dd` makes under its label. Javadoc's labels become tag lines, `Default:`
+    /// becomes the value, and any other label makes no entry.
+    fn of(label: &str, dd: Node<'_>) -> Option<Note> {
+        let body = Text::normalize(&dd.linked_text(&JavadocLinks));
+        let (name, description) = body.split_once(" - ").unwrap_or((body.as_str(), ""));
+        let tag = |line: String| Note::Tag(line.trim_end().to_string());
+        match label {
+            "Parameters:" => Some(tag(format!("@param {name} {description}"))),
+            "Type Parameters:" => Some(tag(format!("@param <{name}> {description}"))),
+            "Throws:" => Some(tag(format!("@throws {name} {description}"))),
+            "Returns:" => Some(tag(format!("@return {body}"))),
+            "Since:" => Some(tag(format!("@since {body}"))),
+            "Default:" => Some(Note::Default(collapse_whitespace(
+                &dd.linked_text(&JavadocLinks),
+            ))),
+            _ => None,
+        }
+    }
+}
+
+/// The notes of one definition list, read as the spec's fields: tag lines or default values.
+struct NoteList;
+
+impl NoteList {
+    /// The entries of one definition list. Each `dd` takes its label from the `dt` before it,
+    /// which is the term the core `definitions` groups it under; `dd`s before the first term have
+    /// no label and make no entry.
+    fn entries(list: Node<'_>) -> Vec<Note> {
+        list.definitions()
+            .into_iter()
+            .flat_map(|(label, values)| {
+                values
+                    .into_iter()
+                    .filter_map(move |dd| Note::of(&label, dd))
+            })
             .collect()
-        })
-        .unwrap_or_default()
+    }
+
+    /// The tag lines of a definition list, one per line, or none when it has no tag.
+    fn tags(list: Node<'_>) -> Option<String> {
+        Self::joined(
+            Self::entries(list)
+                .into_iter()
+                .filter_map(|entry| match entry {
+                    Note::Tag(line) => Some(line),
+                    Note::Default(_) => None,
+                }),
+        )
+    }
+
+    /// The default values of a definition list, one per line, or none when it has no default.
+    fn defaults(list: Node<'_>) -> Option<String> {
+        Self::joined(
+            Self::entries(list)
+                .into_iter()
+                .filter_map(|entry| match entry {
+                    Note::Default(value) => Some(value),
+                    Note::Tag(_) => None,
+                }),
+        )
+    }
+
+    /// The lines joined with newlines, or none when there are no lines.
+    fn joined(lines: impl Iterator<Item = String>) -> Option<String> {
+        let lines: Vec<String> = lines.collect();
+        (!lines.is_empty()).then(|| lines.join("\n"))
+    }
 }
 
 /// The javadoc link rule: a type link reads as its qualified name, built from the package its
@@ -322,150 +503,6 @@ impl Links for JavadocLinks {
             (Some(stem), Some(package)) => format!("{at}{package}.{stem}"),
             _ => shown,
         })
-    }
-}
-
-/// What a declaration's own section says: its deprecation, description, notes and default value.
-struct Docs {
-    /// Whether a deprecation label marks the declaration.
-    deprecated: bool,
-    /// The text after the last deprecation label, which may be empty.
-    message: Option<String>,
-    /// The first description block that carries no deprecation label.
-    text: Option<String>,
-    /// The tag lines the notes render: `@param`, `@return`, `@throws` and `@since`.
-    notes: Vec<String>,
-    /// The value of the last `Default:` note.
-    default: Option<String>,
-}
-
-impl Docs {
-    /// The docs as the raw comment would show them: the description, the `@deprecated` line and the
-    /// tag lines. `None` when there are none.
-    fn comment(&self) -> Option<String> {
-        let deprecated = self.message.as_ref().map(|message| {
-            if message.is_empty() {
-                "@deprecated".to_string()
-            } else {
-                format!("@deprecated {message}")
-            }
-        });
-        let lines: Vec<String> = self
-            .text
-            .iter()
-            .cloned()
-            .chain(deprecated)
-            .chain(self.notes.iter().cloned())
-            .collect();
-        (!lines.is_empty()).then(|| lines.join("\n"))
-    }
-}
-
-/// The docs of a section, read from its description blocks, deprecation labels and notes.
-fn docs_of(scope: Node<'_>) -> Docs {
-    let blocks = scope.all(DOC_BLOCKS);
-    let labelled: Vec<Node<'_>> = blocks
-        .iter()
-        .copied()
-        .filter(|block| block.first(DEPRECATED).is_some())
-        .collect();
-    let notes: Vec<Note> = scope.all(NOTES).into_iter().flat_map(notes_of).collect();
-    Docs {
-        deprecated: !labelled.is_empty(),
-        message: labelled.last().map(|block| deprecation_message(*block)),
-        text: blocks
-            .iter()
-            .find(|block| block.first(DEPRECATED).is_none())
-            .map(|block| block_text(*block)),
-        notes: notes.iter().filter_map(Note::tag).collect(),
-        default: notes.iter().rev().find_map(Note::default_value),
-    }
-}
-
-/// The message after the deprecation label of a block, with the label removed.
-fn deprecation_message(block: Node<'_>) -> String {
-    let whole = collapse_whitespace(&block_text(block));
-    let label = text_of(block, DEPRECATED);
-    whole
-        .strip_prefix(label.as_str())
-        .unwrap_or(whole.as_str())
-        .trim()
-        .to_string()
-}
-
-/// The text of a description block, with its paragraphs on their own lines. Each line is
-/// collapsed, and empty lines are dropped.
-fn block_text(block: Node<'_>) -> String {
-    /// The elements whose text starts a new line.
-    const BREAKS: [&str; 7] = ["p", "br", "li", "pre", "div", "dd", "dt"];
-    block
-        .0
-        .descendants()
-        .map(|node| match node.value() {
-            DomNode::Text(text) => text.to_string(),
-            DomNode::Element(element) if BREAKS.contains(&element.name()) => "\n".to_string(),
-            _ => String::new(),
-        })
-        .collect::<String>()
-        .split('\n')
-        .map(collapse_whitespace)
-        .filter(|line| !line.is_empty())
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
-/// One entry of a notes list: a tag line the docs carry, or the value of a `Default:` label.
-enum Note {
-    /// A tag line, such as `@param name description`.
-    Tag(String),
-    /// The default value of an annotation element.
-    Default(String),
-}
-
-impl Note {
-    /// The tag line, when the entry is one.
-    fn tag(&self) -> Option<String> {
-        match self {
-            Note::Tag(line) => Some(line.clone()),
-            Note::Default(_) => None,
-        }
-    }
-
-    /// The default value, when the entry is one.
-    fn default_value(&self) -> Option<String> {
-        match self {
-            Note::Default(value) => Some(value.clone()),
-            Note::Tag(_) => None,
-        }
-    }
-}
-
-/// The entries of one definition list. Each `dd` takes its label from the `dt` before it, which is
-/// the term the core `definitions` groups it under; `dd`s before the first term have no label and
-/// make no entry.
-fn notes_of(list: Node<'_>) -> Vec<Note> {
-    list.definitions()
-        .into_iter()
-        .flat_map(|(label, values)| values.into_iter().filter_map(move |dd| note(&label, dd)))
-        .collect()
-}
-
-/// The entry a `dd` makes under its label. Javadoc's labels become tag lines, `Default:` becomes
-/// the value, and any other label makes no entry.
-fn note(label: &str, dd: Node<'_>) -> Option<Note> {
-    let body = Text::normalize(&dd.linked_text(&JavadocLinks));
-    let (name, description) = body.split_once(" - ").unwrap_or((body.as_str(), ""));
-    let tag = |line: String| Note::Tag(line.trim_end().to_string());
-    match label {
-        "Parameters:" => Some(tag(format!("@param {name} {description}"))),
-        "Type Parameters:" => Some(tag(format!("@param <{name}> {description}"))),
-        "Throws:" => Some(tag(format!("@throws {name} {description}"))),
-        "Returns:" => Some(tag(format!("@return {body}"))),
-        "Since:" => Some(tag(format!("@since {body}"))),
-        "Default:" => Some(Note::Default(collapse_whitespace(
-            &dd.linked_text(&JavadocLinks),
-        ))),
-        _ => None,
     }
 }
 

@@ -1,6 +1,6 @@
 //! The Java parser: the javadoc HTML pages, read into one snapshot.
 
-use super::class_page;
+use super::class_page::ClassPage;
 use super::constants_page::Constants;
 use super::convert::Model;
 use super::ext::Omits;
@@ -69,7 +69,7 @@ pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
     let consts = constants.unwrap_or_default();
     let types: Vec<Type> = roots
         .iter()
-        .filter_map(|root| class_page::read(*root, &consts))
+        .filter_map(|root| ClassPage::read(*root, &consts))
         .collect();
     if types.is_empty() {
         bail!("no javadoc class pages in the java HTML input");

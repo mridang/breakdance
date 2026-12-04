@@ -30,12 +30,7 @@ impl Text {
     /// Splits the text at `sep` where it is outside brackets and string literals. Each part is
     /// trimmed, and empty parts are dropped.
     pub(crate) fn split_outside(text: &str, sep: char) -> Vec<String> {
-        Self::BRACKETS
-            .split_top(text, sep)
-            .into_iter()
-            .map(|part| part.trim().to_string())
-            .filter(|part| !part.is_empty())
-            .collect()
+        Self::BRACKETS.split_trimmed(text, sep, false)
     }
 
     /// The text between a leading `(` and the `)` that closes it. It does not require the text to

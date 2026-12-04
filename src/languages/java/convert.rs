@@ -15,11 +15,12 @@
 //! - Implicit supertypes (`Object`, `Enum`, `Record`) are not reported. An external supertype is
 //!   recorded as unresolved, since the input does not list the members it inherits.
 //! - `static final` fields with a constant value become `Kind::Constant` with `value`.
-//! - Type origin differs from the shared rules in three places, so Java keeps them here: an array
-//!   takes the origin of its element, a wildcard takes the origin of its bound, and a `java.` or
-//!   `jdk.` name is a builtin even when it is a type of the input.
+//! - Type text is read by [`SYNTAX`], which sets the Java origin rules: an array takes the origin
+//!   of its element, a wildcard the origin of its bound, and a `java.` or `jdk.` name is a builtin
+//!   even when it is a type of the input.
 
 use super::model::{Member, MemberKind, Modifier, Nesting, Type, TypeKind, TypeParameter};
+use crate::base::convert::type_syntax::ArrayOrigin;
 use crate::base::convert::{Names, Scope, SnapshotBuilder, TypeSyntax};
 use crate::model::{
     Deprecation, Kind, Origin, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype,
@@ -37,6 +38,9 @@ const PRIMITIVES: &[&str] = &[
 /// the array suffix, and `java` and `jdk` are the standard-library roots.
 const SYNTAX: TypeSyntax = TypeSyntax::new(".")
     .with_array("[]")
+    .with_array_origin(ArrayOrigin::Element)
+    .with_wildcards(&["? extends ", "? super "])
+    .with_builtins_first()
     .with_builtins(PRIMITIVES)
     .with_stdlib(&["java", "jdk"]);
 
@@ -486,69 +490,20 @@ impl<'a> Model<'a> {
         Some(rest[..end].trim().trim_matches('"').to_string())
     }
 
-    /// Reads type text into a type reference. Nullability is `true` under `@Nullable`, `false` for
-    /// a primitive that is not an array, and otherwise unknown.
+    /// Reads type text into a type reference. The shared syntax reads the text, its arrays, wildcards
+    /// and generic arguments. Nullability is `true` under `@Nullable`, `false` for a primitive that
+    /// is not an array, and otherwise unknown.
     fn type_ref(&self, raw: &str, scope: &Scope, nullable: bool) -> TypeRef {
-        let text = raw.split_whitespace().collect::<Vec<_>>().join(" ");
-        let base = text.trim_end_matches("[]");
+        let parsed = SYNTAX.parse(raw, scope, &self.names);
+        let base = parsed.text.trim_end_matches("[]");
         let nullable = if nullable {
             Some(true)
-        } else if PRIMITIVES.contains(&base) && base != "void" && base == text {
+        } else if PRIMITIVES.contains(&base) && base != "void" && base == parsed.text {
             Some(false)
         } else {
             None
         };
-        TypeRef {
-            nullable,
-            ..self.reference(&text, scope)
-        }
-    }
-
-    /// Reads one type as written. An array takes the origin of its element, a wildcard the origin
-    /// of its bound, and a generic type the origin of its base name with its arguments read in
-    /// turn. A plain name goes through the shared syntax.
-    fn reference(&self, text: &str, scope: &Scope) -> TypeRef {
-        if let Some(element) = text.strip_suffix("[]") {
-            let e = self.reference(element, scope);
-            return TypeRef {
-                origin: e.origin,
-                target: e.target,
-                args: e.args,
-                ..TypeRef::text(text)
-            };
-        }
-        if text.starts_with('?') {
-            return match text
-                .split_once(" extends ")
-                .or_else(|| text.split_once(" super "))
-            {
-                Some((_, bound)) => {
-                    let a = self.reference(bound, scope);
-                    TypeRef {
-                        origin: a.origin,
-                        args: vec![a],
-                        ..TypeRef::text(text)
-                    }
-                }
-                None => TypeRef::text(text),
-            };
-        }
-        match text.find('<') {
-            Some(open) if text.ends_with('>') => {
-                let base = SYNTAX.parse(&text[..open], scope, &self.names);
-                TypeRef {
-                    origin: base.origin,
-                    target: base.target,
-                    args: SYNTAX
-                        .split_top(&text[open + 1..text.len() - 1], ',')
-                        .into_iter()
-                        .map(|arg| self.reference(arg, scope))
-                        .collect(),
-                    ..TypeRef::text(text)
-                }
-            }
-            _ => SYNTAX.parse(text, scope, &self.names),
-        }
+        TypeRef { nullable, ..parsed }
     }
 
     /// The type with its type arguments and whitespace removed: `Map<K, V>[]` reads as `Map[]`.
