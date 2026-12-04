@@ -3,7 +3,7 @@
 use super::*;
 
 /// One supertype: its relation, its text and the page ids its links point at.
-fn supertype(relation: &str, li: ElementRef) -> serde_json::Value {
+fn supertype(relation: &str, li: ElementRef) -> HtmlSuper {
     let targets: Vec<String> = all(li, "a")
         .iter()
         .filter_map(|a| a.value().attr("href"))
@@ -14,11 +14,15 @@ fn supertype(relation: &str, li: ElementRef) -> serde_json::Value {
                 .map(str::to_string)
         })
         .collect();
-    json!({"relation": relation, "text": own_text(li, &["ul"]), "targets": targets})
+    HtmlSuper {
+        relation: relation.into(),
+        text: own_text(li, &["ul"]),
+        targets,
+    }
 }
 
 /// The supertypes of the page, without duplicates of the same relation and text.
-pub(crate) fn supertypes(p: &HtmlPage, root: ElementRef) -> Vec<serde_json::Value> {
+pub(crate) fn supertypes(p: &HtmlPage, root: ElementRef) -> Vec<HtmlSuper> {
     let mut found = vec![];
     for target in all(root, "section.tsd-hierarchy span.tsd-hierarchy-target") {
         if Source::Text.read(target) != p.name {
@@ -44,9 +48,9 @@ pub(crate) fn supertypes(p: &HtmlPage, root: ElementRef) -> Vec<serde_json::Valu
             found.push(supertype(relation, li));
         }
     }
-    let mut out: Vec<serde_json::Value> = vec![];
+    let mut out: Vec<HtmlSuper> = vec![];
     for s in found {
-        let same = |o: &serde_json::Value| o["relation"] == s["relation"] && o["text"] == s["text"];
+        let same = |o: &HtmlSuper| o.relation == s.relation && o.text == s.text;
         if !out.iter().any(same) {
             out.push(s);
         }

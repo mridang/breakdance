@@ -14,8 +14,7 @@ pub(crate) fn class(p: &HtmlPage, root: ElementRef) -> Vec<Entry<TsSig>> {
         );
     }
     e.sig.sig.tparams = p.generics.clone();
-    e.extra
-        .insert("supertypes".into(), json!(supertypes::supertypes(p, root)));
+    e.sig.supertypes = supertypes::supertypes(p, root);
     e.members = members::members(p, root);
     if interface {
         e.members.extend(signatures::calls(p, root));

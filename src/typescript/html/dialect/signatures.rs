@@ -22,7 +22,7 @@ pub(crate) fn index(p: &HtmlPage, li: ElementRef) -> Option<Entry<TsSig>> {
         TsSig::default(),
     );
     e.sig.sig = sig;
-    e.extra.insert("parent".into(), json!(p.id));
+    e.sig.parent = Some(p.id.clone());
     Some(e)
 }
 

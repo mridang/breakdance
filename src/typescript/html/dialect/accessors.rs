@@ -32,6 +32,6 @@ pub(crate) fn accessor(
     };
     let mut e = sig_object("property", name, base, src);
     place(&mut e, parent, visibility, modifiers);
-    e.extra.insert("accessor".into(), json!(accessor));
+    e.sig.accessor = Some(accessor);
     Some(e)
 }

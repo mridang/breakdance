@@ -1,5 +1,5 @@
 //! The TypeScript dialect: reads one TypeDoc page into object entries, one per documented symbol,
-//! with members nested and TypeScript specifics in `extra`.
+//! with members nested and TypeScript specifics in `TsSig`.
 
 use super::*;
 use crate::base::html::{Dialect, Page};
@@ -35,7 +35,7 @@ impl Dialect for TypeScript {
         };
         let package = one(root, "a.title").map(|e| Source::Text.read(e));
         for entry in &mut out {
-            entry.extra.insert("package".into(), json!(package));
+            entry.sig.package = package.clone();
         }
         Ok(out)
     }

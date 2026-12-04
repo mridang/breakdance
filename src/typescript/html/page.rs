@@ -39,11 +39,35 @@ pub(crate) struct SigEntry {
     pub(crate) defaults: Vec<(String, String)>,
 }
 
-/// The TypeScript signature of an object entry: the parsed signature text and parameter defaults.
+/// One supertype as listed on a page: its relation, its text and the page ids its links name.
+pub(crate) struct HtmlSuper {
+    pub(crate) relation: String,
+    pub(crate) text: String,
+    pub(crate) targets: Vec<String>,
+}
+
+/// The TypeScript data of an object entry: the parsed signature text and parameter defaults, and
+/// what was read next to the declaration (placement, doc tags, location, relations, supertypes).
 #[derive(Default)]
 pub(crate) struct TsSig {
     pub(crate) sig: HtmlSig,
     pub(crate) defaults: Vec<(String, String)>,
+    pub(crate) parent: Option<String>,
+    pub(crate) visibility: Option<Visibility>,
+    pub(crate) modifiers: Vec<String>,
+    pub(crate) deprecated: Option<Deprecation>,
+    pub(crate) internal: bool,
+    pub(crate) annotations: Vec<String>,
+    pub(crate) location: Option<Location>,
+    /// `Inherited from`-style notes: the relation key and the label it names.
+    pub(crate) notes: Vec<(&'static str, String)>,
+    pub(crate) supertypes: Vec<HtmlSuper>,
+    /// `get`, `set` or `get/set` on a property merged from accessors.
+    pub(crate) accessor: Option<&'static str>,
+    /// The package title of the page, on every entry of the page.
+    pub(crate) package: Option<String>,
+    /// Why an unresolved note could not be read into a symbol.
+    pub(crate) reason: Option<String>,
 }
 
 /// Where a symbol goes: its name, id base, owner and placement.
