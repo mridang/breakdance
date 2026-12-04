@@ -7,7 +7,7 @@
 use super::decl::Text;
 use crate::base::html::spec::{Field, Member, PageSpec, PageValues, Read, Record, Section};
 use crate::base::html::{Node, Page};
-use crate::model::{Deprecation, Kind};
+use crate::model::{Deprecation, Kind, Location};
 use std::collections::BTreeMap;
 
 /// The where-clause of a declaration or heading, left out of its text.
@@ -26,6 +26,7 @@ const ASSOC: Record = Record::new(&[
     Field::within("where", "h4.code-header .where", Read::Text),
     Field::itself("docs", Read::With(RustPage::docblock)),
     Field::within("deprecated", ".stab.deprecated", Read::Text),
+    Field::within("source", "a.src", Read::Attr("href")),
 ]);
 
 /// The items of an impl block, inside the `details` that wraps the block.
@@ -56,6 +57,7 @@ const PAGE: PageSpec = PageSpec::new(
         Field::within("crate_version", ".sidebar-crate .version", Read::Text),
         Field::within("docs", "details.top-doc .docblock", Read::Text),
         Field::within("dyn", ".dyn-compatibility-info", Read::Text),
+        Field::within("source", ".main-heading a.src", Read::Attr("href")),
     ]),
     &[
         Section::new(
@@ -293,6 +295,11 @@ impl RustPage {
         self.first(kind).and_then(|b| b.0.values.text("text"))
     }
 
+    /// Where the page's item or module is defined, from its heading's source link.
+    pub(crate) fn location(&self) -> Option<Location> {
+        Source(self.own("source")?).location(self.krate())
+    }
+
     /// The re-exports a module page lists, each with the name it exports and the path its link
     /// names; globs are left out.
     pub(crate) fn reexports(&self) -> Vec<(&str, Option<&str>)> {
@@ -343,9 +350,41 @@ impl<'a> Element<'a> {
             .map(|badge| Text(badge).deprecation())
     }
 
+    /// Where the element is defined, from its own source link into the sources of `krate`.
+    pub(crate) fn location(self, krate: &str) -> Option<Location> {
+        Source(self.opt("source")?).location(krate)
+    }
+
     /// The items nested under an impl block.
     pub(crate) fn items(self) -> Vec<Element<'a>> {
         self.0.children.iter().map(Element).collect()
+    }
+}
+
+/// The href of a source link, such as `../src/demo/lib.rs.html#20-22`.
+#[derive(Clone, Copy)]
+pub(crate) struct Source<'a>(pub(crate) &'a str);
+
+impl Source<'_> {
+    /// The file and first line the link points at in the sources of `krate`; none for a link
+    /// into another crate's sources. Rustdoc writes paths relative to the crate root's directory,
+    /// which is `src/` in a package, and spells a parent directory `up`.
+    pub(crate) fn location(self, krate: &str) -> Option<Location> {
+        let (path, anchor) = self.0.split_once('#')?;
+        let path = path.trim_start_matches("../").strip_prefix("src/")?;
+        let path = path.strip_prefix(krate)?.strip_prefix('/')?;
+        let path = path.strip_suffix(".html")?;
+        let line: u32 = anchor.split('-').next()?.parse().ok()?;
+        let segments = path
+            .split('/')
+            .fold(vec!["src"], |kept, segment| match segment {
+                "up" => kept[..kept.len().saturating_sub(1)].to_vec(),
+                _ => kept.into_iter().chain([segment]).collect(),
+            });
+        Some(Location {
+            file: segments.join("/"),
+            line: Some(line),
+        })
     }
 }
 

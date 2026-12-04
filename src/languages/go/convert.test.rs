@@ -73,3 +73,24 @@ fn docs_deprecate_and_paths_hide() {
     assert_eq!(f.visibility, Visibility::Internal);
     assert_eq!(f.ext["visibility"], "internal");
 }
+
+/// A type is located by its source link, and its fields inherit its file as derived.
+#[test]
+fn fields_inherit_the_file_of_their_type() {
+    let pages = [page(
+        "ex.com/m",
+        "<h3 id=\"T\" data-kind=\"type\">type <a class=\"Documentation-source\" \
+         href=\"/files/m/ex.com/m/t.go#L5\">T</a></h3><pre>type T struct {\n\tX int\n}</pre>",
+    )];
+    let snapshot = Conversion::new(&pages).snapshot();
+    let find = |id: &str| snapshot.symbols.iter().find(|s| s.id == id).unwrap();
+    let t = find("ex.com/m.T");
+    let at = t.location.clone().unwrap();
+    assert_eq!((at.file.as_str(), at.line), ("t.go", Some(5)));
+    assert!(!t.ext.contains_key("location.derived"));
+    let x = find("ex.com/m.T.X");
+    let at = x.location.clone().unwrap();
+    assert_eq!((at.file.as_str(), at.line), ("t.go", None));
+    assert_eq!(x.ext["location.derived"], true);
+    assert!(find("ex.com/m").location.is_none());
+}

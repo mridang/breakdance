@@ -94,3 +94,35 @@ fn unreadable_objects_warn() {
         ]
     );
 }
+
+/// A source link gives its file name and line, on a local pkgsite, a forge or the Go browser.
+#[test]
+fn a_source_link_gives_the_file_and_the_line() {
+    let links = [
+        "/files/home/m/lib/example.com/lib/lib.go#L21",
+        "https://github.com/o/r/blob/v1.0.0/sub/lib.go#L21",
+        "https://cs.opensource.google/go/go/+/go1.22:src/net/lib.go;l=21",
+        "https://bitbucket.org/o/r/src/v1/lib.go#lines-21",
+    ];
+    let read = links.map(|href| (Source(href).file(), Source(href).line()));
+    assert_eq!(read, [(Some("lib.go"), Some(21)); 4]);
+    assert_eq!(Source("https://ex.com/lib.go").line(), None);
+    assert_eq!(Source("https://ex.com/readme#L2").file(), None);
+}
+
+/// An object is located in its package's directory under the module, by its source link.
+#[test]
+fn an_object_is_located_under_the_module() {
+    let p = page(
+        "<h3 id=\"F\" data-kind=\"function\">func <a class=\"Documentation-source\" \
+         href=\"https://github.com/o/r/blob/v1/p/f.go#L7\">F</a></h3><pre>func F()</pre>",
+    );
+    let f = &p.objects()[0];
+    let at = f.location("ex.com/m").unwrap();
+    assert_eq!((at.file.as_str(), at.line), ("p/f.go", Some(7)));
+    assert_eq!(
+        f.location("ex.com/m/p").map(|l| l.file),
+        Some("f.go".into())
+    );
+    assert!(f.location("other.com/x").is_none());
+}

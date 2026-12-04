@@ -39,3 +39,33 @@ fn the_crate_root_is_marked() {
     assert!(page.is_root());
     assert_eq!(page.krate(), "demo");
 }
+
+/// A source link into the crate's sources gives its file under `src/` and its first line.
+#[test]
+fn a_source_link_gives_the_file_and_the_first_line() {
+    let location = Source("../../src/demo/shapes.rs.html#31-35").location("demo");
+    let location = location.unwrap();
+    assert_eq!(
+        (location.file.as_str(), location.line),
+        ("src/shapes.rs", Some(31))
+    );
+}
+
+/// A parent directory, which rustdoc spells `up`, leaves the `src/` directory.
+#[test]
+fn a_parent_directory_leaves_the_source_directory() {
+    let location = Source("../src/demo/up/gen/out.rs.html#4").location("demo");
+    assert_eq!(location.map(|l| l.file), Some("gen/out.rs".to_string()));
+}
+
+/// A source link into another crate's sources gives no location.
+#[test]
+fn a_link_into_another_crate_gives_no_location() {
+    let std = "https://doc.rust-lang.org/1.96.0/src/core/any.rs.html#141";
+    assert!(Source(std).location("demo").is_none());
+    assert!(
+        Source("../src/other/lib.rs.html#1")
+            .location("demo")
+            .is_none()
+    );
+}
