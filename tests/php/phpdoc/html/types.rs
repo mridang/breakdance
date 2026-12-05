@@ -21,7 +21,7 @@ class="phpdocumentor-signature__default-value">{default}</span></code>
 fn value_of_k(default: &str) -> Option<String> {
     let page = class_page("Demo-Lib-C", "class", &constant(default));
     let s = adapt_html(&[&page]).unwrap();
-    sym(&s, "demo\\lib\\c::K").value.clone()
+    sym(&s, "Demo\\Lib\\C::K").value.clone()
 }
 
 #[test]

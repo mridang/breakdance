@@ -13,7 +13,7 @@ fn html_interface_method_is_abstract_and_typed_from_the_signature() {
     let send = s
         .symbols
         .iter()
-        .find(|x| x.id == "demo\\lib\\transport::send()")
+        .find(|x| x.id == "Demo\\Lib\\Transport::send()")
         .expect("send symbol");
     assert_eq!(send.ext["abstract"], true);
     let sig = send.signature.as_ref().unwrap();
@@ -36,7 +36,7 @@ class="phpdocumentor-signature__name">__construct</span><span>(</span><span>)</s
     let c = s
         .symbols
         .iter()
-        .find(|x| x.id == "demo\\lib\\client::__construct()")
+        .find(|x| x.id == "Demo\\Lib\\Client::__construct()")
         .expect("constructor");
     assert!(c.signature.as_ref().unwrap().returns.is_none());
 }
@@ -59,7 +59,7 @@ class="phpdocumentor-signature__argument__name">$status</span><span> = </span><s
     let c = s
         .symbols
         .iter()
-        .find(|x| x.id == "demo\\lib\\response::__construct()")
+        .find(|x| x.id == "Demo\\Lib\\Response::__construct()")
         .expect("constructor");
     let p = &c.signature.as_ref().unwrap().params[0];
     assert!(p.optional);
@@ -81,7 +81,7 @@ class="phpdocumentor-signature__name">a</span><span>(</span><span>)</span></code
     let a = s
         .symbols
         .iter()
-        .find(|x| x.id == "demo\\lib\\client::a()")
+        .find(|x| x.id == "Demo\\Lib\\Client::a()")
         .expect("method a");
     assert!(
         a.modifiers.iter().any(|m| m == "static"),
@@ -91,13 +91,12 @@ class="phpdocumentor-signature__name">a</span><span>(</span><span>)</span></code
 }
 
 #[test]
-fn html_method_id_is_lowercase_because_its_name_has_no_case() {
+fn html_method_id_keeps_the_declared_case() {
     let page = class_page("Demo-Lib-Transport", "interface", SEND);
     let s = adapt_html(&[&page]).unwrap();
     assert!(
         s.symbols
             .iter()
-            .any(|x| x.id == "demo\\lib\\transport::send()")
+            .any(|x| x.id == "Demo\\Lib\\Transport::send()")
     );
-    assert!(!s.symbols.iter().any(|x| x.id.contains("Demo")));
 }

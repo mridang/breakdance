@@ -70,11 +70,11 @@ fn a_header_supertype_targets_the_parent_id_in_any_case() {
 <a href="classes/C.html"><abbr title="\C">C</abbr></a></span>"#,
     );
     let snapshot = Conversion::pages(&[parent, child]);
-    let child = snapshot.symbols.iter().find(|s| s.id == "d").unwrap();
+    let child = snapshot.symbols.iter().find(|s| s.id == "D").unwrap();
     assert_eq!(child.supertypes.len(), 1);
     assert_eq!(child.supertypes[0].relation, "extends");
-    assert_eq!(child.supertypes[0].ty.target.as_deref(), Some("c"));
-    assert!(snapshot.symbols.iter().any(|s| s.id == "c"));
+    assert_eq!(child.supertypes[0].ty.target.as_deref(), Some("C"));
+    assert!(snapshot.symbols.iter().any(|s| s.id == "C"));
 }
 
 #[test]
@@ -83,7 +83,7 @@ fn a_class_header_lists_its_extends_and_implements_names() {
 <a href="classes/IA.html"><abbr title="\IA">IA</abbr></a>, <a href="classes/IE.html"><abbr
 title="\IE">IE</abbr></a></span>"#;
     let snapshot = Conversion::pages(&[class_page("K", header)]);
-    let class = snapshot.symbols.iter().find(|s| s.id == "k").unwrap();
+    let class = snapshot.symbols.iter().find(|s| s.id == "K").unwrap();
     let names: Vec<(&str, &str)> = class
         .supertypes
         .iter()
@@ -107,7 +107,7 @@ class="phpdocumentor-signature__name">changed</span>()</code></article></body></
         .iter()
         .find(|s| s.name == "changed")
         .unwrap();
-    assert_eq!(function.id, "n1\\changed()");
+    assert_eq!(function.id, "N1\\changed()");
 }
 
 #[test]
@@ -122,7 +122,7 @@ fn an_enum_case_is_read_as_a_public_constant_of_its_enum() {
     let symbol = snapshot
         .symbols
         .iter()
-        .find(|s| s.id == "e::March")
+        .find(|s| s.id == "E::March")
         .unwrap();
     assert_eq!(symbol.kind, Kind::Constant);
     assert_eq!(symbol.visibility, Visibility::Public);

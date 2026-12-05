@@ -53,9 +53,7 @@ impl Types {
             pairs.map(|(a, _)| a).collect()
         });
         let names = Names::new(&shared.unwrap_or_default().join("\\"));
-        let lower = classes
-            .iter()
-            .map(|n| (n.to_ascii_lowercase(), n.to_ascii_lowercase()));
+        let lower = classes.iter().map(|n| (n.to_ascii_lowercase(), n.clone()));
         let classes = lower.collect();
         Self { classes, names }
     }

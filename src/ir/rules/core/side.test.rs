@@ -1,6 +1,7 @@
 //! Unit tests for `side`, kept beside the code they check.
 
 use super::*;
+use crate::ir::rules::core::key::exact;
 
 /// One snapshot with the chain `C extends B extends A extends C`, where `B` names `A` through a
 /// written text `x` that resolves to `A`, and a method `B::run()`.
@@ -24,7 +25,7 @@ fn side() -> Side {
     let conn = Connection::open_in_memory().unwrap();
     crate::ir::schema::create(&conn).unwrap();
     conn.execute_batch(ROWS).unwrap();
-    Side::load(&conn, 1).unwrap()
+    Side::load(&conn, 1, exact).unwrap()
 }
 
 #[test]
@@ -146,7 +147,7 @@ fn loaded_symbols_are_marked_public_api_on_their_own_row() {
     crate::ir::schema::create(&conn).unwrap();
     conn.execute_batch(ROWS).unwrap();
     conn.execute_batch(OVERLOADS).unwrap();
-    let side = Side::load(&conn, 1).unwrap();
+    let side = Side::load(&conn, 1, exact).unwrap();
     let overloads: Vec<bool> = side
         .symbols()
         .iter()

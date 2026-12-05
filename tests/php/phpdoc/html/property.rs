@@ -16,5 +16,5 @@ class="phpdocumentor-signature__name">$x</span></code>
 fn html_property_type_shown_on_the_page_is_not_a_native_type() {
     let page = class_page("Demo-Lib-P", "class", TYPED);
     let s = adapt_html(&[&page]).unwrap();
-    assert!(sym(&s, "demo\\lib\\p::$x").ty.is_none());
+    assert!(sym(&s, "Demo\\Lib\\P::$x").ty.is_none());
 }

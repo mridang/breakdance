@@ -1,11 +1,13 @@
 //! A change between two snapshots: the old side, the new side, and the symbols they share.
 
 use super::hit::Hit;
+use super::key::Key;
 use super::param::Param;
 use super::side::Side;
 use super::symbol::Symbol;
 use super::type_param::TypeParam;
 use crate::ir::rule::SnapshotPair;
+use crate::ir::schema;
 use anyhow::Result;
 use rusqlite::Connection;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -17,11 +19,15 @@ pub(crate) struct Change {
 }
 
 impl Change {
-    /// Loads both snapshots of the pair.
+    /// Loads both snapshots of the pair, paired by the key of the language the old one records.
     pub(crate) fn load(conn: &Connection, pair: SnapshotPair) -> Result<Change> {
+        let language = schema::snapshot(conn, pair.old)?
+            .map(|header| header.language)
+            .unwrap_or_default();
+        let key: Key = crate::ir::rules::pairing_key(&language);
         Ok(Change {
-            old: Side::load(conn, pair.old)?,
-            new: Side::load(conn, pair.new)?,
+            old: Side::load(conn, pair.old, key)?,
+            new: Side::load(conn, pair.new, key)?,
         })
     }
 
@@ -41,7 +47,7 @@ impl Change {
         &self.new
     }
 
-    /// Every public symbol that exists in both snapshots, paired by qualified name.
+    /// Every public symbol that exists in both snapshots, paired by qualified name and its key.
     pub(crate) fn public_pairs(&self) -> Vec<SymbolPair<'_>> {
         self.old
             .symbols()
@@ -75,16 +81,17 @@ impl Change {
     /// The members the new snapshot declares, and the old one does not, inside a container that
     /// is public on both sides and whose old source kind is one of `containers`.
     pub(crate) fn added_members(&self, containers: &[&str]) -> Vec<Member<'_>> {
-        let by_name: HashMap<&str, SymbolPair<'_>> = self
+        let by_name: HashMap<String, SymbolPair<'_>> = self
             .pairs(containers)
             .into_iter()
-            .map(|pair| (pair.new.qualified(), pair))
+            .map(|pair| (self.new.key_of(pair.new.qualified()).into_owned(), pair))
             .collect();
         self.new
             .symbols()
             .iter()
             .filter_map(|symbol| {
-                let container = *by_name.get(symbol.parent()?)?;
+                let parent = self.new.key_of(symbol.parent()?);
+                let container = *by_name.get(parent.as_ref())?;
                 Some(Member { container, symbol })
             })
             .filter(|member| !self.old.declares(member.symbol.qualified()))

@@ -4,6 +4,7 @@
 pub(crate) mod change;
 pub(crate) mod compare;
 pub(crate) mod hit;
+pub(crate) mod key;
 pub(crate) mod param;
 pub(crate) mod public_api;
 pub mod query;

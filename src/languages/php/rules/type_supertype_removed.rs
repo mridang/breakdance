@@ -1,6 +1,7 @@
 //! The PHP rule TYPE_SUPERTYPE_REMOVED: A class-like type loses a direct or inherited ancestor.
 
 use super::prelude::*;
+use std::collections::HashSet;
 
 /// A class, interface or trait loses an ancestor it had in the old snapshot, direct or inherited.
 ///
@@ -23,13 +24,21 @@ impl Compare for TypeSupertypeRemoved {
     fn hits(change: &Change) -> Vec<Hit> {
         PhpChange::of(change).hits(|pair| {
             let name = pair.old.qualified();
-            let after = change.new().ancestors(name);
-            let before = change.old().ancestors(name);
-            if PhpChange::is_any(pair.old, &CLASS_LIKE) {
-                before.difference(&after).cloned().collect()
-            } else {
-                Vec::new()
+            if !PhpChange::is_any(pair.old, &CLASS_LIKE) {
+                return Vec::new();
             }
+            let kept: HashSet<String> = change
+                .new()
+                .ancestors(name)
+                .iter()
+                .map(|ancestor| change.new().key_of(ancestor).into_owned())
+                .collect();
+            change
+                .old()
+                .ancestors(name)
+                .into_iter()
+                .filter(|ancestor| !kept.contains(change.old().key_of(ancestor).as_ref()))
+                .collect()
         })
     }
 }

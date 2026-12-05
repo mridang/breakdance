@@ -42,6 +42,15 @@ pub fn for_language(language: &str) -> Option<Vec<Box<dyn Rule>>> {
         .map(|(_, make)| make())
 }
 
+/// The pairing key of a language: how two qualified names are the same symbol across two snapshots.
+/// PHP reads class, function and method names without case; every other language compares exactly.
+pub(crate) fn pairing_key(language: &str) -> core::key::Key {
+    match language {
+        "php" => crate::languages::php::pairing_key,
+        _ => core::key::exact,
+    }
+}
+
 pub fn languages() -> impl Iterator<Item = &'static str> {
     REGISTRY.iter().map(|(name, _)| *name)
 }

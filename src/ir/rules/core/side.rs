@@ -1,5 +1,6 @@
 //! One loaded side of a comparison: its symbols, public set, method sets, children and lookups.
 
+use super::key::Key;
 use super::public_api::PublicApi;
 use super::symbol::Symbol;
 use crate::ir::rules::core::query::aliases::AliasQuery;
@@ -11,11 +12,14 @@ use crate::ir::rules::core::query::symbols::SymbolQuery;
 use crate::ir::vocab::Visibility;
 use anyhow::Result;
 use rusqlite::Connection;
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::borrow::Cow;
+use std::collections::{BTreeSet, HashMap, HashSet};
 
-/// Everything one snapshot says about its symbols, with lookups by qualified name.
+/// Everything one snapshot says about its symbols, with lookups by qualified name. Names are
+/// compared through the language's pairing key, so two names with the same key find one symbol.
 pub(crate) struct Side {
     symbols: Vec<Symbol>,
+    pairing: Key,
     index: HashMap<String, usize>,
     public: HashSet<String>,
     methods: HashMap<String, BTreeSet<String>>,
@@ -23,8 +27,9 @@ pub(crate) struct Side {
 }
 
 impl Side {
-    /// Loads one snapshot's symbols with their signatures, parameters, aliases and shapes.
-    pub(crate) fn load(conn: &Connection, snapshot: i64) -> Result<Side> {
+    /// Loads one snapshot's symbols with their signatures, parameters, aliases and shapes, indexed
+    /// by the pairing key of its language.
+    pub(crate) fn load(conn: &Connection, snapshot: i64, pairing: Key) -> Result<Side> {
         let rows = SymbolQuery::new(snapshot).rows(conn)?;
         let signatures = SignatureQuery::new(snapshot).by_symbol(conn)?;
         let params = ParamQuery::new(snapshot).by_symbol(conn)?;
@@ -35,9 +40,9 @@ impl Side {
         let public = rows
             .iter()
             .filter(|row| api.contains(row.id))
-            .map(|row| row.qualified.clone())
+            .map(|row| pairing(&row.qualified).into_owned())
             .collect();
-        let methods = Self::method_sets(&rows);
+        let methods = Self::method_sets(&rows, pairing);
         let symbols: Vec<Symbol> = rows
             .into_iter()
             .map(|row| {
@@ -51,24 +56,37 @@ impl Side {
                     .with_public_api(public_api)
             })
             .collect();
-        Ok(Side::new(symbols, public, methods))
+        Ok(Side::keyed(symbols, public, methods, pairing))
     }
 
-    /// A side made of these symbols, the qualified names of the public ones, and the method
-    /// names of each container.
+    /// A side made of these symbols compared exactly, the qualified names of the public ones, and
+    /// the method names of each container, for tests that build their sides.
+    #[cfg(test)]
     pub(crate) fn new(
         symbols: Vec<Symbol>,
         public: HashSet<String>,
         methods: HashMap<String, BTreeSet<String>>,
     ) -> Side {
+        Side::keyed(symbols, public, methods, super::key::exact)
+    }
+
+    /// A side made of these symbols compared through `pairing`. The public names and the container
+    /// names of `methods` are keys already, so the caller reads them with the same `pairing`.
+    fn keyed(
+        symbols: Vec<Symbol>,
+        public: HashSet<String>,
+        methods: HashMap<String, BTreeSet<String>>,
+        pairing: Key,
+    ) -> Side {
         let index = symbols
             .iter()
             .enumerate()
-            .map(|(position, symbol)| (symbol.qualified().to_string(), position))
+            .map(|(position, symbol)| (pairing(symbol.qualified()).into_owned(), position))
             .collect();
-        let children = Self::children_of(&symbols);
+        let children = Self::children_of(&symbols, pairing);
         Side {
             symbols,
+            pairing,
             index,
             public,
             methods,
@@ -76,13 +94,22 @@ impl Side {
         }
     }
 
-    /// Groups the positions of the symbols by the qualified name of their enclosing symbol, each
-    /// group in load order.
-    fn children_of(symbols: &[Symbol]) -> HashMap<String, Vec<usize>> {
-        let pairs: Vec<(&str, usize)> = symbols
+    /// The key of a qualified name in this snapshot's language: two names with the same key are
+    /// the same symbol.
+    pub(crate) fn key_of<'a>(&self, name: &'a str) -> Cow<'a, str> {
+        (self.pairing)(name)
+    }
+
+    /// Groups the positions of the symbols by the key of their enclosing symbol, each group in
+    /// load order.
+    fn children_of(symbols: &[Symbol], pairing: Key) -> HashMap<String, Vec<usize>> {
+        let pairs: Vec<(String, usize)> = symbols
             .iter()
             .enumerate()
-            .filter_map(|(position, symbol)| symbol.parent().map(|parent| (parent, position)))
+            .filter_map(|(position, symbol)| {
+                let parent = symbol.parent()?;
+                Some((pairing(parent).into_owned(), position))
+            })
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect();
@@ -90,17 +117,21 @@ impl Side {
             .chunk_by(|a, b| a.0 == b.0)
             .map(|group| {
                 let positions = group.iter().map(|(_, position)| *position).collect();
-                (group[0].0.to_string(), positions)
+                (group[0].0.clone(), positions)
             })
             .collect()
     }
 
-    /// Groups the method names of every container, keyed by the container's name.
-    fn method_sets(rows: &[SymbolRow]) -> HashMap<String, BTreeSet<String>> {
+    /// Groups the method names of every container by the key of the container. The method names
+    /// are kept as declared.
+    fn method_sets(rows: &[SymbolRow], pairing: Key) -> HashMap<String, BTreeSet<String>> {
         let pairs: Vec<(String, String)> = rows
             .iter()
             .filter(|row| row.source_kind == "method")
-            .filter_map(|row| row.parent_name.clone().map(|c| (c, row.name.clone())))
+            .filter_map(|row| {
+                let parent = row.parent_name.as_deref()?;
+                Some((pairing(parent).into_owned(), row.name.clone()))
+            })
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect();
@@ -120,21 +151,18 @@ impl Side {
     }
 
     /// Every symbol of the snapshot once, in qualified-name order. Of two symbols that share a
-    /// name, the one `get` returns is kept.
+    /// key, the one `get` returns is kept.
     pub(crate) fn symbols_by_name(&self) -> Vec<&Symbol> {
-        self.index
-            .iter()
-            .collect::<BTreeMap<_, _>>()
-            .into_values()
-            .map(|&i| &self.symbols[i])
-            .collect()
+        let mut found: Vec<&Symbol> = self.index.values().map(|&i| &self.symbols[i]).collect();
+        found.sort_by(|a, b| a.qualified().cmp(b.qualified()));
+        found
     }
 
     /// The symbols that name `container` as their enclosing symbol, in load order. They are
     /// found by name, so a container the snapshot no longer declares can still have some.
     pub(crate) fn children(&self, container: &str) -> Vec<&Symbol> {
         self.children
-            .get(container)
+            .get(self.key_of(container).as_ref())
             .map(|positions| positions.iter().map(|&i| &self.symbols[i]).collect())
             .unwrap_or_default()
     }
@@ -191,7 +219,9 @@ impl Side {
 
     /// The symbol with this qualified name, when the snapshot declares one.
     pub(crate) fn get(&self, qualified: &str) -> Option<&Symbol> {
-        self.index.get(qualified).map(|&i| &self.symbols[i])
+        self.index
+            .get(self.key_of(qualified).as_ref())
+            .map(|&i| &self.symbols[i])
     }
 
     /// The file and line of the symbol with this qualified name, when the snapshot declares it
@@ -210,23 +240,24 @@ impl Side {
 
     /// Whether the snapshot declares a symbol with this qualified name.
     pub(crate) fn declares(&self, qualified: &str) -> bool {
-        self.index.contains_key(qualified)
+        self.index.contains_key(self.key_of(qualified).as_ref())
     }
 
     /// Whether the symbol with this qualified name is public API.
     pub(crate) fn is_public(&self, qualified: &str) -> bool {
-        self.public.contains(qualified)
+        self.public.contains(self.key_of(qualified).as_ref())
     }
 
     /// The method names declared on the given container, when it has any.
     pub(crate) fn methods_of(&self, container: &str) -> Option<&BTreeSet<String>> {
-        self.methods.get(container)
+        self.methods.get(self.key_of(container).as_ref())
     }
 
-    /// Whether the container declares the named method.
+    /// Whether the container declares the named method, comparing the names through the key.
     pub(crate) fn has_method(&self, container: &str, name: &str) -> bool {
+        let wanted = self.key_of(name);
         self.methods_of(container)
-            .is_some_and(|names| names.contains(name))
+            .is_some_and(|names| names.iter().any(|declared| self.key_of(declared) == wanted))
     }
 
     /// Whether the type `t` satisfies the interface `i`: it has every method `i` requires.

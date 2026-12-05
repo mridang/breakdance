@@ -1,10 +1,10 @@
 //! Builds the PHP snapshot from the HTML pages. A class is kept once per name, the first one, and
 //! gives its own symbol and its members'; the namespace-level functions follow. Ids are names
-//! only, as PHP has no overloading: `ns\cls`, `ns\f()`, `ns\cls::m()`, `ns\cls::$p` and
-//! `ns\cls::K`. PHP reads class, function and method names without case, so those are lowercase
-//! in ids; constant and property names keep their case. A type naming a template parameter in
-//! reach (the member's own, then its class's) is marked as one, and the HTML symbols keep in `ext`
-//! what the page shows beyond the model.
+//! only, as PHP has no overloading: `Ns\Cls`, `Ns\f()`, `Ns\Cls::m()`, `Ns\Cls::$p` and
+//! `Ns\Cls::K`, in the case the page shows. Comparing ids is left to the language's pairing key,
+//! which reads class, function and method names without case. A type naming a template parameter
+//! in reach (the member's own, then its class's) is marked as one, and the HTML symbols keep in
+//! `ext` what the page shows beyond the model.
 
 use super::doc::Doc;
 use super::page::{Argument, Article, Page};
@@ -110,7 +110,6 @@ impl Conversion {
         let type_params = doc.type_params(&self.types, Types::namespace(&name));
         let scope = Scope::of(&type_params);
         let model = Self::kind(kind);
-        let key = Self::key(&name);
         let flags = ["abstract", "final"].map(|word| (page.labelled(word), word));
         let abstracted = (flags[0].0 && model == Kind::Class, "abstract");
         let class = Symbol {
@@ -118,7 +117,7 @@ impl Conversion {
             modifiers: Self::modifiers(&[abstracted, flags[1]]),
             type_params,
             supertypes: self.supertypes(page, &scope),
-            ..doc.apply(false, Symbol::new(&key, model, Types::short(&name)))
+            ..doc.apply(false, Symbol::new(&name, model, Types::short(&name)))
         };
         let ext = Ext::new()
             .text_opt("file", page.file())
@@ -142,12 +141,6 @@ impl Conversion {
             .flag("deprecated", article.deprecated())
     }
 
-    /// The id spelling of a class, function or method name: PHP reads those names without case, so
-    /// they are lowercase in ids, while the message keeps the name as the page shows it.
-    fn key(name: &str) -> String {
-        name.to_ascii_lowercase()
-    }
-
     /// The supertypes a class-like page's header lists, each a type the classes resolve against.
     fn supertypes(&self, page: &Page, scope: &Scope) -> Vec<Supertype> {
         let listed = page.supertypes().into_iter();
@@ -163,12 +156,11 @@ impl Conversion {
     fn field(&self, article: Article<'_>, class: &str, scope: &Scope) -> Symbol {
         let constant = article.member_kind() == Some("constant");
         let name = article.name().unwrap_or("");
-        let key = Self::key(class);
         let (id, kind, name) = match constant {
-            true => (format!("{key}::{name}"), Kind::Constant, name),
+            true => (format!("{class}::{name}"), Kind::Constant, name),
             false => {
                 let name = name.trim_start_matches('$');
-                (format!("{key}::${name}"), Kind::Property, name)
+                (format!("{class}::${name}"), Kind::Property, name)
             }
         };
         let words: &[&str] = if constant {
@@ -185,7 +177,7 @@ impl Conversion {
         let ty = self.native(article.signature("type").filter(|_| constant), scope);
         let doc = Doc::summary(article.summary());
         let symbol = Symbol {
-            parent: Some(key),
+            parent: Some(class.to_string()),
             visibility: Self::visibility(article.visibility()),
             modifiers: Self::modifiers(&flags),
             value: default.or(constant.then_some("")).map(Self::literal),
@@ -206,8 +198,6 @@ impl Conversion {
         let owner = article.owner();
         let name = article.qualified().unwrap_or_default();
         let ns = Types::namespace(owner.as_deref().unwrap_or(&name));
-        let key = Self::key(&name);
-        let parent = owner.as_deref().map(Self::key);
         let doc = Doc::summary(article.summary());
         let type_params = doc.type_params(&self.types, ns);
         let scope = Scope::of(&type_params).joined(outer);
@@ -224,12 +214,12 @@ impl Conversion {
             Some(_) => Kind::Method,
         };
         let at = owner.as_deref().unwrap_or(&name);
-        let id = parent.as_ref().map(|c| format!("{c}::{key}()"));
+        let id = owner.as_ref().map(|c| format!("{c}::{name}()"));
         let visibility = owner.as_ref().map(|_| article.visibility());
-        let id = id.unwrap_or(format!("{key}()"));
+        let id = id.unwrap_or(format!("{name}()"));
         let base = Symbol::new(id, kind, Types::short(&name));
         let symbol = Symbol {
-            parent: parent.clone(),
+            parent: owner.clone(),
             visibility: Self::visibility(visibility.unwrap_or("")),
             modifiers: Self::modifiers(&held),
             signature: Some(Signature {
