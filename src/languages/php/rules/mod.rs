@@ -13,6 +13,7 @@ mod constant_final_added;
 mod constant_value_changed;
 mod constant_visibility_narrowed;
 mod function_internal_added;
+mod function_removed;
 mod interface_method_added;
 mod interface_to_class;
 mod interface_to_trait;
@@ -36,6 +37,7 @@ mod property_readonly_added;
 mod property_scope_changed;
 mod property_type_changed;
 mod property_visibility_narrowed;
+mod protected_declaration_removed;
 mod return_reference_changed;
 mod return_type_changed;
 mod trait_to_class;
@@ -84,5 +86,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(parameter_type_changed::ParameterTypeChanged),
         Box::new(return_reference_changed::ReturnReferenceChanged),
         Box::new(return_type_changed::ReturnTypeChanged),
+        Box::new(function_removed::FunctionRemoved),
+        Box::new(protected_declaration_removed::ProtectedDeclarationRemoved),
     ]
 }

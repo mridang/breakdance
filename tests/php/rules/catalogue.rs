@@ -31,6 +31,8 @@ fn the_ids_are_the_kinds_of_breaking_txt_in_order() {
             "PARAMETER_KIND_CHANGED",
             "INTERFACE_METHOD_ADDED",
             "FUNCTION_INTERNAL_ADDED",
+            "FUNCTION_REMOVED",
+            "PROTECTED_DECLARATION_REMOVED",
         ]
     );
 }

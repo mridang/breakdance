@@ -49,5 +49,22 @@ pub(crate) fn scenarios_7() -> Vec<Scenario> {
             "f",
             "f became @internal",
         ),
+        (
+            "FUNCTION_REMOVED",
+            vec![sym("f", Kind::Function, Vis::Public)],
+            vec![],
+            "f",
+            "function f was removed or marked @internal",
+        ),
+        (
+            "PROTECTED_DECLARATION_REMOVED",
+            vec![
+                class("A"),
+                member("A", "$p", Kind::Property, Vis::Protected),
+            ],
+            vec![class("A")],
+            "A::$p",
+            "protected Property A::$p was removed",
+        ),
     ]
 }

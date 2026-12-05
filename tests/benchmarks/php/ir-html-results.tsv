@@ -60,20 +60,20 @@ P057	AbstractToInterface	BREAKING	TP	CLASS_TO_INTERFACE abstracttointerface
 P058	ClassToTrait	BREAKING	TP	CLASS_TO_TRAIT classtotrait	
 P059	TraitToClass	BREAKING	TP	TRAIT_TO_CLASS traittoclass	
 P060	TraitToTrait	COMPATIBLE	TN		
-P061	RoaveTestAsset\ClassWithConstantsBeingRemoved	BREAKING	TP	OBJECT_DECLARATION_REMOVED roavetestasset\classwithconstantsbeingremoved::nameCaseChangePublicConstant; OBJECT_DECLARATION_REMOVED roavetestasset\classwithconstantsbeingremoved::removedPublicConstant	
+P061	RoaveTestAsset\ClassWithConstantsBeingRemoved	BREAKING	TP	OBJECT_DECLARATION_REMOVED roavetestasset\classwithconstantsbeingremoved::nameCaseChangePublicConstant; OBJECT_DECLARATION_REMOVED roavetestasset\classwithconstantsbeingremoved::removedPublicConstant; PROTECTED_DECLARATION_REMOVED roavetestasset\classwithconstantsbeingremoved::nameCaseChangeProtectedConstant; PROTECTED_DECLARATION_REMOVED roavetestasset\classwithconstantsbeingremoved::removedProtectedConstant	
 P062	FinalClassWithProtectedConstants	COMPATIBLE	TN		
 P063	FinalClassWithPublicConstant	BREAKING	TP	CONSTANT_VISIBILITY_NARROWED finalclasswithpublicconstant::A	
 P064	EnumWithProtectedConstant	COMPATIBLE	TN		
 P065	RoaveTestAsset\EnumWithCasesBeingChanged	BREAKING	TP	OBJECT_DECLARATION_REMOVED roavetestasset\enumwithcasesbeingchanged::August; OBJECT_DECLARATION_REMOVED roavetestasset\enumwithcasesbeingchanged::March; OBJECT_DECLARATION_REMOVED roavetestasset\enumwithcasesbeingchanged::december	
-P066	RoaveTestAsset\ClassWithMethodsBeingRemoved	BREAKING	TP	OBJECT_DECLARATION_REMOVED roavetestasset\classwithmethodsbeingremoved::removedpublicmethod()	
+P066	RoaveTestAsset\ClassWithMethodsBeingRemoved	BREAKING	TP	OBJECT_DECLARATION_REMOVED roavetestasset\classwithmethodsbeingremoved::removedpublicmethod(); PROTECTED_DECLARATION_REMOVED roavetestasset\classwithmethodsbeingremoved::removedprotectedmethod()	
 P067	FinalClassWithProtectedMethod	COMPATIBLE	TN		
 P068	FinalClassWithPublicMethod	BREAKING	TP	METHOD_VISIBILITY_NARROWED finalclasswithpublicmethod::foo()	
-P069	ChildClass	BREAKING	TP	OBJECT_DECLARATION_REMOVED childclass::ownmethod(); OBJECT_DECLARATION_REMOVED childclass::publicmethod(); OBJECT_DECLARATION_REMOVED childclass::staticmethod(); OBJECT_DECLARATION_REMOVED childclass::traitmethod(); TYPE_SUPERTYPE_REMOVED childclass; TYPE_SUPERTYPE_REMOVED childclass	
+P069	ChildClass	BREAKING	TP	OBJECT_DECLARATION_REMOVED childclass::ownmethod(); OBJECT_DECLARATION_REMOVED childclass::publicmethod(); OBJECT_DECLARATION_REMOVED childclass::staticmethod(); OBJECT_DECLARATION_REMOVED childclass::traitmethod(); TYPE_SUPERTYPE_REMOVED childclass; TYPE_SUPERTYPE_REMOVED childclass; PROTECTED_DECLARATION_REMOVED childclass::protectedmethod()	
 P070	ChildInterface	BREAKING	TP	OBJECT_DECLARATION_REMOVED childinterface::parentmethod()	
-P071	RoaveTestAsset\ClassWithPropertiesBeingRemoved	BREAKING	TP	OBJECT_DECLARATION_REMOVED roavetestasset\classwithpropertiesbeingremoved::$nameCaseChangePublicProperty; OBJECT_DECLARATION_REMOVED roavetestasset\classwithpropertiesbeingremoved::$removedPublicProperty	
+P071	RoaveTestAsset\ClassWithPropertiesBeingRemoved	BREAKING	TP	OBJECT_DECLARATION_REMOVED roavetestasset\classwithpropertiesbeingremoved::$nameCaseChangePublicProperty; OBJECT_DECLARATION_REMOVED roavetestasset\classwithpropertiesbeingremoved::$removedPublicProperty; PROTECTED_DECLARATION_REMOVED roavetestasset\classwithpropertiesbeingremoved::$nameCaseChangeProtectedProperty; PROTECTED_DECLARATION_REMOVED roavetestasset\classwithpropertiesbeingremoved::$removedProtectedProperty	
 P072	FinalClass	BREAKING	TP	OBJECT_DECLARATION_REMOVED finalclass::$removedPublicProperty; PROPERTY_VISIBILITY_NARROWED finalclass::$decreasedVisibilityPublicProperty	
-P073	TestClass	BREAKING	TP	TYPE_SUPERTYPE_REMOVED testclass	
-P074	TestClass	BREAKING	FN		
+P073	TestClass	BREAKING	TP	TYPE_SUPERTYPE_REMOVED testclass; PROTECTED_DECLARATION_REMOVED testclass::$testProperty	
+P074	TestClass	BREAKING	TP	PROTECTED_DECLARATION_REMOVED testclass::$testProperty	
 P075	TheClass::publicOverrideableToFinal	BREAKING	TP	CONSTANT_FINAL_ADDED theclass::publicOverrideableToFinal	
 P076	TheClass::publicFinalToOverrideable	COMPATIBLE	TN		
 P077	TheClass::publicOverrideableToOverrideable	COMPATIBLE	TN		
@@ -104,7 +104,7 @@ P101	TheClass::privateMaintainedPrivate	COMPATIBLE	TN
 P102	TheClass::privateIncreasedToProtected	COMPATIBLE	TN		
 P103	TheClass::privateIncreasedToPublic	COMPATIBLE	TN		
 P104	a()	COMPATIBLE	TN		
-P105	b()	BREAKING	FN		
+P105	b()	BREAKING	TP	FUNCTION_REMOVED b()	
 P106	c()	COMPATIBLE	TN		
 P107	d()	COMPATIBLE	TN		
 P108	TheNamespace\untouched()	COMPATIBLE	TN		
