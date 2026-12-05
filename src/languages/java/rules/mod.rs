@@ -42,6 +42,8 @@ pub mod member_visibility_narrowed;
 pub mod method_declaration_removed;
 /// The METHOD_FINAL_ADDED breakage rule.
 pub mod method_final_added;
+/// The METHOD_NOW_ABSTRACT breakage rule.
+pub mod method_now_abstract;
 /// The METHOD_STATIC_ADDED breakage rule.
 pub mod method_static_added;
 /// The METHOD_STATIC_REMOVED breakage rule.
@@ -86,5 +88,6 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(return_type_changed::ReturnTypeChanged),
         Box::new(interface_method_added::InterfaceMethodAdded),
         Box::new(class_requirement_added::ClassRequirementAdded),
+        Box::new(method_now_abstract::MethodNowAbstract),
     ]
 }

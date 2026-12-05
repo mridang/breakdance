@@ -5,8 +5,32 @@ use super::support::*;
 use super_ast::languages::java::rules::field_final_added::FieldFinalAdded;
 use super_ast::languages::java::rules::field_static_added::FieldStaticAdded;
 use super_ast::languages::java::rules::field_static_removed::FieldStaticRemoved;
+use super_ast::languages::java::rules::method_now_abstract::MethodNowAbstract;
 use super_ast::languages::java::rules::method_static_added::MethodStaticAdded;
 use super_ast::languages::java::rules::method_static_removed::MethodStaticRemoved;
+
+#[test]
+fn a_method_that_becomes_abstract_is_reported() {
+    let old = snapshot(vec![container("public"), method("p.C#m()", "public", &[])]);
+    let new = snapshot(vec![
+        container("public"),
+        method("p.C#m()", "public", &["abstract"]),
+    ]);
+    assert_eq!(reported(&run(&MethodNowAbstract, &old, &new)), ["p.C#m()"]);
+}
+
+#[test]
+fn a_method_that_was_already_abstract_is_not_reported() {
+    let old = snapshot(vec![
+        container("public"),
+        method("p.C#m()", "public", &["abstract"]),
+    ]);
+    let new = snapshot(vec![
+        container("public"),
+        method("p.C#m()", "public", &["abstract"]),
+    ]);
+    assert!(run(&MethodNowAbstract, &old, &new).is_empty());
+}
 
 #[test]
 fn a_method_that_becomes_static_is_reported() {
