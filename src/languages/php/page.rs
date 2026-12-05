@@ -318,9 +318,12 @@ impl<'a> Article<'a> {
             .collect()
     }
 
-    /// `method`, `property` or `constant` for a member article.
+    /// `method`, `property` or `constant` for a member article. An enum case is a constant.
     pub(crate) fn member_kind(&self) -> Option<&'static str> {
-        self.token(&["method", "property", "constant"])
+        match self.token(&["method", "property", "constant", "enum-case"]) {
+            Some("enum-case") => Some("constant"),
+            kind => kind,
+        }
     }
 
     /// The visibility its token gives, `public` without one.

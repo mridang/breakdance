@@ -64,7 +64,7 @@ P061	RoaveTestAsset\ClassWithConstantsBeingRemoved	BREAKING	TP	OBJECT_DECLARATIO
 P062	FinalClassWithProtectedConstants	COMPATIBLE	TN		
 P063	FinalClassWithPublicConstant	BREAKING	TP	CONSTANT_VISIBILITY_NARROWED finalclasswithpublicconstant::A	
 P064	EnumWithProtectedConstant	COMPATIBLE	TN		
-P065	RoaveTestAsset\EnumWithCasesBeingChanged	BREAKING	FN		
+P065	RoaveTestAsset\EnumWithCasesBeingChanged	BREAKING	TP	OBJECT_DECLARATION_REMOVED roavetestasset\enumwithcasesbeingchanged::August; OBJECT_DECLARATION_REMOVED roavetestasset\enumwithcasesbeingchanged::March; OBJECT_DECLARATION_REMOVED roavetestasset\enumwithcasesbeingchanged::december	
 P066	RoaveTestAsset\ClassWithMethodsBeingRemoved	BREAKING	TP	OBJECT_DECLARATION_REMOVED roavetestasset\classwithmethodsbeingremoved::removedpublicmethod()	
 P067	FinalClassWithProtectedMethod	COMPATIBLE	TN		
 P068	FinalClassWithPublicMethod	BREAKING	TP	METHOD_VISIBILITY_NARROWED finalclasswithpublicmethod::foo()	

@@ -135,3 +135,11 @@ class="phpdocumentor-element__modifier">read-only</small></span>"#;
     assert!(page.members()[0].has_modifier("read-only"));
     assert!(!page.members()[0].has_modifier("abstract"));
 }
+
+#[test]
+fn an_enum_case_article_is_a_constant_member() {
+    let case = r#"<article class="phpdocumentor-element -enum-case"><h4 class="phpdocumentor-element__name" id="enumcase_March">March</h4></article>"#;
+    let page = page("", case);
+    assert_eq!(page.members()[0].member_kind(), Some("constant"));
+    assert_eq!(page.members()[0].name(), Some("March"));
+}

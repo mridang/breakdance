@@ -26,9 +26,9 @@ pub(crate) struct Conversion {
 
 impl Conversion {
     /// What the HTML pages leave out, noted after every other note.
-    const HTML_NOTE: &str = "phpDocumentor HTML omits @internal classes, attributes, docblock \
-        types and promoted flags; traits and enum cases are not read from HTML; a \
-        function's `mixed` return is read as undeclared";
+    const HTML_NOTE: &str = "phpDocumentor HTML omits @internal elements and attributes, and \
+        shows a docblock type as a native one; traits are not read from HTML; a function's \
+        `mixed` return is read as undeclared";
 
     /// The snapshot of the HTML pages: their classes, then the functions of their file pages.
     pub(crate) fn pages(pages: &[Page]) -> Snapshot {

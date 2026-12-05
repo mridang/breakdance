@@ -109,3 +109,21 @@ class="phpdocumentor-signature__name">changed</span>()</code></article></body></
         .unwrap();
     assert_eq!(function.id, "n1\\changed()");
 }
+
+#[test]
+fn an_enum_case_is_read_as_a_public_constant_of_its_enum() {
+    let case = r#"<article class="phpdocumentor-element -enum-case"><h4 class="phpdocumentor-element__name" id="enumcase_March">March</h4></article>"#;
+    let enumeration = Page::read(&format!(
+        r#"<html><body><article class="phpdocumentor-element -enum">
+<h2 class="phpdocumentor-content__title">E</h2>
+<a href="classes/E.html" class="headerlink"></a></article>{case}</body></html>"#
+    ));
+    let snapshot = Conversion::pages(&[enumeration]);
+    let symbol = snapshot
+        .symbols
+        .iter()
+        .find(|s| s.id == "e::March")
+        .unwrap();
+    assert_eq!(symbol.kind, Kind::Constant);
+    assert_eq!(symbol.visibility, Visibility::Public);
+}
