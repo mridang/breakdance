@@ -70,3 +70,21 @@ fn a_missing_property_default_reads_as_null() {
     assert!(!PhpChange::same_default("", "1"));
     assert!(!PhpChange::same_default("1", "2"));
 }
+
+#[test]
+fn a_widened_type_is_not_reported_unless_the_signature_binds_implementers() {
+    assert!(!PhpChange::type_reported(false, "int|string", "int"));
+    assert!(PhpChange::type_reported(true, "int|string", "int"));
+}
+
+#[test]
+fn a_missing_mixed_or_unchanged_type_is_never_reported() {
+    assert!(!PhpChange::type_reported(true, "", "int"));
+    assert!(!PhpChange::type_reported(true, "mixed", "int"));
+    assert!(!PhpChange::type_reported(true, "Int", "int"));
+}
+
+#[test]
+fn a_narrowed_type_is_reported() {
+    assert!(PhpChange::type_reported(false, "int", "int|string"));
+}

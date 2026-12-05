@@ -151,6 +151,15 @@ impl<'a> PhpChange<'a> {
         binds || !Self::accepts(new, old)
     }
 
+    /// Whether PARAMETER_TYPE_CHANGED reports a parameter whose type goes from `old` to `new`: a
+    /// type that is not missing, not `mixed` and not the old one ignoring case, which `differs`.
+    pub(crate) fn type_reported(binds: bool, new: &str, old: &str) -> bool {
+        !new.is_empty()
+            && new != "mixed"
+            && !old.eq_ignore_ascii_case(new)
+            && Self::differs(binds, new, old)
+    }
+
     /// The members of a type text, lowercased, with `?T` read as `t` and `null`.
     fn members(text: &str) -> Vec<String> {
         text.split('|')

@@ -114,13 +114,51 @@ fn a_wider_type_on_a_function_is_safe() {
 }
 
 #[test]
-fn a_wider_type_on_a_method_is_breaking_since_an_override_may_narrow_it() {
+fn a_wider_type_on_a_concrete_method_is_safe() {
     let old = symbol(
         "C::m()",
         SymbolKind::Method,
         None,
         vec![param(0, "a", "int")],
     );
+    let new = symbol(
+        "C::m()",
+        SymbolKind::Method,
+        None,
+        vec![param(0, "a", "int|string")],
+    );
+    assert!(safe(Field::ParamType(0), "int", "int|string", &old, &new));
+}
+
+#[test]
+fn a_wider_type_on_an_abstract_method_is_breaking() {
+    let old = Symbol::new(
+        SymbolRow {
+            id: 1,
+            qualified: "C::m()".into(),
+            name: "C::m()".into(),
+            kind: Some("Method".into()),
+            source_kind: "method".into(),
+            visibility: Some("public".into()),
+            internal: false,
+            deprecated: false,
+            parent_id: None,
+            parent_name: None,
+            value: None,
+            type_text: None,
+            file: None,
+            line: None,
+        },
+        Some(None),
+        false,
+        vec![param(0, "a", "int")],
+    )
+    .with_shape(Shape::new(
+        std::collections::BTreeSet::from(["abstract".to_string()]),
+        Vec::new(),
+        Vec::new(),
+        std::collections::BTreeMap::new(),
+    ));
     let new = symbol(
         "C::m()",
         SymbolKind::Method,

@@ -32,9 +32,7 @@ impl Compare for ParameterTypeChanged {
                 .iter()
                 .zip(pair.new.params())
                 .map(|(o, n)| (o, o.written_type(), n.written_type()))
-                .filter(|(_, _, new)| !new.is_empty() && *new != "mixed")
-                .filter(|(_, old, new)| !old.eq_ignore_ascii_case(new))
-                .filter(move |(_, old, new)| PhpChange::differs(binds, new, old))
+                .filter(move |(_, old, new)| PhpChange::type_reported(binds, new, old))
                 .map(|(o, old, new)| format!("{}: {} -> {new}", o.name(), PhpChange::label(old)))
         })
     }

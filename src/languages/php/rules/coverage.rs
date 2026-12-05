@@ -5,20 +5,20 @@ use super::facts::php_change::PhpChange;
 use crate::ir::rules::core::change::SymbolPair;
 use crate::ir::rules::core::field::{Field, FieldChange};
 use crate::ir::rules::core::unexplained::{Coverage, Generic};
-use crate::ir::vocab::SymbolKind;
+use crate::ir::vocab::{Modifier, SymbolKind};
 
 /// The PHP coverage of the complete comparison. It pairs symbols by the same rules as the named
 /// rules and counts a difference as safe in the cases the named rules leave alone.
 pub(crate) struct Php;
 
 impl Php {
-    /// Whether a parameter type change is safe: the type is wider, so every caller still passes a
-    /// value it accepts. Only functions and constructors qualify, since an override of a method
-    /// must still accept what the method accepts, and a constructor is not checked against its
-    /// parent.
+    /// Whether a parameter type change is safe: the rule PARAMETER_TYPE_CHANGED would not report
+    /// it. The implementers of an abstract method are bound, so any change there is reported. An
+    /// interface's method is bound too, but the rule reports every change on it, so the symbol is
+    /// never compared here.
     fn widened(field: &FieldChange, pair: SymbolPair<'_>) -> bool {
-        (pair.old.is_kind(SymbolKind::Function) || pair.old.is_kind(SymbolKind::Constructor))
-            && PhpChange::accepts(field.after(), field.before())
+        let binds = pair.old.has_modifier(Modifier::Abstract.as_str());
+        !PhpChange::type_reported(binds, field.after(), field.before())
     }
 }
 
