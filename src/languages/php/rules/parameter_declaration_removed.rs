@@ -2,14 +2,17 @@
 
 use super::prelude::*;
 
-/// A callable no longer declares a parameter the old one had, matched by position past the new
-/// list.
+/// A callable with fewer parameters than before, where a parameter that was there is gone from
+/// the position it held and its place is taken by another parameter or the list ends early.
 ///
-/// Example: `run($a, $b)` becomes `run($a)`.
+/// Example: `run($a, $b)` becomes `run($b)`, or `run($a, $b, $c)` becomes `run($a, $c)`.
 ///
-/// Breaks users who pass the removed argument, which now fails or is ignored.
+/// Breaks callers that pass the parameter by position, whose arguments now land on the wrong
+/// parameter.
 ///
-/// Exceptions: private callables are not compared.
+/// Exceptions: a removed trailing parameter is not reported, since PHP ignores extra positional
+/// arguments and the callers that pass it still run. Private callables are not compared, and
+/// neither are removals that keep the names and the order of the parameters that remain.
 pub struct ParameterDeclarationRemoved;
 
 impl Compare for ParameterDeclarationRemoved {
@@ -22,12 +25,16 @@ impl Compare for ParameterDeclarationRemoved {
 
     fn hits(change: &Change) -> Vec<Hit> {
         PhpChange::of(change).callable_hits(|pair| {
-            let kept = pair.new.params().len();
-            pair.old
-                .params()
+            let (old, new) = (pair.old.params(), pair.new.params());
+            let shrank = new.len() < old.len();
+            let trailing = old.iter().zip(new).all(|(o, n)| o.name() == n.name());
+            let gone = old
                 .iter()
-                .skip(kept)
-                .map(|p| p.name().to_string())
+                .filter(|o| new.iter().all(|n| n.name() != o.name()));
+            match shrank && !trailing {
+                true => gone.map(|p| p.name().to_string()).collect(),
+                false => Vec::new(),
+            }
         })
     }
 }

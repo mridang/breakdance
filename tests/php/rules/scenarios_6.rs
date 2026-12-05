@@ -52,11 +52,11 @@ pub(crate) fn scenarios_6() -> Vec<Scenario> {
                 "A",
                 "m",
                 Vis::Public,
-                vec![param("x", ParamKind::Positional, None)],
+                vec![param("y", ParamKind::Positional, None)],
                 None,
             )],
             "A::m",
-            "parameter of A::m removed: y",
+            "parameter of A::m removed: x",
         ),
         (
             "PARAMETER_REQUIRED_ADDED",

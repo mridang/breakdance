@@ -12,6 +12,7 @@ use super_ast::model::{
 mod builders;
 mod catalogue;
 mod helpers;
+mod parameters;
 mod relations;
 mod scenarios_1;
 mod scenarios_2;
