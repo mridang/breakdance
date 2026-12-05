@@ -34,6 +34,7 @@ mod trait_supertrait_removed;
 mod type_copy_added;
 mod type_deprecation_added;
 mod type_derive_removed;
+mod type_lifetime_params_changed;
 mod union_declaration_added;
 mod variant_deprecation_added;
 
@@ -72,6 +73,7 @@ use trait_supertrait_removed::TraitSupertraitRemoved;
 use type_copy_added::TypeCopyAdded;
 use type_deprecation_added::TypeDeprecationAdded;
 use type_derive_removed::TypeDeriveRemoved;
+use type_lifetime_params_changed::TypeLifetimeParamsChanged;
 use union_declaration_added::UnionDeclarationAdded;
 use variant_deprecation_added::VariantDeprecationAdded;
 
@@ -112,5 +114,6 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(FunctionUnsafeRemoved),
         Box::new(TraitSealedRemoved),
         Box::new(ConstantValueChanged),
+        Box::new(TypeLifetimeParamsChanged),
     ]
 }

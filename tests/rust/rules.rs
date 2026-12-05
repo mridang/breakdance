@@ -32,6 +32,7 @@ mod trait_supertrait_removed;
 mod type_copy_added;
 mod type_deprecation_added;
 mod type_derive_removed;
+mod type_lifetime_params_changed;
 mod union_declaration_added;
 mod variant_deprecation_added;
 

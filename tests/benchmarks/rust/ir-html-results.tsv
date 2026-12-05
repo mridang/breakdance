@@ -138,7 +138,7 @@ method_variadic_disjoint_impls	BREAKING	BREAKING	TP
 method_variadic_trait_visibility	BREAKING	BREAKING	TP	
 module_contents_hidden_from_public_api	COMPATIBLE	NOT_BREAKING	TN	
 module_missing	BREAKING	BREAKING	TP	
-move_item_and_reexport	BREAKING	NOT_BREAKING	FN	
+move_item_and_reexport	BREAKING	BREAKING	TP	TYPE_LIFETIME_PARAMS_CHANGED: NonEquivalentRemovedLifetime loses its lifetime parameter, from 1 to 0 (breaking).
 non_exhaustive	BREAKING	BREAKING	TP	
 non_exhaustive_enum_added	BREAKING	NOT_BREAKING	FN	
 non_exhaustive_struct_added	BREAKING	NOT_BREAKING	FN	
@@ -238,7 +238,7 @@ trait_method_target_feature_removed	BREAKING	BREAKING	TP
 trait_method_unsafe_added	BREAKING	BREAKING	TP	
 trait_method_unsafe_removed	BREAKING	BREAKING	TP	
 trait_method_with_default_added	BREAKING	BREAKING	TP	
-trait_mismatched_generic_lifetimes	BREAKING	NOT_BREAKING	FN	
+trait_mismatched_generic_lifetimes	BREAKING	BREAKING	TP	TYPE_LIFETIME_PARAMS_CHANGED: a trait's lifetime count changed.
 trait_missing	BREAKING	BREAKING	TP	
 trait_missing_with_major_bump	BREAKING	BREAKING	TP	
 trait_must_use_added	BREAKING	NOT_BREAKING	FN	
@@ -262,7 +262,7 @@ type_generics_reordered	BREAKING	NOT_BREAKING	FN
 type_hidden_from_public_api	BREAKING	BREAKING	TP	
 type_marked_deprecated	BREAKING	NOT_BREAKING	FN	
 type_method_marked_deprecated	BREAKING	NOT_BREAKING	FN	
-type_mismatched_generic_lifetimes	BREAKING	NOT_BREAKING	FN	no breaking rule on master for a non_exhaustive enum with lifetimes changing; only the review ENUM_NONEXHAUSTIVE_REMOVED fires
+type_mismatched_generic_lifetimes	BREAKING	BREAKING	TP	TYPE_LIFETIME_PARAMS_CHANGED catches the lifetime count changes on Example, Either, OneOrTheOther, NotGenericAnymore and BecameGeneric. ENUM_NONEXHAUSTIVE_REMOVED is a review note only.
 type_requires_more_const_generic_params	BREAKING	NOT_BREAKING	FN	
 type_requires_more_generic_type_params	BREAKING	NOT_BREAKING	FN	
 unconditionally_sealed_trait_became_pub_api_sealed	BREAKING	NOT_BREAKING	FN	
