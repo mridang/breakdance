@@ -64,7 +64,7 @@ exported_function_changed_abi	BREAKING	BREAKING	TP
 exported_function_changes	BREAKING	NOT_BREAKING	FN	
 exported_function_no_longer_variadic	BREAKING	NOT_BREAKING	FN	
 exported_function_now_variadic	BREAKING	NOT_BREAKING	FN	
-exported_function_return_value_added	BREAKING	NOT_BREAKING	FN	
+exported_function_return_value_added	BREAKING	BREAKING	TP	RETURN_TYPE_CHANGED now compares unit with a written result, so a function that gains a return value is caught.
 feature_flags_validation	BREAKING	BREAKING	TP	
 feature_missing	BREAKING	NOT_BREAKING	FN	
 feature_newly_enables_feature	BREAKING	NOT_BREAKING	FN	
@@ -88,7 +88,7 @@ function_no_longer_unsafe	BREAKING	NOT_BREAKING	FN
 function_no_longer_variadic	BREAKING	BREAKING	TP	
 function_now_const	BREAKING	NOT_BREAKING	FN	
 function_now_doc_hidden	BREAKING	BREAKING	TP	
-function_now_returns_unit	BREAKING	NOT_BREAKING	FN	
+function_now_returns_unit	BREAKING	BREAKING	TP	RETURN_TYPE_CHANGED now catches a function's result going from a written value to unit.
 function_now_variadic	BREAKING	BREAKING	TP	
 function_requires_different_const_generic_params	BREAKING	BREAKING	TP	
 function_requires_different_generic_type_params	BREAKING	BREAKING	TP	
@@ -109,7 +109,7 @@ inherent_method_no_longer_unsafe	BREAKING	BREAKING	TP
 inherent_method_no_longer_variadic	BREAKING	BREAKING	TP	
 inherent_method_now_const	BREAKING	NOT_BREAKING	FN	
 inherent_method_now_doc_hidden	BREAKING	BREAKING	TP	
-inherent_method_now_returns_unit	BREAKING	NOT_BREAKING	FN	
+inherent_method_now_returns_unit	BREAKING	BREAKING	TP	RETURN_TYPE_CHANGED now catches an inherent method's result going from a written value to unit.
 inherent_method_now_variadic	BREAKING	BREAKING	TP	
 inherent_method_unsafe_added	BREAKING	BREAKING	TP	
 inherent_trait_visibility	BREAKING	BREAKING	TP	
@@ -153,7 +153,7 @@ proc_macro_marked_deprecated	BREAKING	NOT_BREAKING	FN
 proc_macro_now_doc_hidden	BREAKING	BREAKING	TP	
 pub_api_sealed_trait_became_unconditionally_sealed	BREAKING	NOT_BREAKING	FN	
 pub_api_sealed_trait_became_unsealed	BREAKING	NOT_BREAKING	FN	
-pub_api_sealed_trait_method_return_value_added	BREAKING	NOT_BREAKING	FN	no rule on master for a trait method changing its return type (RETURN_TYPE_CHANGED only covers function and method kinds)
+pub_api_sealed_trait_method_return_value_added	BREAKING	BREAKING	TP	RETURN_TYPE_CHANGED now compares a method's result with a unit result as `()`, so a trait method that gains `-> u8` is caught (from () to u8).
 pub_const_added	BREAKING	NOT_BREAKING	FN	
 pub_module_level_const_missing	BREAKING	BREAKING	TP	
 pub_module_level_const_now_doc_hidden	BREAKING	BREAKING	TP	
@@ -226,7 +226,7 @@ trait_method_marked_deprecated	BREAKING	NOT_BREAKING	FN
 trait_method_missing	BREAKING	BREAKING	TP	
 trait_method_no_longer_variadic	BREAKING	BREAKING	TP	
 trait_method_now_doc_hidden	BREAKING	BREAKING	TP	
-trait_method_now_returns_unit	BREAKING	NOT_BREAKING	FN	
+trait_method_now_returns_unit	BREAKING	BREAKING	TP	RETURN_TYPE_CHANGED now catches a function's result going from a written value to unit.
 trait_method_now_variadic	BREAKING	BREAKING	TP	
 trait_method_parameter_count_changed	BREAKING	BREAKING	TP	
 trait_method_receiver_changes	BREAKING	NOT_BREAKING	FN	
