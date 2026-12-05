@@ -1,0 +1,13 @@
+<?php
+
+class TheClass {
+    public $publicMaintainedPublic;
+    protected $publicReducedToProtected;
+    private $publicReducedToPrivate;
+    protected $protectedMaintainedProtected;
+    private $protectedReducedToPrivate;
+    public $protectedIncreasedToPublic;
+    private $privateMaintainedPrivate;
+    protected $privateIncreasedToProtected;
+    public $privateIncreasedToPublic;
+}
