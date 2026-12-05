@@ -30,7 +30,6 @@ impl Report {
     pub fn text(&self, examples: usize) -> String {
         let unit = match self.format {
             InputFormat::Html => "HTML text nodes",
-            InputFormat::Xml => "XML nodes",
         };
         let mut out = String::new();
         let _ = writeln!(

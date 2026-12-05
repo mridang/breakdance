@@ -1,5 +1,5 @@
 use super::format::InputFormat;
-use super::{HTML_LANGUAGES, LANGUAGES, XML_LANGUAGES};
+use super::{HTML_LANGUAGES, LANGUAGES};
 use crate::base::parser::LanguageParser;
 use crate::languages::dart;
 use crate::languages::dotnet;
@@ -20,7 +20,6 @@ pub fn adapt_with(language: &str, format: InputFormat, inputs: &[&str]) -> Resul
     }
     match format {
         InputFormat::Html => adapt_html(language, inputs),
-        InputFormat::Xml => adapt_xml(language, inputs),
     }
 }
 
@@ -40,13 +39,5 @@ fn adapt_html(language: &str, inputs: &[&str]) -> Result<Snapshot> {
             "{other} has no HTML input; HTML is supported for \
             {HTML_LANGUAGES:?})"
         ),
-    }
-}
-
-fn adapt_xml(language: &str, inputs: &[&str]) -> Result<Snapshot> {
-    match (language, inputs) {
-        ("php", [one]) => php::parser::adapt_xml(one),
-        ("php", _) => bail!("php takes exactly one structure.xml, got {}", inputs.len()),
-        (other, _) => bail!("{other} has no XML input; XML is supported for {XML_LANGUAGES:?}"),
     }
 }

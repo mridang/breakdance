@@ -32,9 +32,7 @@ pub const HTML_LANGUAGES: &[&str] = &[
     "php",
 ];
 
-pub const XML_LANGUAGES: &[&str] = &["php"];
-
 #[cfg(test)]
 pub fn adapt(language: &str, input: &str) -> anyhow::Result<crate::model::Snapshot> {
-    adapt_with(language, InputFormat::detect(None, input), &[input])
+    adapt_with(language, InputFormat::Html, &[input])
 }

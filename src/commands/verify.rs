@@ -16,7 +16,7 @@ pub fn run_verify(args: &[String]) -> Result<bool> {
             "--db" => db = Some(it.next().context("--db needs a path")?),
             "--revision" => revision = Some(it.next().context("--revision needs an id or latest")?),
             "--format" => {
-                let f = it.next().context("--format needs html or xml")?;
+                let f = it.next().context("--format needs html")?;
                 format = Some(adapters::InputFormat::parse(f)?);
             }
             "--examples" => {

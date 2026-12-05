@@ -3,7 +3,7 @@ use super::leaf::{Leaf, walk_html};
 use super::report::{Missing, Report};
 use crate::adapters::InputFormat;
 use crate::store::Store;
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 use std::collections::BTreeMap;
 
 pub fn audit(store: &Store, revision: i64) -> Result<Report> {
@@ -15,9 +15,6 @@ pub fn audit(store: &Store, revision: i64) -> Result<Report> {
             .with_context(|| format!("{} is not UTF-8", input.name))?;
         match rev.format {
             InputFormat::Html => walk_html(text, &mut leaves),
-            InputFormat::Xml => {
-                bail!("{} is XML; verify reads HTML only", input.name)
-            }
         }
     }
     let mut by_path: BTreeMap<String, Missing> = BTreeMap::new();

@@ -1,18 +1,16 @@
-//! Builds the PHP snapshot from the HTML pages or the `structure.xml`. A class is kept once per
-//! name, the first one, and gives its own symbol and its members'; the namespace-level functions,
-//! and the XML's constants, follow. Ids are names only, as PHP has no overloading: `Ns\Cls`,
-//! `Ns\Cls::m()`, `Ns\Cls::$p` and `Ns\Cls::K`. A type naming a template parameter in reach (the
-//! member's own, then its class's) is marked as one, and the HTML symbols keep in `ext` what the
-//! page shows beyond the model.
+//! Builds the PHP snapshot from the HTML pages. A class is kept once per name, the first one, and
+//! gives its own symbol and its members'; the namespace-level functions follow. Ids are names
+//! only, as PHP has no overloading: `Ns\Cls`, `Ns\Cls::m()`, `Ns\Cls::$p` and `Ns\Cls::K`. A
+//! type naming a template parameter in reach (the member's own, then its class's) is marked as
+//! one, and the HTML symbols keep in `ext` what the page shows beyond the model.
 
 use super::doc::Doc;
 use super::page::{Argument, Article, Page};
 use super::types::Types;
-use super::xml::{Declaration, Xml};
 use crate::base::convert::{Ext, Scope, SnapshotBuilder};
 use crate::model::{
-    Kind, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype, Symbol, TypeRef,
-    Unresolved, Visibility,
+    Kind, Param, ParamKind, Signature, Snapshot, SourceInfo, Symbol, TypeRef, Unresolved,
+    Visibility,
 };
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -30,10 +28,6 @@ impl Conversion {
         types, readonly and promoted flags; extends, implements, traits and enum cases are not \
         read from HTML; a function's `mixed` return is read as undeclared";
 
-    /// What the `structure.xml` cannot carry.
-    const XML_NOTE: &str = "phpDocumentor XML has no native types: returns come from @return \
-        only, and property static/readonly flags are not in the file";
-
     /// The snapshot of the HTML pages: their classes, then the functions of their file pages.
     pub(crate) fn pages(pages: &[Page]) -> Snapshot {
         let (classes, files): (Vec<&Page>, Vec<&Page>) =
@@ -48,44 +42,12 @@ impl Conversion {
             reason: "duplicate class entry in the dump ignored".into(),
         });
         let note = Self::note("the emitter does not dump namespace-level constants");
-        let format = Some("phpdocumentor-html");
-        let snapshot = conversion.snapshot(format, symbols, dropped.chain(note));
+        let snapshot = conversion.snapshot(symbols, dropped.chain(note));
         let notes = snapshot.unresolved.into_iter();
         Snapshot {
             unresolved: notes.chain(Self::note(Self::HTML_NOTE)).collect(),
             ..snapshot
         }
-    }
-
-    /// The snapshot of a `structure.xml`: its classes with their members, then its functions and
-    /// its constants.
-    pub(crate) fn structure(root: &Xml) -> Snapshot {
-        let all = Declaration::all(root);
-        let kinds = ["class", "interface", "trait", "enum"];
-        let classes = all.iter().copied().filter(|d| kinds.contains(&d.kind()));
-        let (unnamed, named): (Vec<Declaration>, Vec<Declaration>) =
-            classes.partition(|d| d.full_name().is_empty());
-        let (kept, repeated) = Self::unique(named, Declaration::full_name);
-        let conversion = Self::new(kept.iter().map(Declaration::full_name).collect());
-        let symbols = all.iter().flat_map(|d| match d.kind() {
-            "function" => vec![conversion.signed(*d, d.node, None)],
-            "constant" => vec![conversion.valued(*d, d.node, None)],
-            _ => vec![],
-        });
-        let symbols = kept
-            .iter()
-            .flat_map(|d| conversion.declared(*d))
-            .chain(symbols);
-        let unnamed = unnamed.into_iter().map(|d| Unresolved {
-            symbol: None,
-            reason: format!("unnamed <{}> in {} skipped", d.kind(), d.file),
-        });
-        let repeated = repeated.into_iter().map(|d| Unresolved {
-            symbol: Some(d.full_name()),
-            reason: "declared more than once in the input; first declaration kept".into(),
-        });
-        let notes = unnamed.chain(repeated).chain(Self::note(Self::XML_NOTE));
-        conversion.snapshot(None, symbols, notes)
     }
 
     /// The conversion of the kept classes, by their fully qualified names.
@@ -118,18 +80,17 @@ impl Conversion {
         }]
     }
 
-    /// The phpDocumentor snapshot of the symbols and notes, in the given input format, sorted by
-    /// id and by note, with every note kept.
+    /// The phpDocumentor snapshot of the symbols and notes, sorted by id and by note, with every
+    /// note kept.
     fn snapshot(
         &self,
-        format: Option<&str>,
         symbols: impl IntoIterator<Item = Symbol>,
         notes: impl IntoIterator<Item = Unresolved>,
     ) -> Snapshot {
         let source = SourceInfo {
             tool: "phpDocumentor".into(),
             tool_version: None,
-            format_version: format.map(String::from),
+            format_version: Some("phpdocumentor-html".into()),
         };
         SnapshotBuilder::new("php", self.types.package())
             .source(source)
@@ -321,116 +282,6 @@ impl Conversion {
     /// A type as `ext` holds it.
     fn json(&self, ty: TypeRef) -> Value {
         serde_json::to_value(ty).unwrap_or(Value::Null)
-    }
-
-    /// The symbols of a class of the XML: the class, then each member it declares itself.
-    fn declared(&self, class: Declaration<'_>) -> Vec<Symbol> {
-        let (fq, node) = (class.full_name(), class.node);
-        let ns = Types::namespace(&fq);
-        let doc = node.doc();
-        let type_params = doc.type_params(&self.types, ns);
-        let scope = Scope::of(&type_params);
-        let model = Self::kind(class.kind());
-        let parents = ["extends", "implements"].into_iter();
-        let parents = parents.flat_map(|relation| node.all(relation).map(move |e| (relation, e)));
-        let parse = |text| self.types.parse(text, Some(ns), Some(false), &scope);
-        let supertypes = parents.map(|(relation, parent)| Supertype {
-            relation: relation.into(),
-            ty: parse(parent.text()),
-        });
-        let abstracted = model == Kind::Class && node.flag("abstract");
-        let symbol = Symbol {
-            visibility: Visibility::Public,
-            modifiers: Self::modifiers(&[(abstracted, "abstract"), (node.flag("final"), "final")]),
-            location: class.location(node),
-            type_params,
-            supertypes: supertypes.collect(),
-            ..doc.apply(false, Symbol::new(&fq, model, class.short()))
-        };
-        let own = node.children().iter();
-        let own = own.filter(|member| member.child("inherited_from").is_none());
-        let members = own.filter_map(|member| match member.name() {
-            "method" => Some(self.signed(class, member, Some((&fq, &scope)))),
-            "property" | "constant" => Some(self.valued(class, member, Some((&fq, &scope)))),
-            _ => None,
-        });
-        once(symbol).chain(members).collect()
-    }
-
-    /// A method of the class `owner` of the XML, with the type parameters of the class, or else
-    /// a public namespace-level function with the id `name()`. Its return is its `@return` type.
-    fn signed(&self, decl: Declaration<'_>, node: &Xml, owner: Option<(&str, &Scope)>) -> Symbol {
-        let full = decl.full_name();
-        let (id, kind, name) = match owner {
-            Some((fq, _)) => {
-                let name = node.child_text("name");
-                let constructor = name == "__construct";
-                let kind = [Kind::Method, Kind::Constructor][usize::from(constructor)];
-                (format!("{fq}::{name}()"), kind, name.to_string())
-            }
-            None => (format!("{full}()"), Kind::Function, decl.short()),
-        };
-        let ns = Types::namespace(owner.map_or(full.as_str(), |(fq, _)| fq));
-        let doc = node.doc();
-        let type_params = doc.type_params(&self.types, ns);
-        let outer = owner.map(|(_, scope)| scope.clone()).unwrap_or_default();
-        let scope = Scope::of(&type_params).joined(&outer);
-        let parse = |text: &str| self.types.parse(text, Some(ns), None, &scope);
-        let params = node.all("argument").map(|arg| Param {
-            name: arg.child_text("name").to_string(),
-            kind: match arg.flag("by_reference") {
-                true => ParamKind::ByRef,
-                false => ParamKind::Positional,
-            },
-            ty: arg.child("type").map(|ty| parse(ty.text())),
-            optional: arg.value("default").is_some(),
-            default: arg.value("default"),
-        });
-        let visibility = owner.map_or("public", |_| node.attr("visibility"));
-        Symbol {
-            parent: owner.map(|(fq, _)| fq.to_string()),
-            visibility: Self::visibility(visibility),
-            modifiers: Self::modifiers(&["static", "abstract", "final"].map(|w| (node.flag(w), w))),
-            location: decl.location(node),
-            signature: Some(Signature {
-                params: params.collect(),
-                returns: doc.any("return").map(parse),
-                throws: doc.throws(&self.types, ns, &scope),
-            }),
-            type_params,
-            ..doc.apply(false, Symbol::new(id, kind, name))
-        }
-    }
-
-    /// A property, typed by its `@var` tag, or a constant of the class `owner` of the XML, or
-    /// else a public namespace-level constant.
-    fn valued(&self, decl: Declaration<'_>, node: &Xml, owner: Option<(&str, &Scope)>) -> Symbol {
-        let property = node.name() == "property";
-        let name = node.child_text("name");
-        let sigil = if property { "$" } else { "" };
-        let (id, short, visibility) = match owner {
-            Some((fq, _)) => (
-                format!("{fq}::{sigil}{name}"),
-                name.into(),
-                node.attr("visibility"),
-            ),
-            None => (decl.full_name(), decl.short(), "public"),
-        };
-        let doc = node.doc();
-        let ty = owner.filter(|_| property).and_then(|(fq, scope)| {
-            let ns = Some(Types::namespace(fq));
-            let parse = |t| self.types.parse(t, ns, None, scope);
-            doc.first("var").map(parse)
-        });
-        let kind = [Kind::Constant, Kind::Property][usize::from(property)];
-        Symbol {
-            parent: owner.map(|(fq, _)| fq.to_string()),
-            visibility: Self::visibility(visibility),
-            location: decl.location(node),
-            ty,
-            value: node.value(if property { "default" } else { "value" }),
-            ..doc.apply(false, Symbol::new(id, kind, short))
-        }
     }
 
     /// The model kind of a class-like word.

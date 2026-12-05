@@ -1,7 +1,7 @@
 # super-ast
 
 Detect breaking API changes across languages. Each language's own documentation tool writes the
-public API as HTML (PHP writes XML, Rust writes HTML); a Rust binary reads that output and
+public API as HTML; a Rust binary reads that output and
 normalises it into one language-agnostic snapshot that can be checked and queried.
 
 ```
@@ -17,15 +17,15 @@ tool output is a normal step in the project's own toolchain (the commands below)
 ```bash
 super-ast import <language> <input>... [-o snapshot.json]
 super-ast check <snapshot.json>... [--policy policy.toml] [--reporter <name>[:<path>]]... [--all-reaching]
-super-ast verify <input>... <language> [--format html|xml] [--examples N]
-super-ast ir import <language> <input>... [--format html|xml] --db <file.db>
+super-ast verify <input>... <language> [--format html] [--examples N]
+super-ast ir import <language> <input>... [--format html] --db <file.db>
 super-ast ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> [--reporter <name>[:<path>]]...
 super-ast ir rules --language <language>
 ```
 
 `<language>` is one of: `java dotnet php python ruby typescript go rust swift dart`. `import` takes one
-or more inputs. A directory contributes every `.html` or `.htm` file under it. `php` takes exactly one
-phpDocumentor `structure.xml`, and `rust` takes the HTML pages of `cargo doc`, as a directory or as files. Without `-o` the snapshot
+or more inputs. A directory contributes every `.html` or `.htm` file under it. `php` takes the HTML
+pages of phpDocumentor (`out/classes` and `out/files`), and `rust` takes the HTML pages of `cargo doc`, as a directory or as files. Without `-o` the snapshot
 goes to stdout. Snapshots follow `src/model/` (`schema_version` 1).
 
 `check` loads each snapshot separately, applies the policy and prints the API leaks it finds. Exit code:
@@ -106,7 +106,7 @@ below assume this repository is checked out at `$SUPER_AST`. Sample outputs are 
 |---|---|---|---|
 | Java | javadoc `-d` (HTML) | sources + dependency jars | HTML |
 | .NET | DocFX `build` (`docfx`) | built DLLs (`dotnet build`) | HTML |
-| PHP | phpDocumentor `xml` template | sources | XML |
+| PHP | phpDocumentor default HTML template | sources | HTML |
 | Python | mkdocstrings-python pages | a mkdocs site with the Python handler | HTML |
 | Ruby | YARD `doc` | sources | HTML |
 | TypeScript | TypeDoc `--html` | sources + tsconfig | HTML |
@@ -141,12 +141,12 @@ they are recorded as `ext.value_unrendered` (see `src/languages/dotnet/mod.rs`).
 
 ### PHP
 ```bash
-# phpDocumentor (phpDocumentor.phar) from the project root; the xml template writes out/structure.xml
-devbox run -- php phpDocumentor.phar -d lib -t out --template=xml
-super-ast import php out/structure.xml
+# phpDocumentor (phpDocumentor.phar) from the project root; the default template writes the HTML to out/
+devbox run -- php phpDocumentor.phar -d src -t out
+super-ast import php out/classes out/files
 ```
-The `structure.xml` that phpDocumentor writes is the only PHP input, and it is read as written. A sample is
-in `tests/fixtures/php/samples/phpdocumentor-structure.sample.xml`.
+The class pages in `out/classes` and the file pages in `out/files` are the only PHP input, and they are read
+as written.
 
 ### Python
 ```bash
@@ -299,7 +299,7 @@ src/ir/              normalised IR tables, the typed breakage rules and the `ir`
 src/reporters/       console, sarif, github and json reporters for the findings of `check` and `ir check`
 src/store/           SQLite store of raw inputs and snapshot facts (`import --db`, `verify`)
 src/adapters/        dispatch by language and input format (shared)
-src/<lang>/          HTML or XML -> Snapshot, plus the language rules in src/<lang>/rules/
+src/<lang>/          HTML -> Snapshot, plus the language rules in src/<lang>/rules/
 tests/<lang>/       tests for the language
 tests/fixtures/      leak-demo packages, snapshots and real tool output (samples/)
 tests/benchmarks/   labels, cases and results for the comparison runs

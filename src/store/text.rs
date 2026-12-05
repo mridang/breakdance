@@ -18,7 +18,6 @@ pub(super) fn from_text<T: DeserializeOwned>(s: &str) -> Result<T> {
 pub fn format_text(f: InputFormat) -> &'static str {
     match f {
         InputFormat::Html => "html",
-        InputFormat::Xml => "xml",
     }
 }
 

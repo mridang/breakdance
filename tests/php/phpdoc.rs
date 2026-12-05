@@ -1,10 +1,8 @@
-//! Parser tests for the phpDocumentor reader: structure.xml and the HTML class pages.
+//! Parser tests for the phpDocumentor reader: the HTML class and file pages.
 
 use super_ast::languages::php::parser::adapt_html;
-use super_ast::languages::php::parser::adapt_xml;
 use super_ast::model::*;
 
-mod fixture;
 mod html {
     mod functions;
     mod property;
@@ -12,15 +10,6 @@ mod html {
 }
 mod html_members;
 mod html_pages;
-mod xml_classes;
-mod xml_members;
-mod xml_snapshot;
-
-use fixture::*;
-
-fn snap() -> Snapshot {
-    adapt_xml(FIXTURE).unwrap()
-}
 
 fn sym<'a>(s: &'a Snapshot, id: &str) -> &'a Symbol {
     s.symbols

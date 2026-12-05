@@ -20,8 +20,3 @@ class="tsd-page-title"><h1>Class Store</h1></div></div></body></html>"#;
     assert_eq!(s.source.tool, "typedoc");
     assert_eq!(s.symbols[0].id, "Store");
 }
-
-#[test]
-fn the_parser_accepts_only_html() {
-    assert!(TypescriptParser.parse(InputFormat::Xml, &[]).is_err());
-}

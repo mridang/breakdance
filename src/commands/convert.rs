@@ -30,20 +30,7 @@ pub fn convert(
         .iter()
         .map(|r| std::str::from_utf8(&r.bytes).with_context(|| format!("{} is not UTF-8", r.name)))
         .collect::<Result<Vec<_>>>()?;
-    let format = match format {
-        Some(f) => f,
-        None => {
-            let mut detected = raws
-                .iter()
-                .zip(&texts)
-                .map(|(r, t)| adapters::InputFormat::detect(Some(&r.name), t));
-            let first = detected.next().context("no input files")?;
-            if detected.any(|f| f != first) {
-                bail!("inputs mix formats (html, xml); pass --format to force one");
-            }
-            first
-        }
-    };
+    let format = format.unwrap_or(adapters::InputFormat::Html);
     let snapshot = adapters::adapt_with(language, format, &texts)?;
     Ok((snapshot, format, raws))
 }

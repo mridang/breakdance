@@ -1,7 +1,6 @@
-//! A docblock as the inputs give it: its description and its tags. The HTML pages show one summary
-//! line, which is either the description or a single tag; the `structure.xml` lists the
-//! description and each tag apart. `Doc` reads both alike: the docs, the deprecation, the
-//! `@internal` flag, the template parameters and the types the tags name.
+//! A docblock as the HTML pages give it: one summary line, which is either the description or a
+//! single tag. `Doc` reads it for the docs, the deprecation, the `@internal` flag, the template
+//! parameters and the types the tags name.
 
 use super::types::Types;
 use crate::base::convert::Scope;
@@ -108,11 +107,6 @@ impl Doc {
     pub(crate) fn first(&self, name: &str) -> Option<&str> {
         let tag = self.tagged(name).next();
         tag.map(Tag::ty).filter(|ty| !ty.is_empty())
-    }
-
-    /// The first type the tags with the given name give.
-    pub(crate) fn any(&self, name: &str) -> Option<&str> {
-        self.tagged(name).map(Tag::ty).find(|ty| !ty.is_empty())
     }
 
     /// The type of each `@param` tag that names a parameter, by the parameter's name.

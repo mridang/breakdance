@@ -1,31 +1,17 @@
 use anyhow::{Result, bail};
 
+/// The input format the adapters read. Every language reads the HTML its documentation tool writes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InputFormat {
     Html,
-    Xml,
 }
 
 impl InputFormat {
+    /// Parses a `--format` value, which can only be `html`.
     pub fn parse(name: &str) -> Result<Self> {
         match name {
             "html" => Ok(Self::Html),
-            "xml" => Ok(Self::Xml),
-            other => bail!("unknown input format {other}; expected html or xml"),
-        }
-    }
-
-    pub fn detect(name: Option<&str>, text: &str) -> Self {
-        let ext = name
-            .and_then(|n| n.rsplit_once('.'))
-            .map(|(_, e)| e.to_ascii_lowercase());
-        let head = text.trim_start();
-        match ext.as_deref() {
-            Some("html" | "htm") => Self::Html,
-            Some("xml") => Self::Xml,
-            _ if head.starts_with("<?xml") => Self::Xml,
-            _ if head.starts_with('<') => Self::Html,
-            _ => Self::Html,
+            other => bail!("unknown input format {other}; expected html"),
         }
     }
 }

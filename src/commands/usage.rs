@@ -1,5 +1,5 @@
 pub const USAGE: &str = "usage:
-  super-ast import <language> <input>... [--format html|xml] [-o out.json] [--db store.db]
+  super-ast import <language> <input>... [--format html] [-o out.json] [--db store.db]
     (an <input> may be a directory: every .html/.htm file below it is read;
      with --db the raw input and every fact are stored as a new revision, and without -o the
      revision id is printed instead of the snapshot)
@@ -8,11 +8,11 @@ pub const USAGE: &str = "usage:
     (--reporter is repeatable or takes a comma-separated list; names: console, sarif, github,
      json; --format text|json is a deprecated alias for console and json; --source-root puts
      <dir> in front of every reported path)
-  super-ast verify <input>... <language> [--format html|xml] [--examples N]
+  super-ast verify <input>... <language> [--format html] [--examples N]
   super-ast verify --db store.db [--revision <id|latest>] [--examples N]
     (re-reads the stored raw input and lists every HTML text node that no stored
      row represents)
-  super-ast ir import <language> <input>... [--format html|xml] --db <file.db>
+  super-ast ir import <language> <input>... [--format html] --db <file.db>
     (writes the snapshot of the inputs into the normalised IR tables and prints its id)
   super-ast ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> \
   [--reporter <name>[:<path>]]... [--source-root <dir>]
