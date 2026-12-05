@@ -37,7 +37,7 @@ goes to stdout. Snapshots follow `src/model/` (`schema_version` 1).
 
 `ir import` writes a snapshot into the normalised IR tables of a SQLite file and prints its id. `ir check`
 runs the breakage rules registered for the language over two stored snapshots, and exits `1` when a finding
-is breaking. `ir rules` lists those rules. The rules for each language are in `src/<lang>/rules/`.
+is breaking. `ir rules` lists those rules. The rules for each language are in `src/languages/<lang>/rules/`.
 
 ## Reporters
 
@@ -268,19 +268,26 @@ rust leak demo shows no leak; dotnet and swift plant a public type marked
 internal because a true internal leak cannot compile. Types the extractor could not resolve are not
 checked (origin `unknown`).
 
+## Rule parity
+
+A concept that breaks callers in one language is checked in every language where the construct exists. A
+changed default, a removed parameter or a change of return reference is one concept, so each language that
+has the construct gets a rule for it. `src/ir/rules/CATALOGUE.md` maps each concept to its rule id in each
+language and lists the constructs that still have no rule. Each rule counts only API members: public
+members, and protected members when the type can be subclassed. A private member is not API, so removing it
+is not reported.
+
 ## False alarms
 
 A false alarm is a change reported as breaking that does not break users. The goal is zero false alarms, because a tool that cries wolf teaches people to ignore it, and a real break then gets lost among the noise.
 
-The rate is measured on the per-language benchmark cases under `tests/benchmarks/<lang>/`. Each case is an old and a new version of a package with a label saying whether the change is breaking, and each language is scored on the HTML input (`ir-html-results.tsv`). The latest counts are in `tests/benchmarks/SNAPSHOT.md`.
+The rate is measured on the per-language benchmark cases under `tests/benchmarks/<lang>/`. Each case is an old and a new version of a package with a label saying whether the change is breaking, and each language is scored on the HTML input (`ir-html-results.tsv`). All ten languages, PHP included, have zero false alarms. The latest counts are in `tests/benchmarks/SNAPSHOT.md`.
 
 When the tool and a label disagree, the disagreement is settled in one of three ways. (a) If the rule is wrong, fix the rule and add a test that fails without the fix. (b) If the label is wrong, relabel the case, and only with proof: a consumer that compiles against the old version and fails against the new. (c) If the fact that decides the case is not in the HTML at all, mark the case IMPOSSIBLE_HTML, and only with proof that the fact is absent from the page.
 
-Two cases are IMPOSSIBLE_HTML. Go's `whole` depends on an unexported method, which pkgsite does not render. Swift's `spm06_nonvended_target` depends on product membership, which lives only in `Package.swift`. For users, the practical advice is to document only the targets you ship, so that the HTML the tool reads contains only the API your consumers can actually use.
+Some cases are IMPOSSIBLE_HTML: the fact that decides them is not in the HTML. Ten cases are in that group, each with its reason in `tests/benchmarks/SNAPSHOT.md`. Two examples: Go's `whole` depends on an unexported method, which pkgsite does not render, and Swift's `spm06_nonvended_target` depends on product membership, which lives only in `Package.swift`. For users, the practical advice is to document only the targets you ship, so that the HTML the tool reads contains only the API your consumers can actually use.
 
 Python needs mkdocstrings `show_source` turned on. mkdocstrings-python 2.0.11 drops the `/` positional-only marker from headings, so the parser reads that marker from the source block, and the source block is only rendered when `show_source` is on.
-
-PHP is tracked separately and is not part of this count.
 
 ## Known gaps shared by every language
 
@@ -299,7 +306,7 @@ src/ir/              normalised IR tables, the typed breakage rules and the `ir`
 src/reporters/       console, sarif, github and json reporters for the findings of `check` and `ir check`
 src/store/           SQLite store of raw inputs and snapshot facts (`import --db`, `verify`)
 src/adapters/        dispatch by language and input format (shared)
-src/<lang>/          HTML -> Snapshot, plus the language rules in src/<lang>/rules/
+src/languages/<lang>/ HTML -> Snapshot, plus the language rules in src/languages/<lang>/rules/
 tests/<lang>/       tests for the language
 tests/fixtures/      leak-demo packages, snapshots and real tool output (samples/)
 tests/benchmarks/   labels, cases and results for the comparison runs
