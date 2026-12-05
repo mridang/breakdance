@@ -16,16 +16,18 @@ fn page_in(dir: &str, desc: &str, body: &str) -> String {
 fn library_in(dir: &str) -> String {
     page_in(
         dir,
-        "API docs for the class_a library, for the Dart programming language.",
-        r#"<h1><span class="kind-library">class_a</span> library</h1>"#,
+        &format!("API docs for the {dir} library, for the Dart programming language."),
+        &format!(r#"<h1><span class="kind-library">{dir}</span> library</h1>"#),
     )
 }
 
 fn class_page(dir: &str, method: &str) -> String {
     page_in(
         dir,
-        "API docs for the ClassA class from the class_a library, for the Dart programming \
-        language.",
+        &format!(
+            "API docs for the ClassA class from the {dir} library, for the Dart programming \
+            language."
+        ),
         &format!(
             r#"<h1><span class="kind-class">ClassA</span> class</h1>
 <section class="summary offset-anchor" id="instance-methods"><dl class="callables">
@@ -38,18 +40,18 @@ class="returntype parameter">&#8594; void</span></span></dt>
 }
 
 #[test]
-fn html_declaration_re_exported_from_another_library_belongs_to_the_entry() {
+fn html_declaration_re_exported_from_another_library_belongs_to_that_library() {
     let entry = library(r#"<dl><dt><a href="../types_a/ClassA-class.html">ClassA</a></dt></dl>"#);
     let s = snap(&[entry, library_in("types_a"), class_page("types_a", "run")]);
     assert!(
         s.symbols
             .iter()
-            .any(|x| x.id == "package:demo_lib/demo_lib.dart#ClassA.run")
+            .any(|x| x.id == "package:demo_lib/types_a.dart#ClassA.run")
     );
 }
 
 #[test]
-fn html_same_named_class_the_entry_does_not_list_is_left_out() {
+fn html_same_named_class_of_another_library_keeps_its_own_id() {
     let entry = library(r#"<dl><dt><a href="../types_a/ClassA-class.html">ClassA</a></dt></dl>"#);
     let s = snap(&[
         entry,
@@ -58,6 +60,11 @@ fn html_same_named_class_the_entry_does_not_list_is_left_out() {
         library_in("dup_a"),
         class_page("dup_a", "stop"),
     ]);
+    assert!(
+        s.symbols
+            .iter()
+            .any(|x| x.id == "package:demo_lib/dup_a.dart#ClassA.stop")
+    );
     assert!(
         s.symbols
             .iter()

@@ -76,7 +76,6 @@ const PAGE: PageSpec = PageSpec::new(
         Field::within("package", ".package-name", Read::Text),
         Field::within("crumb", ".self-crumb", Read::Text),
         Field::within("desc", "meta[name=description]", Read::Attr("content")),
-        Field::within("hrefs", "a[href]", Read::Attr("href")).many(),
         Field::within("tparams", "h1 .type-parameter", Read::With(DartPage::word)).many(),
         Field::within("sidebar", MAIN, Read::Attr("data-below-sidebar")),
         Field::within("kind", MAIN, Read::With(DartPage::heading_kind)),
@@ -273,11 +272,6 @@ impl DartPage {
     /// The entry file the breadcrumb names, when it names a Dart file.
     pub(crate) fn entry_file(&self) -> Option<&str> {
         self.own("crumb").filter(|c| c.ends_with(".dart"))
-    }
-
-    /// The target of every link of the page.
-    pub(crate) fn hrefs(&self) -> &[String] {
-        self.values.own.list("hrefs")
     }
 
     /// The first word of every type parameter a heading of the page declares.

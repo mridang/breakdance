@@ -38,9 +38,11 @@ impl<'a> Conversion<'a> {
 
     /// The conversion of a package's pages.
     pub(crate) fn new(site: &'a Site) -> Self {
-        let prefix = site.prefix();
-        let names = site.declared().into_iter().map(String::from);
-        let ids = names.chain(site.stubs()).map(|n| format!("{prefix}#{n}"));
+        let stubs = site
+            .stubs()
+            .into_iter()
+            .map(|n| format!("{}#{n}", site.prefix()));
+        let ids = site.declared_ids().into_iter().chain(stubs);
         Self {
             types: Types::new(site.package(), ids, site.referenced()),
             site,
@@ -55,8 +57,12 @@ impl<'a> Conversion<'a> {
             let pages = pages.filter(move |page| page.kind() == PageKind::Declaration(kind));
             pages.flat_map(|p| self.declaration(p)).collect::<Vec<_>>()
         });
-        let typedefs = self.site.typedefs().into_iter();
-        let typedefs = typedefs.map(|row| self.typedef(row));
+        let libraries = self.site.libraries().into_iter();
+        let typedefs = libraries.flat_map(|page| {
+            let rows = Site::typedefs_of(page).into_iter();
+            let typedefs = rows.map(move |row| self.typedef(page, row));
+            typedefs.collect::<Vec<_>>()
+        });
         let stubs = self.site.stubs().into_iter().map(|name| self.stub(&name));
         let symbols = once(self.package()).chain(declarations);
         SnapshotBuilder::new("dart", self.site.package())
@@ -71,11 +77,6 @@ impl<'a> Conversion<'a> {
             .keep_duplicate_notes()
             .map_symbols(|symbols| Self::located(Scope::mark_all(symbols)))
             .build()
-    }
-
-    /// The id of a declaration of the entry library.
-    fn id(&self, name: &str) -> String {
-        format!("{}#{name}", self.site.prefix())
     }
 
     /// The package symbol: the entry file and the libraries each type it names comes from.
@@ -111,7 +112,7 @@ impl<'a> Conversion<'a> {
             "extension" => Kind::Extension,
             _ => Kind::Other,
         };
-        let id = self.id(page.name());
+        let id = self.site.id(page.dir(), page.name());
         let (members, deduped) = self.members(&self.site.members(page), &id, page.name());
         let modifiers = Self::MODIFIERS.split_whitespace();
         let modifiers = modifiers.filter(|m| features.iter().any(|f| f == m));
@@ -131,7 +132,7 @@ impl<'a> Conversion<'a> {
         let ext = Ext::new()
             .text("kind", word)
             .when(extension_type, "dartKind", json!("extension_type"))
-            .text("declaredIn", self.site.prefix())
+            .text("declaredIn", self.site.prefix_of(page.dir()))
             .opt_value("dedupedMembers", deduped);
         once(ext.apply(symbol)).chain(members).collect()
     }
@@ -190,12 +191,20 @@ impl<'a> Conversion<'a> {
         (symbols.collect(), deduped)
     }
 
-    /// The entry library's functions, getters, setters and variables, each with the library
+    /// The functions, getters, setters and variables of every library, each with the library
     /// that declares it.
     fn top_level(&self) -> Vec<Symbol> {
-        let items = self.site.top_level();
+        let libraries = self.site.libraries().into_iter();
+        libraries
+            .flat_map(|page| self.library_members(page))
+            .collect()
+    }
+
+    /// The functions, getters, setters and variables of one library.
+    fn library_members(&self, page: &DartPage) -> Vec<Symbol> {
+        let items = self.site.top_level_of(page);
         let of = |role: Role| items.iter().filter(move |i| i.role == role).copied();
-        let id = |i: &Item<'_>| self.id(i.name());
+        let id = |i: &Item<'_>| self.site.id(page.dir(), i.name());
         let accessor = Ext::new().flag("topLevelVariable", true);
         let functions =
             of(Role::Method).map(|f| (Ext::new(), self.callable(f, id(&f), Kind::Function, None)));
@@ -205,26 +214,27 @@ impl<'a> Conversion<'a> {
         let fields = items.iter().filter(|i| i.stored());
         let fields = fields.map(|v| (Ext::new(), self.field(*v, id(v), None)));
         let all = functions.chain(getters).chain(setters).chain(fields);
-        let declared = |ext: Ext| ext.text("declaredIn", self.site.prefix());
+        let declared = |ext: Ext| ext.text("declaredIn", self.site.prefix_of(page.dir()));
         all.map(|(ext, symbol)| declared(ext).apply(symbol))
             .collect()
     }
 
-    /// A typedef, with the type it aliases.
-    fn typedef(&self, row: Row<'_>) -> Symbol {
+    /// A typedef of a library, with the type it aliases.
+    fn typedef(&self, page: &DartPage, row: Row<'_>) -> Symbol {
         let aliased = row.first_signature().map_or("", |s| s.text());
         let aliased = aliased.trim_start_matches('=').trim();
-        let symbol = Symbol::new(self.id(row.shown()), Kind::TypeAlias, row.shown());
+        let id = self.site.id(page.dir(), row.shown());
+        let symbol = Symbol::new(id, Kind::TypeAlias, row.shown());
         Symbol {
             ty: Some(self.types.parse(aliased)),
-            location: self.site.top_location(row.shown()),
+            location: self.site.location(page.name(), row.shown()),
             ..Self::described(symbol, vec![], row.docs(), false)
         }
     }
 
     /// The stub of a library-private name the public API names, which is not documented.
     fn stub(&self, name: &str) -> Symbol {
-        let symbol = Symbol::new(self.id(name), Kind::Class, name);
+        let symbol = Symbol::new(format!("{}#{name}", self.site.prefix()), Kind::Class, name);
         let symbol = Self::described(symbol, vec![], None, false);
         Ext::new()
             .text("kind", "class")

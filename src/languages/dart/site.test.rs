@@ -50,16 +50,42 @@ fn the_library_named_like_the_package_is_the_entry() {
     assert_eq!(read, Some(("demo".into(), "package:demo/demo.dart".into())));
 }
 
+/// The page of the class `name` in the library `lib`, whose directory is named after it.
+fn class_in(lib: &str, name: &str) -> String {
+    page(
+        &format!("API docs for the {name} class from the {lib} library."),
+        &format!("{lib}/{name}-class-sidebar.html"),
+        &format!("<h1><span class=\"kind-class\">{name}</span> class</h1>"),
+    )
+}
+
 #[test]
-fn another_library_is_noted_as_skipped() {
+fn another_library_is_read_under_its_own_prefix() {
+    let site = Site::read(&[&library("demo"), &library("other")]).ok();
+    let prefix = site.map(|s| s.prefix_of("other"));
+    assert_eq!(prefix, Some("package:demo/other.dart".into()));
+}
+
+#[test]
+fn a_declaration_of_another_library_is_named_by_that_library() {
+    let pages = [library("demo"), library("other"), class_in("other", "Api")];
+    let texts: Vec<&str> = pages.iter().map(String::as_str).collect();
+    let ids = Site::read(&texts).ok().map(|s| s.declared_ids());
+    assert_eq!(ids, Some(vec!["package:demo/other.dart#Api".into()]));
+}
+
+#[test]
+fn a_library_the_pages_do_not_document_takes_its_directory_name() {
+    let site = Site::read(&[&library("demo")]).ok();
+    let prefix = site.map(|s| s.prefix_of("gone"));
+    assert_eq!(prefix, Some("package:demo/gone.dart".into()));
+}
+
+#[test]
+fn no_library_is_noted_as_skipped() {
     let site = Site::read(&[&library("demo"), &library("other")]).ok();
     let notes = site.map(|s| s.notes()).unwrap_or_default();
-    let skipped = notes.iter().map(|n| n.reason.as_str());
-    assert!(
-        skipped
-            .into_iter()
-            .any(|r| r.contains("library other skipped"))
-    );
+    assert!(notes.iter().all(|n| !n.reason.contains("skipped")));
 }
 
 #[test]
@@ -95,15 +121,6 @@ fn a_member_link_names_no_type() {
         Site::link("../demo/Api/new-constructor.html", &prefixes()),
         None
     );
-}
-
-#[test]
-fn a_declaration_link_names_its_directory() {
-    assert_eq!(
-        Site::declaration_link("../demo/Api-class.html#x", "demo"),
-        Some(("demo".into(), "Api".into()))
-    );
-    assert_eq!(Site::declaration_link("Color.html", "demo"), None);
 }
 
 /// A page of `owner`'s member `name` whose source link points at `line` of `lib/demo.dart`.
