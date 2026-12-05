@@ -4,7 +4,7 @@ id	label	pred	outcome	note
 03-removed-constructor	BREAKING	BREAKING	TP	
 04-removed-property	BREAKING	BREAKING	TP	
 05-added-required-parameter	BREAKING	BREAKING	TP	
-06-added-optional-parameter	COMPATIBLE	NOT_BREAKING	TN	re-measured on master 2026-12-05 (.NET 10, DocFX 2.81.0): no finding
+06-added-optional-parameter	COMPATIBLE	NOT_BREAKING	TN	API_CHANGED false alarm fixed by pairing the widened overload; re-measured 2026-12-06 (.NET 8.0, DocFX 2.78.4): no finding
 07-added-method	COMPATIBLE	NOT_BREAKING	TN	
 08-narrowed-to-internal	BREAKING	BREAKING	TP	
 09-became-static	BREAKING	BREAKING	TP	

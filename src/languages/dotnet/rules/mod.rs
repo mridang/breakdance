@@ -14,6 +14,7 @@
 //! the id in UpperCamelCase. The facts only the .NET rules read live in `facts`.
 
 mod constant_value_changed;
+pub(crate) mod coverage;
 mod facts;
 mod generic_constraint_added;
 mod generic_parameters_changed;

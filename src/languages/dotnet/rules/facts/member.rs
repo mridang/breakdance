@@ -40,10 +40,16 @@ pub(crate) trait Member {
     /// gains an abstract member.
     fn is_obliged_by(&self, parent: &Symbol) -> bool;
 
-    /// Whether the old callable is still on the new side as the same overload with optional
-    /// parameters added at the end. Its qualified name changes with the parameter list, but every
+    /// The new side's overload that this callable became when optional parameters were added at
+    /// the end, if there is one. Its qualified name changes with the parameter list, but every
     /// existing call still compiles, so the old overload is not removed.
-    fn is_widened_in(&self, new: &Side) -> bool;
+    fn widened_in<'a>(&self, new: &'a Side) -> Option<&'a Symbol>;
+
+    /// Whether the old callable is still on the new side as a widened overload (see
+    /// [`Member::widened_in`]).
+    fn is_widened_in(&self, new: &Side) -> bool {
+        self.widened_in(new).is_some()
+    }
 }
 
 impl Member for Symbol {
@@ -95,9 +101,9 @@ impl Member for Symbol {
         parent.is_api() && (interface || self.has_modifier("abstract"))
     }
 
-    fn is_widened_in(&self, new: &Side) -> bool {
+    fn widened_in<'a>(&self, new: &'a Side) -> Option<&'a Symbol> {
         let (name, count) = (self.qualified().split('(').next(), self.params().len());
-        new.symbols().iter().any(|member| {
+        new.symbols().iter().find(|member| {
             let params = member.params();
             member.qualified().split('(').next() == name
                 && params.len() > count

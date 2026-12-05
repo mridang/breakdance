@@ -58,6 +58,11 @@ pub fn unexplained(
         "php" => core::unexplained::findings::<crate::languages::php::rules::coverage::Php>(
             conn, pair, reported,
         ),
+        "dotnet" => {
+            core::unexplained::findings::<crate::languages::dotnet::rules::coverage::Dotnet>(
+                conn, pair, reported,
+            )
+        }
         _ => core::unexplained::findings::<core::unexplained::Generic>(conn, pair, reported),
     }
 }
