@@ -28,3 +28,22 @@ fn changing_a_class_to_an_interface_is_kind_changed() {
         "Class Demo.Lib.Client changed kind to Interface"
     );
 }
+
+#[test]
+fn narrowing_a_protected_method_to_internal_is_visibility_narrowed() {
+    let mut old = fixture();
+    sym(&mut old, FETCH).visibility = ModelVisibility::Protected;
+    let mut new = fixture();
+    sym(&mut new, FETCH).visibility = ModelVisibility::Internal;
+    let finding = only_one(&of("OBJECT_VISIBILITY_NARROWED", &old, &new)).clone();
+    assert_eq!(finding.severity, Severity::Breaking);
+}
+
+#[test]
+fn narrowing_a_protected_method_to_private_is_visibility_narrowed() {
+    let mut old = fixture();
+    sym(&mut old, FETCH).visibility = ModelVisibility::Protected;
+    let mut new = fixture();
+    sym(&mut new, FETCH).visibility = ModelVisibility::Private;
+    only_one(&of("OBJECT_VISIBILITY_NARROWED", &old, &new));
+}
