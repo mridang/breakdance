@@ -3,6 +3,7 @@
 
 pub(crate) mod change;
 pub(crate) mod compare;
+pub(crate) mod field;
 pub(crate) mod hit;
 pub(crate) mod key;
 pub(crate) mod param;
@@ -13,6 +14,7 @@ pub(crate) mod side;
 pub(crate) mod spec;
 pub(crate) mod symbol;
 pub(crate) mod type_param;
+pub(crate) mod unexplained;
 
 pub(crate) use change::Change;
 pub(crate) use compare::Compare;

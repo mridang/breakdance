@@ -118,6 +118,11 @@ impl Symbol {
         self.visibility.as_deref()?.parse().ok()
     }
 
+    /// The visibility as the snapshot records it, known or not.
+    pub(crate) fn visibility_text(&self) -> Option<&str> {
+        self.visibility.as_deref()
+    }
+
     /// Whether the symbol is hidden from consumers even though its visibility shows it.
     pub(crate) fn is_internal(&self) -> bool {
         self.internal

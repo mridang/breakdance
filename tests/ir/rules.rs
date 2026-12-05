@@ -11,7 +11,30 @@ fn rules_lists_object_declaration_removed_for_a_language_with_exit_0() {
         ),
         "{out}"
     );
-    assert_eq!(out.lines().count(), 21, "{out}");
+    assert_eq!(out.lines().count(), 22, "{out}");
+}
+
+#[test]
+fn rules_lists_the_complete_comparison_last_for_every_language() {
+    for language in [
+        "dart",
+        "dotnet",
+        "go",
+        "java",
+        "php",
+        "python",
+        "ruby",
+        "rust",
+        "swift",
+        "typescript",
+    ] {
+        let out = stdout(&run(&["ir", "rules", "--language", language]));
+        assert_eq!(
+            out.lines().last(),
+            Some("API_CHANGED\tbreaking\t{kind} {symbol} {detail}"),
+            "{language}: {out}"
+        );
+    }
 }
 
 #[test]

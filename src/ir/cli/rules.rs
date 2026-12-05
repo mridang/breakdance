@@ -22,6 +22,8 @@ pub(super) fn rules_command(args: &[String]) -> Result<()> {
             rule.message()
         );
     }
+    let (id, severity, message) = rules::unexplained_spec();
+    println!("{id}\t{severity}\t{message}");
     Ok(())
 }
 

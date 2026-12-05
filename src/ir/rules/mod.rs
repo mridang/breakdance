@@ -42,6 +42,26 @@ pub fn for_language(language: &str) -> Option<Vec<Box<dyn Rule>>> {
         .map(|(_, make)| make())
 }
 
+/// The findings of the complete comparison ([`core::unexplained`]) for the language: every API
+/// difference that none of the `reported` findings covers and that the language does not count as
+/// safe.
+pub fn unexplained(
+    language: &str,
+    conn: &rusqlite::Connection,
+    pair: super::rule::SnapshotPair,
+    reported: &[super::rule::Finding],
+) -> anyhow::Result<Vec<super::rule::Finding>> {
+    match language {
+        _ => core::unexplained::findings::<core::unexplained::Generic>(conn, pair, reported),
+    }
+}
+
+/// The id, severity and message of the complete comparison, as `ir rules` lists them.
+pub fn unexplained_spec() -> (&'static str, &'static str, &'static str) {
+    let spec = core::unexplained::SPEC;
+    (spec.id, spec.severity.as_str(), spec.message)
+}
+
 /// The pairing key of a language: how two qualified names are the same symbol across two snapshots.
 /// PHP reads class, function and method names without case; every other language compares exactly.
 pub(crate) fn pairing_key(language: &str) -> core::key::Key {

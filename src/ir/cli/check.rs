@@ -72,6 +72,8 @@ pub(super) fn check(args: &[String]) -> Result<bool> {
     for rule in &rules {
         findings.extend(rule.check(&scratch, pair)?);
     }
+    let unexplained = rules::unexplained(language, &scratch, pair, &findings)?;
+    findings.extend(unexplained);
 
     let breaking = findings.iter().any(|f| f.severity == Severity::Breaking);
     let root = SourceRoot::from_args(args);

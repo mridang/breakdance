@@ -1,0 +1,181 @@
+//! Unit tests for `unexplained`, kept beside the code they check.
+
+use super::*;
+use crate::ir::rules::core::param::Param;
+use crate::ir::rules::core::query::symbol_row::SymbolRow;
+use crate::ir::rules::core::shape::Shape;
+use crate::ir::rules::core::side::Side;
+use std::collections::{HashMap, HashSet};
+
+/// A public symbol with a qualified name, a kind, an optional parent and a declared type.
+fn symbol(qualified: &str, kind: &str, parent: Option<&str>, type_text: Option<&str>) -> Symbol {
+    with_params(qualified, kind, parent, type_text, Vec::new())
+}
+
+/// A public symbol like [`symbol`] with parameters.
+fn with_params(
+    qualified: &str,
+    kind: &str,
+    parent: Option<&str>,
+    type_text: Option<&str>,
+    params: Vec<Param>,
+) -> Symbol {
+    let row = SymbolRow {
+        id: 1,
+        qualified: qualified.into(),
+        name: qualified
+            .rsplit(['.', '#'])
+            .next()
+            .unwrap_or(qualified)
+            .into(),
+        kind: None,
+        source_kind: kind.into(),
+        visibility: Some("public".into()),
+        internal: false,
+        deprecated: false,
+        parent_id: None,
+        parent_name: parent.map(String::from),
+        value: None,
+        type_text: type_text.map(String::from),
+        file: None,
+        line: None,
+    };
+    Symbol::new(row, Some(None), false, params).with_shape(Shape::default())
+}
+
+/// A side holding the symbols, all of them public.
+fn side(symbols: Vec<Symbol>) -> Side {
+    let public: HashSet<String> = symbols.iter().map(|s| s.qualified().to_string()).collect();
+    Side::new(symbols, public, HashMap::new())
+}
+
+/// The details of the change hits, as `detail` strings, for two sets of symbols.
+fn changes(old: Vec<Symbol>, new: Vec<Symbol>, reported: &[&str]) -> Vec<String> {
+    let change = Change::of(side(old), side(new));
+    let named: BTreeSet<&str> = reported.iter().copied().collect();
+    changed::<Generic>(&change, &named)
+        .into_iter()
+        .chain(removed::<Generic>(&change, &named))
+        .map(|hit| hit.into_finding(&SPEC).message)
+        .collect()
+}
+
+#[test]
+fn a_changed_type_no_rule_reported_is_breaking() {
+    let old = vec![symbol(
+        "Phase",
+        "type_alias",
+        None,
+        Some("\"verify\" | \"prepare\""),
+    )];
+    let new = vec![symbol("Phase", "type_alias", None, Some("\"verify\""))];
+    assert_eq!(
+        changes(old, new, &[]),
+        vec!["type_alias Phase type changed: \"verify\" | \"prepare\" -> \"verify\""]
+    );
+}
+
+#[test]
+fn a_member_dropped_from_an_exported_object_is_breaking() {
+    let old = vec![symbol(
+        "default",
+        "variable",
+        None,
+        Some("{ prepare: () => void; publish: () => void }"),
+    )];
+    let new = vec![symbol(
+        "default",
+        "variable",
+        None,
+        Some("{ publish: () => void }"),
+    )];
+    assert_eq!(changes(old, new, &[]).len(), 1);
+}
+
+#[test]
+fn a_symbol_a_named_rule_reported_is_left_to_that_rule() {
+    let old = vec![symbol(
+        "Config#tags",
+        "property",
+        Some("Config"),
+        Some("string"),
+    )];
+    let new = vec![symbol(
+        "Config#tags",
+        "property",
+        Some("Config"),
+        Some("number"),
+    )];
+    assert!(changes(old, new, &["Config#tags"]).is_empty());
+}
+
+#[test]
+fn a_member_of_a_reported_container_is_left_to_that_rule() {
+    let old = vec![
+        symbol("Config", "interface", None, None),
+        symbol("Config#tags", "property", Some("Config"), Some("string")),
+    ];
+    let new = vec![
+        symbol("Config", "interface", None, None),
+        symbol("Config#tags", "property", Some("Config"), Some("number")),
+    ];
+    assert!(changes(old, new, &["Config"]).is_empty());
+}
+
+#[test]
+fn a_removed_symbol_no_rule_reported_is_breaking_once() {
+    let old = vec![
+        symbol("Config", "interface", None, None),
+        symbol("Config#tags", "property", Some("Config"), Some("string")),
+    ];
+    assert_eq!(
+        changes(old, Vec::new(), &[]),
+        vec!["interface Config was removed"]
+    );
+}
+
+#[test]
+fn an_added_optional_parameter_is_safe() {
+    let optional =
+        Param::new(1, "b".into(), Some("number".into())).with_passing(true, String::new(), None);
+    let one = vec![Param::new(0, "a".into(), Some("string".into()))];
+    let two = vec![Param::new(0, "a".into(), Some("string".into())), optional];
+    let old = vec![with_params("f", "function", None, None, one)];
+    let new = vec![with_params("f", "function", None, None, two)];
+    assert!(changes(old, new, &[]).is_empty());
+}
+
+#[test]
+fn an_added_required_parameter_is_breaking() {
+    let one = vec![Param::new(0, "a".into(), Some("string".into()))];
+    let two = vec![
+        Param::new(0, "a".into(), Some("string".into())),
+        Param::new(1, "b".into(), Some("number".into())),
+    ];
+    let old = vec![with_params("f", "function", None, None, one)];
+    let new = vec![with_params("f", "function", None, None, two)];
+    assert_eq!(
+        changes(old, new, &[]),
+        vec!["function f parameter b: number was added"]
+    );
+}
+
+#[test]
+fn generic_safe_changes_are_the_ones_safe_in_every_language() {
+    let plain = symbol("f", "function", None, None);
+    let pair = SymbolPair {
+        old: &plain,
+        new: &plain,
+    };
+    let safe = |field: Field, before: &str, after: &str| {
+        Generic::safe(&FieldChange::new(field, before, after), pair)
+    };
+    assert!(safe(Field::ModifierRemoved, "final", ""));
+    assert!(!safe(Field::ModifierRemoved, "static", ""));
+    assert!(safe(Field::SupertypeAdded, "", "extends Base"));
+    assert!(!safe(Field::SupertypeRemoved, "extends Base", ""));
+    assert!(safe(Field::Visibility, "protected", "public"));
+    assert!(!safe(Field::Visibility, "public", "protected"));
+    assert!(safe(Field::ParamDefault(0), "1", "2"));
+    assert!(!safe(Field::Type, "string", "number"));
+}
