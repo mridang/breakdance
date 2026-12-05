@@ -60,5 +60,4 @@ file and a test that fails without it. Remaining:
 
 - .NET: enum member values (IMPOSSIBLE_HTML: DocFX enum pages list each case's name and description only, and two snapshots built from different values render byte-identical enum pages, so ENUM_MEMBER_VALUE_CHANGED cannot be checked from HTML).
 - Java: PARAMETER_DECLARATION_REMOVED and PARAMETER_REQUIRED_ADDED (their effect already shows as METHOD_DECLARATION_REMOVED; decide whether to add a separate id), and parameter type changes under MEMBER_TYPE_CHANGED.
-- Python: static and instance changes for attributes, and attribute type changes (the adapter records no static flag for attributes).
 - Swift limits: PROTOCOL_REQUIREMENT_ADDED cannot see default implementations in extensions, and CONSTANT_VALUE_CHANGED covers enum raw values only.
