@@ -19,86 +19,86 @@ P016	ClassWithRemovedInterface	BREAKING	FN
 P017	ClassWithRemovedIndirectInterface	BREAKING	FN	
 P018	ClassWithRemovedVeryIndirectInterface	BREAKING	FN	
 P019	ClassWithInvertedInterfaceNames	COMPATIBLE	TN	
-P020	ConcreteToAbstract	BREAKING	TP	CLASS_ABSTRACT_ADDED ConcreteToAbstract
+P020	ConcreteToAbstract	BREAKING	TP	CLASS_ABSTRACT_ADDED concretetoabstract
 P021	AbstractToConcrete	COMPATIBLE	TN	
 P022	ConcreteToConcrete	COMPATIBLE	TN	
 P023	AbstractToAbstract	COMPATIBLE	TN	
-P024	ConcreteToInterface	BREAKING	TP	CLASS_TO_INTERFACE ConcreteToInterface
-P025	InterfaceToConcrete	BREAKING	TP	INTERFACE_TO_CLASS InterfaceToConcrete
+P024	ConcreteToInterface	BREAKING	TP	CLASS_TO_INTERFACE concretetointerface
+P025	InterfaceToConcrete	BREAKING	TP	INTERFACE_TO_CLASS interfacetoconcrete
 P026	InterfaceToInterface	COMPATIBLE	TN	
-P027	InterfaceToAbstract	BREAKING	TP	INTERFACE_TO_CLASS InterfaceToAbstract
-P028	AbstractToInterface	BREAKING	TP	CLASS_TO_INTERFACE AbstractToInterface
-P029	A	BREAKING	TP	CLASS_FINAL_ADDED A
+P027	InterfaceToAbstract	BREAKING	TP	INTERFACE_TO_CLASS interfacetoabstract
+P028	AbstractToInterface	BREAKING	TP	CLASS_TO_INTERFACE abstracttointerface
+P029	A	BREAKING	TP	CLASS_FINAL_ADDED a
 P030	B	COMPATIBLE	TN	
 P031	C	COMPATIBLE	TN	
 P032	D	COMPATIBLE	TN	
-P033	ConcreteToAbstract	BREAKING	TP	CLASS_ABSTRACT_ADDED ConcreteToAbstract
+P033	ConcreteToAbstract	BREAKING	TP	CLASS_ABSTRACT_ADDED concretetoabstract
 P034	AbstractToConcrete	COMPATIBLE	TN	
 P035	ConcreteToConcrete	COMPATIBLE	TN	
 P036	AbstractToAbstract	COMPATIBLE	TN	
-P037	ConcreteToInterface	BREAKING	TP	CLASS_TO_INTERFACE ConcreteToInterface
-P038	InterfaceToConcrete	BREAKING	TP	INTERFACE_TO_CLASS InterfaceToConcrete
+P037	ConcreteToInterface	BREAKING	TP	CLASS_TO_INTERFACE concretetointerface
+P038	InterfaceToConcrete	BREAKING	TP	INTERFACE_TO_CLASS interfacetoconcrete
 P039	InterfaceToInterface	COMPATIBLE	TN	
-P040	InterfaceToAbstract	BREAKING	TP	INTERFACE_TO_CLASS InterfaceToAbstract
-P041	AbstractToInterface	BREAKING	TP	CLASS_TO_INTERFACE AbstractToInterface
-P042	ClassToTrait	BREAKING	TP	CLASS_TO_TRAIT ClassToTrait
-P043	TraitToClass	BREAKING	TP	TRAIT_TO_CLASS TraitToClass
+P040	InterfaceToAbstract	BREAKING	TP	INTERFACE_TO_CLASS interfacetoabstract
+P041	AbstractToInterface	BREAKING	TP	CLASS_TO_INTERFACE abstracttointerface
+P042	ClassToTrait	BREAKING	TP	CLASS_TO_TRAIT classtotrait
+P043	TraitToClass	BREAKING	TP	TRAIT_TO_CLASS traittoclass
 P044	TraitToTrait	COMPATIBLE	TN	
 P045	A	COMPATIBLE	TN	
-P046	B	BREAKING	TP	OBJECT_DECLARATION_REMOVED B
+P046	B	BREAKING	TP	OBJECT_DECLARATION_REMOVED b
 P047	C	COMPATIBLE	TN	
 P048	D	COMPATIBLE	TN	
-P049	ConcreteToAbstract	BREAKING	TP	CLASS_ABSTRACT_ADDED ConcreteToAbstract
+P049	ConcreteToAbstract	BREAKING	TP	CLASS_ABSTRACT_ADDED concretetoabstract
 P050	AbstractToConcrete	COMPATIBLE	TN	
 P051	ConcreteToConcrete	COMPATIBLE	TN	
 P052	AbstractToAbstract	COMPATIBLE	TN	
-P053	ConcreteToInterface	BREAKING	TP	CLASS_TO_INTERFACE ConcreteToInterface
-P054	InterfaceToConcrete	BREAKING	TP	INTERFACE_TO_CLASS InterfaceToConcrete
+P053	ConcreteToInterface	BREAKING	TP	CLASS_TO_INTERFACE concretetointerface
+P054	InterfaceToConcrete	BREAKING	TP	INTERFACE_TO_CLASS interfacetoconcrete
 P055	InterfaceToInterface	COMPATIBLE	TN	
-P056	InterfaceToAbstract	BREAKING	TP	INTERFACE_TO_CLASS InterfaceToAbstract
-P057	AbstractToInterface	BREAKING	TP	CLASS_TO_INTERFACE AbstractToInterface
-P058	ClassToTrait	BREAKING	TP	CLASS_TO_TRAIT ClassToTrait
-P059	TraitToClass	BREAKING	TP	TRAIT_TO_CLASS TraitToClass
+P056	InterfaceToAbstract	BREAKING	TP	INTERFACE_TO_CLASS interfacetoabstract
+P057	AbstractToInterface	BREAKING	TP	CLASS_TO_INTERFACE abstracttointerface
+P058	ClassToTrait	BREAKING	TP	CLASS_TO_TRAIT classtotrait
+P059	TraitToClass	BREAKING	TP	TRAIT_TO_CLASS traittoclass
 P060	TraitToTrait	COMPATIBLE	TN	
-P061	RoaveTestAsset\ClassWithConstantsBeingRemoved	BREAKING	TP	OBJECT_DECLARATION_REMOVED RoaveTestAsset\ClassWithConstantsBeingRemoved::nameCaseChangePublicConstant; OBJECT_DECLARATION_REMOVED RoaveTestAsset\ClassWithConstantsBeingRemoved::removedPublicConstant
+P061	RoaveTestAsset\ClassWithConstantsBeingRemoved	BREAKING	TP	OBJECT_DECLARATION_REMOVED roavetestasset\classwithconstantsbeingremoved::nameCaseChangePublicConstant; OBJECT_DECLARATION_REMOVED roavetestasset\classwithconstantsbeingremoved::removedPublicConstant
 P062	FinalClassWithProtectedConstants	COMPATIBLE	TN	
-P063	FinalClassWithPublicConstant	BREAKING	TP	CONSTANT_VISIBILITY_NARROWED FinalClassWithPublicConstant::A
+P063	FinalClassWithPublicConstant	BREAKING	TP	CONSTANT_VISIBILITY_NARROWED finalclasswithpublicconstant::A
 P064	EnumWithProtectedConstant	COMPATIBLE	TN	
 P065	RoaveTestAsset\EnumWithCasesBeingChanged	BREAKING	FN	
-P066	RoaveTestAsset\ClassWithMethodsBeingRemoved	BREAKING	TP	OBJECT_DECLARATION_REMOVED RoaveTestAsset\ClassWithMethodsBeingRemoved::removedPublicMethod()
+P066	RoaveTestAsset\ClassWithMethodsBeingRemoved	BREAKING	TP	OBJECT_DECLARATION_REMOVED roavetestasset\classwithmethodsbeingremoved::removedpublicmethod()
 P067	FinalClassWithProtectedMethod	COMPATIBLE	TN	
-P068	FinalClassWithPublicMethod	BREAKING	TP	METHOD_VISIBILITY_NARROWED FinalClassWithPublicMethod::foo()
-P069	ChildClass	BREAKING	TP	OBJECT_DECLARATION_REMOVED ChildClass::ownMethod(); OBJECT_DECLARATION_REMOVED ChildClass::publicMethod(); OBJECT_DECLARATION_REMOVED ChildClass::staticMethod(); OBJECT_DECLARATION_REMOVED ChildClass::traitMethod()
-P070	ChildInterface	BREAKING	TP	OBJECT_DECLARATION_REMOVED ChildInterface::parentMethod()
-P071	RoaveTestAsset\ClassWithPropertiesBeingRemoved	BREAKING	TP	OBJECT_DECLARATION_REMOVED RoaveTestAsset\ClassWithPropertiesBeingRemoved::$nameCaseChangePublicProperty; OBJECT_DECLARATION_REMOVED RoaveTestAsset\ClassWithPropertiesBeingRemoved::$removedPublicProperty
-P072	FinalClass	BREAKING	TP	OBJECT_DECLARATION_REMOVED FinalClass::$removedPublicProperty; PROPERTY_VISIBILITY_NARROWED FinalClass::$decreasedVisibilityPublicProperty
+P068	FinalClassWithPublicMethod	BREAKING	TP	METHOD_VISIBILITY_NARROWED finalclasswithpublicmethod::foo()
+P069	ChildClass	BREAKING	TP	OBJECT_DECLARATION_REMOVED childclass::ownmethod(); OBJECT_DECLARATION_REMOVED childclass::publicmethod(); OBJECT_DECLARATION_REMOVED childclass::staticmethod(); OBJECT_DECLARATION_REMOVED childclass::traitmethod()
+P070	ChildInterface	BREAKING	TP	OBJECT_DECLARATION_REMOVED childinterface::parentmethod()
+P071	RoaveTestAsset\ClassWithPropertiesBeingRemoved	BREAKING	TP	OBJECT_DECLARATION_REMOVED roavetestasset\classwithpropertiesbeingremoved::$nameCaseChangePublicProperty; OBJECT_DECLARATION_REMOVED roavetestasset\classwithpropertiesbeingremoved::$removedPublicProperty
+P072	FinalClass	BREAKING	TP	OBJECT_DECLARATION_REMOVED finalclass::$removedPublicProperty; PROPERTY_VISIBILITY_NARROWED finalclass::$decreasedVisibilityPublicProperty
 P073	TestClass	BREAKING	FN	
 P074	TestClass	BREAKING	FN	
-P075	TheClass::publicOverrideableToFinal	BREAKING	TP	CONSTANT_FINAL_ADDED TheClass::publicOverrideableToFinal
+P075	TheClass::publicOverrideableToFinal	BREAKING	TP	CONSTANT_FINAL_ADDED theclass::publicOverrideableToFinal
 P076	TheClass::publicFinalToOverrideable	COMPATIBLE	TN	
 P077	TheClass::publicOverrideableToOverrideable	COMPATIBLE	TN	
 P078	TheClass::publicFinalToFinal	COMPATIBLE	TN	
-P079	TheClass::protectedOverrideableToFinal	BREAKING	TP	CONSTANT_FINAL_ADDED TheClass::protectedOverrideableToFinal
+P079	TheClass::protectedOverrideableToFinal	BREAKING	TP	CONSTANT_FINAL_ADDED theclass::protectedOverrideableToFinal
 P080	TheClass::protectedFinalToOverrideable	COMPATIBLE	TN	
 P081	TheClass::protectedOverrideableToOverrideable	COMPATIBLE	TN	
 P082	TheClass::protectedFinalToFinal	COMPATIBLE	TN	
 P083	TheClass::publicNullToNull	COMPATIBLE	TN	
-P084	TheClass::publicValueChanged	BREAKING	TP	CONSTANT_VALUE_CHANGED TheClass::publicValueChanged
-P085	TheClass::publicValueToSimilarValue	BREAKING	TP	CONSTANT_VALUE_CHANGED TheClass::publicValueToSimilarValue
+P084	TheClass::publicValueChanged	BREAKING	TP	CONSTANT_VALUE_CHANGED theclass::publicValueChanged
+P085	TheClass::publicValueToSimilarValue	BREAKING	TP	CONSTANT_VALUE_CHANGED theclass::publicValueToSimilarValue
 P086	TheClass::publicExpressionToExpressionValue	COMPATIBLE	TN	
 P087	TheClass::protectedNullToNull	COMPATIBLE	TN	
-P088	TheClass::protectedValueChanged	BREAKING	TP	CONSTANT_VALUE_CHANGED TheClass::protectedValueChanged
-P089	TheClass::protectedValueToSimilarValue	BREAKING	TP	CONSTANT_VALUE_CHANGED TheClass::protectedValueToSimilarValue
+P088	TheClass::protectedValueChanged	BREAKING	TP	CONSTANT_VALUE_CHANGED theclass::protectedValueChanged
+P089	TheClass::protectedValueToSimilarValue	BREAKING	TP	CONSTANT_VALUE_CHANGED theclass::protectedValueToSimilarValue
 P090	TheClass::protectedExpressionToExpressionValue	COMPATIBLE	TN	
 P091	TheClass::privateNullToNull	COMPATIBLE	TN	
 P092	TheClass::privateValueChanged	COMPATIBLE	TN	
 P093	TheClass::privateValueToSimilarValue	COMPATIBLE	TN	
 P094	TheClass::privateExpressionToExpressionValue	COMPATIBLE	TN	
 P095	TheClass::publicMaintainedPublic	COMPATIBLE	TN	
-P096	TheClass::publicReducedToProtected	BREAKING	TP	CONSTANT_VISIBILITY_NARROWED TheClass::publicReducedToProtected
-P097	TheClass::publicReducedToPrivate	BREAKING	TP	CONSTANT_VISIBILITY_NARROWED TheClass::publicReducedToPrivate
+P096	TheClass::publicReducedToProtected	BREAKING	TP	CONSTANT_VISIBILITY_NARROWED theclass::publicReducedToProtected
+P097	TheClass::publicReducedToPrivate	BREAKING	TP	CONSTANT_VISIBILITY_NARROWED theclass::publicReducedToPrivate
 P098	TheClass::protectedMaintainedProtected	COMPATIBLE	TN	
-P099	TheClass::protectedReducedToPrivate	BREAKING	TP	CONSTANT_VISIBILITY_NARROWED TheClass::protectedReducedToPrivate
+P099	TheClass::protectedReducedToPrivate	BREAKING	TP	CONSTANT_VISIBILITY_NARROWED theclass::protectedReducedToPrivate
 P100	TheClass::protectedIncreasedToPublic	COMPATIBLE	TN	
 P101	TheClass::privateMaintainedPrivate	COMPATIBLE	TN	
 P102	TheClass::privateIncreasedToProtected	COMPATIBLE	TN	
@@ -121,8 +121,8 @@ P118	referenceToReference()	COMPATIBLE	TN
 P119	referenceOnRemovedParameter()	COMPATIBLE	TN	
 P120	referenceToValueOnRenamedParameter()	BREAKING	FN	
 P121	addedParameter()	BREAKING	FN	
-P122	N1\C::changed1()	BREAKING	TP	PARAMETER_REFERENCE_CHANGED N1\C::changed1()
-P123	N1\C::changed2()	BREAKING	TP	PARAMETER_REFERENCE_CHANGED N1\C::changed2()
+P122	N1\C::changed1()	BREAKING	TP	PARAMETER_REFERENCE_CHANGED n1\c::changed1()
+P123	N1\C::changed2()	BREAKING	TP	PARAMETER_REFERENCE_CHANGED n1\c::changed2()
 P124	changed()	BREAKING	FN	
 P125	defaultAdded()	COMPATIBLE	TN	
 P126	defaultRemoved()	BREAKING	FN	
@@ -136,7 +136,7 @@ P133	C::changed2()	BREAKING	FN
 P134	C::notChangedNewInitializer()	COMPATIBLE	TN	
 P135	C::notChangedNewEnum()	COMPATIBLE	TN	
 P136	C::changedNewEnumAndNewInitializer()	BREAKING	FN	
-P137	C::changedRemovedNewEnumAndNewInitializer()	COMPATIBLE	FP	PARAMETER_DECLARATION_REMOVED C::changedRemovedNewEnumAndNewInitializer(); PARAMETER_DECLARATION_REMOVED C::changedRemovedNewEnumAndNewInitializer()
+P137	C::changedRemovedNewEnumAndNewInitializer()	COMPATIBLE	TN	
 P138	changed()	BREAKING	FN	
 P139	untouched()	COMPATIBLE	TN	
 P140	changedButAnnotated()	COMPATIBLE	TN	
@@ -155,11 +155,11 @@ P152	N2\changed()	BREAKING	FN
 P153	N2\untouched()	COMPATIBLE	TN	
 P154	N3\changed()	BREAKING	FN	
 P155	N3\untouched()	COMPATIBLE	TN	
-P156	N4\C::changed1()	BREAKING	TP	PARAMETER_TYPE_CHANGED N4\C::changed1(); PARAMETER_TYPE_CHANGED N4\C::changed1()
-P157	N4\C::changed2()	BREAKING	TP	PARAMETER_TYPE_CHANGED N4\C::changed2(); PARAMETER_TYPE_CHANGED N4\C::changed2()
-P158	N5\C::__construct()	COMPATIBLE	FP	PARAMETER_TYPE_CHANGED N5\C::__construct()
-P159	N5\D::__construct()	BREAKING	TP	PARAMETER_TYPE_CHANGED N5\D::__construct()
-P160	N5\E::__construct()	BREAKING	TP	PARAMETER_TYPE_CHANGED N5\E::__construct()
+P156	N4\C::changed1()	BREAKING	TP	PARAMETER_TYPE_CHANGED n4\c::changed1(); PARAMETER_TYPE_CHANGED n4\c::changed1()
+P157	N4\C::changed2()	BREAKING	TP	PARAMETER_TYPE_CHANGED n4\c::changed2(); PARAMETER_TYPE_CHANGED n4\c::changed2()
+P158	N5\C::__construct()	COMPATIBLE	TN	
+P159	N5\D::__construct()	BREAKING	TP	PARAMETER_TYPE_CHANGED n5\d::__construct()
+P160	N5\E::__construct()	BREAKING	TP	PARAMETER_TYPE_CHANGED n5\e::__construct()
 P161	changed()	BREAKING	FN	
 P162	untouched()	COMPATIBLE	TN	
 P163	N1\changed()	BREAKING	FN	
@@ -168,8 +168,8 @@ P165	N2\changed()	BREAKING	FN
 P166	N2\untouched()	COMPATIBLE	TN	
 P167	N3\changed()	BREAKING	FN	
 P168	N3\untouched()	COMPATIBLE	TN	
-P169	N4\C::changed1()	BREAKING	TP	PARAMETER_TYPE_CHANGED N4\C::changed1(); PARAMETER_TYPE_CHANGED N4\C::changed1()
-P170	N4\C::changed2()	BREAKING	TP	PARAMETER_TYPE_CHANGED N4\C::changed2(); PARAMETER_TYPE_CHANGED N4\C::changed2()
+P169	N4\C::changed1()	BREAKING	TP	PARAMETER_TYPE_CHANGED n4\c::changed1(); PARAMETER_TYPE_CHANGED n4\c::changed1()
+P170	N4\C::changed2()	BREAKING	TP	PARAMETER_TYPE_CHANGED n4\c::changed2(); PARAMETER_TYPE_CHANGED n4\c::changed2()
 P171	parametersIncreased()	BREAKING	FN	
 P172	parametersReduced()	COMPATIBLE	TN	
 P173	parameterNamesChanged()	BREAKING	FN	
@@ -180,8 +180,8 @@ P177	variadicParameterMoved()	BREAKING	FN
 P178	optionalParameterAddedInBetween()	BREAKING	FN	
 P179	parameterMadeOptionalMidSignature()	COMPATIBLE	TN	
 P180	untouched()	COMPATIBLE	TN	
-P181	N1\C::changed1()	BREAKING	TP	PARAMETER_REQUIRED_ADDED N1\C::changed1()
-P182	N1\C::changed2()	BREAKING	TP	PARAMETER_REQUIRED_ADDED N1\C::changed2()
+P181	N1\C::changed1()	BREAKING	TP	PARAMETER_REQUIRED_ADDED n1\c::changed1()
+P182	N1\C::changed2()	BREAKING	TP	PARAMETER_REQUIRED_ADDED n1\c::changed2()
 P183	valueToReference()	BREAKING	FN	
 P184	referenceToValue()	BREAKING	FN	
 P185	valueToValue()	COMPATIBLE	TN	
@@ -196,8 +196,8 @@ P193	N2\changed()	BREAKING	FN
 P194	N2\untouched()	COMPATIBLE	TN	
 P195	N3\changed()	BREAKING	FN	
 P196	N3\untouched()	COMPATIBLE	TN	
-P197	N4\C::changed1()	BREAKING	TP	RETURN_TYPE_CHANGED N4\C::changed1()
-P198	N4\C::changed2()	BREAKING	TP	RETURN_TYPE_CHANGED N4\C::changed2()
+P197	N4\C::changed1()	BREAKING	TP	RETURN_TYPE_CHANGED n4\c::changed1()
+P198	N4\C::changed2()	BREAKING	TP	RETURN_TYPE_CHANGED n4\c::changed2()
 P199	changed()	BREAKING	FN	
 P200	untouched()	COMPATIBLE	TN	
 P201	N1\changed()	BREAKING	FN	
@@ -206,8 +206,8 @@ P203	N2\changed()	BREAKING	FN
 P204	N2\untouched()	COMPATIBLE	TN	
 P205	N3\changed()	BREAKING	FN	
 P206	N3\untouched()	COMPATIBLE	TN	
-P207	N4\C::changed1()	BREAKING	TP	RETURN_TYPE_CHANGED N4\C::changed1()
-P208	N4\C::changed2()	BREAKING	TP	RETURN_TYPE_CHANGED N4\C::changed2()
+P207	N4\C::changed1()	BREAKING	TP	RETURN_TYPE_CHANGED n4\c::changed1()
+P208	N4\C::changed2()	BREAKING	TP	RETURN_TYPE_CHANGED n4\c::changed2()
 P209	IA	COMPATIBLE	TN	
 P210	IB	BREAKING	FN	
 P211	IC	BREAKING	FN	
@@ -216,95 +216,95 @@ P213	ParentInterfaceRemoved	BREAKING	FN
 P214	ParentInterfaceIndirectlyRemoved	BREAKING	FN	
 P215	ParentInterfaceVeryIndirectlyRemoved	BREAKING	FN	
 P216	ParentInterfaceOrderSwapped	COMPATIBLE	TN	
-P217	ConcreteToAbstract	BREAKING	TP	CLASS_ABSTRACT_ADDED ConcreteToAbstract
+P217	ConcreteToAbstract	BREAKING	TP	CLASS_ABSTRACT_ADDED concretetoabstract
 P218	AbstractToConcrete	COMPATIBLE	TN	
 P219	ConcreteToConcrete	COMPATIBLE	TN	
 P220	AbstractToAbstract	COMPATIBLE	TN	
-P221	ConcreteToInterface	BREAKING	TP	CLASS_TO_INTERFACE ConcreteToInterface
-P222	InterfaceToConcrete	BREAKING	TP	INTERFACE_TO_CLASS InterfaceToConcrete
+P221	ConcreteToInterface	BREAKING	TP	CLASS_TO_INTERFACE concretetointerface
+P222	InterfaceToConcrete	BREAKING	TP	INTERFACE_TO_CLASS interfacetoconcrete
 P223	InterfaceToInterface	COMPATIBLE	TN	
-P224	InterfaceToAbstract	BREAKING	TP	INTERFACE_TO_CLASS InterfaceToAbstract
-P225	AbstractToInterface	BREAKING	TP	CLASS_TO_INTERFACE AbstractToInterface
-P226	InterfaceToTrait	BREAKING	TP	INTERFACE_TO_TRAIT InterfaceToTrait
-P227	TraitToInterface	BREAKING	TP	TRAIT_TO_INTERFACE TraitToInterface
+P224	InterfaceToAbstract	BREAKING	TP	INTERFACE_TO_CLASS interfacetoabstract
+P225	AbstractToInterface	BREAKING	TP	CLASS_TO_INTERFACE abstracttointerface
+P226	InterfaceToTrait	BREAKING	TP	INTERFACE_TO_TRAIT interfacetotrait
+P227	TraitToInterface	BREAKING	TP	TRAIT_TO_INTERFACE traittointerface
 P228	TraitToTrait	COMPATIBLE	TN	
-P229	ConcreteToAbstract	BREAKING	TP	CLASS_ABSTRACT_ADDED ConcreteToAbstract
+P229	ConcreteToAbstract	BREAKING	TP	CLASS_ABSTRACT_ADDED concretetoabstract
 P230	AbstractToConcrete	COMPATIBLE	TN	
 P231	ConcreteToConcrete	COMPATIBLE	TN	
 P232	AbstractToAbstract	COMPATIBLE	TN	
-P233	ConcreteToInterface	BREAKING	TP	CLASS_TO_INTERFACE ConcreteToInterface
-P234	InterfaceToConcrete	BREAKING	TP	INTERFACE_TO_CLASS InterfaceToConcrete
+P233	ConcreteToInterface	BREAKING	TP	CLASS_TO_INTERFACE concretetointerface
+P234	InterfaceToConcrete	BREAKING	TP	INTERFACE_TO_CLASS interfacetoconcrete
 P235	InterfaceToInterface	COMPATIBLE	TN	
-P236	InterfaceToAbstract	BREAKING	TP	INTERFACE_TO_CLASS InterfaceToAbstract
-P237	AbstractToInterface	BREAKING	TP	CLASS_TO_INTERFACE AbstractToInterface
-P238	InterfaceToTrait	BREAKING	TP	INTERFACE_TO_TRAIT InterfaceToTrait
-P239	TraitToInterface	BREAKING	TP	TRAIT_TO_INTERFACE TraitToInterface
+P236	InterfaceToAbstract	BREAKING	TP	INTERFACE_TO_CLASS interfacetoabstract
+P237	AbstractToInterface	BREAKING	TP	CLASS_TO_INTERFACE abstracttointerface
+P238	InterfaceToTrait	BREAKING	TP	INTERFACE_TO_TRAIT interfacetotrait
+P239	TraitToInterface	BREAKING	TP	TRAIT_TO_INTERFACE traittointerface
 P240	TraitToTrait	COMPATIBLE	TN	
-P241	A	BREAKING	TP	INTERFACE_METHOD_ADDED A::added()
-P242	B	BREAKING	TP	OBJECT_DECLARATION_REMOVED B::removed()
+P241	A	BREAKING	TP	INTERFACE_METHOD_ADDED a::added()
+P242	B	BREAKING	TP	OBJECT_DECLARATION_REMOVED b::removed()
 P243	C	COMPATIBLE	TN	
-P244	D	COMPATIBLE	FP	OBJECT_DECLARATION_REMOVED D::casingChanged(); INTERFACE_METHOD_ADDED D::casingchanged()
-P245	E	BREAKING	TP	INTERFACE_METHOD_ADDED E::ADDED3(); INTERFACE_METHOD_ADDED E::added1(); INTERFACE_METHOD_ADDED E::added2()
-P246	F	BREAKING	TP	INTERFACE_METHOD_ADDED F::b()
-P247	TheClass::publicOverrideableToFinal()	BREAKING	TP	METHOD_FINAL_ADDED TheClass::publicOverrideableToFinal()
+P244	D	COMPATIBLE	TN	
+P245	E	BREAKING	TP	INTERFACE_METHOD_ADDED e::added1(); INTERFACE_METHOD_ADDED e::added2(); INTERFACE_METHOD_ADDED e::added3()
+P246	F	BREAKING	TP	INTERFACE_METHOD_ADDED f::b()
+P247	TheClass::publicOverrideableToFinal()	BREAKING	TP	METHOD_FINAL_ADDED theclass::publicoverrideabletofinal()
 P248	TheClass::publicFinalToOverrideable()	COMPATIBLE	TN	
 P249	TheClass::publicOverrideableToOverrideable()	COMPATIBLE	TN	
 P250	TheClass::publicFinalToFinal()	COMPATIBLE	TN	
-P251	TheClass::protectedOverrideableToFinal()	BREAKING	TP	METHOD_FINAL_ADDED TheClass::protectedOverrideableToFinal()
+P251	TheClass::protectedOverrideableToFinal()	BREAKING	TP	METHOD_FINAL_ADDED theclass::protectedoverrideabletofinal()
 P252	TheClass::protectedFinalToOverrideable()	COMPATIBLE	TN	
 P253	TheClass::protectedOverrideableToOverrideable()	COMPATIBLE	TN	
 P254	TheClass::protectedFinalToFinal()	COMPATIBLE	TN	
-P255	TheClass::privateOverrideableToFinal()	COMPATIBLE	FP	METHOD_FINAL_ADDED TheClass::privateOverrideableToFinal()
+P255	TheClass::privateOverrideableToFinal()	COMPATIBLE	TN	
 P256	TheClass::privateFinalToOverrideable()	COMPATIBLE	TN	
 P257	TheClass::privateOverrideableToOverrideable()	COMPATIBLE	TN	
 P258	TheClass::privateFinalToFinal()	COMPATIBLE	TN	
-P259	TheClass::publicConcreteToAbstract()	BREAKING	TP	METHOD_ABSTRACT_ADDED TheClass::publicConcreteToAbstract()
+P259	TheClass::publicConcreteToAbstract()	BREAKING	TP	METHOD_ABSTRACT_ADDED theclass::publicconcretetoabstract()
 P260	TheClass::publicAbstractToConcrete()	COMPATIBLE	TN	
 P261	TheClass::publicConcreteToConcrete()	COMPATIBLE	TN	
 P262	TheClass::publicAbstractToAbstract()	COMPATIBLE	TN	
-P263	TheClass::protectedConcreteToAbstract()	BREAKING	TP	METHOD_ABSTRACT_ADDED TheClass::protectedConcreteToAbstract()
+P263	TheClass::protectedConcreteToAbstract()	BREAKING	TP	METHOD_ABSTRACT_ADDED theclass::protectedconcretetoabstract()
 P264	TheClass::protectedAbstractToConcrete()	COMPATIBLE	TN	
 P265	TheClass::protectedConcreteToConcrete()	COMPATIBLE	TN	
 P266	TheClass::protectedAbstractToAbstract()	COMPATIBLE	TN	
-P267	TheClass::privateConcreteToAbstract()	COMPATIBLE	FP	METHOD_ABSTRACT_ADDED TheClass::privateConcreteToAbstract()
+P267	TheClass::privateConcreteToAbstract()	COMPATIBLE	TN	
 P268	TheClass::privateAbstractToConcrete()	COMPATIBLE	TN	
 P269	TheClass::privateConcreteToConcrete()	COMPATIBLE	TN	
 P270	TheClass::privateAbstractToAbstract()	COMPATIBLE	TN	
 P271	TheClass::addedParameter()	BREAKING	FN	
-P272	TheClass::addedTwoParameters()	BREAKING	TP	PARAMETER_REQUIRED_ADDED TheClass::addedTwoParameters()
+P272	TheClass::addedTwoParameters()	BREAKING	TP	PARAMETER_REQUIRED_ADDED theclass::addedtwoparameters()
 P273	TheClass::addedAnotherParameter()	BREAKING	FN	
 P274	TheClass::noParameters()	COMPATIBLE	TN	
 P275	TheClass::privateMethod()	COMPATIBLE	TN	
-P276	TheClass::removedParameter()	COMPATIBLE	FP	PARAMETER_DECLARATION_REMOVED TheClass::removedParameter()
+P276	TheClass::removedParameter()	COMPATIBLE	TN	
 P277	TheClass::twoParams()	COMPATIBLE	TN	
 P278	TheClass::renamedVariadicParameter()	COMPATIBLE	TN	
 P279	TheClass::addedVariadicParameter()	BREAKING	FN	
-P280	TheClass::addedParameterBeforeVariadicParameter()	BREAKING	TP	PARAMETER_KIND_CHANGED TheClass::addedParameterBeforeVariadicParameter()
+P280	TheClass::addedParameterBeforeVariadicParameter()	BREAKING	TP	PARAMETER_KIND_CHANGED theclass::addedparameterbeforevariadicparameter()
 P281	TheClass::variadicParameterBecameRegularParameter()	BREAKING	FN	
-P282	TheClass::__construct()	BREAKING	TP	PARAMETER_REQUIRED_ADDED TheClass::__construct()
-P283	TheClass::publicInstanceToStatic()	BREAKING	TP	METHOD_SCOPE_CHANGED TheClass::publicInstanceToStatic()
-P284	TheClass::publicStaticToInstance()	BREAKING	TP	METHOD_SCOPE_CHANGED TheClass::publicStaticToInstance()
+P282	TheClass::__construct()	BREAKING	TP	PARAMETER_REQUIRED_ADDED theclass::__construct()
+P283	TheClass::publicInstanceToStatic()	BREAKING	TP	METHOD_SCOPE_CHANGED theclass::publicinstancetostatic()
+P284	TheClass::publicStaticToInstance()	BREAKING	TP	METHOD_SCOPE_CHANGED theclass::publicstatictoinstance()
 P285	TheClass::publicInstanceToInstance()	COMPATIBLE	TN	
 P286	TheClass::publicStaticToStatic()	COMPATIBLE	TN	
-P287	TheClass::protectedInstanceToStatic()	BREAKING	TP	METHOD_SCOPE_CHANGED TheClass::protectedInstanceToStatic()
-P288	TheClass::protectedStaticToInstance()	BREAKING	TP	METHOD_SCOPE_CHANGED TheClass::protectedStaticToInstance()
+P287	TheClass::protectedInstanceToStatic()	BREAKING	TP	METHOD_SCOPE_CHANGED theclass::protectedinstancetostatic()
+P288	TheClass::protectedStaticToInstance()	BREAKING	TP	METHOD_SCOPE_CHANGED theclass::protectedstatictoinstance()
 P289	TheClass::protectedInstanceToInstance()	COMPATIBLE	TN	
 P290	TheClass::protectedStaticToStatic()	COMPATIBLE	TN	
-P291	TheClass::privateInstanceToStatic()	COMPATIBLE	FP	METHOD_SCOPE_CHANGED TheClass::privateInstanceToStatic()
-P292	TheClass::privateStaticToInstance()	COMPATIBLE	FP	METHOD_SCOPE_CHANGED TheClass::privateStaticToInstance()
+P291	TheClass::privateInstanceToStatic()	COMPATIBLE	TN	
+P292	TheClass::privateStaticToInstance()	COMPATIBLE	TN	
 P293	TheClass::privateInstanceToInstance()	COMPATIBLE	TN	
 P294	TheClass::privateStaticToStatic()	COMPATIBLE	TN	
 P295	TheClass::publicMaintainedPublic()	COMPATIBLE	TN	
-P296	TheClass::publicReducedToProtected()	BREAKING	TP	METHOD_VISIBILITY_NARROWED TheClass::publicReducedToProtected()
-P297	TheClass::publicReducedToPrivate()	BREAKING	TP	METHOD_VISIBILITY_NARROWED TheClass::publicReducedToPrivate()
+P296	TheClass::publicReducedToProtected()	BREAKING	TP	METHOD_VISIBILITY_NARROWED theclass::publicreducedtoprotected()
+P297	TheClass::publicReducedToPrivate()	BREAKING	TP	METHOD_VISIBILITY_NARROWED theclass::publicreducedtoprivate()
 P298	TheClass::protectedMaintainedProtected()	COMPATIBLE	TN	
-P299	TheClass::protectedReducedToPrivate()	BREAKING	TP	METHOD_VISIBILITY_NARROWED TheClass::protectedReducedToPrivate()
+P299	TheClass::protectedReducedToPrivate()	BREAKING	TP	METHOD_VISIBILITY_NARROWED theclass::protectedreducedtoprivate()
 P300	TheClass::protectedIncreasedToPublic()	COMPATIBLE	TN	
 P301	TheClass::privateMaintainedPrivate()	COMPATIBLE	TN	
 P302	TheClass::privateIncreasedToProtected()	COMPATIBLE	TN	
 P303	TheClass::privateIncreasedToPublic()	COMPATIBLE	TN	
 P304	TheClass::$nonInternal	COMPATIBLE	TN	
-P305	TheClass::$becameInternal	BREAKING	TP	OBJECT_DECLARATION_REMOVED TheClass::$becameInternal
+P305	TheClass::$becameInternal	BREAKING	TP	OBJECT_DECLARATION_REMOVED theclass::$becameInternal
 P306	TheClass::$becameNonInternal	COMPATIBLE	TN	
 P307	TheClass::$stayedInternal	COMPATIBLE	TN	
 P308	TheClass::$publicMutableToReadonly	BREAKING	FN	
@@ -327,31 +327,31 @@ P324	ClassNoLongerReadonly::$readonlyThroughClassToMutable	COMPATIBLE	TN
 P325	TheClass::$publicNothingToNothing	COMPATIBLE	TN	
 P326	TheClass::$publicNothingToNull	COMPATIBLE	TN	
 P327	TheClass::$publicNullToNull	COMPATIBLE	TN	
-P328	TheClass::$publicValueChanged	BREAKING	TP	PROPERTY_DEFAULT_CHANGED TheClass::$publicValueChanged
-P329	TheClass::$publicValueToSimilarValue	BREAKING	TP	PROPERTY_DEFAULT_CHANGED TheClass::$publicValueToSimilarValue
+P328	TheClass::$publicValueChanged	BREAKING	TP	PROPERTY_DEFAULT_CHANGED theclass::$publicValueChanged
+P329	TheClass::$publicValueToSimilarValue	BREAKING	TP	PROPERTY_DEFAULT_CHANGED theclass::$publicValueToSimilarValue
 P330	TheClass::$publicExpressionToExpressionValue	COMPATIBLE	TN	
 P331	TheClass::$protectedNothingToNothing	COMPATIBLE	TN	
 P332	TheClass::$protectedNothingToNull	COMPATIBLE	TN	
 P333	TheClass::$protectedNullToNull	COMPATIBLE	TN	
-P334	TheClass::$protectedValueChanged	BREAKING	TP	PROPERTY_DEFAULT_CHANGED TheClass::$protectedValueChanged
-P335	TheClass::$protectedValueToSimilarValue	BREAKING	TP	PROPERTY_DEFAULT_CHANGED TheClass::$protectedValueToSimilarValue
+P334	TheClass::$protectedValueChanged	BREAKING	TP	PROPERTY_DEFAULT_CHANGED theclass::$protectedValueChanged
+P335	TheClass::$protectedValueToSimilarValue	BREAKING	TP	PROPERTY_DEFAULT_CHANGED theclass::$protectedValueToSimilarValue
 P336	TheClass::$protectedExpressionToExpressionValue	COMPATIBLE	TN	
 P337	TheClass::$privateNothingToNothing	COMPATIBLE	TN	
 P338	TheClass::$privateNothingToNull	COMPATIBLE	TN	
 P339	TheClass::$privateNullToNull	COMPATIBLE	TN	
-P340	TheClass::$privateValueChanged	COMPATIBLE	FP	PROPERTY_DEFAULT_CHANGED TheClass::$privateValueChanged
-P341	TheClass::$privateValueToSimilarValue	COMPATIBLE	FP	PROPERTY_DEFAULT_CHANGED TheClass::$privateValueToSimilarValue
+P340	TheClass::$privateValueChanged	COMPATIBLE	TN	
+P341	TheClass::$privateValueToSimilarValue	COMPATIBLE	TN	
 P342	TheClass::$privateExpressionToExpressionValue	COMPATIBLE	TN	
-P346	TheClass::$publicInstanceToStatic	BREAKING	TP	PROPERTY_SCOPE_CHANGED TheClass::$publicInstanceToStatic
-P347	TheClass::$publicStaticToInstance	BREAKING	TP	PROPERTY_SCOPE_CHANGED TheClass::$publicStaticToInstance
+P346	TheClass::$publicInstanceToStatic	BREAKING	TP	PROPERTY_SCOPE_CHANGED theclass::$publicInstanceToStatic
+P347	TheClass::$publicStaticToInstance	BREAKING	TP	PROPERTY_SCOPE_CHANGED theclass::$publicStaticToInstance
 P348	TheClass::$publicInstanceToInstance	COMPATIBLE	TN	
 P349	TheClass::$publicStaticToStatic	COMPATIBLE	TN	
-P350	TheClass::$protectedInstanceToStatic	BREAKING	TP	PROPERTY_SCOPE_CHANGED TheClass::$protectedInstanceToStatic
-P351	TheClass::$protectedStaticToInstance	BREAKING	TP	PROPERTY_SCOPE_CHANGED TheClass::$protectedStaticToInstance
+P350	TheClass::$protectedInstanceToStatic	BREAKING	TP	PROPERTY_SCOPE_CHANGED theclass::$protectedInstanceToStatic
+P351	TheClass::$protectedStaticToInstance	BREAKING	TP	PROPERTY_SCOPE_CHANGED theclass::$protectedStaticToInstance
 P352	TheClass::$protectedInstanceToInstance	COMPATIBLE	TN	
 P353	TheClass::$protectedStaticToStatic	COMPATIBLE	TN	
-P354	TheClass::$privateInstanceToStatic	COMPATIBLE	FP	PROPERTY_SCOPE_CHANGED TheClass::$privateInstanceToStatic
-P355	TheClass::$privateStaticToInstance	COMPATIBLE	FP	PROPERTY_SCOPE_CHANGED TheClass::$privateStaticToInstance
+P354	TheClass::$privateInstanceToStatic	COMPATIBLE	TN	
+P355	TheClass::$privateStaticToInstance	COMPATIBLE	TN	
 P356	TheClass::$privateInstanceToInstance	COMPATIBLE	TN	
 P357	TheClass::$privateStaticToStatic	COMPATIBLE	TN	
 P358	TheClass::$publicNoDocblockToNoDocblock	COMPATIBLE	TN	
@@ -371,25 +371,25 @@ P371	TheClass::$propertyWithDocblockTypeHintChangeToNativeTypeHint	BREAKING	FN
 P372	TheClass::$propertyWithDocblockTypeHintChangeToNativeTypeHintAndTypeChange	BREAKING	FN	
 P373	TheClass::$propertyWithDeclaredTypeRemoved	BREAKING	FN	
 P374	TheClass::$publicMaintainedPublic	COMPATIBLE	TN	
-P375	TheClass::$publicReducedToProtected	BREAKING	TP	PROPERTY_VISIBILITY_NARROWED TheClass::$publicReducedToProtected
-P376	TheClass::$publicReducedToPrivate	BREAKING	TP	PROPERTY_VISIBILITY_NARROWED TheClass::$publicReducedToPrivate
+P375	TheClass::$publicReducedToProtected	BREAKING	TP	PROPERTY_VISIBILITY_NARROWED theclass::$publicReducedToProtected
+P376	TheClass::$publicReducedToPrivate	BREAKING	TP	PROPERTY_VISIBILITY_NARROWED theclass::$publicReducedToPrivate
 P377	TheClass::$protectedMaintainedProtected	COMPATIBLE	TN	
-P378	TheClass::$protectedReducedToPrivate	BREAKING	TP	PROPERTY_VISIBILITY_NARROWED TheClass::$protectedReducedToPrivate
+P378	TheClass::$protectedReducedToPrivate	BREAKING	TP	PROPERTY_VISIBILITY_NARROWED theclass::$protectedReducedToPrivate
 P379	TheClass::$protectedIncreasedToPublic	COMPATIBLE	TN	
 P380	TheClass::$privateMaintainedPrivate	COMPATIBLE	TN	
 P381	TheClass::$privateIncreasedToProtected	COMPATIBLE	TN	
 P382	TheClass::$privateIncreasedToPublic	COMPATIBLE	TN	
-P383	TraitToClass	BREAKING	TP	TRAIT_TO_CLASS TraitToClass
-P384	TraitToInterface	BREAKING	TP	TRAIT_TO_INTERFACE TraitToInterface
-P385	ClassToTrait	BREAKING	TP	CLASS_TO_TRAIT ClassToTrait
+P383	TraitToClass	BREAKING	TP	TRAIT_TO_CLASS traittoclass
+P384	TraitToInterface	BREAKING	TP	TRAIT_TO_INTERFACE traittointerface
+P385	ClassToTrait	BREAKING	TP	CLASS_TO_TRAIT classtotrait
 P386	TraitToTrait	COMPATIBLE	TN	
 P387	ClassToClass	COMPATIBLE	TN	
-P388	InterfaceToTrait	BREAKING	TP	INTERFACE_TO_TRAIT InterfaceToTrait
+P388	InterfaceToTrait	BREAKING	TP	INTERFACE_TO_TRAIT interfacetotrait
 P389	InterfaceToInterface	COMPATIBLE	TN	
-P390	TraitToClass	BREAKING	TP	TRAIT_TO_CLASS TraitToClass
-P391	TraitToInterface	BREAKING	TP	TRAIT_TO_INTERFACE TraitToInterface
-P392	ClassToTrait	BREAKING	TP	CLASS_TO_TRAIT ClassToTrait
+P390	TraitToClass	BREAKING	TP	TRAIT_TO_CLASS traittoclass
+P391	TraitToInterface	BREAKING	TP	TRAIT_TO_INTERFACE traittointerface
+P392	ClassToTrait	BREAKING	TP	CLASS_TO_TRAIT classtotrait
 P393	TraitToTrait	COMPATIBLE	TN	
 P394	ClassToClass	COMPATIBLE	TN	
-P395	InterfaceToTrait	BREAKING	TP	INTERFACE_TO_TRAIT InterfaceToTrait
+P395	InterfaceToTrait	BREAKING	TP	INTERFACE_TO_TRAIT interfacetotrait
 P396	InterfaceToInterface	COMPATIBLE	TN	

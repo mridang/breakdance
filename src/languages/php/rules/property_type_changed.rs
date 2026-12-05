@@ -21,7 +21,8 @@ impl Compare for PropertyTypeChanged {
 
     fn hits(change: &Change) -> Vec<Hit> {
         PhpChange::of(change).attribute_hits(SymbolKind::Property, |_, (old, _), (new, _)| {
-            (old != new).then(|| format!("{} -> {}", PhpChange::label(old), PhpChange::label(new)))
+            (!old.eq_ignore_ascii_case(new))
+                .then(|| format!("{} -> {}", PhpChange::label(old), PhpChange::label(new)))
         })
     }
 }

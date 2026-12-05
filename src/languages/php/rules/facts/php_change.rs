@@ -111,6 +111,11 @@ impl<'a> PhpChange<'a> {
             || Self::members(narrower).iter().all(|m| wide.contains(m))
     }
 
+    /// Whether `old` is `new` with `null` added, `new|null`, compared without case.
+    pub(crate) fn is_null_of(old: &str, new: &str) -> bool {
+        old.eq_ignore_ascii_case(&format!("{new}|null"))
+    }
+
     /// Whether a parameter type change is breaking: any change when `binds` the implementers,
     /// otherwise one where the new type does not accept every value the old one did.
     pub(crate) fn differs(binds: bool, new: &str, old: &str) -> bool {

@@ -60,3 +60,10 @@ fn dropping_a_return_type_is_breaking() {
         )]
     );
 }
+
+#[test]
+fn a_return_type_changed_only_in_case_is_not_a_change() {
+    let old = vec![callable("A", "m", Vis::Public, vec![], Some("Thing"))];
+    let new = vec![callable("A", "m", Vis::Public, vec![], Some("thing"))];
+    assert!(run("RETURN_TYPE_CHANGED", old, new).is_empty());
+}

@@ -8,7 +8,7 @@ fn html_namespace_collision_keeps_full_names() {
     let b = class_page("N4-C", "class", "");
     let s = adapt_html(&[&a, &b]).unwrap();
     let ids: Vec<&str> = s.symbols.iter().map(|x| x.id.as_str()).collect();
-    assert!(ids.contains(&"N1\\C") && ids.contains(&"N4\\C"), "{ids:?}");
+    assert!(ids.contains(&"n1\\c") && ids.contains(&"n4\\c"), "{ids:?}");
     assert!(
         !s.unresolved
             .iter()
@@ -24,7 +24,7 @@ fn html_file_page_without_functions_adds_nothing() {
         r#"<h2>test.php</h2></article></body></html>"#
     );
     let s = adapt_html(&[&class, file]).unwrap();
-    assert!(s.symbols.iter().any(|x| x.id == "Demo\\Lib\\X"));
+    assert!(s.symbols.iter().any(|x| x.id == "demo\\lib\\x"));
 }
 
 #[test]
