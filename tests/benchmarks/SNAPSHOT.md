@@ -6,24 +6,63 @@ only repeated when the code under test changes. Each row names where the result 
 Counts are TP (breaking change caught), FN (breaking change missed), FP (false alarm) and TN
 (non-breaking case left alone). "IR" is the typed rules over the IR (`super-ast ir check`).
 
+## Run of 2026-12-05: PHP and rule parity
+
+PHP is scored on the 394 Roave cases in `tests/benchmarks/php/` (see `roave-metrics.md`). Each case is
+labelled with Roave's whole checker and scored per symbol. PHP reads phpDocumentor HTML only; the XML
+input was removed. Every language also has the rules of its PHP counterparts (rule parity, see the
+README), and every language stays at zero false alarms.
+
+The counts below come from each language's `ir-html-results.tsv`. "Missed" is the FN count. "Impossible
+from HTML" counts the cases whose deciding fact is not in the page; the Go and Python cases are FN rows,
+so they are also in "Missed". Dart's four ERR cases produced no HTML and are not scored.
+
+| Language | Cases | Caught | Missed | False alarms | Clean | Impossible from HTML | ERR |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| PHP | 394 | 174 | 0 | 0 | 213 | 7 | 0 |
+| Rust | 287 | 188 | 83 | 0 | 16 | 0 | 0 |
+| Swift | 25 | 15 | 0 | 0 | 9 | 1 | 0 |
+| Dart | 30 | 15 | 0 | 0 | 11 | 0 | 4 |
+| .NET | 19 | 14 | 0 | 0 | 5 | 0 | 0 |
+| Ruby | 22 | 12 | 1 | 0 | 9 | 0 | 0 |
+| TypeScript | 20 | 13 | 0 | 0 | 7 | 0 | 0 |
+| Go | 32 | 15 | 1 | 0 | 16 | 1 | 0 |
+| Python | 39 | 27 | 1 | 0 | 11 | 1 | 0 |
+| Java | 69 | 40 | 0 | 0 | 29 | 0 | 0 |
+
+PHP's 181 breaking cases are 174 caught and 7 impossible. Its 213 compatible cases give no false alarm.
+
+IMPOSSIBLE_HTML cases, one reason each:
+
+- PHP `P109`, `P112` and `P113` (`becameNoDiscard` and two variants): `#[\NoDiscard]` is not in the page. Both sides
+  have no `#[` and the function articles are byte-identical.
+- PHP `P322` (`ClassBecomingReadonly`): a class-level `readonly` is not in the page. The property renders
+  the same on both sides.
+- PHP `P371`, `P372` and `P373` (docblock versus native property types): the old and new articles are
+  byte-identical, so the source of the type is not visible.
+- Swift `spm06_nonvended_target`: product membership is only in `Package.swift`.
+- Go `whole` (counted as missed): it depends on an unexported method that pkgsite does not render.
+- Python `diff-33` (counted as missed): the return annotation is not rendered in the default run, which
+  has `show_signature_annotations` off.
+
 ## Run of 2026-12-05: HTML only, zero false alarms
 
 Scored on HTML input only, from the per-language `ir-html-results.tsv` files. Java, Dart and Python
-case sources are now kept in `tests/benchmarks/<lang>/cases/` with `labels.tsv`. PHP is tracked
-separately.
+case sources are now kept in `tests/benchmarks/<lang>/cases/` with `labels.tsv`. PHP is in the
+PHP and rule parity run above.
 
 | Language | Cases | Caught | Missed | False alarms | Notes |
 | --- | --- | --- | --- | --- | --- |
-| Rust | 287 | 187 | 84 | 0 | 15 cases built with `RUSTC_BOOTSTRAP=1` on stable 1.96. `associated_items_hidden_from_public_api` relabelled breaking. The misses need rule families not yet written (defaulted generics, repr, auto traits, features). |
+| Rust | 287 | 188 | 83 | 0 | 15 cases built with `RUSTC_BOOTSTRAP=1` on stable 1.96. `associated_items_hidden_from_public_api` relabelled breaking. The misses need rule families not yet written (defaulted generics, repr, auto traits, features). |
 | Swift | 25 | 15 | 0 | 0 | `c18_var_to_let` relabelled breaking. `spm06_nonvended_target` is IMPOSSIBLE_HTML. |
 | Dart | 30 | 15 | 0 | 0 | Cases from dart_apitool's test suite and real pub packages; every public library is read. `experimental_removed` and `sqflite_common_2_3_to_2_4_ignore_required` relabelled breaking. 4 ERR, no HTML produced: dartdoc aborts on `enum_add_ctor_tostring`, `enum_remove_ctor_tostring` and `native_data_assets`, and `static_add`'s upstream source is invalid Dart. |
 | .NET | 19 | 14 | 0 | 0 | |
 | Ruby | 22 | 12 | 1 | 0 | Missed: case 22, an RBS-only type. Case 09 is review severity only. |
 | TypeScript | 20 | 13 | 0 | 0 | |
 | Go | 32 | 15 | 1 | 0 | The miss is `whole`, IMPOSSIBLE_HTML: pkgsite does not render unexported methods. |
-| Python | 39 | 27 | 0 | 0 | With `show_source` on (the default). With it off: 24 caught, 0 false alarms, and diff-15, diff-16 and diff-19 are IMPOSSIBLE_HTML. |
+| Python | 39 | 27 | 1 | 0 | With `show_source` on (the default). diff-33 is missed in the default render (IMPOSSIBLE_HTML). With `show_source` off: 24 caught, 0 false alarms, and diff-15, diff-16 and diff-19 are IMPOSSIBLE_HTML. |
 | Java | 69 | 40 | 0 | 0 | Rebuilt from japicmp's test base; identical with and without `-linksource`. Annotation cases not included (japicmp gives no verdict for them). |
-| PHP | | | | | Tracked separately. |
+| PHP | 394 | 174 | 0 | 0 | Scored in the 2026-12-05 PHP and rule parity run above. |
 
 Relabels, each with the proof that the new label is right:
 
@@ -40,6 +79,7 @@ IMPOSSIBLE_HTML cases (the fact is not in the page, so no HTML run can decide th
 - **Go, `whole`:** the deciding fact is the unexported method `m1` on `WI1` and `WS1`, which pkgsite never renders.
 - **Swift, `spm06_nonvended_target`:** product membership is only in `Package.swift`, and no rendered
   page says whether `Qux` is vended.
+- **Python, diff-33 in the default render:** the return annotation is not on the page, so RETURN_TYPE_CHANGED cannot see it.
 - **Python, diff-15, diff-16 and diff-19 with `show_source` off:** their pages are byte-identical to
   pages of compatible changes, because mkdocstrings drops a trailing `/` from headings.
 
@@ -49,7 +89,7 @@ The sections below are historical: their JSON inputs no longer exist, so they ca
 
 - **Java, japicmp 0.27.0:** tuning 15 / 0 / 0 / 11, held-out 15 / 0 / 0 / 9. IR HTML and IR JSON
   match japicmp on every scored case. The Java rules were written against all 50 cases, so the
-  held-out result is not clean. Source: `tests/benchmarks/java/comparison.tsv` (commit 387f267).
+  held-out result is not clean. Source: `tests/benchmarks/java/comparison.tsv` at commit 387f267. The file was deleted in the 2026-12-05 run.
 - **Swift, SwiftPM diagnose:** SwiftPM matches its labels by construction (tuning 6 / 0 / 0 / 7,
   held-out 8 / 0 / 0 / 4). IR HTML: tuning 4 / 2 / 1 / 6, held-out 8 / 0 / 0 / 4. IR JSON identical
   to HTML. Misses: c07 (protocol requirement added) and c14 (generic constraint added). False alarm:
