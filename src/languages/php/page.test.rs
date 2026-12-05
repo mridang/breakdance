@@ -123,3 +123,15 @@ fn a_docblock_tag_of_an_article_is_read_by_name() {
     assert!(page.members()[0].has_tag("no-named-arguments"));
     assert!(!page.members()[0].has_tag("internal"));
 }
+
+#[test]
+fn a_read_only_modifier_in_the_heading_marks_a_readonly_property() {
+    let heading = r#"<span class="phpdocumentor-element__modifiers"><small
+class="phpdocumentor-element__modifier">read-only</small></span>"#;
+    let member = format!(
+        r#"<article class="phpdocumentor-element -property"><h4 class="phpdocumentor-element__name">$p {heading}</h4></article>"#
+    );
+    let page = page("", &member);
+    assert!(page.members()[0].has_modifier("read-only"));
+    assert!(!page.members()[0].has_modifier("abstract"));
+}

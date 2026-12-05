@@ -27,7 +27,7 @@ pub(crate) struct Conversion {
 impl Conversion {
     /// What the HTML pages leave out, noted after every other note.
     const HTML_NOTE: &str = "phpDocumentor HTML omits @internal classes, attributes, docblock \
-        types, readonly and promoted flags; traits and enum cases are not read from HTML; a \
+        types and promoted flags; traits and enum cases are not read from HTML; a \
         function's `mixed` return is read as undeclared";
 
     /// The snapshot of the HTML pages: their classes, then the functions of their file pages.
@@ -176,7 +176,11 @@ impl Conversion {
         } else {
             &["static", "readonly"]
         };
-        let flags: Vec<(bool, &str)> = words.iter().map(|w| (article.has_word(w), *w)).collect();
+        let read_only = article.has_modifier("read-only");
+        let flags: Vec<(bool, &str)> = words
+            .iter()
+            .map(|w| (article.has_word(w) || (*w == "readonly" && read_only), *w))
+            .collect();
         let default = article.signature("default");
         let ty = self.native(article.signature("type").filter(|_| constant), scope);
         let doc = Doc::summary(article.summary());

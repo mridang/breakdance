@@ -307,11 +307,11 @@ P304	TheClass::$nonInternal	COMPATIBLE	TN
 P305	TheClass::$becameInternal	BREAKING	TP	OBJECT_DECLARATION_REMOVED theclass::$becameInternal
 P306	TheClass::$becameNonInternal	COMPATIBLE	TN	
 P307	TheClass::$stayedInternal	COMPATIBLE	TN	
-P308	TheClass::$publicMutableToReadonly	BREAKING	FN	
+P308	TheClass::$publicMutableToReadonly	BREAKING	TP	PROPERTY_READONLY_ADDED theclass::$publicMutableToReadonly
 P309	TheClass::$publicReadonlyToMutable	COMPATIBLE	TN	
 P310	TheClass::$publicMutableToMutable	COMPATIBLE	TN	
 P311	TheClass::$publicReadonlyToReadonly	COMPATIBLE	TN	
-P312	TheClass::$protectedMutableToReadonly	BREAKING	FN	
+P312	TheClass::$protectedMutableToReadonly	BREAKING	TP	PROPERTY_READONLY_ADDED theclass::$protectedMutableToReadonly
 P313	TheClass::$protectedReadonlyToMutable	COMPATIBLE	TN	
 P314	TheClass::$protectedMutableToMutable	COMPATIBLE	TN	
 P315	TheClass::$protectedReadonlyToReadonly	COMPATIBLE	TN	
@@ -319,7 +319,7 @@ P316	TheClass::$privateMutableToReadonly	COMPATIBLE	TN
 P317	TheClass::$privateReadonlyToMutable	COMPATIBLE	TN	
 P318	TheClass::$privateMutableToMutable	COMPATIBLE	TN	
 P319	TheClass::$privateReadonlyToReadonly	COMPATIBLE	TN	
-P320	TheClass::$promotedMutableToReadonly	BREAKING	FN	
+P320	TheClass::$promotedMutableToReadonly	BREAKING	TP	PROPERTY_READONLY_ADDED theclass::$promotedMutableToReadonly
 P321	TheClass::$promotedReadonlyToMutable	COMPATIBLE	TN	
 P322	ClassBecomingReadonly::$mutableToReadonlyThroughClass	BREAKING	FN	
 P323	ClassBecomingReadonly::$readonlyToReadonlyThroughClass	COMPATIBLE	TN	

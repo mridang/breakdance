@@ -69,6 +69,7 @@ const PAGE: PageSpec = PageSpec::new(
                 Field::within("labels", ".phpdocumentor-label", Read::Text).many(),
                 Field::within("link", "a.headerlink", Read::Attr("href")),
                 Field::within("tags", ".phpdocumentor-tag__name", Read::Text).many(),
+                Field::within("modifiers", ".phpdocumentor-element__modifier", Read::Text).many(),
                 Field::within(
                     "extends",
                     ".phpdocumentor-element__extends",
@@ -365,6 +366,15 @@ impl<'a> Article<'a> {
     }
 
     /// Whether the signature shows the word before the name, such as `static`.
+    /// Whether the heading shows a modifier with this text, such as `read-only` on a property.
+    pub(crate) fn has_modifier(&self, text: &str) -> bool {
+        self.member
+            .values
+            .list("modifiers")
+            .iter()
+            .any(|m| m == text)
+    }
+
     /// Whether the article's docblock has a tag with this name, such as `no-named-arguments`.
     pub(crate) fn has_tag(&self, name: &str) -> bool {
         self.member
