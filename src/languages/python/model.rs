@@ -111,6 +111,10 @@ pub(super) enum ArgKind {
     VariadicPositional,
     /// A `**kwargs` parameter.
     VariadicKeyword,
+    /// A parameter of a function whose page shows no source block, passed by position or by
+    /// keyword, or only by position. The page's heading drops the `/` marker, so the page cannot
+    /// tell the two apart: a rule compares it only in a direction that breaks both.
+    Unknown,
 }
 
 impl ArgKind {
@@ -122,6 +126,7 @@ impl ArgKind {
             Self::KeywordOnly => "keyword-only",
             Self::VariadicPositional => "variadic positional",
             Self::VariadicKeyword => "variadic keyword",
+            Self::Unknown => "unknown",
         }
     }
 }

@@ -822,7 +822,9 @@ impl Object {
 }
 
 impl ArgKind {
-    /// The parameter kind the model names for this rendered kind.
+    /// The parameter kind the model names for this rendered kind. An unknown kind takes the
+    /// model's `Block`: the IR stores no normalised kind for it, and the Python rules read the
+    /// stored word `block` as unknown.
     fn param_kind(self) -> ParamKind {
         match self {
             Self::PositionalOrKeyword => ParamKind::Positional,
@@ -830,6 +832,7 @@ impl ArgKind {
             Self::KeywordOnly => ParamKind::KeywordOnly,
             Self::VariadicPositional => ParamKind::Variadic,
             Self::VariadicKeyword => ParamKind::KeywordVariadic,
+            Self::Unknown => ParamKind::Block,
         }
     }
 }

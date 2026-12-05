@@ -181,6 +181,7 @@ impl Definitions {
         let definition = self.0.iter().find(|(path, _)| *path == e.path);
         let params = match (e.kind, definition) {
             ("function", Some((_, def))) => Self::restored(e.sig.params, def),
+            ("function", None) => Self::unsettled(e.sig.params),
             _ => e.sig.params,
         };
         Entry {
@@ -188,6 +189,28 @@ impl Definitions {
             members,
             ..e
         }
+    }
+
+    /// The parameters of a function with no source block to settle them. When the heading marks
+    /// no positional-only parameter, its positional-or-keyword ones may be positional-only too, so
+    /// their kind is unknown. A heading that marks one is taken as it is.
+    fn unsettled(params: Vec<Parameter>) -> Vec<Parameter> {
+        if params.iter().any(|p| p.kind == ArgKind::PositionalOnly) {
+            return params;
+        }
+        params
+            .into_iter()
+            .map(|p| {
+                if p.kind == ArgKind::PositionalOrKeyword {
+                    Parameter {
+                        kind: ArgKind::Unknown,
+                        ..p
+                    }
+                } else {
+                    p
+                }
+            })
+            .collect()
     }
 
     /// The parameters with the positional-only ones of the definition marked as such, when the

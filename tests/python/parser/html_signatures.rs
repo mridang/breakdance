@@ -39,8 +39,8 @@ fn html_signature_recovers_a_trailing_positional_only_marker() {
     assert_eq!(param(middle, 0).kind, ParamKind::PositionalOnly);
     assert_eq!(param(middle, 1).kind, ParamKind::Positional);
     let none = get(&s, "pkg.none");
-    assert_eq!(param(none, 0).kind, ParamKind::Positional);
-    assert_eq!(param(none, 1).kind, ParamKind::Positional);
+    assert_eq!(param(none, 0).kind, ParamKind::Block);
+    assert_eq!(param(none, 1).kind, ParamKind::Block);
 }
 
 #[test]
@@ -70,7 +70,7 @@ fn html_signature_gives_kinds_defaults_and_return_type() {
 fn html_signature_gives_variadic_kinds() {
     let s = adapt_html(&[HTML_PAGE]).unwrap();
     let spread = get(&s, "pkg.spread");
-    assert_eq!(param(spread, 0).kind, ParamKind::Positional);
+    assert_eq!(param(spread, 0).kind, ParamKind::Block);
     assert_eq!(param(spread, 1).kind, ParamKind::Variadic);
     assert_eq!(param(spread, 1).ty.as_ref().unwrap().text, "int");
     assert_eq!(param(spread, 2).kind, ParamKind::KeywordOnly);

@@ -93,3 +93,63 @@ fn heading_without_a_slash_takes_the_positional_only_marker_of_its_definition() 
         .collect();
     assert_eq!(kinds, vec![ArgKind::PositionalOnly]);
 }
+
+/// A page with one function whose heading is `heading` and whose source block, when `source` is
+/// given, holds `source`. Without a source block the page shows the heading alone.
+fn function_page(heading: &str, source: Option<&str>) -> String {
+    let block = source.map_or(String::new(), |code| {
+        format!(
+            "<details class=\"mkdocstrings-source\"><summary>Source code in \
+             <code>pkg/__init__.py</code></summary>\n<pre class=\"highlight\"><code \
+             class=\"language-python\">{code}</code></pre>\n</details>"
+        )
+    });
+    format!(
+        "<div class=\"doc doc-object doc-module\"><a id=\"pkg\"></a><h1>pkg</h1>\n\
+         <div class=\"doc doc-contents\"><div class=\"doc doc-children\">\n\
+         <div class=\"doc doc-object doc-function\">\n\
+         <h2 id=\"pkg.a\" class=\"doc doc-heading\"><code>{heading}</code></h2>\n\
+         <div class=\"doc doc-contents\">{block}</div></div>\n\
+         </div></div></div>"
+    )
+}
+
+/// The kinds of the parameters of the one function a page holds.
+fn kinds_of(page: &str) -> Vec<ArgKind> {
+    PyDialect::read_page(page).unwrap()[0].members[0]
+        .sig
+        .params
+        .iter()
+        .map(|p| p.kind)
+        .collect()
+}
+
+#[test]
+fn a_function_with_no_source_block_leaves_its_positional_or_keyword_kinds_unknown() {
+    let page = function_page("a(x, *, y)", None);
+    assert_eq!(
+        kinds_of(&page),
+        vec![ArgKind::Unknown, ArgKind::KeywordOnly]
+    );
+}
+
+#[test]
+fn a_heading_that_marks_a_positional_only_parameter_settles_the_kinds_without_a_source_block() {
+    let page = function_page("a(x, /, y)", None);
+    assert_eq!(
+        kinds_of(&page),
+        vec![ArgKind::PositionalOnly, ArgKind::PositionalOrKeyword]
+    );
+}
+
+#[test]
+fn a_source_block_settles_a_positional_or_keyword_parameter_as_known() {
+    let page = function_page("a(x)", Some("def a(x): ..."));
+    assert_eq!(kinds_of(&page), vec![ArgKind::PositionalOrKeyword]);
+}
+
+#[test]
+fn a_source_block_settles_a_positional_only_parameter_the_heading_drops() {
+    let page = function_page("a(x)", Some("def a(x, /): ..."));
+    assert_eq!(kinds_of(&page), vec![ArgKind::PositionalOnly]);
+}
