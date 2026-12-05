@@ -25,11 +25,12 @@ impl<'a> ParamChange<'a> {
         }
     }
 
-    /// Old parameters that are gone and that no `*args` or `**kwargs` of the new one absorbs.
+    /// Old parameters that are gone and that no `*args` or `**kwargs` of the new one absorbs. An
+    /// unknown kind may be positional-only, which `*args` absorbs, so it is absorbed by `*args`.
     pub(crate) fn removed(&self) -> Vec<String> {
         let absorbed = |o: &Param| match Self::kind(o) {
             "keyword_only" => self.kwargs,
-            "positional_only" => self.args,
+            "positional_only" | "unknown" => self.args,
             "positional" => self.args && self.kwargs,
             _ => false,
         };
@@ -40,9 +41,11 @@ impl<'a> ParamChange<'a> {
             .collect()
     }
 
-    /// Positional parameters whose index changed.
+    /// Positional parameters whose index changed. An unknown kind is positional or
+    /// positional-only, so it counts as positional.
     pub(crate) fn moved(&self) -> Vec<String> {
-        let positional = |p: &Param| matches!(Self::kind(p), "positional" | "positional_only");
+        let positional =
+            |p: &Param| matches!(Self::kind(p), "positional" | "positional_only" | "unknown");
         self.details(|o, n| {
             let (from, to) = (o.position(), n.position());
             (positional(o) && positional(n) && from != to)
@@ -50,20 +53,38 @@ impl<'a> ParamChange<'a> {
         })
     }
 
-    /// Parameters whose kind changed in one of Griffe's incompatible directions.
+    /// Parameters whose kind changed in one of Griffe's incompatible directions. A new parameter
+    /// of an unknown kind is never compared, since it may be either of two kinds. An old one of an
+    /// unknown kind is compared only in the directions that break whichever kind it has.
     pub(crate) fn kind_changed(&self) -> Vec<String> {
         self.details(|o, n| {
             let (from, to) = (Self::kind(o), Self::kind(n));
-            let incompatible =
-                matches!(
-                    (from, to),
-                    ("positional_only", "keyword_only")
-                        | ("keyword_only", "positional_only")
-                        | ("positional", "positional_only" | "keyword_only")
-                ) || (to == "keyword_variadic" && from != "keyword_only" && !self.args)
-                    || (to == "variadic" && from != "positional_only" && !self.kwargs);
+            let incompatible = match (from, to) {
+                (_, "unknown") => false,
+                ("unknown", _) => self.breaks_unknown(to),
+                _ => self.breaks(from, to),
+            };
             (from != to && incompatible).then(|| format!("{}: {from} -> {to}", o.name()))
         })
+    }
+
+    /// Whether a parameter of a settled kind changing to `to` is one of Griffe's incompatible
+    /// directions.
+    fn breaks(&self, from: &str, to: &str) -> bool {
+        matches!(
+            (from, to),
+            ("positional_only", "keyword_only")
+                | ("keyword_only", "positional_only")
+                | ("positional", "positional_only" | "keyword_only")
+        ) || (to == "keyword_variadic" && from != "keyword_only" && !self.args)
+            || (to == "variadic" && from != "positional_only" && !self.kwargs)
+    }
+
+    /// Whether an old parameter of an unknown kind, positional-only or positional, changing to
+    /// `to` breaks calls whichever of the two it was. Keyword-only breaks both. A `**kwargs` breaks
+    /// both unless `*args` takes the positional arguments. Any other kind is not reported.
+    fn breaks_unknown(&self, to: &str) -> bool {
+        to == "keyword_only" || (to == "keyword_variadic" && !self.args)
     }
 
     /// Optional in the old function, required in the new one.
@@ -124,12 +145,17 @@ impl<'a> ParamChange<'a> {
         params.iter().filter(move |p| p.name() == name)
     }
 
-    /// Griffe's name for the parameter's kind, empty when the kind is not one of Python's.
+    /// Griffe's name for the parameter's kind. A kind the page does not settle is stored as
+    /// `block`, which is not one of Python's kinds, so it reads as `unknown`.
     fn kind(param: &Param) -> &str {
         match param.kind() {
             kind @ ("positional_only" | "positional" | "keyword_only" | "variadic"
             | "keyword_variadic") => kind,
-            _ => "",
+            _ => "unknown",
         }
     }
 }
+
+#[cfg(test)]
+#[path = "param.test.rs"]
+mod tests;
