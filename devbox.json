@@ -10,5 +10,9 @@
     "dotnet-sdk@latest",
     "openjdk@latest"
   ],
-  "shell": {"init_hook": []}
+  "shell": {"init_hook": []},
+  "env": {
+    "CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER": "/usr/bin/cc",
+    "CARGO_TARGET_X86_64_APPLE_DARWIN_LINKER": "/usr/bin/cc"
+  }
 }

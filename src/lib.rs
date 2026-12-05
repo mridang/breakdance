@@ -12,3 +12,7 @@ pub mod reporters;
 mod store;
 
 pub use commands::convert;
+
+#[cfg(test)]
+#[path = "lib.test.rs"]
+mod tests;
