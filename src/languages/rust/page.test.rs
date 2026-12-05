@@ -69,3 +69,23 @@ fn a_link_into_another_crate_gives_no_location() {
             .is_none()
     );
 }
+
+/// An enum page whose head carries an attribute, and whose variant carries another.
+const ENUM: &str = concat!(
+    r#"<!DOCTYPE html><html><head><meta name="generator" content="rustdoc">"#,
+    r#"<title>Kind in demo - Rust</title></head><body class="rustdoc enum"><pre "#,
+    r#"class="rust item-decl"><code><div class="code-attribute">#[non_exhaustive]</div>"#,
+    r#"pub enum Kind {\n    Unit,\n<div class="code-attribute">    #[non_exhaustive]</div>"#,
+    r#"    Added,\n}</code></pre>"#,
+    r#"<section id="variant.Added" class="variant"><h3 class="code-header">"#,
+    r#"<div class="code-attribute">#[non_exhaustive]</div>Added</h3></section>"#,
+    r#"</body></html>"#
+);
+
+/// Only the attributes that open the declaration belong to the enum; a variant's attribute does
+/// not, and the variant reads its own.
+#[test]
+fn a_variant_attribute_is_not_an_attribute_of_the_enum() {
+    let page = RustPage::read(ENUM).unwrap();
+    assert_eq!(page.attributes(), vec!["non_exhaustive".to_string()]);
+}

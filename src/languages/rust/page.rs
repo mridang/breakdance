@@ -6,7 +6,7 @@
 
 use super::decl::Text;
 use crate::base::html::spec::{Field, Member, PageSpec, PageValues, Read, Record, Section};
-use crate::base::html::{Node, Page};
+use crate::base::html::{Child, Node, Page};
 use crate::model::{Deprecation, Kind, Location};
 use std::collections::BTreeMap;
 
@@ -43,6 +43,28 @@ const IMPL: Record = Record::new(&[
     Field::within("where", "h3.code-header .where", Read::Text),
 ]);
 
+/// The attributes a declaration writes before its item keyword, read from the `code` of its
+/// `pre`. Rustdoc writes the attributes of variants and fields after the keyword, inside the
+/// braces, so only the attribute lines that open the code belong to the item.
+struct HeadAttributes;
+
+impl HeadAttributes {
+    /// The attribute lines at the head of the code, each as its text, in document order.
+    fn read(code: Node<'_>) -> Vec<String> {
+        code.nodes()
+            .into_iter()
+            .take_while(|child| match child {
+                Child::Text(text) => text.trim().is_empty(),
+                Child::Element(el) => el.has_class("code-attribute"),
+            })
+            .filter_map(|child| match child {
+                Child::Element(el) => Some(el.text()),
+                Child::Text(_) => None,
+            })
+            .collect()
+    }
+}
+
 /// The page: its own values, and every member section.
 const PAGE: PageSpec = PageSpec::new(
     Record::new(&[
@@ -66,7 +88,7 @@ const PAGE: PageSpec = PageSpec::new(
             Record::new(&[
                 Field::itself("raw", Read::Raw).skipping(WHERE),
                 Field::within("where", ".where", Read::Text),
-                Field::within("attributes", "div.code-attribute", Read::Text).many(),
+                Field::itself("attributes", Read::Each(HeadAttributes::read)).many(),
             ]),
         ),
         Section::new(".stab.deprecated", "deprecated", BADGE).requiring("text"),
@@ -104,6 +126,7 @@ const PAGE: PageSpec = PageSpec::new(
             Record::new(&[
                 Field::itself("id", Read::Attr("id")),
                 Field::within("head", "h3.code-header", Read::Text).skipping(CHROME),
+                Field::within("attributes", "h3.code-header .code-attribute", Read::Text).many(),
                 Field::itself("docs", Read::With(RustPage::docblock)),
             ]),
         ),

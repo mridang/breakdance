@@ -300,10 +300,17 @@ impl<'a> Conversion<'a> {
         let pieces = tuple.map(|(open, close)| Text(&head[open + 1..close]).split(','));
         let pieces = pieces.unwrap_or_default();
         let hidden: Vec<usize> = (0..pieces.len()).filter(|at| pieces[*at] == "_").collect();
+        let non_exhaustive = v
+            .list("attributes")
+            .iter()
+            .any(|a| a == "#[non_exhaustive]");
         let variant = Symbol {
             docs: v.docs(),
             value: Text(head).around(" = ").map(|(_, value)| value.to_string()),
-            ..Self::member(path, &id, Kind::EnumCase, name)
+            ..Self::modified(
+                Self::member(path, &id, Kind::EnumCase, name),
+                non_exhaustive.then(|| "non_exhaustive".to_string()),
+            )
         };
         let variant = Ext::new()
             .flag("has_stripped_fields", !hidden.is_empty())
