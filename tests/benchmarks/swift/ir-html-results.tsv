@@ -5,17 +5,17 @@ c03_return_type	BREAKING	BREAKING	TP	ok
 c04_param_required	BREAKING	BREAKING	TP	ok
 c05_param_default	BREAKING	BREAKING	TP	ok
 c06_access_narrowed	BREAKING	BREAKING	TP	ok
-c07_protocol_req_added	BREAKING	NOT_BREAKING	FN	ok
+c07_protocol_req_added	BREAKING	BREAKING	TP	was FN; now caught by PROTOCOL_REQUIREMENT_ADDED (rebuilt 2026-12-05)
 c08_enum_case_removed	BREAKING	BREAKING	TP	ok
 c10_field_added	COMPATIBLE	NOT_BREAKING	TN	ok
 c11_body_only	COMPATIBLE	NOT_BREAKING	TN	ok
 c12_doc_only	COMPATIBLE	NOT_BREAKING	TN	ok
 c13_conformance_removed	BREAKING	BREAKING	TP	ok
-c14_constraint_added	BREAKING	NOT_BREAKING	FN	ok
+c14_constraint_added	BREAKING	BREAKING	TP	was FN; now caught by GENERIC_CONSTRAINT_ADDED (rebuilt 2026-12-05)
 c15_type_renamed	BREAKING	BREAKING	TP	ok
 c16_init_added	COMPATIBLE	NOT_BREAKING	TN	ok
-c17_final_added	COMPATIBLE	BREAKING	FP	ok
-c18_var_to_let	COMPATIBLE	BREAKING	FP	ok
+c17_final_added	COMPATIBLE	NOT_BREAKING	TN	was FP; now clean, CLASS_FINAL_ADDED only counts open classes (commit 2076a21)
+c18_var_to_let	BREAKING	BREAKING	TP	label relabelled COMPATIBLE to BREAKING: swiftc 6.2.4 compiles `s.a = 5` against the old module and fails against the new with "cannot assign to property: a is a let constant" (proof in fp-swift/proof/c18); SwiftPM diagnose says no break, which is wrong for source compatibility
 c19_case_added	BREAKING	BREAKING	TP	ok
 c20_typealias_retarget	BREAKING	BREAKING	TP	ok
 spm01_remove_func	BREAKING	BREAKING	TP	ok
@@ -23,4 +23,4 @@ spm02_bar_multi	BREAKING	BREAKING	TP	ok
 spm03_nobreak_body	COMPATIBLE	NOT_BREAKING	TN	ok
 spm04_add_target	COMPATIBLE	NOT_BREAKING	TN	ok
 spm05_remove_target_from_product	COMPATIBLE	NOT_BREAKING	TN	ok
-spm06_nonvended_target	COMPATIBLE	BREAKING	FP	ok
+spm06_nonvended_target	COMPATIBLE	BREAKING	IMPOSSIBLE_HTML	IMPOSSIBLE_HTML: Qux is in no product, but product membership is only in the manifest. The Foo pages are identical old and new once the port in og:url is normalised, the change is only Qux.x, and the word product appears in no rendered page, so the HTML cannot say whether Qux is vended
