@@ -1,9 +1,9 @@
 //! The Python breakage rules: Griffe's breakage kinds (`griffe/_internal/diff.py`) read from the
-//! IR. Each rule is one struct in one file, named after its id, and keeps the id, severity and
-//! breaking set of `src/ir/rules/breaking/python.txt`. The two attribute kinds of the Cozo rules
-//! (ATTRIBUTE_CHANGED_TYPE, ATTRIBUTE_CHANGED_VALUE) are not here: Griffe never yields them and
-//! `Severity` has no non-breaking level to report them at. Each rule is a `Compare` of the shared
-//! rules core; the facts only the Python rules read live in `facts`.
+//! IR. Each rule is one struct in one file, named after its id, and keeps its id, severity and
+//! breaking set. The two attribute kinds of the Cozo rules (ATTRIBUTE_CHANGED_TYPE,
+//! ATTRIBUTE_CHANGED_VALUE) are not here: Griffe never yields them and `Severity` has no
+//! non-breaking level to report them at. Each rule is a `Compare` of the shared rules core; the
+//! facts only the Python rules read live in `facts`.
 
 mod facts;
 mod prelude;
@@ -32,7 +32,7 @@ pub mod type_supertype_removed;
 
 use crate::ir::rule::Rule;
 
-/// The Python rules, in the order `breaking.txt` lists them.
+/// The Python rules, in the order they run.
 pub fn rules() -> Vec<Box<dyn Rule>> {
     vec![
         Box::new(object_declaration_removed::ObjectDeclarationRemoved),

@@ -46,7 +46,7 @@ mod type_supertype_removed;
 
 use crate::ir::rule::Rule;
 
-/// The PHP rules, in the order `breaking.txt` lists them.
+/// The PHP rules, in the order they run.
 pub fn rules() -> Vec<Box<dyn Rule>> {
     vec![
         Box::new(type_supertype_removed::TypeSupertypeRemoved),

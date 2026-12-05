@@ -1,6 +1,6 @@
 //! The Swift breaking-change rules, in the order they run. They compare the public API of two
 //! snapshots: a symbol is public API when it is public and every ancestor is public too, which is
-//! what SwiftPM's diagnose counts. Each rule owns one breaking kind from `breaking/swift.txt`.
+//! what SwiftPM's diagnose counts. Each rule owns one breaking kind.
 
 mod argument_label_changed;
 mod class_final_added;
