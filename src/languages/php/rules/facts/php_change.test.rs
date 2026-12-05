@@ -23,3 +23,20 @@ fn a_symbol_without_a_visibility_is_api() {
     assert!(PhpChange::exposed(None, false));
 }
 
+#[test]
+fn a_wider_type_accepts_what_the_narrower_one_does() {
+    assert!(PhpChange::accepts("int|string", "int"));
+    assert!(PhpChange::accepts("?int", "int"));
+    assert!(PhpChange::accepts("int|null", "?int"));
+    assert!(PhpChange::accepts("mixed", "int"));
+    assert!(PhpChange::accepts("Int", "int"));
+}
+
+#[test]
+fn a_narrower_or_different_type_does_not_accept_the_other() {
+    assert!(!PhpChange::accepts("int", "int|string"));
+    assert!(!PhpChange::accepts("string", "int"));
+    assert!(!PhpChange::accepts("int", "?int"));
+    assert!(!PhpChange::accepts("int", ""));
+    assert!(!PhpChange::accepts("int|string", "mixed"));
+}

@@ -70,6 +70,17 @@ impl<'a> PhpChange<'a> {
         kinds.iter().any(|&kind| symbol.is_kind(kind))
     }
 
+    /// Whether the signature binds the classes that implement it: an abstract method, or a method
+    /// of an interface. Their implementers must match the declared types exactly.
+    pub(crate) fn binds_implementers(self, symbol: &Symbol) -> bool {
+        symbol.has_modifier(Modifier::Abstract.as_str())
+            || self
+                .change
+                .old()
+                .parent_of(symbol)
+                .is_some_and(|owner| owner.is_kind(SymbolKind::Interface))
+    }
+
     /// Whether the symbol is part of the API: a symbol that is not a member is always API, a
     /// public member is, and a protected one is unless its class is final, since nothing can
     /// extend a final class. A private member is never API.
@@ -89,6 +100,32 @@ impl<'a> PhpChange<'a> {
     /// Whether the symbol has the kind in both snapshots.
     pub(crate) fn stays(pair: SymbolPair<'_>, kind: SymbolKind) -> bool {
         pair.old.is_kind(kind) && pair.new.is_kind(kind)
+    }
+
+    /// Whether the type text `wider` accepts every value the type text `narrower` accepts: each
+    /// member of `narrower` is a member of `wider`, or `wider` is `mixed`. PHP type names are
+    /// case-insensitive, and `?T` is `T|null`.
+    pub(crate) fn accepts(wider: &str, narrower: &str) -> bool {
+        let wide = Self::members(wider);
+        wide.iter().any(|m| m == "mixed")
+            || Self::members(narrower).iter().all(|m| wide.contains(m))
+    }
+
+    /// Whether a parameter type change is breaking: any change when `binds` the implementers,
+    /// otherwise one where the new type does not accept every value the old one did.
+    pub(crate) fn differs(binds: bool, new: &str, old: &str) -> bool {
+        binds || !Self::accepts(new, old)
+    }
+
+    /// The members of a type text, lowercased, with `?T` read as `t` and `null`.
+    fn members(text: &str) -> Vec<String> {
+        text.split('|')
+            .map(|part| part.trim().to_ascii_lowercase())
+            .flat_map(|part| match part.strip_prefix('?') {
+                Some(inner) => vec![inner.to_string(), "null".to_string()],
+                None => vec![part],
+            })
+            .collect()
     }
 
     /// The type as a message shows it: `no type` when the type text is empty.

@@ -1,16 +1,18 @@
-//! The PHP rule PARAMETER_TYPE_CHANGED: A parameter's type changes by more than adding `null`.
+//! The PHP rule PARAMETER_TYPE_CHANGED: A parameter's type stops accepting every value it accepted.
 
 use super::prelude::*;
 
-/// A parameter's type changes to something other than the old type or the old type with `null`
-/// added.
+/// A parameter's type changes so that the new type no longer accepts every value the old one did.
 ///
 /// Example: `run(int $a)` becomes `run(string $a)`.
 ///
 /// Breaks callers that pass values of the old type, which now fail at runtime.
 ///
-/// Exceptions: adding `|null` widens the type and is not reported; no type or `mixed` accepts every
-/// value.
+/// The type of an abstract method or an interface's method is reported on any change, since its
+/// implementers must match it. Otherwise a wider type is not reported, since every caller still
+/// passes a value the new type accepts: adding `null` (`?int`, `int|null`), adding another member
+/// (`int|string`), or `mixed`, and a constructor's type is only checked for callers.
+/// Type names compare case-insensitively, and a missing new type is not reported.
 pub struct ParameterTypeChanged;
 
 impl Compare for ParameterTypeChanged {
@@ -22,14 +24,17 @@ impl Compare for ParameterTypeChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        PhpChange::of(change).callable_hits(|pair| {
+        let php = PhpChange::of(change);
+        php.callable_hits(|pair| {
+            let binds = php.binds_implementers(pair.old);
             pair.old
                 .params()
                 .iter()
                 .zip(pair.new.params())
                 .map(|(o, n)| (o, o.written_type(), n.written_type()))
                 .filter(|(_, _, new)| !new.is_empty() && *new != "mixed")
-                .filter(|(_, old, new)| old != new && *new != format!("{old}|null"))
+                .filter(|(_, old, new)| !old.eq_ignore_ascii_case(new))
+                .filter(move |(_, old, new)| PhpChange::differs(binds, new, old))
                 .map(|(o, old, new)| format!("{}: {} -> {new}", o.name(), PhpChange::label(old)))
         })
     }
