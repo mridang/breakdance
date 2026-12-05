@@ -12,6 +12,7 @@ pub mod member_static_added;
 pub mod member_static_removed;
 pub mod method_abstract_added;
 pub mod object_declaration_removed;
+pub mod object_internal_added;
 pub mod object_kind_changed;
 pub mod object_visibility_narrowed;
 pub mod parameter_declaration_removed;
@@ -34,6 +35,7 @@ pub use member_static_added::MemberStaticAdded;
 pub use member_static_removed::MemberStaticRemoved;
 pub use method_abstract_added::MethodAbstractAdded;
 pub use object_declaration_removed::ObjectDeclarationRemoved;
+pub use object_internal_added::ObjectInternalAdded;
 pub use object_kind_changed::ObjectKindChanged;
 pub use object_visibility_narrowed::ObjectVisibilityNarrowed;
 pub use parameter_declaration_removed::ParameterDeclarationRemoved;
@@ -72,5 +74,6 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(ParameterDefaultChanged),
         Box::new(ParameterKindChanged),
         Box::new(PropertyTypeChanged),
+        Box::new(ObjectInternalAdded),
     ]
 }

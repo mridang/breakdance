@@ -1,0 +1,114 @@
+//! TypeScript rule tests: protected members of exported classes, which subclasses reach.
+
+use crate::rules::helpers::*;
+use crate::rules::runner::*;
+use super_ast::languages::typescript::rules::*;
+use super_ast::model::Visibility as ModelVisibility;
+use super_ast::model::*;
+
+/// A protected member of `parent`.
+fn protected(parent: &str, name: &str, kind: Kind) -> Symbol {
+    Symbol {
+        visibility: ModelVisibility::Protected,
+        ..member(Some(parent), name, kind)
+    }
+}
+
+#[test]
+fn removed_protected_method_is_reported() {
+    let old = snapshot(vec![
+        class("Store"),
+        protected("Store", "load", Kind::Method),
+    ]);
+    let new = snapshot(vec![class("Store")]);
+    let findings = run(&ObjectDeclarationRemoved, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].symbol, "Store.load");
+    assert_eq!(
+        findings[0].message,
+        "protected Method Store.load was removed"
+    );
+}
+
+#[test]
+fn protected_method_narrowed_to_private_is_reported() {
+    let old = snapshot(vec![
+        class("Store"),
+        protected("Store", "load", Kind::Method),
+    ]);
+    let new = snapshot(vec![
+        class("Store"),
+        Symbol {
+            visibility: ModelVisibility::Private,
+            ..member(Some("Store"), "load", Kind::Method)
+        },
+    ]);
+    let findings = run(&ObjectVisibilityNarrowed, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].symbol, "Store.load");
+    assert_eq!(
+        findings[0].message,
+        "Method Store.load narrowed from protected -> private"
+    );
+}
+
+#[test]
+fn protected_method_made_public_is_not_narrowed() {
+    let old = snapshot(vec![
+        class("Store"),
+        protected("Store", "load", Kind::Method),
+    ]);
+    let new = snapshot(vec![
+        class("Store"),
+        member(Some("Store"), "load", Kind::Method),
+    ]);
+    assert!(run(&ObjectVisibilityNarrowed, &old, &new).is_empty());
+}
+
+#[test]
+fn protected_method_of_an_unexported_class_is_not_api() {
+    let hidden = Symbol {
+        visibility: ModelVisibility::Private,
+        ..class("Store")
+    };
+    let old = snapshot(vec![
+        hidden.clone(),
+        protected("Store", "load", Kind::Method),
+    ]);
+    let new = snapshot(vec![hidden]);
+    assert!(run(&ObjectDeclarationRemoved, &old, &new).is_empty());
+}
+
+#[test]
+fn protected_method_parameter_type_change_is_reported() {
+    let old = snapshot(vec![
+        class("Client"),
+        Symbol {
+            visibility: ModelVisibility::Protected,
+            ..callable(
+                Some("Client"),
+                "send",
+                &[("payload", "string", false)],
+                None,
+            )
+        },
+    ]);
+    let new = snapshot(vec![
+        class("Client"),
+        Symbol {
+            visibility: ModelVisibility::Protected,
+            ..callable(
+                Some("Client"),
+                "send",
+                &[("payload", "number", false)],
+                None,
+            )
+        },
+    ]);
+    let findings = run(&ParameterTypeChanged, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(
+        findings[0].message,
+        "Client.send parameter type changed: payload: string -> number"
+    );
+}

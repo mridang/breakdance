@@ -5,6 +5,7 @@ use super::group::Group;
 use super::member::Member;
 use crate::ir::rules::core::side::Side;
 use crate::ir::rules::core::symbol::Symbol;
+use std::collections::HashSet;
 
 /// The TypeScript reading of one snapshot. A name counts as a container or an interface when any
 /// symbol declared under it is one, so merged declarations all count.
@@ -21,8 +22,9 @@ pub(crate) trait TypeScriptSide {
     /// Whether a symbol of this qualified name is an interface.
     fn is_interface(&self, qualified: &str) -> bool;
 
-    /// The members that are public API and whose container is a container both here and in
-    /// `other` (the root always is), in load order.
+    /// The members that are API and whose container is a container both here and in `other` (the
+    /// root always is), in load order. A member is API when it is public, or when it is protected
+    /// and its class is public API here, since a subclass in another module can reach it.
     fn public_members(&self, other: &Side) -> Vec<&Symbol>;
 }
 
@@ -46,9 +48,17 @@ impl TypeScriptSide for Side {
     }
 
     fn public_members(&self, other: &Side) -> Vec<&Symbol> {
+        let classes: HashSet<&str> = self
+            .symbols()
+            .iter()
+            .filter(|s| s.in_public_api() && s.group() == Some(Group::Class))
+            .map(|s| s.qualified())
+            .collect();
         self.symbols()
             .iter()
-            .filter(|s| s.in_public_api())
+            .filter(|s| {
+                s.in_public_api() || (s.is_declared_protected() && classes.contains(s.container()))
+            })
             .filter(|s| {
                 let container = s.container();
                 container.is_empty()
@@ -58,3 +68,7 @@ impl TypeScriptSide for Side {
             .collect()
     }
 }
+
+#[cfg(test)]
+#[path = "side.test.rs"]
+mod tests;

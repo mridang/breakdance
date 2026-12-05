@@ -1,0 +1,61 @@
+//! TypeScript rule tests: a public symbol newly marked `@internal`.
+
+use crate::rules::helpers::*;
+use crate::rules::runner::*;
+use super_ast::ir::rule::Severity;
+use super_ast::languages::typescript::rules::*;
+use super_ast::model::*;
+
+/// A public method of `Store` that is marked `@internal` when `internal` is set.
+fn get(internal: bool) -> Symbol {
+    Symbol {
+        internal,
+        ..member(Some("Store"), "get", Kind::Method)
+    }
+}
+
+#[test]
+fn internal_marked_public_method_is_reported() {
+    let old = snapshot(vec![class("Store"), get(false)]);
+    let new = snapshot(vec![class("Store"), get(true)]);
+    let findings = run(&ObjectInternalAdded, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].rule, "OBJECT_INTERNAL_ADDED");
+    assert_eq!(findings[0].severity, Severity::Breaking);
+    assert_eq!(findings[0].symbol, "Store.get");
+    assert_eq!(
+        findings[0].message,
+        "Method Store.get is now marked @internal"
+    );
+}
+
+#[test]
+fn already_internal_method_is_not_reported_again() {
+    let old = snapshot(vec![class("Store"), get(true)]);
+    let new = snapshot(vec![class("Store"), get(true)]);
+    assert!(run(&ObjectInternalAdded, &old, &new).is_empty());
+}
+
+#[test]
+fn internal_marked_class_is_reported() {
+    let old = snapshot(vec![class("Store")]);
+    let new = snapshot(vec![Symbol {
+        internal: true,
+        ..class("Store")
+    }]);
+    let findings = run(&ObjectInternalAdded, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].symbol, "Store");
+}
+
+#[test]
+fn internal_marked_private_method_is_not_api() {
+    let private = |internal| Symbol {
+        visibility: super_ast::model::Visibility::Private,
+        internal,
+        ..member(Some("Store"), "get", Kind::Method)
+    };
+    let old = snapshot(vec![class("Store"), private(false)]);
+    let new = snapshot(vec![class("Store"), private(true)]);
+    assert!(run(&ObjectInternalAdded, &old, &new).is_empty());
+}

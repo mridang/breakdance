@@ -32,6 +32,12 @@ pub(crate) trait Member {
     /// Whether the symbol itself is declared public, whatever its ancestors are.
     fn is_declared_public(&self) -> bool;
 
+    /// Whether the symbol itself is declared protected, so only subclasses reach it.
+    fn is_declared_protected(&self) -> bool;
+
+    /// Whether the symbol itself is declared private.
+    fn is_declared_private(&self) -> bool;
+
     /// The visibility as the source wrote it, `unknown` when the tool did not say.
     fn visibility_word(&self) -> &'static str;
 
@@ -65,6 +71,14 @@ impl Member for Symbol {
 
     fn is_declared_public(&self) -> bool {
         self.visibility() == Some(Visibility::Public)
+    }
+
+    fn is_declared_protected(&self) -> bool {
+        self.visibility() == Some(Visibility::Protected)
+    }
+
+    fn is_declared_private(&self) -> bool {
+        self.visibility() == Some(Visibility::Private)
     }
 
     fn visibility_word(&self) -> &'static str {
@@ -108,3 +122,7 @@ impl Passing for Param {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "member.test.rs"]
+mod tests;
