@@ -1,40 +1,40 @@
-id	label	pred	outcome	note
-diff-01	BREAKING	BREAKING	TP	Run with the mkdocstrings default show_if_no_docstring false: all 39 cases are NOT_BREAKING because undocumented objects are not rendered, so the benchmark sets show_if_no_docstring true
-diff-02	BREAKING	BREAKING	TP	
-diff-03	BREAKING	BREAKING	TP	
-diff-04	BREAKING	BREAKING	TP	
-diff-05	COMPATIBLE	NOT_BREAKING	TN	
-diff-06	COMPATIBLE	NOT_BREAKING	TN	
-diff-07	COMPATIBLE	NOT_BREAKING	TN	
-diff-08	BREAKING	BREAKING	TP	
-diff-09	COMPATIBLE	NOT_BREAKING	TN	
-diff-10	BREAKING	BREAKING	TP	
-diff-11	BREAKING	BREAKING	TP	
-diff-12	BREAKING	BREAKING	TP	
-diff-13	BREAKING	BREAKING	TP	
-diff-14	BREAKING	BREAKING	TP	
-diff-15	BREAKING	BREAKING	TP	"show_source on: the source block keeps the / marker, so the positional-only change is read and flagged. show_source off: the heading drops the trailing / (a(x, /) renders as a(x)) and the case is a false negative (missed). Heading evidence: <h2 id=""pkg.a""><code>a(x)</code></h2> for def a(x, /); separate_signature and signature_crossrefs also drop it"
-diff-16	BREAKING	BREAKING	TP	show_source on: the source block keeps the / marker, so the change is read and flagged. show_source off: the heading drops the trailing / and the case is a false negative (missed)
-diff-17	BREAKING	BREAKING	TP	
-diff-18	COMPATIBLE	NOT_BREAKING	TN	show_source on: the source block keeps the / marker, so old is positional-only and new is var-positional, which is compatible. show_source off: the heading shows a(x) and a(*x), read as a kind change, so it is a false alarm; the marker is only in the source block
-diff-19	BREAKING	BREAKING	TP	
-diff-20	BREAKING	BREAKING	TP	
-diff-21	BREAKING	BREAKING	TP	
-diff-22	COMPATIBLE	NOT_BREAKING	TN	
-diff-23	COMPATIBLE	NOT_BREAKING	TN	
-diff-24	BREAKING	BREAKING	TP	
-diff-25	BREAKING	BREAKING	TP	
-diff-26	COMPATIBLE	NOT_BREAKING	TN	
-diff-27	BREAKING	BREAKING	TP	
-diff-28	COMPATIBLE	NOT_BREAKING	TN	
-diff-29	COMPATIBLE	NOT_BREAKING	TN	
-diff-30	BREAKING	BREAKING	TP	
-diff-31	BREAKING	BREAKING	TP	
-diff-32	BREAKING	BREAKING	TP	
-diff-33	COMPATIBLE	NOT_BREAKING	TN	
-removed-bases-individually	BREAKING	BREAKING	TP	
-moving-members-parent	COMPATIBLE	NOT_BREAKING	TN	
-override-base-first-override-changes	BREAKING	BREAKING	TP	
-override-subclass-first-override-changes	BREAKING	BREAKING	TP	
-override-base-first-base-and-override-change	BREAKING	BREAKING	TP	
-override-subclass-first-base-and-override-change	BREAKING	BREAKING	TP	
+id	label	pred	outcome	note	show_off_pred	show_off_outcome	show_off_note
+diff-01	BREAKING	BREAKING	TP	Run with the mkdocstrings default show_if_no_docstring false: all 39 cases are NOT_BREAKING because undocumented objects are not rendered, so the benchmark sets show_if_no_docstring true	BREAKING	TP	
+diff-02	BREAKING	BREAKING	TP		BREAKING	TP	
+diff-03	BREAKING	BREAKING	TP		BREAKING	TP	
+diff-04	BREAKING	BREAKING	TP		BREAKING	TP	
+diff-05	COMPATIBLE	NOT_BREAKING	TN		NOT_BREAKING	TN	
+diff-06	COMPATIBLE	NOT_BREAKING	TN		NOT_BREAKING	TN	
+diff-07	COMPATIBLE	NOT_BREAKING	TN		NOT_BREAKING	TN	
+diff-08	BREAKING	BREAKING	TP		BREAKING	TP	
+diff-09	COMPATIBLE	NOT_BREAKING	TN		NOT_BREAKING	TN	
+diff-10	BREAKING	BREAKING	TP		BREAKING	TP	
+diff-11	BREAKING	BREAKING	TP		BREAKING	TP	
+diff-12	BREAKING	BREAKING	TP		BREAKING	TP	
+diff-13	BREAKING	BREAKING	TP		BREAKING	TP	
+diff-14	BREAKING	BREAKING	TP		BREAKING	TP	Caught: the old kind is unknown and the new one is keyword-only, which breaks whichever kind the old one had.
+diff-15	BREAKING	BREAKING	TP		NOT_BREAKING	IMPOSSIBLE_HTML	IMPOSSIBLE_HTML: with show_source off the old and new pages are byte-identical (modulo the build date) to the pages of the pair def a(*, x) -> def a(x), which the tool reads as NOT_BREAKING (scratch proof-15); the / marker is not on the page, so a catch here would flag that compatible pair.
+diff-16	BREAKING	BREAKING	TP		NOT_BREAKING	IMPOSSIBLE_HTML	IMPOSSIBLE_HTML: with show_source off the old and new pages are byte-identical (modulo the build date), both a(x), so the change is not on the page; they are the pages of the no-change pair def a(x) -> def a(x), which the tool reads as NOT_BREAKING (scratch proof-16).
+diff-17	BREAKING	BREAKING	TP		BREAKING	TP	Caught: the old kind is unknown and the new one is keyword-only, which breaks whichever kind the old one had.
+diff-18	COMPATIBLE	NOT_BREAKING	TN	show_source on: the source block keeps the / marker, so old is positional-only and new is var-positional, which is compatible.	NOT_BREAKING	TN	TN: old a(x) and new a(*x) read as a kind change, but the old kind is unknown without a source block and an unknown kind is not compared; no false alarm.
+diff-19	BREAKING	BREAKING	TP		NOT_BREAKING	IMPOSSIBLE_HTML	IMPOSSIBLE_HTML: with show_source off the old and new pages are byte-identical (modulo the build date) to diff-18's, which is COMPATIBLE; a catch here would be a false alarm on diff-18.
+diff-20	BREAKING	BREAKING	TP		BREAKING	TP	
+diff-21	BREAKING	BREAKING	TP		BREAKING	TP	
+diff-22	COMPATIBLE	NOT_BREAKING	TN		NOT_BREAKING	TN	
+diff-23	COMPATIBLE	NOT_BREAKING	TN		NOT_BREAKING	TN	
+diff-24	BREAKING	BREAKING	TP		BREAKING	TP	Caught: the old kind is unknown and the new one is **kwargs with no *args, which breaks whichever kind the old one had.
+diff-25	BREAKING	BREAKING	TP		BREAKING	TP	Caught: the old kind is unknown and the new one is **kwargs with no *args, which breaks whichever kind the old one had.
+diff-26	COMPATIBLE	NOT_BREAKING	TN		NOT_BREAKING	TN	
+diff-27	BREAKING	BREAKING	TP		BREAKING	TP	
+diff-28	COMPATIBLE	NOT_BREAKING	TN		NOT_BREAKING	TN	
+diff-29	COMPATIBLE	NOT_BREAKING	TN		NOT_BREAKING	TN	
+diff-30	BREAKING	BREAKING	TP		BREAKING	TP	
+diff-31	BREAKING	BREAKING	TP		BREAKING	TP	
+diff-32	BREAKING	BREAKING	TP		BREAKING	TP	
+diff-33	COMPATIBLE	NOT_BREAKING	TN		NOT_BREAKING	TN	
+removed-bases-individually	BREAKING	BREAKING	TP		BREAKING	TP	
+moving-members-parent	COMPATIBLE	NOT_BREAKING	TN		NOT_BREAKING	TN	
+override-base-first-override-changes	BREAKING	BREAKING	TP		BREAKING	TP	
+override-subclass-first-override-changes	BREAKING	BREAKING	TP		BREAKING	TP	
+override-base-first-base-and-override-change	BREAKING	BREAKING	TP		BREAKING	TP	
+override-subclass-first-base-and-override-change	BREAKING	BREAKING	TP		BREAKING	TP	
