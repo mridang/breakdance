@@ -1,0 +1,26 @@
+//! ATTRIBUTE_FINAL_ADDED: a class attribute gains `Final`.
+
+use super::testing::{class, member, package, run};
+use super_ast::languages::python::rules::attribute_final_added::*;
+use super_ast::model::Kind;
+
+/// The class `pkg.C` holding the attribute `pkg.C.a`, with the given modifier words.
+fn with(modifiers: &[&str]) -> super_ast::model::Snapshot {
+    let mut a = member("pkg.C.a", Kind::Field, "pkg.C");
+    a.modifiers = modifiers.iter().map(|m| m.to_string()).collect();
+    package(vec![class("pkg.C", "pkg"), a])
+}
+
+#[test]
+fn a_class_attribute_that_gains_final_is_one_finding() {
+    let findings = run(&AttributeFinalAdded, &with(&[]), &with(&["final"]));
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].symbol, "pkg.C.a");
+    assert_eq!(findings[0].message, "attribute pkg.C.a became final");
+}
+
+#[test]
+fn an_attribute_already_final_gives_no_finding() {
+    let findings = run(&AttributeFinalAdded, &with(&["final"]), &with(&["final"]));
+    assert!(findings.is_empty());
+}

@@ -1,13 +1,11 @@
-//! MEMBER_STATIC_REMOVED: a static method or a classmethod becomes an instance method, so it now
-//! expects a receiver.
-
+//! MEMBER_STATIC_REMOVED: a static method, a classmethod or a class attribute becomes an instance
+//! member, so the class no longer reaches it.
 use super::prelude::*;
 
-/// Catches a static method or a classmethod that becomes an instance method, so it now expects a
-/// receiver.
-/// Old: `@staticmethod def m()`; new: `def m(self)`.
-/// Calls such as `Class.m()` that worked before fail because the receiver is missing.
-/// Exceptions: a member whose scope does not change, and an instance method that becomes static
+/// Catches a static method, a classmethod or a class attribute that becomes an instance member.
+/// Old: `@staticmethod def m()`, or `class C: a = 1`; new: `def m(self)`, or `self.a = 1` only.
+/// Calls such as `Class.m()` or a read of `Class.a` that worked before fail.
+/// Exceptions: a member whose scope does not change, and an instance member that becomes static
 /// (see `MemberStaticAdded`).
 pub struct MemberStaticRemoved;
 
@@ -20,8 +18,13 @@ impl Compare for MemberStaticRemoved {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        PyChange::of(change).hits(MemberPair::is_function, |pair| {
+        let py = PyChange::of(change);
+        let methods = py.hits(MemberPair::is_function, |pair| {
             Scope::change(pair, |scope| scope == Scope::Instance)
-        })
+        });
+        let attributes = py.hits(MemberPair::is_attribute, |pair| {
+            Scope::change(pair, |scope| scope == Scope::Instance)
+        });
+        methods.into_iter().chain(attributes).collect()
     }
 }

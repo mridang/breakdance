@@ -25,6 +25,14 @@ impl<'a> PyChange<'a> {
         }
     }
 
+    /// Whether the old member sits in a class, such as a method or an attribute of a class.
+    pub(crate) fn in_class(&self, pair: &MemberPair<'a>) -> bool {
+        self.change
+            .old()
+            .parent_of(pair.old)
+            .is_some_and(|owner| MemberPair::griffe(owner.kind()) == Some("class"))
+    }
+
     /// Old public members of shared containers that the new side no longer has.
     pub(crate) fn removed(&self) -> Vec<&'a Symbol> {
         let new = self.change.new();
@@ -185,7 +193,7 @@ impl<'a> MemberPair<'a> {
     /// The word for the Griffe kind a symbol kind is compared as: `module`, `class`, `function`,
     /// `attribute` or `type_alias`. `None` for a kind Griffe's diff does not compare, so such a
     /// symbol never forms a pair.
-    fn griffe(kind: Option<SymbolKind>) -> Option<&'static str> {
+    pub(crate) fn griffe(kind: Option<SymbolKind>) -> Option<&'static str> {
         use SymbolKind as K;
         Some(match kind? {
             K::Package => "module",
@@ -217,6 +225,11 @@ impl<'a> MemberPair<'a> {
     /// Whether both sides are functions.
     pub(crate) fn is_function(&self) -> bool {
         self.kinds == ("function", "function")
+    }
+
+    /// Whether both sides are attributes, such as a class attribute or a module variable.
+    pub(crate) fn is_attribute(&self) -> bool {
+        self.kinds == ("attribute", "attribute")
     }
 
     /// Whether both sides are classes.

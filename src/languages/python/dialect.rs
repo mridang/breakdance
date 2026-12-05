@@ -30,6 +30,7 @@ const SOURCES: PageSpec = PageSpec::new(
             Field::within("file", BLOCKS, Read::With(Source::file)).many(),
             Field::within("line", BLOCKS, Read::With(Source::line)).many(),
             Field::within("def", BLOCKS, Read::With(Source::definition)),
+            Field::within("decorators", BLOCKS, Read::Each(Source::decorators)).many(),
         ]),
     )
     .requiring("path")],
@@ -119,7 +120,10 @@ impl PyDialect {
     pub(super) fn read_page(text: &str) -> Result<Vec<Entry<PySig>>> {
         let reader = Reader { dialect: PyDialect };
         let entries = reader.objects(&Page::parse(text))?;
-        let defs = Definitions(Self::read_definitions(text));
+        let defs = Definitions {
+            definitions: Self::read_definitions(text),
+            decorators: Self::read_decorators(text),
+        };
         Ok(entries.into_iter().map(|e| defs.apply(e)).collect())
     }
 
@@ -137,6 +141,29 @@ impl PyDialect {
                 let path = object.values.text("path")?.to_string();
                 let def = object.values.text("def")?.to_string();
                 Some((path, def))
+            })
+            .collect()
+    }
+
+    /// The decorators the source blocks of one rendered page write above their definitions, each
+    /// with the dotted path of the object it belongs to, by name without its arguments.
+    pub(super) fn read_decorators(text: &str) -> Vec<(String, Vec<String>)> {
+        let page = Page::parse(text);
+        let Some(values) = SOURCES.read(Node(page.root())) else {
+            return vec![];
+        };
+        values
+            .members
+            .iter()
+            .filter_map(|object| {
+                let path = object.values.text("path")?.to_string();
+                let names = object
+                    .values
+                    .list("decorators")
+                    .iter()
+                    .map(String::from)
+                    .collect();
+                Some((path, names))
             })
             .collect()
     }
@@ -169,24 +196,40 @@ impl PyDialect {
     }
 }
 
-/// The definitions a page's source blocks hold, by the dotted path of their object. The heading of
-/// a function can drop the `/` that marks its positional-only parameters; its definition keeps it.
-struct Definitions(Vec<(String, String)>);
+/// The definitions and decorators a page's source blocks hold, by the dotted path of their object.
+/// The heading of a function can drop the `/` that marks its positional-only parameters; its
+/// definition keeps it. A decorator the heading does not show, such as `@final`, is read here.
+struct Definitions {
+    /// The text after the `def` keyword of each definition.
+    definitions: Vec<(String, String)>,
+    /// The decorator names above each definition or class.
+    decorators: Vec<(String, Vec<String>)>,
+}
 
 impl Definitions {
     /// The entry with its members, and its parameters restored from its definition when the
     /// heading lost the positional-only marker.
     fn apply(&self, e: Entry<PySig>) -> Entry<PySig> {
         let members = e.members.into_iter().map(|m| self.apply(m)).collect();
-        let definition = self.0.iter().find(|(path, _)| *path == e.path);
+        let definition = self.definitions.iter().find(|(path, _)| *path == e.path);
         let params = match (e.kind, definition) {
             ("function", Some((_, def))) => Self::restored(e.sig.params, def),
             ("function", None) => Self::unsettled(e.sig.params),
             _ => e.sig.params,
         };
+        let finals = self.decorators.iter().any(|(path, names)| {
+            *path == e.path && names.iter().any(|n| n.rsplit('.').next() == Some("final"))
+        });
+        let labels = e
+            .labels
+            .iter()
+            .cloned()
+            .chain(finals.then(|| "final".to_string()))
+            .collect();
         Entry {
             sig: PySig { params, ..e.sig },
             members,
+            labels,
             ..e
         }
     }
@@ -254,6 +297,26 @@ impl Source {
         let code = block.first("pre")?.text();
         let at = code.find("def ")?;
         Some(code[at + 4..].to_string())
+    }
+
+    /// The decorators written above the definition a source block holds, by name without their
+    /// arguments, such as `final` for `@typing.final`. The code's last `pre` holds the code, after
+    /// any block of line numbers.
+    fn decorators(block: Node<'_>) -> Vec<String> {
+        if Self::file(block).is_none() {
+            return vec![];
+        }
+        let Some(code) = block.all("pre").last().map(|pre| pre.raw_text()) else {
+            return vec![];
+        };
+        code.lines()
+            .map(str::trim)
+            .take_while(|line| line.starts_with('@'))
+            .map(|line| {
+                let name = line.trim_start_matches('@');
+                name.split('(').next().unwrap_or("").trim().to_string()
+            })
+            .collect()
     }
 
     /// The elements that number the lines of a highlighted block, in the table, inline and

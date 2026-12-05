@@ -153,3 +153,38 @@ fn a_source_block_settles_a_positional_only_parameter_the_heading_drops() {
     let page = function_page("a(x)", Some("def a(x, /): ..."));
     assert_eq!(kinds_of(&page), vec![ArgKind::PositionalOnly]);
 }
+
+/// A page whose class and method sources write `@final` above their definitions, and whose
+/// function writes `@typing.final` with an argument-less name and a second decorator.
+const DECORATED: &str = r#"
+<div class="doc doc-object doc-class">
+<h2 id="pkg.mod.C" class="doc doc-heading"><code>C</code></h2>
+<div class="doc doc-contents">
+<details class="mkdocstrings-source"><summary>Source code in <code>src/pkg/mod.py</code></summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@final</span>
+class C: ...</code></pre></div></details>
+<div class="doc doc-children">
+<div class="doc doc-object doc-function">
+<h3 id="pkg.mod.C.run" class="doc doc-heading"><code>run()</code></h3>
+<div class="doc doc-contents">
+<details class="quote"><summary>Source code in <code>src/pkg/mod.py</code></summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@functools.cache</span>
+<span class="nd">@typing.final</span>
+def run(self): ...</code></pre></div>
+</details></div></div>
+</div></div></div>
+"#;
+
+#[test]
+fn source_blocks_give_the_decorators_above_each_definition() {
+    assert_eq!(
+        PyDialect::read_decorators(DECORATED),
+        vec![
+            ("pkg.mod.C".to_string(), vec!["final".to_string()]),
+            (
+                "pkg.mod.C.run".to_string(),
+                vec!["functools.cache".to_string(), "typing.final".to_string()]
+            ),
+        ]
+    );
+}

@@ -23,7 +23,7 @@ fn a_removed_return_annotation_is_one_finding() {
 }
 
 #[test]
-fn a_different_return_annotation_gives_no_finding() {
+fn a_changed_return_annotation_is_one_finding() {
     let old = package(vec![function(
         "pkg.f",
         Kind::Function,
@@ -37,6 +37,30 @@ fn a_different_return_annotation_gives_no_finding() {
         "pkg",
         vec![],
         Some("str"),
+    )]);
+    let findings = run(&ReturnTypeChanged, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(
+        findings[0].message,
+        "return type of pkg.f changed: int -> str"
+    );
+}
+
+#[test]
+fn a_return_annotation_widened_to_none_gives_no_finding() {
+    let old = package(vec![function(
+        "pkg.f",
+        Kind::Function,
+        "pkg",
+        vec![],
+        Some("int"),
+    )]);
+    let new = package(vec![function(
+        "pkg.f",
+        Kind::Function,
+        "pkg",
+        vec![],
+        Some("int | None"),
     )]);
     assert!(run(&ReturnTypeChanged, &old, &new).is_empty());
 }

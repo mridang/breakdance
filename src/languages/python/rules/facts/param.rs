@@ -1,6 +1,7 @@
 //! The details the Python parameter rules report on the parameter lists of an old and a new
 //! function.
 
+use super::annotation::Annotation;
 use crate::ir::rules::core::param::Param;
 
 /// The parameter lists of a function pair. Each method returns one detail per parameter the rule
@@ -117,8 +118,8 @@ impl<'a> ParamChange<'a> {
     pub(crate) fn type_changed(&self) -> Vec<String> {
         self.details(|o, n| {
             let (from, to) = (o.type_text()?, n.type_text()?);
-            let widened = to == format!("{from} | None") || to == format!("Optional[{from}]");
-            (from != to && !widened).then(|| format!("{}: {from} -> {to}", o.name()))
+            let change = Annotation::between(from, to)?;
+            (!change.widens()).then(|| format!("{}: {from} -> {to}", o.name()))
         })
     }
 

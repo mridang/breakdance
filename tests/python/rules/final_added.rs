@@ -1,0 +1,52 @@
+//! CLASS_FINAL_ADDED and METHOD_FINAL_ADDED: a class or a method gains `@final`.
+
+use super::testing::{class, member, package, run};
+use super_ast::languages::python::rules::class_final_added::*;
+use super_ast::languages::python::rules::method_final_added::*;
+use super_ast::model::{Kind, Snapshot};
+
+/// The class `pkg.C` with the given modifier words, holding the method `pkg.C.m`, which takes
+/// `method_modifiers`.
+fn with(class_modifiers: &[&str], method_modifiers: &[&str]) -> Snapshot {
+    let mut c = class("pkg.C", "pkg");
+    c.modifiers = class_modifiers.iter().map(|m| m.to_string()).collect();
+    let mut m = member("pkg.C.m", Kind::Method, "pkg.C");
+    m.modifiers = method_modifiers.iter().map(|m| m.to_string()).collect();
+    package(vec![c, m])
+}
+
+#[test]
+fn a_class_that_gains_final_is_one_finding() {
+    let findings = run(&ClassFinalAdded, &with(&[], &[]), &with(&["final"], &[]));
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].symbol, "pkg.C");
+    assert_eq!(findings[0].message, "class pkg.C became final");
+}
+
+#[test]
+fn a_class_already_final_gives_no_finding() {
+    let findings = run(
+        &ClassFinalAdded,
+        &with(&["final"], &[]),
+        &with(&["final"], &[]),
+    );
+    assert!(findings.is_empty());
+}
+
+#[test]
+fn a_method_that_gains_final_is_one_finding() {
+    let findings = run(&MethodFinalAdded, &with(&[], &[]), &with(&[], &["final"]));
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].symbol, "pkg.C.m");
+    assert_eq!(findings[0].message, "method pkg.C.m became final");
+}
+
+#[test]
+fn a_method_already_final_gives_no_finding() {
+    let findings = run(
+        &MethodFinalAdded,
+        &with(&[], &["final"]),
+        &with(&[], &["final"]),
+    );
+    assert!(findings.is_empty());
+}

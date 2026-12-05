@@ -54,3 +54,29 @@ fn an_unchanged_scope_gives_no_finding() {
     assert!(run(&MemberStaticAdded, &old, &old).is_empty());
     assert!(run(&MemberStaticRemoved, &old, &old).is_empty());
 }
+
+/// A class attribute `pkg.C.a` with the given modifier words, inside the class `pkg.C`.
+fn attribute(modifiers: &[&str]) -> super_ast::model::Symbol {
+    let mut s = member("pkg.C.a", Kind::Field, "pkg.C");
+    s.modifiers = modifiers.iter().map(|m| m.to_string()).collect();
+    s
+}
+
+#[test]
+fn a_class_attribute_that_becomes_an_instance_attribute_is_one_finding() {
+    let old = package(vec![class("pkg.C", "pkg"), attribute(&["static"])]);
+    let new = package(vec![class("pkg.C", "pkg"), attribute(&[])]);
+    let findings = run(&MemberStaticRemoved, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(
+        findings[0].message,
+        "member pkg.C.a changed scope: static -> instance"
+    );
+}
+
+#[test]
+fn an_instance_attribute_that_becomes_a_class_attribute_gives_no_finding() {
+    let old = package(vec![class("pkg.C", "pkg"), attribute(&[])]);
+    let new = package(vec![class("pkg.C", "pkg"), attribute(&["static"])]);
+    assert!(run(&MemberStaticRemoved, &old, &new).is_empty());
+}

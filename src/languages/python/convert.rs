@@ -512,11 +512,11 @@ impl<'a> Converter<'a> {
     ) -> Vec<Symbol> {
         let kind = self.class_kind(node, scope, 0);
         let class = Symbol {
-            modifiers: if node.has_label("dataclass") {
-                vec!["dataclass".into()]
-            } else {
-                vec![]
-            },
+            modifiers: [("dataclass", "dataclass"), ("final", "final")]
+                .into_iter()
+                .filter(|(label, _)| node.has_label(label))
+                .map(|(_, modifier)| modifier.to_string())
+                .collect(),
             deprecated: node.deprecation(),
             supertypes: node
                 .item
@@ -738,6 +738,13 @@ impl<'a> Converter<'a> {
         } else {
             (declared, value.map(String::from))
         };
+        let class_level = cx.in_class() && !cx.in_enum() && node.has_label("class-attribute");
+        let modifiers = modifiers
+            .into_iter()
+            .chain(class_level.then(|| "static".to_string()))
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
         let symbol = Symbol {
             ty,
             modifiers,
@@ -781,17 +788,22 @@ impl Object {
         Ext::new().flag("location.derived", derived).apply(symbol)
     }
 
-    /// The modifier words the labels name, sorted and without repeats.
+    /// The modifier words the labels name, sorted and without repeats. A property with no
+    /// `writable` label has no setter, so it is read-only.
     fn modifiers(&self) -> Vec<String> {
+        let readonly = (self.has_label("property") && !self.has_label("writable"))
+            .then(|| "readonly".to_string());
         [
             ("async", "async"),
             ("classmethod", "classmethod"),
             ("staticmethod", "static"),
             ("abstractmethod", "abstract"),
+            ("final", "final"),
         ]
         .into_iter()
         .filter(|(label, _)| self.has_label(label))
         .map(|(_, modifier)| modifier.to_string())
+        .chain(readonly)
         .collect::<BTreeSet<_>>()
         .into_iter()
         .collect()

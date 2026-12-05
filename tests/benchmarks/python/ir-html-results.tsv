@@ -31,7 +31,7 @@ diff-29	COMPATIBLE	NOT_BREAKING	TN		NOT_BREAKING	TN
 diff-30	BREAKING	BREAKING	TP		BREAKING	TP	
 diff-31	BREAKING	BREAKING	TP		BREAKING	TP	
 diff-32	BREAKING	BREAKING	TP		BREAKING	TP	
-diff-33	COMPATIBLE	NOT_BREAKING	TN		NOT_BREAKING	TN	
+diff-33	BREAKING	NOT_BREAKING	FN	RELABELLED BREAKING (label was COMPATIBLE, from griffe, which never compares return annotations). Proof: with `def a() -> int` (old) and `def a() -> str` (new), a consumer `from pkg import a` / `value: int = a()` type-checks against old and fails against new with mypy 1.19.1: `use.py:3: error: Incompatible types in assignment (expression has type "str", variable has type "int")`. IMPOSSIBLE_HTML in the default render: the page shows `a()` without the return annotation (show_signature_annotations is off by default). With show_signature_annotations on the page shows `a() -> str: ...` and RETURN_TYPE_CHANGED catches it (see the annotation run in the notes).	NOT_BREAKING	FN	Same as the default render: no return annotation on the page.
 removed-bases-individually	BREAKING	BREAKING	TP		BREAKING	TP	
 moving-members-parent	COMPATIBLE	NOT_BREAKING	TN		NOT_BREAKING	TN	
 override-base-first-override-changes	BREAKING	BREAKING	TP		BREAKING	TP	

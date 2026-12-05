@@ -8,9 +8,15 @@
 mod facts;
 mod prelude;
 
+pub mod attribute_final_added;
+pub mod attribute_type_changed;
+pub mod class_final_added;
+pub mod enum_member_value_changed;
 pub mod interface_member_added;
 pub mod member_static_added;
 pub mod member_static_removed;
+pub mod method_abstract_added;
+pub mod method_final_added;
 pub mod object_declaration_removed;
 pub mod object_kind_changed;
 pub mod parameter_declaration_removed;
@@ -20,6 +26,7 @@ pub mod parameter_order_changed;
 pub mod parameter_required_added;
 pub mod parameter_required_changed;
 pub mod parameter_type_changed;
+pub mod property_readonly_added;
 pub mod return_type_changed;
 pub mod type_supertype_removed;
 
@@ -42,5 +49,12 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(member_static_added::MemberStaticAdded),
         Box::new(member_static_removed::MemberStaticRemoved),
         Box::new(interface_member_added::InterfaceMemberAdded),
+        Box::new(attribute_type_changed::AttributeTypeChanged),
+        Box::new(method_abstract_added::MethodAbstractAdded),
+        Box::new(attribute_final_added::AttributeFinalAdded),
+        Box::new(property_readonly_added::PropertyReadonlyAdded),
+        Box::new(enum_member_value_changed::EnumMemberValueChanged),
+        Box::new(class_final_added::ClassFinalAdded),
+        Box::new(method_final_added::MethodFinalAdded),
     ]
 }
