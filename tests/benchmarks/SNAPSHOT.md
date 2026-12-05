@@ -8,26 +8,30 @@ Counts are TP (breaking change caught), FN (breaking change missed), FP (false a
 
 ## Run of 2026-12-05: HTML only, zero false alarms
 
-Scored on HTML input only, from the per-language `ir-html-results.tsv` files. Java was not re-measured
-(its case sources are lost), so its row is the last record. PHP is tracked separately.
+Scored on HTML input only, from the per-language `ir-html-results.tsv` files. Java, Dart and Python
+case sources are now kept in `tests/benchmarks/<lang>/cases/` with `labels.tsv`. PHP is tracked
+separately.
 
 | Language | Cases | Caught | Missed | False alarms | Notes |
 | --- | --- | --- | --- | --- | --- |
-| Rust | 287 | 177 | 94 | 0 | 15 cases built with `RUSTC_BOOTSTRAP=1` on stable 1.96. `associated_items_hidden_from_public_api` relabelled breaking. |
+| Rust | 287 | 187 | 84 | 0 | 15 cases built with `RUSTC_BOOTSTRAP=1` on stable 1.96. `associated_items_hidden_from_public_api` relabelled breaking. The misses need rule families not yet written (defaulted generics, repr, auto traits, features). |
 | Swift | 25 | 15 | 0 | 0 | `c18_var_to_let` relabelled breaking. `spm06_nonvended_target` is IMPOSSIBLE_HTML. |
-| Dart | 27 | 9 | 1 | 0 | 7 ERR: Flutter SDK missing (pub get), and dart doc 9.0.6 crashes on some inputs. `narrowing_params` missed. Reconstructed and unverified: `experimental_removed`, `enum_add_ctor_tostring`, `sqflite_common_2_3_to_2_4_ignore_required`. Possible lost catches, unverified: `experimental_added`, `sqflite_common_2_3_to_2_4_required`. |
+| Dart | 30 | 15 | 0 | 0 | Cases from dart_apitool's test suite and real pub packages; every public library is read. `experimental_removed` and `sqflite_common_2_3_to_2_4_ignore_required` relabelled breaking. 4 ERR, no HTML produced: dartdoc aborts on `enum_add_ctor_tostring`, `enum_remove_ctor_tostring` and `native_data_assets`, and `static_add`'s upstream source is invalid Dart. |
 | .NET | 19 | 14 | 0 | 0 | |
 | Ruby | 22 | 12 | 1 | 0 | Missed: case 22, an RBS-only type. Case 09 is review severity only. |
 | TypeScript | 20 | 13 | 0 | 0 | |
 | Go | 32 | 15 | 1 | 0 | The miss is `whole`, IMPOSSIBLE_HTML: pkgsite does not render unexported methods. |
-| Python | 39 | 27 | 0 | 0 | Needs mkdocstrings `show_source` on. Fixed in 139682c. |
-| Java | 52 (50 scored) | 30 | 0 | 0 | Last record, not re-measured. C049 and C051 are review severity only. C002 and C034 are ERR. |
+| Python | 39 | 27 | 0 | 0 | With `show_source` on (the default). With it off: 24 caught, 0 false alarms, and diff-15, diff-16 and diff-19 are IMPOSSIBLE_HTML. |
+| Java | 69 | 40 | 0 | 0 | Rebuilt from japicmp's test base; identical with and without `-linksource`. Annotation cases not included (japicmp gives no verdict for them). |
 | PHP | | | | | Tracked separately. |
 
 Relabels, each with the proof that the new label is right:
 
 - **Rust, `associated_items_hidden_from_public_api`:** now breaking. A consumer calling
   `reader().read_inferred()` compiles against the old version and fails against the new with E0599.
+- **Dart, `experimental_removed` and `sqflite_common_2_3_to_2_4_ignore_required`:** now breaking. A
+  consumer calling the removed `ClassD.newMethod()`, and an implementer of `DatabaseExecutor`, compile
+  against one side and fail against the other.
 - **Swift, `c18_var_to_let`:** now breaking. With swiftc 6.2.4, `var s = S(); s.a = 5` compiles against
   the old module and fails against the new with "cannot assign to property: 'a' is a 'let' constant".
 
@@ -36,6 +40,8 @@ IMPOSSIBLE_HTML cases (the fact is not in the page, so no HTML run can decide th
 - **Go, `whole`:** the deciding fact is the unexported method `m1` on `WI1` and `WS1`, which pkgsite never renders.
 - **Swift, `spm06_nonvended_target`:** product membership is only in `Package.swift`, and no rendered
   page says whether `Qux` is vended.
+- **Python, diff-15, diff-16 and diff-19 with `show_source` off:** their pages are byte-identical to
+  pages of compatible changes, because mkdocstrings drops a trailing `/` from headings.
 
 The sections below are historical: their JSON inputs no longer exist, so they cannot be rerun.
 
