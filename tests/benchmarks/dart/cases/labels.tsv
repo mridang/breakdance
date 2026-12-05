@@ -1,0 +1,31 @@
+case	label	note
+dynamic_to_object	none	dart_apitool test package; entry file name normalised on both sides
+dynamic_from_object	breaking	dart_apitool test package; entry file name normalised on both sides
+experimental_removed	breaking	relabelled from none: the dart_apitool pair also removes ClassD.newMethod; consumer proof in ir-html-results.tsv
+experimental_added	breaking	dart_apitool test package; the pair also adds ClassD.newMethod to an implementable class
+experimental_only_removed	none	reconstruction: only the @experimental annotations differ; ClassD has no sealed and no newMethod
+sealed_removed	breaking	dart_apitool test package; the break is ClassD.newMethod removed
+sealed_added	breaking	dart_apitool test package; the break is ClassD.newMethod added to an implementable class
+field_to_property	breaking	dart_apitool test package
+library_rename	none	dart_apitool test package; a library rename without an entry point change
+operators_self	none	dart_apitool test package
+records_changed	breaking	dart_apitool test package
+return_narrowing	none	dart_apitool test package
+return_widening	breaking	dart_apitool test package
+static_add	none	dart_apitool test package
+widening_params	none	dart_apitool test package; entry file name normalised on both sides
+narrowing_params	breaking	dart_apitool test package; entry file name normalised on both sides
+enum_add_ctor_tostring	none	dart_apitool test package; dart doc aborts on the side with the private constructor and field val
+enum_remove_ctor_tostring	none	dart_apitool test package; dart doc aborts on the side with the private constructor and field val
+enum_add_ctor_tostring_recon	none	reconstruction: enum gains a public const constructor and no field; ClassA gains toString
+enum_remove_ctor_tostring_recon	none	reconstruction, reversed direction
+sentry_5_0_to_5_1	none	pub.dev archives
+sentry_5_1_to_6_0	breaking	pub.dev archives
+sqflite_common_2_3_to_2_4_required	breaking	pub.dev archives; rawQueryCursor and queryCursor added to the abstract DatabaseExecutor in library sqlite_api
+sqflite_common_2_3_to_2_4_ignore_required	breaking	relabelled from none: same pair as the required case; an implementer of DatabaseExecutor misses 2 more members
+xterm_2_5pre_to_2_6	breaking	pub.dev archives; needs the Flutter SDK
+xterm_1_3_to_2_0	breaking	pub.dev archives; needs the Flutter SDK
+cloud_firestore_4_3_1_to_4_3_2	none	pub.dev archives; needs the Flutter SDK
+http2_2_3_0_to_git	none	pub.dev 2.3.0 against git commit aeb506cb
+native_data_assets	none	git commits 0924cb0e and 29cf243b, subdirectory pkgs/data_assets
+device_info_plus_platform_interface_2_2_to_2_4	breaking	pub.dev archives; needs the Flutter SDK
