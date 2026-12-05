@@ -1,12 +1,15 @@
 //! The MEMBER_VISIBILITY_NARROWED breakage rule, one of the Java rules over the IR.
 
 use super::prelude::*;
+use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::vocab::Visibility;
 
 /// Catches a public or protected method, constructor, field, constant or enum constant of a public
 /// class that narrows to a lower access level.
 /// Example: `public void run()` becomes `private void run()`.
 /// It breaks users because callers outside the class can no longer reach the member.
-/// Exceptions: members of a non-public container, and members whose kind changed on the same id.
+/// Exceptions: members of a non-public container, members whose kind changed on the same id, and
+/// protected members of a final class, which no subclass can reach.
 pub struct MemberVisibilityNarrowed;
 
 impl Compare for MemberVisibilityNarrowed {
@@ -26,12 +29,22 @@ impl Compare for MemberVisibilityNarrowed {
             SymbolKind::EnumMember,
         ];
         let containers = change.old().public_symbols();
-        let members = containers.flat_map(|container| change.old().children(container.qualified()));
-        let found = members.filter(|old| {
+        let members = containers.flat_map(|container| {
+            let subclassable = !container.has_modifier("final");
+            change
+                .old()
+                .children(container.qualified())
+                .into_iter()
+                .map(move |member| (member, subclassable))
+        });
+        let found = members.filter(|&(old, subclassable)| {
             let new = change.new().get(old.qualified());
+            let reachable = subclassable || old.visibility() == Some(Visibility::Public);
             old.is_any(&kinds)
+                && reachable
                 && new.is_some_and(|new| old.shares_kind(new, &kinds) && old.narrows_to(new))
         });
-        change.report(found.collect())
+        let found: Vec<&Symbol> = found.map(|(old, _)| old).collect();
+        change.report(found)
     }
 }

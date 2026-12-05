@@ -50,3 +50,72 @@ fn a_member_that_narrows_its_access_is_reported() {
         ["p.C#m()"]
     );
 }
+
+#[test]
+fn a_protected_method_of_a_public_class_that_becomes_private_is_reported() {
+    let old = snapshot(vec![
+        container("public"),
+        method("p.C#m()", "protected", &[]),
+    ]);
+    let new = snapshot(vec![container("public"), method("p.C#m()", "private", &[])]);
+    assert_eq!(
+        reported(&run(&MemberVisibilityNarrowed, &old, &new)),
+        ["p.C#m()"]
+    );
+}
+
+#[test]
+fn a_protected_method_that_becomes_package_private_is_reported() {
+    let old = snapshot(vec![
+        container("public"),
+        method("p.C#m()", "protected", &[]),
+    ]);
+    let new = snapshot(vec![
+        container("public"),
+        method("p.C#m()", "internal", &[]),
+    ]);
+    assert_eq!(
+        reported(&run(&MemberVisibilityNarrowed, &old, &new)),
+        ["p.C#m()"]
+    );
+}
+
+#[test]
+fn a_protected_method_of_a_final_class_is_not_reported() {
+    let final_class = sym("p.C", "class", "public", None, &["final"]);
+    let old = snapshot(vec![
+        final_class.clone(),
+        method("p.C#m()", "protected", &[]),
+    ]);
+    let new = snapshot(vec![final_class, method("p.C#m()", "private", &[])]);
+    assert!(run(&MemberVisibilityNarrowed, &old, &new).is_empty());
+}
+
+#[test]
+fn a_public_method_of_a_final_class_that_becomes_private_is_reported() {
+    let final_class = sym("p.C", "class", "public", None, &["final"]);
+    let old = snapshot(vec![final_class.clone(), method("p.C#m()", "public", &[])]);
+    let new = snapshot(vec![final_class, method("p.C#m()", "private", &[])]);
+    assert_eq!(
+        reported(&run(&MemberVisibilityNarrowed, &old, &new)),
+        ["p.C#m()"]
+    );
+}
+
+#[test]
+fn an_inherited_protected_method_narrowed_in_its_superclass_is_reported_once() {
+    let old = snapshot(vec![
+        sym("p.B", "class", "public", None, &[]),
+        sym("p.B#m()", "method", "protected", Some("p.B"), &[]),
+        with_base(sym("p.C", "class", "public", None, &[])),
+    ]);
+    let new = snapshot(vec![
+        sym("p.B", "class", "public", None, &[]),
+        sym("p.B#m()", "method", "private", Some("p.B"), &[]),
+        with_base(sym("p.C", "class", "public", None, &[])),
+    ]);
+    assert_eq!(
+        reported(&run(&MemberVisibilityNarrowed, &old, &new)),
+        ["p.B#m()"]
+    );
+}
