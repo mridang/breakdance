@@ -2,6 +2,7 @@
 
 use super::convert::Conversion;
 use super::page::RustPage;
+use super::source_page::SourcePage;
 use crate::model::Snapshot;
 use anyhow::{Context, Result, ensure};
 
@@ -12,11 +13,15 @@ pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
         .iter()
         .filter_map(|text| RustPage::read(text))
         .collect();
+    let sources: Vec<SourcePage> = pages
+        .iter()
+        .filter_map(|text| SourcePage::read(text))
+        .collect();
     ensure!(
         !read.is_empty(),
         "rust: no rustdoc HTML pages in the input (pass the .html files `cargo doc` writes)"
     );
     let root = (read.iter().find(|page| page.is_root()))
         .context("rust: no crate root page (index.html) among the pages")?;
-    Ok(Conversion::new(&read).snapshot(root))
+    Ok(Conversion::new(&read, &sources).snapshot(root))
 }

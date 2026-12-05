@@ -34,7 +34,7 @@ enum_repr_int_added	BREAKING	NOT_BREAKING	FN
 enum_repr_int_changed	BREAKING	NOT_BREAKING	FN	
 enum_repr_int_removed	BREAKING	NOT_BREAKING	FN	
 enum_repr_transparent_removed	BREAKING	NOT_BREAKING	FN	
-enum_repr_variant_discriminant_changed	BREAKING	NOT_BREAKING	FN	
+enum_repr_variant_discriminant_changed	BREAKING	BREAKING	TP	ENUM_DISCRIMINANT_CHANGED: rustdoc writes the discriminant of every fieldless variant (`First = 2`), so the changed number is in the HTML
 enum_struct_field_hidden_from_public_api	BREAKING	BREAKING	TP	
 enum_struct_variant_added	BREAKING	BREAKING	TP	
 enum_struct_variant_changed_kind	BREAKING	BREAKING	TP	
@@ -82,7 +82,7 @@ function_generics_reordered	BREAKING	BREAKING	TP
 function_like_proc_macro_missing	BREAKING	BREAKING	TP	
 function_marked_deprecated	BREAKING	NOT_BREAKING	FN	
 function_missing	BREAKING	BREAKING	TP	
-function_must_use_added	BREAKING	NOT_BREAKING	FN	
+function_must_use_added	BREAKING	NOT_BREAKING	FN	FUNCTION_MUST_USE_ADDED is review severity: #[must_use] read from the source page (the item page omits it). Label is BREAKING but a consumer with default lints still compiles (warning only), so the label is disputed, not relabelled
 function_must_use_removed	BREAKING	BREAKING	TP	
 function_no_longer_unsafe	BREAKING	NOT_BREAKING	FN	
 function_no_longer_variadic	BREAKING	BREAKING	TP	

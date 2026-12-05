@@ -3,8 +3,9 @@
 //! describes a rustdoc page as a spec and reads it through views, `decl` reads declaration text,
 //! `types` reads type text, and `convert` builds the snapshot from the pages.
 //!
-//! Pages are recognised by rustdoc's `generator` meta tag, so `all.html`, `help.html` and source
-//! pages give nothing. A symbol's id is its documented path: `crate::module::Item`, a field
+//! Pages are recognised by rustdoc's `generator` meta tag, so `all.html` and `help.html` give
+//! nothing. Source pages give only the `#[must_use]` marks on the functions and methods they
+//! number. A symbol's id is its documented path: `crate::module::Item`, a field
 //! `Type.field` (a tuple field `Type.0`), a variant `Enum::Variant` (its fields
 //! `Enum::Variant.field`), and a method, associated item or trait item `Type::name`. A re-export of
 //! the crate's own item adds its path to the item's `ext["reexported_as"]`; one of another crate's
@@ -31,6 +32,7 @@ pub mod parser;
 /// The Rust breaking-change rules.
 pub mod rules;
 /// Rust type text read into type references.
+mod source_page;
 mod types;
 
 pub use parser::adapt_html;

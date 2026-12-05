@@ -6,6 +6,7 @@
 
 use super::decl::{Callable, Generic, Text};
 use super::page::{Element, RustPage};
+use super::source_page::SourcePage;
 use super::types::Types;
 use crate::base::convert::{Ext, SnapshotBuilder};
 use crate::base::html::collapse_whitespace;
@@ -24,6 +25,8 @@ type Read = Result<Symbol, Unresolved>;
 pub(crate) struct Conversion<'a> {
     /// The rustdoc pages, in input order.
     pages: &'a [RustPage],
+    /// The source pages, which are the only pages that show `#[must_use]`.
+    sources: &'a [SourcePage],
 }
 
 impl<'a> Conversion<'a> {
@@ -38,8 +41,8 @@ impl<'a> Conversion<'a> {
     ];
 
     /// The conversion of the pages.
-    pub(crate) fn new(pages: &'a [RustPage]) -> Self {
-        Self { pages }
+    pub(crate) fn new(pages: &'a [RustPage], sources: &'a [SourcePage]) -> Self {
+        Self { pages, sources }
     }
 
     /// The snapshot of the crate whose root page is `root`. Each re-export of the crate's own item
@@ -47,7 +50,11 @@ impl<'a> Conversion<'a> {
     pub(crate) fn snapshot(&self, root: &RustPage) -> Snapshot {
         let read = self.pages.iter().flat_map(|page| Self::page(page));
         let (symbols, gaps): (Vec<Read>, Vec<Read>) = read.partition(Result::is_ok);
-        let symbols: Vec<Symbol> = symbols.into_iter().flatten().collect();
+        let symbols: Vec<Symbol> = symbols
+            .into_iter()
+            .flatten()
+            .map(|s| self.marked(s))
+            .collect();
         let ids = symbols.iter().enumerate().rev();
         let first: BTreeMap<&str, usize> = ids.map(|(at, s)| (s.id.as_str(), at)).collect();
         let (found, missing): (Vec<_>, Vec<_>) = self
@@ -528,6 +535,26 @@ impl<'a> Conversion<'a> {
             ext
         } else {
             ext.texts(key, items)
+        }
+    }
+
+    /// The symbol with `must_use` among its modifiers when it is a function or method whose source
+    /// line carries `#[must_use]`. The item page leaves the attribute out of its declaration, so
+    /// the source page of the file is the only page that shows it.
+    fn marked(&self, symbol: Symbol) -> Symbol {
+        let declared = symbol
+            .location
+            .as_ref()
+            .and_then(|at| {
+                let source = self.sources.iter().find(|src| src.file() == at.file)?;
+                Some(source.declares_must_use(at.line?))
+            })
+            .unwrap_or(false);
+        let callable = matches!(symbol.kind, Kind::Function | Kind::Method);
+        if declared && callable {
+            Self::modified(symbol, ["must_use".to_string()])
+        } else {
+            symbol
         }
     }
 

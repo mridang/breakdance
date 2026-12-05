@@ -64,3 +64,52 @@ fn a_field_inherits_the_file_of_its_item() {
     assert_eq!((at.file.as_str(), at.line), ("src/lib.rs", None));
     assert_eq!(x.ext.get("location.derived"), Some(&true.into()));
 }
+
+/// The page of a function `demo::make` whose heading links its source at line 3.
+const MAKE: &str = concat!(
+    r#"<!DOCTYPE html><html><head><meta name="generator" content="rustdoc">"#,
+    r#"<title>make in demo - Rust</title></head><body class="rustdoc fn"><main>"#,
+    r#"<section id="main-content" class="content"><div class="main-heading">"#,
+    r#"<span class="sub-heading"><a class="src" href="../src/demo/lib.rs.html#3">Source</a>"#,
+    r#"</span></div><pre class="rust item-decl"><code>pub fn make()</code></pre>"#,
+    r#"</section></main></body></html>"#
+);
+
+/// The source page of `src/lib.rs`, with `code` as its lines.
+fn source(code: &[&str]) -> String {
+    let body: String = code
+        .iter()
+        .enumerate()
+        .map(|(at, line)| format!("<a href=#{0} id={0} data-nosnippet>{0}</a>{line}\n", at + 1))
+        .collect();
+    format!(
+        r#"<!DOCTYPE html><html><head><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/lib.rs`."><title>lib.rs - source</title></head><body class="rustdoc source"><pre><code>{body}</code></pre></body></html>"#
+    )
+}
+
+/// A function whose source line has `#[must_use]` above it gains the modifier, read from the
+/// source page, since its item page does not show the attribute.
+#[test]
+fn a_function_under_a_must_use_attribute_gains_the_modifier() {
+    let page = source(&["// header", "#[must_use]", "pub fn make() {}"]);
+    let snapshot = adapt_html(&[CRATE, MAKE, &page]).unwrap();
+    let make = snapshot
+        .symbols
+        .iter()
+        .find(|s| s.id == "demo::make")
+        .unwrap();
+    assert!(make.modifiers.iter().any(|m| m == "must_use"));
+}
+
+/// A function whose source line has no attribute above it gains no modifier.
+#[test]
+fn a_function_with_no_attribute_in_its_source_gains_no_modifier() {
+    let page = source(&["// header", "#[inline]", "pub fn make() {}"]);
+    let snapshot = adapt_html(&[CRATE, MAKE, &page]).unwrap();
+    let make = snapshot
+        .symbols
+        .iter()
+        .find(|s| s.id == "demo::make")
+        .unwrap();
+    assert!(!make.modifiers.iter().any(|m| m == "must_use"));
+}

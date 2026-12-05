@@ -2,6 +2,7 @@
 //! two snapshots through the shared rules core. The few facts only Rust reads live in `facts`.
 
 mod constant_value_changed;
+mod enum_discriminant_changed;
 mod enum_discriminants_undefined;
 mod enum_exhaustive_added;
 mod enum_nonexhaustive_added;
@@ -12,6 +13,7 @@ mod facts;
 mod function_abi_changed;
 mod function_declaration_added;
 mod function_deprecation_added;
+mod function_must_use_added;
 mod function_unsafe_added;
 mod function_unsafe_removed;
 mod member_type_changed;
@@ -42,6 +44,7 @@ pub use crate::ir::rules::core::query::shapes::{AttributeQuery, ModifierQuery, R
 
 use crate::ir::rule::Rule;
 use constant_value_changed::ConstantValueChanged;
+use enum_discriminant_changed::EnumDiscriminantChanged;
 use enum_discriminants_undefined::EnumDiscriminantsUndefined;
 use enum_exhaustive_added::EnumExhaustiveAdded;
 use enum_nonexhaustive_added::EnumNonexhaustiveAdded;
@@ -51,6 +54,7 @@ use enum_variant_field_added::EnumVariantFieldAdded;
 use function_abi_changed::FunctionAbiChanged;
 use function_declaration_added::FunctionDeclarationAdded;
 use function_deprecation_added::FunctionDeprecationAdded;
+use function_must_use_added::FunctionMustUseAdded;
 use function_unsafe_added::FunctionUnsafeAdded;
 use function_unsafe_removed::FunctionUnsafeRemoved;
 use member_type_changed::MemberTypeChanged;
@@ -96,6 +100,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(EnumVariantAdded),
         Box::new(EnumVariantFieldAdded),
         Box::new(EnumDiscriminantsUndefined),
+        Box::new(EnumDiscriminantChanged),
         Box::new(EnumNonexhaustiveAdded),
         Box::new(FunctionUnsafeAdded),
         Box::new(FunctionAbiChanged),
@@ -105,6 +110,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(StructOpaqueAdded),
         Box::new(EnumExhaustiveAdded),
         Box::new(FunctionDeclarationAdded),
+        Box::new(FunctionMustUseAdded),
         Box::new(UnionDeclarationAdded),
         Box::new(TypeDeprecationAdded),
         Box::new(TraitDeprecationAdded),

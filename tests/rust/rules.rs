@@ -1,6 +1,7 @@
 //! Rule-level Rust tests: each rule run on pairs of snapshots through the public rule set.
 
 mod constant_value_changed;
+mod enum_discriminant_changed;
 mod enum_discriminants_undefined;
 mod enum_exhaustive_added;
 mod enum_nonexhaustive_added;
@@ -10,6 +11,7 @@ mod enum_variant_field_added;
 mod function_abi_changed;
 mod function_declaration_added;
 mod function_deprecation_added;
+mod function_must_use_added;
 mod function_unsafe_added;
 mod function_unsafe_removed;
 mod member_type_changed;
