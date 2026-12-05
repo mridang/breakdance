@@ -13,10 +13,10 @@ diff-11	BREAKING	BREAKING	TP
 diff-12	BREAKING	BREAKING	TP	
 diff-13	BREAKING	BREAKING	TP	
 diff-14	BREAKING	BREAKING	TP	
-diff-15	BREAKING	BREAKING	TP	
-diff-16	BREAKING	BREAKING	TP	
+diff-15	BREAKING	BREAKING	TP	fixed: the heading drops the / marker; the source block keeps it
+diff-16	BREAKING	BREAKING	TP	fixed: the heading drops the / marker; the source block keeps it
 diff-17	BREAKING	BREAKING	TP	
-diff-18	COMPATIBLE	NOT_BREAKING	TN	
+diff-18	COMPATIBLE	NOT_BREAKING	TN	fixed: the heading drops the / marker; the source block keeps it (was a false alarm)
 diff-19	BREAKING	BREAKING	TP	
 diff-20	BREAKING	BREAKING	TP	
 diff-21	BREAKING	BREAKING	TP	
