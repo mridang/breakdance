@@ -18,6 +18,12 @@ impl<'a> Annotation<'a> {
     pub(crate) fn widens(&self) -> bool {
         self.to == format!("{} | None", self.from) || self.to == format!("Optional[{}]", self.from)
     }
+
+    /// Whether the new text only narrows the old one: the old text is `T | None` or `Optional[T]`
+    /// and the new text is `T`. Every value the new annotation accepts was accepted before.
+    pub(crate) fn narrows(&self) -> bool {
+        self.from == format!("{} | None", self.to) || self.from == format!("Optional[{}]", self.to)
+    }
 }
 
 #[cfg(test)]

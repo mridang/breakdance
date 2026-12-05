@@ -1,14 +1,16 @@
 //! RETURN_TYPE_CHANGED: Griffe reports only a return annotation that disappears. A changed one is
-//! reported here as well, with the widening exception the parameter type rule uses.
+//! reported here as well. A return may only narrow safely, so the narrowing exception is the
+//! reverse of the widening exception the parameter type rule makes.
 
 use super::prelude::*;
 
 /// Catches a return annotation that disappears, or that changes to a different type text.
 /// Old: `def f() -> int`; new: `def f()`, or `def f() -> str`.
 /// Code that uses the result as the old type no longer type-checks.
-/// Exceptions: widening the old annotation to `| None` or `Optional[...]`, the same exception the
-/// parameter type rule makes. An annotation present on one side only is reported only when it
-/// disappears.
+/// Exceptions: narrowing the old annotation from `T | None` or `Optional[T]` to `T`, since every
+/// value the new annotation returns the old one returned too. Widening to `| None` is reported,
+/// because callers that use the result as the old type break on `None`. An annotation present on
+/// one side only is reported only when it disappears.
 pub struct ReturnTypeChanged;
 
 impl Compare for ReturnTypeChanged {
@@ -24,7 +26,7 @@ impl Compare for ReturnTypeChanged {
             match (pair.old.returns(), pair.new.returns()) {
                 (Some(old), None) => Some(format!("{old} -> (none)")),
                 (Some(old), Some(new)) => Annotation::between(old, new)
-                    .filter(|change| !change.widens())
+                    .filter(|change| !change.narrows())
                     .map(|_| format!("{old} -> {new}")),
                 (None, _) => None,
             }
