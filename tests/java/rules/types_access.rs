@@ -2,9 +2,8 @@
 
 use super::builders::*;
 use super::support::*;
-use super_ast::ir::rules::object_declaration_removed::ObjectDeclarationRemoved;
-use super_ast::languages::java::rules::class_kind_changed::ClassKindChanged;
 use super_ast::languages::java::rules::class_visibility_narrowed::ClassVisibilityNarrowed;
+use super_ast::languages::java::rules::top_level_type_removed::TopLevelTypeRemoved;
 use super_ast::languages::java::rules::type_supertype_removed::TypeSupertypeRemoved;
 
 #[test]
@@ -56,13 +55,39 @@ fn a_supertype_still_reached_through_a_new_supertype_is_not_reported() {
 }
 
 #[test]
-fn a_type_removed_from_the_new_side_is_left_to_object_declaration_removed() {
+fn a_removed_public_top_level_class_is_reported() {
     let old = snapshot(vec![class("p.A", "public", &[])]);
     let new = snapshot(vec![]);
-    assert!(run(&ClassKindChanged, &old, &new).is_empty());
-    assert!(run(&TypeSupertypeRemoved, &old, &new).is_empty());
-    assert_eq!(
-        reported(&run(&ObjectDeclarationRemoved, &old, &new)),
-        ["p.A"]
-    );
+    assert_eq!(reported(&run(&TopLevelTypeRemoved, &old, &new)), ["p.A"]);
+}
+
+#[test]
+fn a_removed_public_top_level_interface_with_no_members_is_reported() {
+    let old = snapshot(vec![sym("p.I", "interface", "public", None, &[])]);
+    let new = snapshot(vec![]);
+    assert_eq!(reported(&run(&TopLevelTypeRemoved, &old, &new)), ["p.I"]);
+}
+
+#[test]
+fn a_package_private_top_level_class_is_not_reported() {
+    let old = snapshot(vec![class("p.A", "internal", &[])]);
+    let new = snapshot(vec![]);
+    assert!(run(&TopLevelTypeRemoved, &old, &new).is_empty());
+}
+
+#[test]
+fn a_removed_nested_type_is_left_to_type_nested_removed() {
+    let old = snapshot(vec![
+        class("p.Outer", "public", &[]),
+        sym("p.Outer.Inner", "class", "public", Some("p.Outer"), &[]),
+    ]);
+    let new = snapshot(vec![class("p.Outer", "public", &[])]);
+    assert!(run(&TopLevelTypeRemoved, &old, &new).is_empty());
+}
+
+#[test]
+fn a_top_level_type_that_is_still_declared_is_not_reported() {
+    let old = snapshot(vec![class("p.A", "public", &[])]);
+    let new = snapshot(vec![class("p.A", "public", &["final"])]);
+    assert!(run(&TopLevelTypeRemoved, &old, &new).is_empty());
 }

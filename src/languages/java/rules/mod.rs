@@ -56,6 +56,8 @@ pub mod return_type_changed;
 pub mod superclass_field_removed;
 /// The SUPERCLASS_METHOD_REMOVED breakage rule.
 pub mod superclass_method_removed;
+/// The TOP_LEVEL_TYPE_REMOVED breakage rule.
+pub mod top_level_type_removed;
 /// The TYPE_NESTED_REMOVED breakage rule.
 pub mod type_nested_removed;
 /// The TYPE_SUPERTYPE_REMOVED breakage rule.
@@ -79,6 +81,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(constructor_declaration_removed::ConstructorDeclarationRemoved),
         Box::new(enum_constant_removed::EnumConstantRemoved),
         Box::new(type_nested_removed::TypeNestedRemoved),
+        Box::new(top_level_type_removed::TopLevelTypeRemoved),
         Box::new(type_supertype_removed::TypeSupertypeRemoved),
         Box::new(method_static_added::MethodStaticAdded),
         Box::new(method_static_removed::MethodStaticRemoved),
