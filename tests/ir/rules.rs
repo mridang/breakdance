@@ -11,7 +11,7 @@ fn rules_lists_object_declaration_removed_for_a_language_with_exit_0() {
         ),
         "{out}"
     );
-    assert_eq!(out.lines().count(), 14, "{out}");
+    assert_eq!(out.lines().count(), 21, "{out}");
 }
 
 #[test]
