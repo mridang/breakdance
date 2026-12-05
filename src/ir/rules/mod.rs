@@ -52,6 +52,9 @@ pub fn unexplained(
     reported: &[super::rule::Finding],
 ) -> anyhow::Result<Vec<super::rule::Finding>> {
     match language {
+        "php" => core::unexplained::findings::<crate::languages::php::rules::coverage::Php>(
+            conn, pair, reported,
+        ),
         _ => core::unexplained::findings::<core::unexplained::Generic>(conn, pair, reported),
     }
 }

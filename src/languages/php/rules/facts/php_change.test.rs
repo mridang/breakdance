@@ -1,4 +1,5 @@
 use super::*;
+use crate::ir::rules::core::param::Param;
 
 #[test]
 fn a_private_member_is_never_api() {
@@ -39,4 +40,33 @@ fn a_narrower_or_different_type_does_not_accept_the_other() {
     assert!(!PhpChange::accepts("int", "?int"));
     assert!(!PhpChange::accepts("int", ""));
     assert!(!PhpChange::accepts("int|string", "mixed"));
+}
+
+#[test]
+fn a_parameter_list_that_keeps_its_names_lost_only_trailing_ones() {
+    let one = vec![Param::new(0, "one".into(), Some("int".into()))];
+    let two = vec![
+        Param::new(0, "one".into(), Some("int".into())),
+        Param::new(1, "options".into(), Some("array".into())),
+    ];
+    assert!(PhpChange::kept_in_place(&two, &one));
+}
+
+#[test]
+fn a_parameter_list_that_renames_a_kept_parameter_is_not_kept_in_place() {
+    let old = vec![
+        Param::new(0, "a".into(), Some("int".into())),
+        Param::new(1, "b".into(), Some("int".into())),
+    ];
+    let new = vec![Param::new(0, "c".into(), Some("int".into()))];
+    assert!(!PhpChange::kept_in_place(&old, &new));
+}
+
+#[test]
+fn a_missing_property_default_reads_as_null() {
+    assert!(PhpChange::same_default("", "null"));
+    assert!(PhpChange::same_default("null", ""));
+    assert!(PhpChange::same_default("", ""));
+    assert!(!PhpChange::same_default("", "1"));
+    assert!(!PhpChange::same_default("1", "2"));
 }

@@ -29,7 +29,7 @@ impl Compare for ParameterDeclarationRemoved {
         PhpChange::of(change).callable_hits(|pair| {
             let (old, new) = (pair.old.params(), pair.new.params());
             let shrank = new.len() < old.len();
-            let trailing = old.iter().zip(new).all(|(o, n)| o.name() == n.name());
+            let trailing = PhpChange::kept_in_place(old, new);
             let gone = old
                 .iter()
                 .filter(|o| new.iter().all(|n| n.name() != o.name()));

@@ -22,8 +22,13 @@ impl Compare for PropertyDefaultChanged {
 
     fn hits(change: &Change) -> Vec<Hit> {
         PhpChange::of(change).attribute_hits(SymbolKind::Property, |_, (_, old), (_, new)| {
-            let [old, new] = [old, new].map(|v| if v.is_empty() { "null" } else { v });
-            (old != new).then(|| format!("{old} -> {new}"))
+            (!PhpChange::same_default(old, new)).then(|| {
+                format!(
+                    "{} -> {}",
+                    PhpChange::default_text(old),
+                    PhpChange::default_text(new)
+                )
+            })
         })
     }
 }

@@ -3,6 +3,7 @@
 
 use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::param::Param;
 use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::vocab::{Modifier, SymbolKind, Visibility};
 
@@ -126,6 +127,22 @@ impl<'a> PhpChange<'a> {
     /// Whether `old` is `new` with `null` added, `new|null`, compared without case.
     pub(crate) fn is_null_of(old: &str, new: &str) -> bool {
         old.eq_ignore_ascii_case(&format!("{new}|null"))
+    }
+
+    /// Whether the new parameter list keeps the names of the old one wherever both have a
+    /// parameter, so every parameter it lost is a trailing one.
+    pub(crate) fn kept_in_place(old: &[Param], new: &[Param]) -> bool {
+        old.iter().zip(new).all(|(o, n)| o.name() == n.name())
+    }
+
+    /// The default value a property reads as: a missing one is `null`.
+    pub(crate) fn default_text(value: &str) -> &str {
+        if value.is_empty() { "null" } else { value }
+    }
+
+    /// Whether two property default values are the same, a missing one counting as `null`.
+    pub(crate) fn same_default(old: &str, new: &str) -> bool {
+        Self::default_text(old) == Self::default_text(new)
     }
 
     /// Whether a parameter type change is breaking: any change when `binds` the implementers,

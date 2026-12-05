@@ -4,6 +4,7 @@
 mod facts;
 mod prelude;
 
+pub(crate) mod coverage;
 mod class_abstract_added;
 mod class_final_added;
 mod class_internal_added;
