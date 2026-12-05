@@ -2,10 +2,12 @@
 //! two snapshots through the shared rules core. The few facts only Rust reads live in `facts`.
 
 mod constant_value_changed;
+mod enum_discriminants_undefined;
 mod enum_exhaustive_added;
 mod enum_nonexhaustive_added;
 mod enum_nonexhaustive_removed;
 mod enum_variant_added;
+mod enum_variant_field_added;
 mod facts;
 mod function_abi_changed;
 mod function_declaration_added;
@@ -39,10 +41,12 @@ pub use crate::ir::rules::core::query::shapes::{AttributeQuery, ModifierQuery, R
 
 use crate::ir::rule::Rule;
 use constant_value_changed::ConstantValueChanged;
+use enum_discriminants_undefined::EnumDiscriminantsUndefined;
 use enum_exhaustive_added::EnumExhaustiveAdded;
 use enum_nonexhaustive_added::EnumNonexhaustiveAdded;
 use enum_nonexhaustive_removed::EnumNonexhaustiveRemoved;
 use enum_variant_added::EnumVariantAdded;
+use enum_variant_field_added::EnumVariantFieldAdded;
 use function_abi_changed::FunctionAbiChanged;
 use function_declaration_added::FunctionDeclarationAdded;
 use function_deprecation_added::FunctionDeprecationAdded;
@@ -88,6 +92,8 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(ParameterTypeChanged),
         Box::new(ReturnTypeChanged),
         Box::new(EnumVariantAdded),
+        Box::new(EnumVariantFieldAdded),
+        Box::new(EnumDiscriminantsUndefined),
         Box::new(EnumNonexhaustiveAdded),
         Box::new(FunctionUnsafeAdded),
         Box::new(FunctionAbiChanged),

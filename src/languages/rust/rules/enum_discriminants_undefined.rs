@@ -1,0 +1,41 @@
+//! Breakage rule `ENUM_DISCRIMINANTS_UNDEFINED`.
+
+use super::facts::Discriminants;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+
+/// A public enum that had defined discriminants no longer does.
+///
+/// Example: a fieldless enum gains a `Fields(u8)` variant, a `Drop` impl, or a `#[non_exhaustive]`
+/// variant, so `Enum as u8` no longer compiles.
+///
+/// Why it breaks: downstream code that reads the discriminant through a numeric cast stops
+/// compiling.
+///
+/// Exceptions: enums whose discriminants were already undefined on the old side. Rustdoc does not
+/// write the explicit discriminant of a variant that has fields, so a change that only adds one is
+/// not visible in the documentation and is not reported.
+pub struct EnumDiscriminantsUndefined;
+
+impl Compare for EnumDiscriminantsUndefined {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "ENUM_DISCRIMINANTS_UNDEFINED",
+        severity: Severity::Breaking,
+        category: Category::Type,
+        message: "public {symbol} lost defined discriminants: {detail}",
+    };
+
+    fn hits(change: &Change) -> Vec<Hit> {
+        change
+            .pairs(&["enum"])
+            .into_iter()
+            .filter_map(|p| {
+                let before = Discriminants::of(change.old(), p.old);
+                let after = Discriminants::of(change.new(), p.new);
+                let causes = after.causes();
+                (before.defined() && !causes.is_empty())
+                    .then(|| Hit::about(p.new, causes.join(", ")))
+            })
+            .collect()
+    }
+}

@@ -16,7 +16,7 @@ derive_helper_attr_removed	BREAKING	NOT_BREAKING	FN
 derive_proc_macro_missing	BREAKING	BREAKING	TP	
 derive_trait_impl_removed	BREAKING	BREAKING	TP	
 enum_changed_kind	BREAKING	BREAKING	TP	
-enum_discriminant_loss_combinations	BREAKING	NOT_BREAKING	FN	no rule on master for discriminant loss (ENUM_DISCRIMINANTS_UNDEFINED_*); the recorded TP came from a state without this rule in the tree
+enum_discriminant_loss_combinations	BREAKING	BREAKING	TP	ENUM_DISCRIMINANTS_UNDEFINED catches the Drop, field and non_exhaustive causes. The explicit non-unit discriminant cause is IMPOSSIBLE_HTML: rustdoc writes no `= N` on a variant that has fields, and the enum page is byte-identical with `Explicit() = 2` changed to `Explicit()` (proof: scratchpad fp2-rust/proof-explicit). The case is still decided by the other causes.
 enum_discriminant_no_longer_defined	BREAKING	BREAKING	TP	
 enum_discriminants_undefined_drop	BREAKING	BREAKING	TP	
 enum_discriminants_undefined_non_unit_explicit_discriminant	BREAKING	BREAKING	TP	
@@ -25,7 +25,7 @@ enum_must_use_added	BREAKING	NOT_BREAKING	FN
 enum_must_use_removed	BREAKING	BREAKING	TP	
 enum_no_longer_non_exhaustive	BREAKING	BREAKING	TP	
 enum_no_repr_variant_discriminant_changed	BREAKING	BREAKING	TP	
-enum_non_exhaustive_struct_variant_field_added	BREAKING	NOT_BREAKING	FN	
+enum_non_exhaustive_struct_variant_field_added	BREAKING	BREAKING	TP	ENUM_VARIANT_FIELD_ADDED: a field added to a variant whose new side is not non_exhaustive. Before the variant-attribute fix this was caught by accident, through the enum-level non_exhaustive that the variant's attribute leaked onto.
 enum_non_exhaustive_tuple_variant_changed_kind	BREAKING	BREAKING	TP	
 enum_non_exhaustive_tuple_variant_field_added	BREAKING	BREAKING	TP	
 enum_non_exhaustive_variant_added	BREAKING	BREAKING	TP	
