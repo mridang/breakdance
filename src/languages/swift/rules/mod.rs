@@ -2,8 +2,10 @@
 //! snapshots: a symbol is public API when it is public and every ancestor is public too, which is
 //! what SwiftPM's diagnose counts. Each rule owns one breaking kind from `breaking/swift.txt`.
 
+mod argument_label_changed;
 mod class_final_added;
 mod constant_value_changed;
+mod discardable_result_removed;
 mod enum_case_added;
 mod facts;
 mod generic_constraint_added;
@@ -28,8 +30,10 @@ mod return_type_changed;
 mod type_supertype_removed;
 
 use crate::ir::rule::Rule;
+use argument_label_changed::ArgumentLabelChanged;
 use class_final_added::ClassFinalAdded;
 use constant_value_changed::ConstantValueChanged;
+use discardable_result_removed::DiscardableResultRemoved;
 use enum_case_added::EnumCaseAdded;
 use generic_constraint_added::GenericConstraintAdded;
 use member_final_added::MemberFinalAdded;
@@ -76,5 +80,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(ParameterDefaultChanged),
         Box::new(ParameterKindChanged),
         Box::new(ParameterReferenceChanged),
+        Box::new(ArgumentLabelChanged),
+        Box::new(DiscardableResultRemoved),
     ]
 }

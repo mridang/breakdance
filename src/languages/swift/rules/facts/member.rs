@@ -23,6 +23,13 @@ pub(crate) trait Member {
     /// or an empty one when it records only a value. Nothing when the symbol has a signature or
     /// neither a type nor a value.
     fn declared_type(&self) -> Option<&str>;
+
+    /// The call-site label of each parameter in position order, `_` for none, when the snapshot
+    /// records them for a callable.
+    fn labels(&self) -> Option<Vec<String>>;
+
+    /// Whether the callable is marked `@discardableResult`, so callers may drop its result.
+    fn is_discardable(&self) -> bool;
 }
 
 impl Member for Symbol {
@@ -54,5 +61,13 @@ impl Member for Symbol {
             (false, Some(written), _) => Some(written),
             (false, None, Some(_)) => Some(""),
         }
+    }
+
+    fn labels(&self) -> Option<Vec<String>> {
+        serde_json::from_str(self.shape().attribute("ext.param_labels")?).ok()
+    }
+
+    fn is_discardable(&self) -> bool {
+        self.shape().attribute("ext.discardable_result") == Some("true")
     }
 }

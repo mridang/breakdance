@@ -138,3 +138,19 @@ fn a_member_without_a_source_link_takes_its_containers_file() {
     assert_eq!(at(2), file(None));
     assert_eq!((at(3), at(4)), (None, None));
 }
+
+#[test]
+/// A callable whose declaration writes `@discardableResult` records it as a flag; others do not.
+fn discardable_result_is_recorded_as_a_flag() {
+    let decl = "<section class='declaration'><pre class='source'><code>\
+        <span class='token-attribute'>@discardableResult</span> \
+        <span class='token-keyword'>func</span> <span class='token-identifier'>f</span>()\
+        </code></pre></section>";
+    let pages = [
+        page("m/f()", "Function", &["M"], "f()", decl),
+        page("m/g()", "Function", &["M"], "g()", ""),
+    ];
+    let snapshot = Conversion::new(&pages).snapshot(&[]);
+    assert_eq!(snapshot.symbols[0].ext["discardable_result"], json!(true));
+    assert!(!snapshot.symbols[1].ext.contains_key("discardable_result"));
+}

@@ -205,6 +205,10 @@ impl<'a> Conversion<'a> {
             .text("declaration", collapse_whitespace(decl.text()))
             .text_opt("container", container)
             .text_opt("protocol_requirement", requirement)
+            .flag(
+                "discardable_result",
+                decl.annotations().iter().any(|a| a == "@discardableResult"),
+            )
     }
 
     /// The model kind of a page. A function outside any type is a function and a method inside
