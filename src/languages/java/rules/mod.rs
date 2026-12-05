@@ -30,6 +30,8 @@ pub mod field_declaration_removed;
 pub mod field_final_added;
 /// The FIELD_STATIC_ADDED breakage rule.
 pub mod field_static_added;
+/// The FIELD_STATIC_AND_OVERRIDES_STATIC breakage rule.
+pub mod field_static_overrides_static;
 /// The FIELD_STATIC_REMOVED breakage rule.
 pub mod field_static_removed;
 /// The FIELD_TYPE_CHANGED breakage rule.
@@ -89,5 +91,6 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(interface_method_added::InterfaceMethodAdded),
         Box::new(class_requirement_added::ClassRequirementAdded),
         Box::new(method_now_abstract::MethodNowAbstract),
+        Box::new(field_static_overrides_static::FieldStaticOverridesStatic),
     ]
 }

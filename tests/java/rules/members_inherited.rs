@@ -2,6 +2,7 @@
 
 use super::builders::*;
 use super::support::*;
+use super_ast::languages::java::rules::field_static_overrides_static::FieldStaticOverridesStatic;
 use super_ast::languages::java::rules::method_declaration_removed::MethodDeclarationRemoved;
 use super_ast::languages::java::rules::superclass_field_removed::SuperclassFieldRemoved;
 use super_ast::languages::java::rules::superclass_method_removed::SuperclassMethodRemoved;
@@ -37,4 +38,34 @@ fn an_inherited_public_field_lost_is_reported_on_the_container() {
         sym("p.B", "class", "public", None, &[]),
     ]);
     assert_eq!(reported(&run(&SuperclassFieldRemoved, &old, &new)), [C]);
+}
+
+#[test]
+fn a_static_field_that_hides_a_superclass_static_field_is_reported() {
+    let old = snapshot(vec![
+        with_base(container("public")),
+        sym("p.B", "class", "public", None, &[]),
+        sym("p.B.f", "field", "public", Some("p.B"), &["static"]),
+    ]);
+    let new = snapshot(vec![
+        with_base(container("public")),
+        sym("p.B", "class", "public", None, &[]),
+        sym("p.B.f", "field", "public", Some("p.B"), &["static"]),
+        sym("p.C.f", "field", "public", Some(C), &["static"]),
+    ]);
+    assert_eq!(
+        reported(&run(&FieldStaticOverridesStatic, &old, &new)),
+        ["p.C.f"]
+    );
+}
+
+#[test]
+fn a_static_field_the_class_already_had_is_not_reported() {
+    let old = snapshot(vec![
+        with_base(container("public")),
+        sym("p.B", "class", "public", None, &[]),
+        sym("p.B.f", "field", "public", Some("p.B"), &["static"]),
+        sym("p.C.f", "field", "public", Some(C), &["static"]),
+    ]);
+    assert!(run(&FieldStaticOverridesStatic, &old, &old).is_empty());
 }
