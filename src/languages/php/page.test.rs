@@ -104,3 +104,14 @@ title="\IE">IE</abbr></a></span></h2>"#;
 fn a_page_without_a_header_relation_has_no_supertypes() {
     assert!(page("", "").supertypes().is_empty());
 }
+
+#[test]
+fn a_reference_operator_before_the_name_marks_a_by_reference_return() {
+    let by_ref = r#"<span class="phpdocumentor-signature__reference-operator">&amp;</span>
+<span class="phpdocumentor-signature__name">m</span>()"#;
+    let marked = page("", &method(by_ref));
+    assert!(marked.members()[0].returns_by_ref());
+    let by_value = r#"<span class="phpdocumentor-signature__name">m</span>()"#;
+    let plain = page("", &method(by_value));
+    assert!(!plain.members()[0].returns_by_ref());
+}

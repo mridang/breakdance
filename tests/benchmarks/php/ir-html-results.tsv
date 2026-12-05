@@ -123,16 +123,16 @@ P120	referenceToValueOnRenamedParameter()	BREAKING	TP	PARAMETER_REFERENCE_CHANGE
 P121	addedParameter()	BREAKING	TP	PARAMETER_REQUIRED_ADDED addedparameter()
 P122	N1\C::changed1()	BREAKING	TP	PARAMETER_REFERENCE_CHANGED n1\c::changed1()
 P123	N1\C::changed2()	BREAKING	TP	PARAMETER_REFERENCE_CHANGED n1\c::changed2()
-P124	changed()	BREAKING	FN	
+P124	changed()	BREAKING	TP	PARAMETER_DEFAULT_CHANGED changed()
 P125	defaultAdded()	COMPATIBLE	TN	
 P126	defaultRemoved()	BREAKING	TP	PARAMETER_REQUIRED_CHANGED defaultremoved()
-P127	defaultTypeChanged()	BREAKING	FN	
+P127	defaultTypeChanged()	BREAKING	TP	PARAMETER_DEFAULT_CHANGED defaulttypechanged()
 P128	notChanged()	COMPATIBLE	TN	
 P129	namesChanged()	BREAKING	FN	
-P130	orderChanged()	BREAKING	FN	
+P130	orderChanged()	BREAKING	TP	PARAMETER_DEFAULT_CHANGED orderchanged(); PARAMETER_DEFAULT_CHANGED orderchanged()
 P131	positionOfOptionalParameterChanged()	COMPATIBLE	TN	
-P132	C::changed1()	BREAKING	FN	
-P133	C::changed2()	BREAKING	FN	
+P132	C::changed1()	BREAKING	TP	PARAMETER_DEFAULT_CHANGED c::changed1()
+P133	C::changed2()	BREAKING	TP	PARAMETER_DEFAULT_CHANGED c::changed2()
 P134	C::notChangedNewInitializer()	COMPATIBLE	TN	
 P135	C::notChangedNewEnum()	COMPATIBLE	TN	
 P136	C::changedNewEnumAndNewInitializer()	BREAKING	FN	
@@ -182,12 +182,12 @@ P179	parameterMadeOptionalMidSignature()	COMPATIBLE	TN
 P180	untouched()	COMPATIBLE	TN	
 P181	N1\C::changed1()	BREAKING	TP	PARAMETER_REQUIRED_ADDED n1\c::changed1()
 P182	N1\C::changed2()	BREAKING	TP	PARAMETER_REQUIRED_ADDED n1\c::changed2()
-P183	valueToReference()	BREAKING	FN	
-P184	referenceToValue()	BREAKING	FN	
+P183	valueToReference()	BREAKING	TP	RETURN_REFERENCE_CHANGED valuetoreference()
+P184	referenceToValue()	BREAKING	TP	RETURN_REFERENCE_CHANGED referencetovalue()
 P185	valueToValue()	COMPATIBLE	TN	
 P186	referenceToReference()	COMPATIBLE	TN	
-P187	N1\C::changed1()	BREAKING	FN	
-P188	N1\C::changed2()	BREAKING	FN	
+P187	N1\C::changed1()	BREAKING	TP	RETURN_REFERENCE_CHANGED n1\c::changed1()
+P188	N1\C::changed2()	BREAKING	TP	RETURN_REFERENCE_CHANGED n1\c::changed2()
 P189	changed()	BREAKING	TP	RETURN_TYPE_CHANGED changed(); RETURN_TYPE_CHANGED n1\changed(); RETURN_TYPE_CHANGED n2\changed(); RETURN_TYPE_CHANGED n3\changed()
 P190	untouched()	COMPATIBLE	TN	
 P191	N1\changed()	BREAKING	TP	RETURN_TYPE_CHANGED changed(); RETURN_TYPE_CHANGED n1\changed(); RETURN_TYPE_CHANGED n2\changed(); RETURN_TYPE_CHANGED n3\changed()

@@ -364,6 +364,13 @@ impl<'a> Article<'a> {
     }
 
     /// Whether the signature shows the word before the name, such as `static`.
+    /// Whether the signature shows a reference operator before the name, so the callable returns
+    /// by reference: `function &name()` or `static function &name()`.
+    pub(crate) fn returns_by_ref(&self) -> bool {
+        self.signature("head").unwrap_or("").contains('&')
+    }
+
+    /// Whether the signature has the word, as its own whitespace-separated token.
     pub(crate) fn has_word(&self, word: &str) -> bool {
         let head = self.signature("head").unwrap_or("");
         head.split_whitespace().any(|w| w == word)

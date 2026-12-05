@@ -169,3 +169,55 @@ fn a_default_that_a_required_parameter_follows_is_not_breaking() {
     )];
     assert!(run("PARAMETER_REQUIRED_CHANGED", old, new).is_empty());
 }
+
+/// An optional parameter with the given default value.
+fn valued(name: &str, value: &str) -> ModelParam {
+    ModelParam {
+        default: Some(value.into()),
+        ..defaulted(name)
+    }
+}
+
+#[test]
+fn a_changed_default_of_an_optional_parameter_is_breaking() {
+    let old = vec![callable(
+        "A",
+        "m",
+        Vis::Public,
+        vec![valued("a", "1")],
+        None,
+    )];
+    let new = vec![callable(
+        "A",
+        "m",
+        Vis::Public,
+        vec![valued("a", "2")],
+        None,
+    )];
+    assert_eq!(
+        messages("PARAMETER_DEFAULT_CHANGED", old, new),
+        vec![(
+            "A::m".to_string(),
+            "default value of A::m changed: a: 1 -> 2".to_string()
+        )]
+    );
+}
+
+#[test]
+fn a_changed_default_that_a_required_parameter_follows_is_not_breaking() {
+    let old = vec![callable(
+        "A",
+        "m",
+        Vis::Public,
+        vec![valued("a", "1"), param("b", ParamKind::Positional, None)],
+        None,
+    )];
+    let new = vec![callable(
+        "A",
+        "m",
+        Vis::Public,
+        vec![valued("a", "2"), param("b", ParamKind::Positional, None)],
+        None,
+    )];
+    assert!(run("PARAMETER_DEFAULT_CHANGED", old, new).is_empty());
+}

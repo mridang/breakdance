@@ -49,7 +49,7 @@ fn php_runs_the_shared_rule_and_its_kinds() {
         .iter()
         .map(|r| r.id())
         .collect();
-    assert_eq!(ids.len(), 34);
+    assert_eq!(ids.len(), 35);
     assert_eq!(ids[0], "OBJECT_DECLARATION_REMOVED");
     assert_eq!(ids[1], "TYPE_SUPERTYPE_REMOVED");
 }

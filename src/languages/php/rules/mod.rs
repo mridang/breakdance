@@ -21,6 +21,7 @@ mod method_final_added;
 mod method_scope_changed;
 mod method_visibility_narrowed;
 mod parameter_declaration_removed;
+mod parameter_default_changed;
 mod parameter_kind_changed;
 mod parameter_reference_changed;
 mod parameter_required_added;
@@ -69,6 +70,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(parameter_declaration_removed::ParameterDeclarationRemoved),
         Box::new(parameter_required_added::ParameterRequiredAdded),
         Box::new(parameter_required_changed::ParameterRequiredChanged),
+        Box::new(parameter_default_changed::ParameterDefaultChanged),
         Box::new(parameter_kind_changed::ParameterKindChanged),
         Box::new(interface_method_added::InterfaceMethodAdded),
         Box::new(function_internal_added::FunctionInternalAdded),
