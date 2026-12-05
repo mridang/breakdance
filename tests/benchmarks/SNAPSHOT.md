@@ -6,6 +6,39 @@ only repeated when the code under test changes. Each row names where the result 
 Counts are TP (breaking change caught), FN (breaking change missed), FP (false alarm) and TN
 (non-breaking case left alone). "IR" is the typed rules over the IR (`super-ast ir check`).
 
+## Run of 2026-12-05: HTML only, zero false alarms
+
+Scored on HTML input only, from the per-language `ir-html-results.tsv` files. Java was not re-measured
+(its case sources are lost), so its row is the last record. PHP is tracked separately.
+
+| Language | Cases | Caught | Missed | False alarms | Notes |
+| --- | --- | --- | --- | --- | --- |
+| Rust | 287 | 177 | 94 | 0 | 15 cases built with `RUSTC_BOOTSTRAP=1` on stable 1.96. `associated_items_hidden_from_public_api` relabelled breaking. |
+| Swift | 25 | 15 | 0 | 0 | `c18_var_to_let` relabelled breaking. `spm06_nonvended_target` is IMPOSSIBLE_HTML. |
+| Dart | 27 | 9 | 1 | 0 | 7 ERR: Flutter SDK missing (pub get), and dart doc 9.0.6 crashes on some inputs. `narrowing_params` missed. Reconstructed and unverified: `experimental_removed`, `enum_add_ctor_tostring`, `sqflite_common_2_3_to_2_4_ignore_required`. Possible lost catches, unverified: `experimental_added`, `sqflite_common_2_3_to_2_4_required`. |
+| .NET | 19 | 14 | 0 | 0 | |
+| Ruby | 22 | 12 | 1 | 0 | Missed: case 22, an RBS-only type. Case 09 is review severity only. |
+| TypeScript | 20 | 13 | 0 | 0 | |
+| Go | 32 | 15 | 1 | 0 | The miss is `whole`, IMPOSSIBLE_HTML: pkgsite does not render unexported methods. |
+| Python | 39 | 27 | 0 | 0 | Needs mkdocstrings `show_source` on. Fixed in 139682c. |
+| Java | 52 (50 scored) | 30 | 0 | 0 | Last record, not re-measured. C049 and C051 are review severity only. C002 and C034 are ERR. |
+| PHP | | | | | Tracked separately. |
+
+Relabels, each with the proof that the new label is right:
+
+- **Rust, `associated_items_hidden_from_public_api`:** now breaking. A consumer calling
+  `reader().read_inferred()` compiles against the old version and fails against the new with E0599.
+- **Swift, `c18_var_to_let`:** now breaking. With swiftc 6.2.4, `var s = S(); s.a = 5` compiles against
+  the old module and fails against the new with "cannot assign to property: 'a' is a 'let' constant".
+
+IMPOSSIBLE_HTML cases (the fact is not in the page, so no HTML run can decide them):
+
+- **Go, `whole`:** the deciding fact is the unexported method `m1` on `WI1` and `WS1`, which pkgsite never renders.
+- **Swift, `spm06_nonvended_target`:** product membership is only in `Package.swift`, and no rendered
+  page says whether `Qux` is vended.
+
+The sections below are historical: their JSON inputs no longer exist, so they cannot be rerun.
+
 ## Comparison with the original tools (same cases)
 
 - **Java, japicmp 0.27.0:** tuning 15 / 0 / 0 / 11, held-out 15 / 0 / 0 / 9. IR HTML and IR JSON
