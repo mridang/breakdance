@@ -36,6 +36,15 @@ impl InterfaceMemberAdded {
             && Self::is_visible(parent)
     }
 
+    /// Whether the old snapshot declares the parent as a type others could implement. A type the
+    /// old snapshot does not declare, or declared as final, has no implementer the member breaks.
+    fn was_implementable(change: &Change, parent: &Symbol) -> bool {
+        change
+            .old()
+            .get(parent.qualified())
+            .is_some_and(Self::is_implementable)
+    }
+
     /// Whether an implementer must provide the member: a visible instance method, property or
     /// field.
     fn is_obligation(member: &Symbol) -> bool {
@@ -58,8 +67,11 @@ impl Compare for InterfaceMemberAdded {
     fn hits(change: &Change) -> Vec<Hit> {
         let new = change.new();
         let added = change.added_by_name().into_iter().filter(|member| {
-            new.parent_of(member)
-                .is_some_and(|parent| Self::is_implementable(parent) && Self::is_obligation(member))
+            new.parent_of(member).is_some_and(|parent| {
+                Self::is_implementable(parent)
+                    && Self::was_implementable(change, parent)
+                    && Self::is_obligation(member)
+            })
         });
         Hit::distinct(added.map(Hit::at).collect())
     }

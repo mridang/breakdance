@@ -22,6 +22,23 @@ fn a_member_added_to_an_abstract_class_is_added_to_implementable() {
 }
 
 #[test]
+fn a_member_of_a_class_new_to_the_snapshot_is_not_added_to_implementable() {
+    let old = snapshot(vec![class("Other")]);
+    let abstract_c = with_modifiers(class("C"), &["abstract"]);
+    let new = snapshot(vec![abstract_c, method("C", "extra", &[], None)]);
+    assert!(run("INTERFACE_MEMBER_ADDED", &old, &new).is_empty());
+}
+
+#[test]
+fn a_member_added_to_a_class_that_was_final_is_not_added_to_implementable() {
+    let final_c = with_modifiers(class("C"), &["final"]);
+    let abstract_c = with_modifiers(class("C"), &["abstract"]);
+    let old = snapshot(vec![final_c]);
+    let new = snapshot(vec![abstract_c, method("C", "extra", &[], None)]);
+    assert!(run("INTERFACE_MEMBER_ADDED", &old, &new).is_empty());
+}
+
+#[test]
 fn a_member_added_to_a_final_class_is_not_added_to_implementable() {
     let final_c = with_modifiers(class("C"), &["final"]);
     let old = snapshot(vec![final_c.clone()]);
