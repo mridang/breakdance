@@ -35,7 +35,7 @@ OBJECT_DECLARATION_REMOVED on purpose (see the registry test): its member rules 
 | PARAMETER_REQUIRED_CHANGED | implemented: PARAMETER_REQUIRED_CHANGED | implemented: PARAMETER_REQUIRED_CHANGED | N/A: Go has no optional parameters | N/A: Java has no optional parameters | implemented: PARAMETER_REQUIRED_CHANGED | implemented: PARAMETER_REQUIRED_CHANGED | implemented: PARAMETER_REQUIRED_CHANGED | N/A: Rust has no optional parameters | implemented: PARAMETER_REQUIRED_CHANGED | implemented: PARAMETER_REQUIRED_CHANGED |
 | PARAMETER_KIND_CHANGED (positional, keyword, variadic) | implemented: PARAMETER_KIND_CHANGED | implemented: PARAMETER_KIND_CHANGED | N/A: Go has no parameter kinds | N/A: Java has no parameter kinds | implemented: PARAMETER_KIND_CHANGED | implemented: PARAMETER_KIND_CHANGED, PARAMETER_ORDER_CHANGED | implemented: PARAMETER_KIND_CHANGED | N/A: Rust has no parameter kinds | implemented: PARAMETER_KIND_CHANGED | implemented: PARAMETER_KIND_CHANGED |
 | PARAMETER_REFERENCE_CHANGED | N/A: Dart has no by-reference parameters | implemented: PARAMETER_REFERENCE_CHANGED (ref and out) | N/A: Go passes pointers, covered by MEMBER_TYPE_CHANGED | N/A: Java passes by value | implemented: PARAMETER_REFERENCE_CHANGED | N/A: Python passes objects | N/A: Ruby passes objects | N/A: Rust passes by value; references are MEMBER_TYPE_CHANGED | implemented: PARAMETER_REFERENCE_CHANGED (inout) | N/A: TypeScript passes by value |
-| RETURN_REFERENCE_CHANGED | N/A: Dart has no reference returns | missing: ref returns (the IR has no by-ref return flag, so this needs an adapter change first) | N/A: Go returns values | N/A: Java returns values | implemented: RETURN_REFERENCE_CHANGED | N/A: Python returns objects | N/A: Ruby returns objects | N/A: Rust returns values | N/A: Swift returns values | N/A: TypeScript returns values |
+| RETURN_REFERENCE_CHANGED | N/A: Dart has no reference returns | implemented: RETURN_REFERENCE_CHANGED (the `ref` modifier of a method, property or indexer declaration) | N/A: Go returns values | N/A: Java returns values | implemented: RETURN_REFERENCE_CHANGED | N/A: Python returns objects | N/A: Ruby returns objects | N/A: Rust returns values | N/A: Swift returns values | N/A: TypeScript returns values |
 
 ## Language-only rules
 
@@ -58,7 +58,7 @@ concept does not map cleanly.
 The matrix lists every cell that is still `missing` or `partial`. Each one needs a rule in that language's
 file and a test that fails without it. Remaining:
 
-- .NET: RETURN_REFERENCE_CHANGED (the IR has no by-ref return flag).
+- .NET: enum member values (IMPOSSIBLE_HTML: DocFX enum pages list each case's name and description only, and two snapshots built from different values render byte-identical enum pages, so ENUM_MEMBER_VALUE_CHANGED cannot be checked from HTML).
 - Java: PARAMETER_DECLARATION_REMOVED and PARAMETER_REQUIRED_ADDED (their effect already shows as METHOD_DECLARATION_REMOVED; decide whether to add a separate id), and parameter type changes under MEMBER_TYPE_CHANGED.
 - Python: static and instance changes for attributes, and attribute type changes (the adapter records no static flag for attributes).
 - Swift limits: PROTOCOL_REQUIREMENT_ADDED cannot see default implementations in extensions, and CONSTANT_VALUE_CHANGED covers enum raw values only.

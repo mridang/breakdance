@@ -39,6 +39,7 @@ fn rules_run_in_the_documented_order() {
             "PARAMETER_REQUIRED_CHANGED",
             "PARAMETER_KIND_CHANGED",
             "PARAMETER_REFERENCE_CHANGED",
+            "RETURN_REFERENCE_CHANGED",
         ]
     );
 }

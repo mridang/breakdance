@@ -36,6 +36,7 @@ mod parameter_required_added;
 mod parameter_required_changed;
 mod parameter_type_changed;
 mod property_setter_removed;
+mod return_reference_changed;
 mod return_type_changed;
 mod type_supertype_changed;
 
@@ -62,6 +63,7 @@ use parameter_required_added::ParameterRequiredAdded;
 use parameter_required_changed::ParameterRequiredChanged;
 use parameter_type_changed::ParameterTypeChanged;
 use property_setter_removed::PropertySetterRemoved;
+use return_reference_changed::ReturnReferenceChanged;
 use return_type_changed::ReturnTypeChanged;
 use type_supertype_changed::TypeSupertypeChanged;
 
@@ -92,5 +94,6 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(ParameterRequiredChanged),
         Box::new(ParameterKindChanged),
         Box::new(ParameterReferenceChanged),
+        Box::new(ReturnReferenceChanged),
     ]
 }

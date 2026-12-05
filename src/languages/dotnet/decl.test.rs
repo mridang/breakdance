@@ -167,3 +167,18 @@ fn attributes_of_a_declaration() {
         ]
     );
 }
+
+#[test]
+/// A by-reference return keeps `ref` among the modifiers, before the return type.
+fn ref_return_is_a_modifier_before_the_type() {
+    let decl = Decl::new("public ref int Pick(int[] items)");
+    assert!(decl.has("ref"));
+    assert_eq!(decl.rest, "int Pick(int[] items)");
+}
+
+#[test]
+/// A by-value return has no `ref` modifier.
+fn by_value_return_has_no_ref_modifier() {
+    let decl = Decl::new("public int Plain()");
+    assert!(!decl.has("ref"));
+}
