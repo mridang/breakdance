@@ -20,11 +20,14 @@ fn the_ids_are_the_kinds_of_breaking_txt_in_order() {
     assert_eq!(
         added,
         [
+            "METHOD_PARAMETER_ADDED",
             "METHOD_ABSTRACT_ADDED",
             "PARAMETER_DECLARATION_REMOVED",
             "PARAMETER_REQUIRED_ADDED",
             "PARAMETER_REQUIRED_CHANGED",
             "PARAMETER_DEFAULT_CHANGED",
+            "PARAMETER_NAME_CHANGED",
+            "NO_NAMED_ARGUMENTS_CHANGED",
             "PARAMETER_KIND_CHANGED",
             "INTERFACE_METHOD_ADDED",
             "FUNCTION_INTERNAL_ADDED",

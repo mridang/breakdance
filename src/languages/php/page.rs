@@ -68,6 +68,7 @@ const PAGE: PageSpec = PageSpec::new(
                 Field::within("line", FOUND_IN, Read::With(Article::found_line)),
                 Field::within("labels", ".phpdocumentor-label", Read::Text).many(),
                 Field::within("link", "a.headerlink", Read::Attr("href")),
+                Field::within("tags", ".phpdocumentor-tag__name", Read::Text).many(),
                 Field::within(
                     "extends",
                     ".phpdocumentor-element__extends",
@@ -364,6 +365,15 @@ impl<'a> Article<'a> {
     }
 
     /// Whether the signature shows the word before the name, such as `static`.
+    /// Whether the article's docblock has a tag with this name, such as `no-named-arguments`.
+    pub(crate) fn has_tag(&self, name: &str) -> bool {
+        self.member
+            .values
+            .list("tags")
+            .iter()
+            .any(|tag| tag == name)
+    }
+
     /// Whether the signature shows a reference operator before the name, so the callable returns
     /// by reference: `function &name()` or `static function &name()`.
     pub(crate) fn returns_by_ref(&self) -> bool {

@@ -247,6 +247,7 @@ impl Conversion {
         Self::flagged(Self::member_ext(article, visibility), &shown)
             .flag("returnType_nullable", Self::nullable(&returns))
             .flag("returns_by_ref", article.returns_by_ref())
+            .flag("no_named_arguments", article.has_tag("no-named-arguments"))
             .when(!arguments.is_empty(), "parameters", Value::Array(listed))
             .when(typed, "param_doc_types", Value::Object(documented))
             .opt_value("return_doc_type", self.doc_type(&doc, "return", at, &scope))

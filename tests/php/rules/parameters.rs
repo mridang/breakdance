@@ -221,3 +221,124 @@ fn a_changed_default_that_a_required_parameter_follows_is_not_breaking() {
     )];
     assert!(run("PARAMETER_DEFAULT_CHANGED", old, new).is_empty());
 }
+
+/// A callable marked `@no-named-arguments`, as the HTML's tag list gives it.
+fn no_named_arguments(symbol: Symbol) -> Symbol {
+    let ext =
+        std::iter::once(("no_named_arguments".to_string(), serde_json::json!(true))).collect();
+    Symbol { ext, ..symbol }
+}
+
+#[test]
+fn a_renamed_parameter_at_the_same_position_is_breaking() {
+    let old = vec![callable(
+        "A",
+        "m",
+        Vis::Public,
+        vec![param("a", ParamKind::Positional, None)],
+        None,
+    )];
+    let new = vec![callable(
+        "A",
+        "m",
+        Vis::Public,
+        vec![param("b", ParamKind::Positional, None)],
+        None,
+    )];
+    assert_eq!(
+        messages("PARAMETER_NAME_CHANGED", old, new),
+        vec![(
+            "A::m".to_string(),
+            "parameter of A::m changed name: a -> b".to_string()
+        )]
+    );
+}
+
+#[test]
+fn a_renamed_parameter_of_a_callable_without_named_arguments_is_not_breaking() {
+    let old = vec![no_named_arguments(callable(
+        "A",
+        "m",
+        Vis::Public,
+        vec![param("a", ParamKind::Positional, None)],
+        None,
+    ))];
+    let new = vec![callable(
+        "A",
+        "m",
+        Vis::Public,
+        vec![param("b", ParamKind::Positional, None)],
+        None,
+    )];
+    assert!(run("PARAMETER_NAME_CHANGED", old.clone(), new.clone()).is_empty());
+    assert_eq!(
+        messages("NO_NAMED_ARGUMENTS_CHANGED", old, new),
+        vec![(
+            "A::m".to_string(),
+            "A::m removed from the @no-named-arguments tag".to_string()
+        )]
+    );
+}
+
+#[test]
+fn a_variadic_parameter_becoming_required_is_added() {
+    let old = vec![callable(
+        "A",
+        "m",
+        Vis::Public,
+        vec![
+            param("a", ParamKind::Positional, None),
+            param("rest", ParamKind::Variadic, None),
+        ],
+        None,
+    )];
+    let new = vec![callable(
+        "A",
+        "m",
+        Vis::Public,
+        vec![
+            param("a", ParamKind::Positional, None),
+            param("b", ParamKind::Positional, None),
+        ],
+        None,
+    )];
+    assert_eq!(
+        messages("PARAMETER_REQUIRED_ADDED", old, new),
+        vec![(
+            "A::m".to_string(),
+            "required parameter added to A::m: b".to_string()
+        )]
+    );
+}
+
+#[test]
+fn an_optional_parameter_added_to_an_overridable_method_is_breaking() {
+    let old = vec![callable("A", "m", Vis::Public, vec![], None)];
+    let new = vec![callable(
+        "A",
+        "m",
+        Vis::Public,
+        vec![valued("options", "[]")],
+        None,
+    )];
+    assert_eq!(
+        messages("METHOD_PARAMETER_ADDED", old, new),
+        vec![(
+            "A::m".to_string(),
+            "optional parameter added to A::m: options".to_string()
+        )]
+    );
+}
+
+#[test]
+fn an_optional_parameter_added_to_a_private_method_is_not_breaking() {
+    let old = vec![callable("A", "m", Vis::Private, vec![], None)];
+    let new = vec![callable(
+        "A",
+        "m",
+        Vis::Private,
+        vec![valued("options", "[]")],
+        None,
+    )];
+    assert!(run("METHOD_PARAMETER_ADDED", old, new).is_empty());
+}

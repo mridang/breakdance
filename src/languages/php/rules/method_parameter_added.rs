@@ -1,0 +1,37 @@
+//! The PHP rule METHOD_PARAMETER_ADDED: An overridable method gains an optional parameter.
+
+use super::facts::param::Required;
+use super::prelude::*;
+
+/// A method that a subclass can override gains an optional parameter.
+///
+/// Example: `run($a)` becomes `run($a, $b = 1)`.
+///
+/// Breaks every subclass that overrides the method with the old parameters, since PHP requires an
+/// override to accept every parameter of the method it overrides.
+///
+/// Exceptions: a required parameter is reported by PARAMETER_REQUIRED_ADDED instead. Private
+/// methods and methods of final classes cannot be overridden, so they are not reported.
+pub struct MethodParameterAdded;
+
+impl Compare for MethodParameterAdded {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "METHOD_PARAMETER_ADDED",
+        severity: Severity::Breaking,
+        category: Category::Added,
+        message: "optional parameter added to {symbol}: {detail}",
+    };
+
+    fn hits(change: &Change) -> Vec<Hit> {
+        let php = PhpChange::of(change);
+        php.callable_hits(|pair| {
+            let overridable = pair.old.parent().is_some() && php.overridable(pair.old);
+            let (old, new) = (pair.old.params(), pair.new.params());
+            (old.len()..new.len())
+                .filter(|_| overridable)
+                .filter(|&at| !new.must_pass(at))
+                .map(|at| new[at].name().to_string())
+                .collect::<Vec<String>>()
+        })
+    }
+}

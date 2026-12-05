@@ -115,3 +115,11 @@ fn a_reference_operator_before_the_name_marks_a_by_reference_return() {
     let plain = page("", &method(by_value));
     assert!(!plain.members()[0].returns_by_ref());
 }
+
+#[test]
+fn a_docblock_tag_of_an_article_is_read_by_name() {
+    let tags = r#"<dl class="phpdocumentor-tag-list"><dt><span class="phpdocumentor-tag__name">no-named-arguments</span></dt></dl>"#;
+    let page = page("", &method(&format!("<span>m</span>{tags}")));
+    assert!(page.members()[0].has_tag("no-named-arguments"));
+    assert!(!page.members()[0].has_tag("internal"));
+}

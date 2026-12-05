@@ -70,6 +70,12 @@ impl<'a> PhpChange<'a> {
         kinds.iter().any(|&kind| symbol.is_kind(kind))
     }
 
+    /// Whether the callable is marked `@no-named-arguments`, so its callers pass arguments by
+    /// position only.
+    pub(crate) fn takes_no_names(symbol: &Symbol) -> bool {
+        symbol.shape().attribute("ext.no_named_arguments") == Some("true")
+    }
+
     /// Whether the signature binds the classes that implement it: an abstract method, or a method
     /// of an interface. Their implementers must match the declared types exactly.
     pub(crate) fn binds_implementers(self, symbol: &Symbol) -> bool {
@@ -86,6 +92,12 @@ impl<'a> PhpChange<'a> {
     /// extend a final class. A private member is never API.
     pub(crate) fn is_api(self, symbol: &Symbol) -> bool {
         Self::exposed(symbol.visibility(), self.owner_is_final(symbol))
+    }
+
+    /// Whether a subclass can override the symbol: a method that is not private, of a class that
+    /// is not final. An override must accept every parameter the method has.
+    pub(crate) fn overridable(self, symbol: &Symbol) -> bool {
+        symbol.visibility() != Some(Visibility::Private) && !self.owner_is_final(symbol)
     }
 
     /// The API rule for a member of the given visibility, whose owner is final or not.

@@ -18,11 +18,14 @@ mod interface_to_class;
 mod interface_to_trait;
 mod method_abstract_added;
 mod method_final_added;
+mod method_parameter_added;
 mod method_scope_changed;
 mod method_visibility_narrowed;
+mod no_named_arguments_changed;
 mod parameter_declaration_removed;
 mod parameter_default_changed;
 mod parameter_kind_changed;
+mod parameter_name_changed;
 mod parameter_reference_changed;
 mod parameter_required_added;
 mod parameter_required_changed;
@@ -64,6 +67,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(property_type_changed::PropertyTypeChanged),
         Box::new(property_visibility_narrowed::PropertyVisibilityNarrowed),
         Box::new(method_final_added::MethodFinalAdded),
+        Box::new(method_parameter_added::MethodParameterAdded),
         Box::new(method_abstract_added::MethodAbstractAdded),
         Box::new(method_scope_changed::MethodScopeChanged),
         Box::new(method_visibility_narrowed::MethodVisibilityNarrowed),
@@ -71,6 +75,8 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(parameter_required_added::ParameterRequiredAdded),
         Box::new(parameter_required_changed::ParameterRequiredChanged),
         Box::new(parameter_default_changed::ParameterDefaultChanged),
+        Box::new(parameter_name_changed::ParameterNameChanged),
+        Box::new(no_named_arguments_changed::NoNamedArgumentsChanged),
         Box::new(parameter_kind_changed::ParameterKindChanged),
         Box::new(interface_method_added::InterfaceMethodAdded),
         Box::new(function_internal_added::FunctionInternalAdded),
