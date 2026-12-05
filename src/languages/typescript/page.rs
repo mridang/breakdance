@@ -422,11 +422,12 @@ impl<'a> Slot<'a> {
             .find(|c| c.starts_with("tsd-kind-") && !parameters.contains(&c.as_str()))
     }
 
-    /// `name = value` for a parameter list item that prints a default.
+    /// `name = value` for a parameter list item that prints a default. The description below the
+    /// item is a `div` and is left out, since it can contain ` = ` and is not part of the default.
     fn default(li: Node<'_>) -> Option<String> {
         let name = li.first("span.tsd-kind-parameter")?.text();
-        let text = li.text();
-        let (_, default) = text.split_once(" = ")?;
+        let signature = li.text_without(&["div"]);
+        let (_, default) = signature.split_once(" = ")?;
         Some(format!("{name} = {}", default.trim()))
     }
 

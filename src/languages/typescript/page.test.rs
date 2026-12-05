@@ -124,3 +124,16 @@ fn an_interface_signature_prints_its_call_signatures() {
     assert_eq!(calls.len(), 2);
     assert_eq!(calls[1].tparams.as_deref(), Some("<U>"));
 }
+
+#[test]
+fn a_parameter_default_is_read_from_the_signature_not_the_description() {
+    let doc = scraper::Html::parse_fragment(
+        r#"<ul><li><span><span class="tsd-kind-parameter">runner</span>: <span
+class="tsd-signature-type">Runner</span><span class="tsd-signature-symbol"> = run</span></span>
+<div class="tsd-comment"><p>Program runner (injectable for testing).</p></div></li></ul>"#,
+    );
+    let li = crate::base::html::Node(doc.root_element())
+        .first("li")
+        .unwrap();
+    assert_eq!(Slot::default(li).as_deref(), Some("runner = run"));
+}
