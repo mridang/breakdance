@@ -42,6 +42,12 @@ pub(crate) trait Coverage {
     fn safe(field: &FieldChange, pair: SymbolPair<'_>) -> bool {
         Generic::safe(field, pair)
     }
+
+    /// Whether the field change is safe, for a language that needs more of the change than the
+    /// pair to decide, such as the supertypes the new version inherits. Defaults to [`Self::safe`].
+    fn safe_in(field: &FieldChange, pair: SymbolPair<'_>, _change: &Change) -> bool {
+        Self::safe(field, pair)
+    }
 }
 
 /// The pairing and safe changes every language shares.
@@ -114,7 +120,7 @@ fn changed<C: Coverage>(change: &Change, named: &BTreeSet<&str>) -> Vec<Hit> {
         .flat_map(|pair| {
             FieldChange::between(pair.old, pair.new)
                 .into_iter()
-                .filter(move |field| !C::safe(field, pair))
+                .filter(move |field| !C::safe_in(field, pair, change))
                 .map(move |field| Hit::about(pair.new, field.describe()))
         })
         .collect()

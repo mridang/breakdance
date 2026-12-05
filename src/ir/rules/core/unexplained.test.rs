@@ -179,3 +179,34 @@ fn generic_safe_changes_are_the_ones_safe_in_every_language() {
     assert!(safe(Field::ParamDefault(0), "1", "2"));
     assert!(!safe(Field::Type, "string", "number"));
 }
+
+/// A coverage that counts a removed supertype as safe when the new version still declares it.
+struct StillDeclared;
+
+impl Coverage for StillDeclared {
+    fn safe_in(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
+        let name = field.before().rsplit(' ').next().unwrap_or("");
+        (*field.field() == Field::SupertypeRemoved && change.new().declares(name))
+            || Generic::safe(field, pair)
+    }
+}
+
+#[test]
+fn a_language_can_judge_a_field_change_with_the_whole_change() {
+    let shape = Shape::new(
+        Default::default(),
+        vec![("extends".to_string(), "Base".to_string())],
+        Vec::new(),
+        Default::default(),
+    );
+    let derived = symbol("Derived", "class", None, None).with_shape(shape);
+    let old = side(vec![derived, symbol("Base", "class", None, None)]);
+    let new = side(vec![
+        symbol("Derived", "class", None, None),
+        symbol("Base", "class", None, None),
+    ]);
+    let change = Change::of(old, new);
+    let named = BTreeSet::new();
+    assert!(changed::<StillDeclared>(&change, &named).is_empty());
+    assert_eq!(changed::<Generic>(&change, &named).len(), 1);
+}
