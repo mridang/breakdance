@@ -24,8 +24,8 @@ class="phpdocumentor-signature__response_type">int</span></code>
 #[test]
 fn html_functions_of_one_short_name_keep_their_namespaces() {
     let s = adapt_html(&[FILE]).unwrap();
-    let global = sym(&s, "changed");
-    let n1 = sym(&s, "n1\\changed");
+    let global = sym(&s, "changed()");
+    let n1 = sym(&s, "n1\\changed()");
     assert_eq!(
         global
             .signature

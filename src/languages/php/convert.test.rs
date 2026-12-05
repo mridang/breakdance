@@ -91,3 +91,21 @@ title="\IE">IE</abbr></a></span>"#;
         .collect();
     assert_eq!(names, vec![("implements", "IA"), ("implements", "IE")]);
 }
+
+#[test]
+fn a_namespace_function_id_ends_in_its_parens_as_a_method_id_does() {
+    let file = Page::read(
+        r#"<html><body><article class="phpdocumentor-element -function">
+<h4 class="phpdocumentor-element__name">changed</h4>
+<a class="headerlink" href="namespaces/N1.html#function_changed"></a>
+<code class="phpdocumentor-code phpdocumentor-signature"><span
+class="phpdocumentor-signature__name">changed</span>()</code></article></body></html>"#,
+    );
+    let snapshot = Conversion::pages(&[file]);
+    let function = snapshot
+        .symbols
+        .iter()
+        .find(|s| s.name == "changed")
+        .unwrap();
+    assert_eq!(function.id, "n1\\changed()");
+}

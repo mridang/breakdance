@@ -1,5 +1,6 @@
 //! The PHP rule PARAMETER_REQUIRED_CHANGED: A parameter with a default value becomes required.
 
+use super::facts::param::Required;
 use super::prelude::*;
 
 /// A parameter that had a default value is required in the new callable.
@@ -8,7 +9,8 @@ use super::prelude::*;
 ///
 /// Breaks callers that relied on omitting the argument.
 ///
-/// Exceptions: variadic parameters are not compared.
+/// Exceptions: variadic parameters are not compared. A parameter with a default that a required
+/// parameter follows is required already, since PHP ignores the default, so it is not reported.
 pub struct ParameterRequiredChanged;
 
 impl Compare for ParameterRequiredChanged {
@@ -21,12 +23,11 @@ impl Compare for ParameterRequiredChanged {
 
     fn hits(change: &Change) -> Vec<Hit> {
         PhpChange::of(change).callable_hits(|pair| {
-            pair.old
-                .params()
-                .iter()
-                .zip(pair.new.params())
-                .filter(|(o, n)| o.is_optional() && !o.is_variadic() && n.is_required())
-                .map(|(_, n)| n.name().to_string())
+            let (old, new) = (pair.old.params(), pair.new.params());
+            (0..old.len().min(new.len()))
+                .filter(|&at| !old[at].is_variadic() && !old.must_pass(at))
+                .filter(|&at| new.must_pass(at))
+                .map(|at| new[at].name().to_string())
         })
     }
 }

@@ -1,10 +1,10 @@
 //! Builds the PHP snapshot from the HTML pages. A class is kept once per name, the first one, and
 //! gives its own symbol and its members'; the namespace-level functions follow. Ids are names
-//! only, as PHP has no overloading: `ns\cls`, `ns\cls::m()`, `ns\cls::$p` and `ns\cls::K`. PHP
-//! reads class, function and method names without case, so those are lowercase in ids; constant
-//! and property names keep their case. A type naming a template parameter in reach (the member's
-//! own, then its class's) is marked as one, and the HTML symbols keep in `ext` what the page shows
-//! beyond the model.
+//! only, as PHP has no overloading: `ns\cls`, `ns\f()`, `ns\cls::m()`, `ns\cls::$p` and
+//! `ns\cls::K`. PHP reads class, function and method names without case, so those are lowercase
+//! in ids; constant and property names keep their case. A type naming a template parameter in
+//! reach (the member's own, then its class's) is marked as one, and the HTML symbols keep in `ext`
+//! what the page shows beyond the model.
 
 use super::doc::Doc;
 use super::page::{Argument, Article, Page};
@@ -222,7 +222,8 @@ impl Conversion {
         let at = owner.as_deref().unwrap_or(&name);
         let id = parent.as_ref().map(|c| format!("{c}::{key}()"));
         let visibility = owner.as_ref().map(|_| article.visibility());
-        let base = Symbol::new(id.unwrap_or(key.clone()), kind, Types::short(&name));
+        let id = id.unwrap_or(format!("{key}()"));
+        let base = Symbol::new(id, kind, Types::short(&name));
         let symbol = Symbol {
             parent: parent.clone(),
             visibility: Self::visibility(visibility.unwrap_or("")),

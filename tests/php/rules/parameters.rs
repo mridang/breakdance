@@ -141,3 +141,31 @@ fn an_interface_method_widened_is_breaking_for_its_implementers() {
         )]
     );
 }
+
+/// A parameter with a default value, so a caller may leave it out.
+fn defaulted(name: &str) -> ModelParam {
+    ModelParam {
+        optional: true,
+        default: Some("2".into()),
+        ..param(name, ParamKind::Positional, None)
+    }
+}
+
+#[test]
+fn a_default_that_a_required_parameter_follows_is_not_breaking() {
+    let old = vec![callable(
+        "A",
+        "m",
+        Vis::Public,
+        vec![defaulted("a"), param("b", ParamKind::Positional, None)],
+        None,
+    )];
+    let new = vec![callable(
+        "A",
+        "m",
+        Vis::Public,
+        vec![param("a", ParamKind::Positional, None), defaulted("b")],
+        None,
+    )];
+    assert!(run("PARAMETER_REQUIRED_CHANGED", old, new).is_empty());
+}
