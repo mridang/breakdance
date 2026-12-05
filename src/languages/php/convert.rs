@@ -11,8 +11,8 @@ use super::page::{Argument, Article, Page};
 use super::types::Types;
 use crate::base::convert::{Ext, Scope, SnapshotBuilder};
 use crate::model::{
-    Kind, Param, ParamKind, Signature, Snapshot, SourceInfo, Symbol, TypeRef, Unresolved,
-    Visibility,
+    Kind, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype, Symbol, TypeRef,
+    Unresolved, Visibility,
 };
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -27,8 +27,8 @@ pub(crate) struct Conversion {
 impl Conversion {
     /// What the HTML pages leave out, noted after every other note.
     const HTML_NOTE: &str = "phpDocumentor HTML omits @internal classes, attributes, docblock \
-        types, readonly and promoted flags; extends, implements, traits and enum cases are not \
-        read from HTML; a function's `mixed` return is read as undeclared";
+        types, readonly and promoted flags; traits and enum cases are not read from HTML; a \
+        function's `mixed` return is read as undeclared";
 
     /// The snapshot of the HTML pages: their classes, then the functions of their file pages.
     pub(crate) fn pages(pages: &[Page]) -> Snapshot {
@@ -117,6 +117,7 @@ impl Conversion {
             visibility: Visibility::Public,
             modifiers: Self::modifiers(&[abstracted, flags[1]]),
             type_params,
+            supertypes: self.supertypes(page, &scope),
             ..doc.apply(false, Symbol::new(&key, model, Types::short(&name)))
         };
         let ext = Ext::new()
@@ -145,6 +146,16 @@ impl Conversion {
     /// they are lowercase in ids, while the message keeps the name as the page shows it.
     fn key(name: &str) -> String {
         name.to_ascii_lowercase()
+    }
+
+    /// The supertypes a class-like page's header lists, each a type the classes resolve against.
+    fn supertypes(&self, page: &Page, scope: &Scope) -> Vec<Supertype> {
+        let listed = page.supertypes().into_iter();
+        let parse = |(relation, name): (&str, String)| Supertype {
+            relation: relation.to_string(),
+            ty: self.types.parse(&name, None, None, scope),
+        };
+        listed.map(parse).collect()
     }
 
     /// A constant or property of a class page: a constant with its native type and its value,

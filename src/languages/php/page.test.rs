@@ -78,3 +78,29 @@ class="phpdocumentor-signature__name">f</span></code></article>"#,
         Some("demo\\lib\\f")
     );
 }
+
+#[test]
+fn the_header_lists_extends_and_implements_names_without_the_backslash() {
+    let header = r#"<h2><span class="phpdocumentor-element__extends">extends
+<a href="classes/B.html"><abbr title="\Demo\B">B</abbr></a></span>
+<span class="phpdocumentor-element__implements">implements
+<a href="classes/IA.html"><abbr title="\IA">IA</abbr></a>, <a href="classes/IE.html"><abbr
+title="\IE">IE</abbr></a></span></h2>"#;
+    let page = Page::read(&format!(
+        r#"<html><body><article class="phpdocumentor-element -class">{header}
+<a href="classes/Demo-C.html" class="headerlink"></a></article></body></html>"#
+    ));
+    assert_eq!(
+        page.supertypes(),
+        vec![
+            ("extends", "Demo\\B".to_string()),
+            ("implements", "IA".to_string()),
+            ("implements", "IE".to_string()),
+        ]
+    );
+}
+
+#[test]
+fn a_page_without_a_header_relation_has_no_supertypes() {
+    assert!(page("", "").supertypes().is_empty());
+}

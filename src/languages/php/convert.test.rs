@@ -51,3 +51,43 @@ fn a_class_is_kept_once_per_name_in_any_case() {
     assert_eq!(kept, vec!["A\\B", "C"]);
     assert_eq!(later, vec!["a\\b"]);
 }
+
+/// A class page of `name` whose header lists the given `extends` or `implements` markup.
+fn class_page(name: &str, header: &str) -> Page {
+    Page::read(&format!(
+        r#"<html><body><article class="phpdocumentor-element -class">
+<h2 class="phpdocumentor-content__title">{name} {header}</h2>
+<a href="classes/{name}.html" class="headerlink"></a></article></body></html>"#
+    ))
+}
+
+#[test]
+fn a_header_supertype_targets_the_parent_id_in_any_case() {
+    let parent = class_page("C", "");
+    let child = class_page(
+        "D",
+        r#"<span class="phpdocumentor-element__extends">extends
+<a href="classes/C.html"><abbr title="\C">C</abbr></a></span>"#,
+    );
+    let snapshot = Conversion::pages(&[parent, child]);
+    let child = snapshot.symbols.iter().find(|s| s.id == "d").unwrap();
+    assert_eq!(child.supertypes.len(), 1);
+    assert_eq!(child.supertypes[0].relation, "extends");
+    assert_eq!(child.supertypes[0].ty.target.as_deref(), Some("c"));
+    assert!(snapshot.symbols.iter().any(|s| s.id == "c"));
+}
+
+#[test]
+fn a_class_header_lists_its_extends_and_implements_names() {
+    let header = r#"<span class="phpdocumentor-element__implements">implements
+<a href="classes/IA.html"><abbr title="\IA">IA</abbr></a>, <a href="classes/IE.html"><abbr
+title="\IE">IE</abbr></a></span>"#;
+    let snapshot = Conversion::pages(&[class_page("K", header)]);
+    let class = snapshot.symbols.iter().find(|s| s.id == "k").unwrap();
+    let names: Vec<(&str, &str)> = class
+        .supertypes
+        .iter()
+        .map(|s| (s.relation.as_str(), s.ty.text.as_str()))
+        .collect();
+    assert_eq!(names, vec![("implements", "IA"), ("implements", "IE")]);
+}

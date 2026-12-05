@@ -68,6 +68,18 @@ const PAGE: PageSpec = PageSpec::new(
                 Field::within("line", FOUND_IN, Read::With(Article::found_line)),
                 Field::within("labels", ".phpdocumentor-label", Read::Text).many(),
                 Field::within("link", "a.headerlink", Read::Attr("href")),
+                Field::within(
+                    "extends",
+                    ".phpdocumentor-element__extends",
+                    Read::Each(Article::link_names),
+                )
+                .many(),
+                Field::within(
+                    "implements",
+                    ".phpdocumentor-element__implements",
+                    Read::Each(Article::link_names),
+                )
+                .many(),
             ]),
         )
         .nested(&[SIGNATURE]),
@@ -142,6 +154,23 @@ impl Page {
     pub(crate) fn name(&self) -> Option<String> {
         let stem = self.values.own.list("stems").first();
         stem.map(|stem| stem.replace('-', "\\"))
+    }
+
+    /// The supertypes a class-like page's header lists, each with its relation word: `extends`
+    /// for a parent class or interface, `implements` for an interface. Read from the first
+    /// class-like article, which heads the page.
+    pub(crate) fn supertypes(&self) -> Vec<(&'static str, String)> {
+        let head = self
+            .articles()
+            .into_iter()
+            .find(|a| a.class_kind().is_some());
+        let names = |relation: &'static str| {
+            let listed = head.iter().flat_map(|a| a.member.values.list(relation));
+            listed
+                .map(move |name| (relation, name.to_string()))
+                .collect::<Vec<_>>()
+        };
+        [names("extends"), names("implements")].concat()
     }
 
     /// The file the page names in its first `found in` aside.
@@ -273,6 +302,18 @@ impl<'a> Article<'a> {
     /// `class`, `interface`, `trait` or `enum` for a class-like article.
     fn class_kind(&self) -> Option<&'static str> {
         self.token(&["class", "interface", "trait", "enum"])
+    }
+
+    /// The names a class header's `extends` or `implements` links title, fully qualified and
+    /// without the leading backslash the title holds.
+    fn link_names(node: Node<'_>) -> Vec<String> {
+        let titles = node
+            .all("a abbr")
+            .into_iter()
+            .filter_map(|abbr| abbr.attr("title"));
+        titles
+            .map(|title| title.trim_start_matches('\\').to_string())
+            .collect()
     }
 
     /// `method`, `property` or `constant` for a member article.

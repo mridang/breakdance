@@ -62,7 +62,7 @@ fn template_tags_give_type_parameters_with_their_bounds() {
     let params = doc.type_params(&types, "N");
     assert_eq!(params[0].name, "T");
     assert_eq!(params[0].variance.as_deref(), Some("covariant"));
-    assert_eq!(params[0].bounds[0].target.as_deref(), Some("N\\Base"));
+    assert_eq!(params[0].bounds[0].target.as_deref(), Some("n\\base"));
 }
 
 #[test]

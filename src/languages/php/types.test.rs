@@ -41,7 +41,7 @@ fn the_package_is_the_namespace_every_class_shares() {
 fn a_relative_name_resolves_in_its_namespace_in_any_case() {
     assert_eq!(
         origin("client"),
-        (Origin::Internal, Some("Demo\\Lib\\Client".into()))
+        (Origin::Internal, Some("demo\\lib\\client".into()))
     );
 }
 
@@ -71,7 +71,7 @@ fn unions_and_generics_read_their_members() {
     assert_eq!(t.args.len(), 2);
     assert_eq!(
         t.args[0].args[1].target.as_deref(),
-        Some("Demo\\Lib\\Client")
+        Some("demo\\lib\\client")
     );
     assert_eq!(t.args[0].args[1].nullable, None);
 }

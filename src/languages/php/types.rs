@@ -42,7 +42,8 @@ impl Types {
         DomainException stdClass";
 
     /// The type reader of the declared class names. The package is the longest run of leading
-    /// namespace parts that every name shares.
+    /// namespace parts that every name shares. A class is targeted by its lowercase name, the id
+    /// the snapshot gives it, since PHP reads class names without case.
     pub(crate) fn new(classes: &[String]) -> Self {
         let spaces = classes
             .iter()
@@ -52,7 +53,9 @@ impl Types {
             pairs.map(|(a, _)| a).collect()
         });
         let names = Names::new(&shared.unwrap_or_default().join("\\"));
-        let lower = classes.iter().map(|n| (n.to_ascii_lowercase(), n.clone()));
+        let lower = classes
+            .iter()
+            .map(|n| (n.to_ascii_lowercase(), n.to_ascii_lowercase()));
         let classes = lower.collect();
         Self { classes, names }
     }
