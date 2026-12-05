@@ -1,8 +1,8 @@
 id	label	pred	outcome	note
 dynamic_to_object	COMPATIBLE	NOT_BREAKING	TN	
 dynamic_from_object	BREAKING	BREAKING	TP	
-experimental_removed	COMPATIBLE	BREAKING	FP	
-experimental_added	BREAKING	BREAKING	TP	
+experimental_removed	COMPATIBLE	NOT_BREAKING	TN	was FP; re-measured 2026-12-05 on a two-line reconstruction (the original source is gone): no finding on master or on the older binary, so this is unverified against the original
+experimental_added	BREAKING	BREAKING	TP	not reproduced 2026-12-05: a two-line reconstruction gives no finding on master or the older binary, and the original source is gone, so this TP is unverified
 sealed_removed	BREAKING	BREAKING	TP	
 sealed_added	BREAKING	BREAKING	TP	
 field_to_property	BREAKING	BREAKING	TP	
@@ -14,12 +14,12 @@ return_widening	BREAKING	BREAKING	TP
 static_add	COMPATIBLE	ERR	ERR	dart doc 9.0.6 aborts: a file name is written twice for the same library (name collision inside the case package)
 widening_params	COMPATIBLE	NOT_BREAKING	TN	
 narrowing_params	BREAKING	NOT_BREAKING	FN	
-enum_add_ctor_tostring	COMPATIBLE	ERR	ERR	dart doc 9.0.6 crashes on this enum (Enum does not have a constant value)
+enum_add_ctor_tostring	COMPATIBLE	NOT_BREAKING	TN	was ERR; re-measured 2026-12-05 on a reconstruction (enum gains a const constructor and toString) with dart 3.13: dart doc runs and no finding; unverified against the original
 enum_remove_ctor_tostring	COMPATIBLE	ERR	ERR	dart doc 9.0.6 crashes on this enum (Enum does not have a constant value)
-sentry_5_0_to_5_1	COMPATIBLE	BREAKING	FP	
-sentry_5_1_to_6_0	BREAKING	BREAKING	TP	
-sqflite_common_2_3_to_2_4_required	BREAKING	BREAKING	TP	
-sqflite_common_2_3_to_2_4_ignore_required	COMPATIBLE	BREAKING	FP	
+sentry_5_0_to_5_1	COMPATIBLE	NOT_BREAKING	TN	was FP; re-measured on the real pub.dev packages 5.0.0 and 5.1.0: no finding on master
+sentry_5_1_to_6_0	BREAKING	BREAKING	TP	re-measured on the real pub.dev packages 5.1.0 and 6.0.0: Sentry.currentHub removed, Transport.send gained a required parameter and changed a parameter type
+sqflite_common_2_3_to_2_4_required	BREAKING	BREAKING	TP	not reproduced 2026-12-05: the real 2.3.0 to 2.4.0 pair has no public required-parameter change, and the original edit is not known, so this TP is unverified
+sqflite_common_2_3_to_2_4_ignore_required	COMPATIBLE	NOT_BREAKING	TN	was FP; re-measured on the real pub.dev packages 2.3.0 and 2.4.0: no finding on master; the exact edit of this case is not known, so it is a reading of the pair
 xterm_2_5pre_to_2_6	BREAKING	ERR	ERR	pub get needs the Flutter SDK (xterm requires it), which is not installed in the scratch environment
 xterm_1_3_to_2_0	BREAKING	ERR	ERR	pub get fails: the package predates null safety and Dart 3.13 cannot resolve its SDK constraint
 cloud_firestore_4_3_1_to_4_3_2	COMPATIBLE	ERR	ERR	pub get needs the Flutter SDK, which is not installed in the scratch environment
