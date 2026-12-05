@@ -15,7 +15,7 @@ c14_constraint_added	BREAKING	BREAKING	TP	was FN; now caught by GENERIC_CONSTRAI
 c15_type_renamed	BREAKING	BREAKING	TP	ok
 c16_init_added	COMPATIBLE	NOT_BREAKING	TN	ok
 c17_final_added	COMPATIBLE	NOT_BREAKING	TN	was FP; now clean, CLASS_FINAL_ADDED only counts open classes (commit 2076a21)
-c18_var_to_let	BREAKING	BREAKING	TP	label relabelled COMPATIBLE to BREAKING: swiftc 6.2.4 compiles `s.a = 5` against the old module and fails against the new with "cannot assign to property: a is a let constant" (proof in fp-swift/proof/c18); SwiftPM diagnose says no break, which is wrong for source compatibility
+c18_var_to_let	BREAKING	BREAKING	TP	label relabelled COMPATIBLE to BREAKING: swiftc 6.2.4 compiles `s.a = 5` against the old module and fails against the new with "cannot assign to property: a is a let constant" (consumer: `var s = S(); s.a = 5`); SwiftPM diagnose says no break, which is wrong for source compatibility
 c19_case_added	BREAKING	BREAKING	TP	ok
 c20_typealias_retarget	BREAKING	BREAKING	TP	ok
 spm01_remove_func	BREAKING	BREAKING	TP	ok
