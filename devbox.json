@@ -7,7 +7,8 @@
     "clippy@latest",
     "gcc@latest",
     "ruby@latest",
-    "dotnet-sdk@latest"
+    "dotnet-sdk@latest",
+    "openjdk@latest"
   ],
   "shell": {"init_hook": []}
 }
