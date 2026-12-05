@@ -1,0 +1,6 @@
+class Parent:
+    def method(self):
+        ...
+
+class Base(Parent):
+    ...

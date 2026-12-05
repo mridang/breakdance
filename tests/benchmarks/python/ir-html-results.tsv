@@ -1,5 +1,5 @@
 id	label	pred	outcome	note
-diff-01	BREAKING	BREAKING	TP	
+diff-01	BREAKING	BREAKING	TP	Run with the mkdocstrings default show_if_no_docstring false: all 39 cases are NOT_BREAKING because undocumented objects are not rendered, so the benchmark sets show_if_no_docstring true
 diff-02	BREAKING	BREAKING	TP	
 diff-03	BREAKING	BREAKING	TP	
 diff-04	BREAKING	BREAKING	TP	
@@ -13,10 +13,10 @@ diff-11	BREAKING	BREAKING	TP
 diff-12	BREAKING	BREAKING	TP	
 diff-13	BREAKING	BREAKING	TP	
 diff-14	BREAKING	BREAKING	TP	
-diff-15	BREAKING	BREAKING	TP	fixed: the heading drops the / marker; the source block keeps it
-diff-16	BREAKING	BREAKING	TP	fixed: the heading drops the / marker; the source block keeps it
+diff-15	BREAKING	BREAKING	TP	"show_source on: the source block keeps the / marker, so the positional-only change is read and flagged. show_source off: the heading drops the trailing / (a(x, /) renders as a(x)) and the case is a false negative (missed). Heading evidence: <h2 id=""pkg.a""><code>a(x)</code></h2> for def a(x, /); separate_signature and signature_crossrefs also drop it"
+diff-16	BREAKING	BREAKING	TP	show_source on: the source block keeps the / marker, so the change is read and flagged. show_source off: the heading drops the trailing / and the case is a false negative (missed)
 diff-17	BREAKING	BREAKING	TP	
-diff-18	COMPATIBLE	NOT_BREAKING	TN	fixed: the heading drops the / marker; the source block keeps it (was a false alarm)
+diff-18	COMPATIBLE	NOT_BREAKING	TN	show_source on: the source block keeps the / marker, so old is positional-only and new is var-positional, which is compatible. show_source off: the heading shows a(x) and a(*x), read as a kind change, so it is a false alarm; the marker is only in the source block
 diff-19	BREAKING	BREAKING	TP	
 diff-20	BREAKING	BREAKING	TP	
 diff-21	BREAKING	BREAKING	TP	
