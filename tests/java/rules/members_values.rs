@@ -3,6 +3,7 @@
 use super::builders::*;
 use super::support::*;
 use super_ast::languages::java::rules::constant_value_changed::ConstantValueChanged;
+use super_ast::languages::java::rules::constant_value_removed::ConstantValueRemoved;
 use super_ast::languages::java::rules::field_type_changed::FieldTypeChanged;
 use super_ast::languages::java::rules::return_type_changed::ReturnTypeChanged;
 
@@ -17,6 +18,35 @@ fn a_constant_whose_value_changes_is_reported() {
     let old = snapshot(vec![container("public"), constant("1")]);
     let new = snapshot(vec![container("public"), constant("2")]);
     assert_eq!(reported(&run(&ConstantValueChanged, &old, &new)), ["p.C.K"]);
+}
+
+#[test]
+fn a_constant_that_loses_its_final_is_reported() {
+    let old = snapshot(vec![
+        container("public"),
+        with_value(
+            sym("p.C.f", "field", "public", Some(C), &["static", "final"]),
+            "0",
+        ),
+    ]);
+    let new = snapshot(vec![
+        container("public"),
+        sym("p.C.f", "field", "public", Some(C), &["static"]),
+    ]);
+    assert_eq!(reported(&run(&ConstantValueRemoved, &old, &new)), ["p.C.f"]);
+}
+
+#[test]
+fn a_constant_that_keeps_its_value_is_not_reported_as_removed() {
+    let constant = || {
+        with_value(
+            sym("p.C.f", "field", "public", Some(C), &["static", "final"]),
+            "0",
+        )
+    };
+    let old = snapshot(vec![container("public"), constant()]);
+    let new = snapshot(vec![container("public"), constant()]);
+    assert!(run(&ConstantValueRemoved, &old, &new).is_empty());
 }
 
 #[test]

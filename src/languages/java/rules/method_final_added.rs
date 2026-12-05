@@ -5,9 +5,10 @@ use super::prelude::*;
 /// Catches a public or protected method of a public class, declared or inherited, that becomes
 /// final.
 /// Example: `public void run()` becomes `public final void run()`.
-/// It breaks users because every subclass that overrides the method stops compiling.
-/// Exceptions: methods that were already final, static methods (they are not overridden, so
-/// `final` does not change what a subclass can do), and private or package-private methods.
+/// It breaks users because every subclass that overrides the method stops compiling. A static
+/// method is hidden rather than overridden, and a subclass that declares a static method with the
+/// same signature stops compiling too, because it would hide a final method.
+/// Exceptions: methods that were already final, and private or package-private methods.
 pub struct MethodFinalAdded;
 
 impl Compare for MethodFinalAdded {
@@ -23,18 +24,13 @@ impl Compare for MethodFinalAdded {
             let name = container.qualified();
             let after = change.new().members(name).into_iter();
             let finals: HashSet<&str> = after
-                .filter(|now| {
-                    now.is_kind(SymbolKind::Method)
-                        && now.has_modifier("final")
-                        && !now.has_modifier("static")
-                })
+                .filter(|now| now.is_kind(SymbolKind::Method) && now.has_modifier("final"))
                 .map(Member::signature)
                 .collect();
             let before = change.old().members(name).into_iter().filter(|before| {
                 before.is_kind(SymbolKind::Method)
                     && before.is_exposed()
                     && !before.has_modifier("final")
-                    && !before.has_modifier("static")
                     && finals.contains(before.signature())
             });
             let reported = before.map(|before| match before.parent() == Some(name) {

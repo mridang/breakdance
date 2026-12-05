@@ -16,7 +16,7 @@ fn a_method_that_becomes_final_is_reported_on_the_method() {
 }
 
 #[test]
-fn a_static_method_that_becomes_final_is_not_reported() {
+fn a_static_method_that_becomes_final_is_reported() {
     let old = snapshot(vec![
         container("public"),
         method("p.C#m()", "public", &["static"]),
@@ -25,7 +25,7 @@ fn a_static_method_that_becomes_final_is_not_reported() {
         container("public"),
         method("p.C#m()", "public", &["static", "final"]),
     ]);
-    assert!(run(&MethodFinalAdded, &old, &new).is_empty());
+    assert_eq!(reported(&run(&MethodFinalAdded, &old, &new)), ["p.C#m()"]);
 }
 
 #[test]

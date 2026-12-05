@@ -8,6 +8,9 @@
 mod facts;
 mod prelude;
 
+/// The complete comparison's reading of Java: which removed members the class still inherits.
+pub(crate) mod coverage;
+
 /// The CLASS_ABSTRACT_ADDED breakage rule.
 pub mod class_abstract_added;
 /// The CLASS_FINAL_ADDED breakage rule.
@@ -20,6 +23,8 @@ pub mod class_requirement_added;
 pub mod class_visibility_narrowed;
 /// The CONSTANT_VALUE_CHANGED breakage rule.
 pub mod constant_value_changed;
+/// The CONSTANT_VALUE_REMOVED breakage rule.
+pub mod constant_value_removed;
 /// The CONSTRUCTOR_DECLARATION_REMOVED breakage rule.
 pub mod constructor_declaration_removed;
 /// The ENUM_CONSTANT_REMOVED breakage rule.
@@ -89,6 +94,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(field_static_removed::FieldStaticRemoved),
         Box::new(field_final_added::FieldFinalAdded),
         Box::new(constant_value_changed::ConstantValueChanged),
+        Box::new(constant_value_removed::ConstantValueRemoved),
         Box::new(field_type_changed::FieldTypeChanged),
         Box::new(return_type_changed::ReturnTypeChanged),
         Box::new(interface_method_added::InterfaceMethodAdded),

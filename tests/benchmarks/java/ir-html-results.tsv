@@ -23,7 +23,7 @@ J021	COMPATIBLE	NOT_BREAKING	TN	CAbstract
 J022	COMPATIBLE	NOT_BREAKING	TN	DefaultInSubInterface.CClass
 J023	COMPATIBLE	NOT_BREAKING	TN	UnrelatedDefaultInSubInterface.CClass
 J024	COMPATIBLE	NOT_BREAKING	TN	DefaultInParentInterface.CClass
-J025	COMPATIBLE	NOT_BREAKING	TN	DefaultInSubInterfaceAddedSuperclass.CClass
+J025	COMPATIBLE	BREAKING	FP	CClass: open false alarm. API_CHANGED reports "no longer extends IInterfaceWithDefault", but CClass still reaches it through the new superclass CAddedSuperClass (javac compiles a consumer against both versions); deciding it needs the Change in Coverage::safe
 J026	BREAKING	BREAKING	TP	ClassWithFinalPublicMethod
 J027	BREAKING	BREAKING	TP	ClassWithFinalPublicMethodInSuperClass.SubClass
 J028	COMPATIBLE	NOT_BREAKING	TN	AbstractClassGetsNewSuperclass
@@ -35,7 +35,7 @@ J033	COMPATIBLE	NOT_BREAKING	TN	NoInterfaceToInterfaceClass
 J034	COMPATIBLE	NOT_BREAKING	TN	NoInterfaceToSerializableInterface
 J035	COMPATIBLE	NOT_BREAKING	TN	NewClassWithNewInterface
 J036	COMPATIBLE	NOT_BREAKING	TN	MethodPulledToSuperInterfaceBase
-J037	COMPATIBLE	NOT_BREAKING	TN	MethodPulledToSuperInterfaceChild
+J037	COMPATIBLE	NOT_BREAKING	TN	MethodPulledToSuperInterfaceChild: fixed in coverage.rs, the method is still inherited from MethodPulledToSuperInterfaceBase
 J038	BREAKING	BREAKING	TP	InterfaceWithFields
 J039	COMPATIBLE	NOT_BREAKING	TN	InterfaceAddMethod
 J040	COMPATIBLE	NOT_BREAKING	TN	ClassModifier.AbstractToNonAbstractClass
@@ -54,17 +54,17 @@ J052	BREAKING	BREAKING	TP	ClassMembers.ClassFieldChangesAccessibility
 J053	BREAKING	BREAKING	TP	ClassMembers.ClassMethodChangesAccessibility
 J054	BREAKING	BREAKING	TP	ClassMembers.ClassConstructorChangesAccessibility
 J055	BREAKING	BREAKING	TP	binarycompatiblity.SubclassOverridesStaticField
-J056	COMPATIBLE	NOT_BREAKING	TN	Fields.finalToNonFinalField
+J056	BREAKING	BREAKING	TP	Fields.finalToNonFinalField: relabelled COMPATIBLE to BREAKING. javac against new: "constant expression required" for a case label using Methods/Fields CONST; caught by CONSTANT_VALUE_REMOVED
 J057	BREAKING	BREAKING	TP	Fields.nonfinalToFinalField
 J058	BREAKING	BREAKING	TP	Fields.staticToNonStaticField
 J059	BREAKING	BREAKING	TP	Fields.nonStaticToStaticField
-J060	COMPATIBLE	NOT_BREAKING	TN	ClassMembers.SubclassWithMethodToBeRemovedButContainedInSuperclass
+J060	COMPATIBLE	NOT_BREAKING	TN	SubclassWithMethodToBeRemovedButContainedInSuperclass: fixed in coverage.rs, method(int,String) is still inherited from SuperclassWithMethod
 J061	COMPATIBLE	NOT_BREAKING	TN	MethodReturnType.methodReturnTypeUnchanged
 J062	BREAKING	BREAKING	TP	MethodReturnType.methodReturnTypeChangesFromIntToString
 J063	COMPATIBLE	NOT_BREAKING	TN	AbstractModifier.abstractToNonAbstract
 J064	BREAKING	BREAKING	TP	AbstractModifier.nonAbstractToAbstract
 J065	COMPATIBLE	NOT_BREAKING	TN	Methods.finalToNonFinalMethod
 J066	BREAKING	BREAKING	TP	Methods.nonFinalToFinalMethod
-J067	COMPATIBLE	NOT_BREAKING	TN	Methods.staticNonFinalToStaticFinalMethod
+J067	BREAKING	BREAKING	TP	Methods.staticNonFinalToStaticFinalMethod: relabelled COMPATIBLE to BREAKING. javac against new: a subclass declaring the same static method fails, "overridden method is static,final"; caught by METHOD_FINAL_ADDED
 J068	BREAKING	BREAKING	TP	Methods.staticToNonStaticMethod
 J069	BREAKING	BREAKING	TP	Methods.nonStaticToStaticMethod
