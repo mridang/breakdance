@@ -20,8 +20,8 @@ impl Compare for ConstantValueChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        PhpChange::of(change).attribute_hits(SymbolKind::Constant, |pair, (_, old), (_, new)| {
-            (PhpChange::is_reachable(pair.old) && old != new).then(|| format!("{old} -> {new}"))
+        PhpChange::of(change).attribute_hits(SymbolKind::Constant, |_, (_, old), (_, new)| {
+            (old != new).then(|| format!("{old} -> {new}"))
         })
     }
 }

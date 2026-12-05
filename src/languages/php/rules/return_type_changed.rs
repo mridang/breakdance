@@ -25,7 +25,7 @@ impl Compare for ReturnTypeChanged {
             let old = pair
                 .old
                 .returns()
-                .filter(|_| PhpChange::is_reachable_callable(pair.old))?;
+                .filter(|_| PhpChange::is_callable(pair.old))?;
             match pair.new.returns() {
                 None => Some(format!("{old} -> no type")),
                 Some(new) if old != new && old != format!("{new}|null") => {

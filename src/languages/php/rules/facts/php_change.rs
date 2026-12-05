@@ -30,14 +30,15 @@ impl<'a> PhpChange<'a> {
         Self { change }
     }
 
-    /// One hit for each detail that `grade` finds on a symbol both snapshots declare, in
-    /// qualified-name order and located where the old symbol is declared.
+    /// One hit for each detail that `grade` finds on an API symbol both snapshots declare, in
+    /// qualified-name order and located where the old symbol is declared. A symbol that is not
+    /// API is never graded: a private member is not reachable from outside its class.
     pub(crate) fn hits<D: IntoIterator<Item = String>>(
         self,
         grade: impl Fn(SymbolPair<'a>) -> D,
     ) -> Vec<Hit> {
         self.change
-            .pairs_by_name(|_| true)
+            .pairs_by_name(|symbol| self.is_api(symbol))
             .into_iter()
             .flat_map(|pair| {
                 grade(pair)
@@ -47,23 +48,21 @@ impl<'a> PhpChange<'a> {
             .collect()
     }
 
-    /// Like `hits`, for the callables reachable from outside their class whose two sides both
-    /// have a signature.
+    /// Like `hits`, for the callables whose two sides both have a signature.
     pub(crate) fn callable_hits<D: IntoIterator<Item = String>>(
         self,
         grade: impl Fn(SymbolPair<'a>) -> D,
     ) -> Vec<Hit> {
         self.hits(|pair| {
-            let compared = Self::is_reachable_callable(pair.old)
-                && pair.old.has_signature()
-                && pair.new.has_signature();
+            let compared =
+                Self::is_callable(pair.old) && pair.old.has_signature() && pair.new.has_signature();
             compared.then(|| grade(pair)).into_iter().flatten()
         })
     }
 
-    /// Whether the symbol is a method, function or constructor that is not private.
-    pub(crate) fn is_reachable_callable(symbol: &Symbol) -> bool {
-        Self::is_any(symbol, &CALLABLE) && Self::is_reachable(symbol)
+    /// Whether the symbol is a method, function or constructor.
+    pub(crate) fn is_callable(symbol: &Symbol) -> bool {
+        Self::is_any(symbol, &CALLABLE)
     }
 
     /// Whether the symbol has one of the kinds.
@@ -71,9 +70,20 @@ impl<'a> PhpChange<'a> {
         kinds.iter().any(|&kind| symbol.is_kind(kind))
     }
 
-    /// Whether the symbol is reachable outside its class: anything but private.
-    pub(crate) fn is_reachable(symbol: &Symbol) -> bool {
-        symbol.visibility() != Some(Visibility::Private)
+    /// Whether the symbol is part of the API: a symbol that is not a member is always API, a
+    /// public member is, and a protected one is unless its class is final, since nothing can
+    /// extend a final class. A private member is never API.
+    pub(crate) fn is_api(self, symbol: &Symbol) -> bool {
+        Self::exposed(symbol.visibility(), self.owner_is_final(symbol))
+    }
+
+    /// The API rule for a member of the given visibility, whose owner is final or not.
+    pub(crate) fn exposed(visibility: Option<Visibility>, owner_final: bool) -> bool {
+        match visibility {
+            Some(Visibility::Private) => false,
+            Some(Visibility::Protected) => !owner_final,
+            _ => true,
+        }
     }
 
     /// Whether the symbol has the kind in both snapshots.
@@ -133,8 +143,8 @@ impl<'a> PhpChange<'a> {
         })
     }
 
-    /// A symbol of the kind becomes less visible. Public to anything else is always reported;
-    /// protected to private is not, when the owning class is final.
+    /// A symbol of the kind becomes less visible. Only API symbols are compared, so a protected
+    /// member of a final class going private is not reported.
     pub(crate) fn narrowed(self, kind: SymbolKind) -> Vec<Hit> {
         self.hits(|pair| match (Self::rank(pair.old), Self::rank(pair.new)) {
             (Some(old), Some(new)) if Self::stays(pair, kind) && new < old => match old {
@@ -142,10 +152,7 @@ impl<'a> PhpChange<'a> {
                     "public -> {}",
                     pair.new.visibility().map_or("", |v| v.as_str())
                 )),
-                _ if new == 0 && !self.owner_is_final(pair.old) => {
-                    Some("protected -> private".to_string())
-                }
-                _ => None,
+                _ => Some("protected -> private".to_string()),
             },
             _ => None,
         })
@@ -187,3 +194,8 @@ impl<'a> PhpChange<'a> {
             .is_some_and(|owner| owner.has_modifier(Modifier::Final.as_str()))
     }
 }
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "php_change.test.rs"]
+mod tests;

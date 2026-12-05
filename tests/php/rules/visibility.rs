@@ -31,3 +31,20 @@ fn a_private_method_is_not_checked_for_its_signature() {
     )];
     assert!(run("PARAMETER_TYPE_CHANGED", old, new).is_empty());
 }
+
+#[test]
+fn a_private_method_becoming_final_is_not_breaking() {
+    let old = vec![callable("A", "m", Vis::Private, vec![], None)];
+    let new = vec![modified(
+        callable("A", "m", Vis::Private, vec![], None),
+        &["final"],
+    )];
+    assert!(run("METHOD_FINAL_ADDED", old, new).is_empty());
+}
+
+#[test]
+fn a_private_property_changing_its_default_is_not_breaking() {
+    let old = vec![valued(member("A", "$p", Kind::Property, Vis::Private), "1")];
+    let new = vec![valued(member("A", "$p", Kind::Property, Vis::Private), "2")];
+    assert!(run("PROPERTY_DEFAULT_CHANGED", old, new).is_empty());
+}

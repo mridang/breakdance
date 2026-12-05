@@ -3,6 +3,7 @@ use anyhow::{Result, bail};
 /// The input format the adapters read. Every language reads the HTML its documentation tool writes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InputFormat {
+    /// The HTML pages a language's documentation tool writes.
     Html,
 }
 
