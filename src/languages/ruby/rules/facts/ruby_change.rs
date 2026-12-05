@@ -31,12 +31,27 @@ impl<'a> RubyChange<'a> {
         pairs.flat_map(grade).collect()
     }
 
-    /// Like `hits`, for the pairs whose old symbol is a method or a constructor.
-    pub(crate) fn callable_hits<H: IntoIterator<Item = Hit>>(
+    /// Like `hits`, for the pairs where neither side is private. A private member is not part of
+    /// the API a caller reaches, so a change to it is not a break, and a member that gains
+    /// visibility from private was never callable before.
+    pub(crate) fn api_hits<H: IntoIterator<Item = Hit>>(
         self,
         grade: impl Fn(SymbolPair<'a>) -> H,
     ) -> Vec<Hit> {
         self.hits(|pair| {
+            (!pair.old.is_private() && !pair.new.is_private())
+                .then(|| grade(pair))
+                .into_iter()
+                .flatten()
+        })
+    }
+
+    /// Like `api_hits`, for the pairs whose old symbol is a method or a constructor.
+    pub(crate) fn callable_hits<H: IntoIterator<Item = Hit>>(
+        self,
+        grade: impl Fn(SymbolPair<'a>) -> H,
+    ) -> Vec<Hit> {
+        self.api_hits(|pair| {
             pair.old
                 .is_any(&CALLABLE)
                 .then(|| grade(pair))
@@ -88,6 +103,29 @@ impl<'a> RubyChange<'a> {
         inherited || self.scope_twin(member).is_some()
     }
 
+    /// Whether `class` in the new snapshot, or an ancestor of it found through the recorded
+    /// superclasses, still lists `text` under `relation` as a supertype.
+    pub(crate) fn lists_supertype(self, class: &str, relation: &str, text: &str) -> bool {
+        self.lists_within(class, relation, text, 0)
+    }
+
+    /// The recursive step of `lists_supertype`, following at most `MAX_ANCESTORS` superclasses.
+    fn lists_within(self, class: &str, relation: &str, text: &str, depth: usize) -> bool {
+        let Some(symbol) = self.change.new().get(class) else {
+            return false;
+        };
+        let listed = symbol
+            .shape()
+            .supertypes()
+            .iter()
+            .any(|(r, t)| r == relation && t == text);
+        listed
+            || (depth < MAX_ANCESTORS
+                && symbol
+                    .superclass()
+                    .is_some_and(|sup| self.lists_within(&sup, relation, text, depth + 1)))
+    }
+
     /// Whether an ancestor of `class` in the new snapshot, found through the recorded superclasses,
     /// still defines a member of this name that is not private.
     fn provided_by(self, member: &Symbol, class: &str, depth: usize) -> bool {
@@ -120,3 +158,7 @@ impl<'a> RubyChange<'a> {
         new.get(&format!("{parent}{other}{}", member.name()))
     }
 }
+
+#[cfg(test)]
+#[path = "ruby_change.test.rs"]
+mod tests;

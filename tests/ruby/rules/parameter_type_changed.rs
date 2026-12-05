@@ -43,3 +43,26 @@ fn an_unchanged_parameter_type_is_not_a_finding() {
     };
     assert!(run("PARAMETER_TYPE_CHANGED", &same(), &same()).is_empty());
 }
+
+#[test]
+fn a_parameter_type_changed_on_a_private_method_is_not_a_finding() {
+    let old = snapshot(vec![method(
+        "Client",
+        "run",
+        ModelVisibility::Private,
+        vec![typed(
+            param("name", ModelParam::Positional, false),
+            "String",
+        )],
+    )]);
+    let new = snapshot(vec![method(
+        "Client",
+        "run",
+        ModelVisibility::Private,
+        vec![typed(
+            param("name", ModelParam::Positional, false),
+            "Integer",
+        )],
+    )]);
+    assert!(run("PARAMETER_TYPE_CHANGED", &old, &new).is_empty());
+}

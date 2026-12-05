@@ -44,3 +44,26 @@ fn a_parameter_default_changing_is_a_finding() {
         ["public Method Client#run parameter retries default changed from 3 to 5"]
     );
 }
+
+#[test]
+fn a_parameter_default_changed_on_a_private_method_is_not_a_finding() {
+    let old = snapshot(vec![method(
+        "Client",
+        "run",
+        ModelVisibility::Private,
+        vec![with_default(
+            param("retries", ModelParam::Positional, true),
+            "1",
+        )],
+    )]);
+    let new = snapshot(vec![method(
+        "Client",
+        "run",
+        ModelVisibility::Private,
+        vec![with_default(
+            param("retries", ModelParam::Positional, true),
+            "2",
+        )],
+    )]);
+    assert!(run("PARAMETER_DEFAULT_CHANGED", &old, &new).is_empty());
+}

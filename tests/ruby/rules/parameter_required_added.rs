@@ -87,3 +87,23 @@ fn adding_an_optional_keyword_is_not_a_finding() {
     )]);
     assert!(run("PARAMETER_REQUIRED_ADDED", &old, &new).is_empty());
 }
+
+#[test]
+fn a_required_parameter_added_to_a_private_method_is_not_a_finding() {
+    let old = snapshot(vec![method(
+        "Client",
+        "run",
+        ModelVisibility::Private,
+        vec![param("a", ModelParam::Positional, false)],
+    )]);
+    let new = snapshot(vec![method(
+        "Client",
+        "run",
+        ModelVisibility::Private,
+        vec![
+            param("a", ModelParam::Positional, false),
+            param("b", ModelParam::Positional, false),
+        ],
+    )]);
+    assert!(run("PARAMETER_REQUIRED_ADDED", &old, &new).is_empty());
+}

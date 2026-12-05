@@ -66,3 +66,23 @@ fn a_removed_keyword_is_fine_when_the_new_side_takes_any_keyword() {
     )]);
     assert!(run("PARAMETER_DECLARATION_REMOVED", &old, &new).is_empty());
 }
+
+#[test]
+fn a_removed_parameter_of_a_private_method_is_not_a_finding() {
+    let old = snapshot(vec![method(
+        "Client",
+        "run",
+        ModelVisibility::Private,
+        vec![
+            param("a", ModelParam::Positional, false),
+            param("b", ModelParam::Positional, false),
+        ],
+    )]);
+    let new = snapshot(vec![method(
+        "Client",
+        "run",
+        ModelVisibility::Private,
+        vec![param("a", ModelParam::Positional, false)],
+    )]);
+    assert!(run("PARAMETER_DECLARATION_REMOVED", &old, &new).is_empty());
+}

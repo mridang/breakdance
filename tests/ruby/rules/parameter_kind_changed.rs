@@ -18,3 +18,20 @@ fn a_positional_parameter_becoming_a_keyword_is_a_finding() {
     )]);
     assert_eq!(run("PARAMETER_KIND_CHANGED", &old, &new).len(), 1);
 }
+
+#[test]
+fn a_parameter_of_a_private_method_becoming_a_keyword_is_not_a_finding() {
+    let old = snapshot(vec![method(
+        "Client",
+        "run",
+        ModelVisibility::Private,
+        vec![param("retries", ModelParam::Positional, false)],
+    )]);
+    let new = snapshot(vec![method(
+        "Client",
+        "run",
+        ModelVisibility::Private,
+        vec![param("retries", ModelParam::KeywordOnly, false)],
+    )]);
+    assert!(run("PARAMETER_KIND_CHANGED", &old, &new).is_empty());
+}

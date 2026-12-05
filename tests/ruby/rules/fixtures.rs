@@ -3,7 +3,7 @@
 
 pub use serde_json::json;
 pub use super_ast::model::{
-    Kind, Param, ParamKind as ModelParam, Signature, Snapshot, Symbol, TypeRef,
+    Kind, Param, ParamKind as ModelParam, Signature, Snapshot, Supertype, Symbol, TypeRef,
     Visibility as ModelVisibility,
 };
 
@@ -87,6 +87,15 @@ pub fn property(owner: &str, name: &str, readonly: bool) -> Symbol {
     if readonly {
         s.modifiers.push("readonly".into());
     }
+    s
+}
+
+/// The symbol with a supertype `ty` under `relation`, such as `includes` or `extends`.
+pub fn related(mut s: Symbol, relation: &str, ty: &str) -> Symbol {
+    s.supertypes.push(Supertype {
+        relation: relation.into(),
+        ty: TypeRef::text(ty),
+    });
     s
 }
 

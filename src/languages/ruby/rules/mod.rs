@@ -3,8 +3,10 @@
 mod class_superclass_changed;
 mod constant_value_changed;
 mod facts;
+mod internal_marked;
 mod member_static_added;
 mod member_static_removed;
+mod mixin_removed;
 mod object_declaration_removed;
 mod object_kind_changed;
 mod object_visibility_narrowed;
@@ -28,6 +30,8 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(object_visibility_narrowed::ObjectVisibilityNarrowed),
         Box::new(object_kind_changed::ObjectKindChanged),
         Box::new(class_superclass_changed::ClassSuperclassChanged),
+        Box::new(mixin_removed::MixinRemoved),
+        Box::new(internal_marked::InternalMarked),
         Box::new(parameter_declaration_removed::ParameterDeclarationRemoved),
         Box::new(parameter_required_added::ParameterRequiredAdded),
         Box::new(parameter_type_changed::ParameterTypeChanged),

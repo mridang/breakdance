@@ -20,7 +20,7 @@ impl Compare for PropertyReadonlyAdded {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        RubyChange::of(change).hits(|pair| {
+        RubyChange::of(change).api_hits(|pair| {
             let properties =
                 pair.old.is_kind(SymbolKind::Property) && pair.new.is_kind(SymbolKind::Property);
             let gained = !pair.old.is_readonly() && pair.new.is_readonly();
