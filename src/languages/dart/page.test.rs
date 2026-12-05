@@ -174,3 +174,19 @@ fn a_page_without_a_usable_link_has_no_location() {
     );
     assert_eq!(class().location(), None);
 }
+
+#[test]
+/// An enum value's description shows its constructor call, read without the `const` keyword.
+fn a_row_reads_the_constructor_call_of_an_enum_value() {
+    let level = page(
+        "API docs for the Level enum from the demo library, for the Dart programming language.",
+        "demo/Level-enum-sidebar.html",
+        "<h1><span class=\"kind-enum\">Level</span> enum</h1>\
+         <section class=\"summary\" id=\"values\"><dl class=\"properties\">\
+         <dt id=\"low\" class=\"constant\"><span class=\"name\">low</span></dt>\
+         <dd><p>Low.</p><div><span class=\"signature\"><code>const Level(1)</code></span>\
+         </div></dd></dl></section>",
+    );
+    let rows = level.rows();
+    assert_eq!(rows[0].call(), Some("Level(1)"));
+}

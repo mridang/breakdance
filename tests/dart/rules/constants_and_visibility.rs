@@ -26,3 +26,39 @@ fn a_constant_whose_value_changes_is_constant_value_changed() {
     );
     assert!(run("CONSTANT_VALUE_CHANGED", &konst("1"), &konst("1")).is_empty());
 }
+
+#[test]
+fn a_public_symbol_that_gains_internal_is_internal_marked() {
+    let old = snapshot(vec![class("C")]);
+    let mut marked = class("C");
+    marked.internal = true;
+    let new = snapshot(vec![marked]);
+    assert_eq!(run("INTERNAL_MARKED", &old, &new).len(), 1);
+    assert!(run("INTERNAL_MARKED", &new, &new).is_empty());
+    assert!(run("INTERNAL_MARKED", &new, &old).is_empty());
+}
+
+#[test]
+fn an_enum_value_whose_constructor_arguments_change_is_enum_constant_arguments_changed() {
+    let value = |call: &str| {
+        let mut case = public(Symbol::new("pkg.Level.low", Kind::EnumCase, "low"));
+        case.parent = Some("pkg.Level".into());
+        case.value = Some(call.into());
+        snapshot(vec![case])
+    };
+    let findings = run(
+        "ENUM_CONSTANT_ARGUMENTS_CHANGED",
+        &value("Level(1)"),
+        &value("Level(2)"),
+    );
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].symbol, "pkg.Level.low");
+    assert!(
+        run(
+            "ENUM_CONSTANT_ARGUMENTS_CHANGED",
+            &value("Level(1)"),
+            &value("Level(1)")
+        )
+        .is_empty()
+    );
+}

@@ -61,6 +61,7 @@ const ROW: Section = Section::new(
         Field::itself("deprecated", Read::With(Row::deprecated)),
         Field::itself("features", Read::Each(Row::badges)).many(),
         Field::itself("summary", Read::With(Row::summary)),
+        Field::itself("call", Read::With(Row::shown_call)),
     ]),
 )
 .requiring("name")
@@ -415,6 +416,15 @@ impl<'a> Row<'a> {
         (!text.is_empty()).then_some(text)
     }
 
+    /// The constructor call an enum value's description shows, such as `const Level(1)`, as the
+    /// text after `const`: `Level(1)`. None when the description shows no such call.
+    fn shown_call(dt: Node<'_>) -> Option<String> {
+        let shown = Self::dd(dt)?.first(".signature")?.text();
+        let call = collapse_whitespace(&shown);
+        call.strip_prefix("const ")
+            .map(|call| call.trim().to_string())
+    }
+
     /// Each line of a text as a `///` comment line, without trailing spaces.
     pub(crate) fn commented(text: &str) -> String {
         let lines = text
@@ -464,6 +474,11 @@ impl<'a> Row<'a> {
     /// The description's text as `///` lines.
     pub(crate) fn docs(&self) -> Option<String> {
         self.member.values.text("summary").map(Self::commented)
+    }
+
+    /// The constructor call the row's description shows, as `shown_call` reads it.
+    pub(crate) fn call(&self) -> Option<&'a str> {
+        self.member.values.text("call")
     }
 
     /// The row's own signatures, in order.

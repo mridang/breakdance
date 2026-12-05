@@ -45,3 +45,40 @@ fn a_member_added_to_a_final_class_is_not_added_to_implementable() {
     let new = snapshot(vec![final_c, method("C", "extra", &[], None)]);
     assert!(run("INTERFACE_MEMBER_ADDED", &old, &new).is_empty());
 }
+
+#[test]
+fn a_concrete_member_of_an_abstract_class_that_becomes_abstract_is_member_became_abstract() {
+    let abstract_c = with_modifiers(class("C"), &["abstract"]);
+    let old = snapshot(vec![abstract_c.clone(), method("C", "m", &[], None)]);
+    let new = snapshot(vec![
+        abstract_c.clone(),
+        with_modifiers(method("C", "m", &[], None), &["abstract"]),
+    ]);
+    assert_eq!(run("MEMBER_BECAME_ABSTRACT", &old, &new).len(), 1);
+    assert!(run("MEMBER_BECAME_ABSTRACT", &new, &new).is_empty());
+    assert!(run("MEMBER_BECAME_ABSTRACT", &new, &old).is_empty());
+}
+
+#[test]
+fn a_class_that_becomes_abstract_is_not_a_member_became_abstract() {
+    let old = snapshot(vec![class("C")]);
+    let new = snapshot(vec![with_modifiers(class("C"), &["abstract"])]);
+    assert_eq!(run("CLASS_ABSTRACT_ADDED", &old, &new).len(), 1);
+    assert!(run("MEMBER_BECAME_ABSTRACT", &old, &new).is_empty());
+}
+
+#[test]
+fn a_callable_that_gains_use_result_is_use_result_added() {
+    let flagged = |on: bool| {
+        let mut m = method("C", "m", &[], Some("int"));
+        if on {
+            m.ext.insert("use_result".into(), serde_json::json!(true));
+        }
+        snapshot(vec![class("C"), m])
+    };
+    let findings = run("USE_RESULT_ADDED", &flagged(false), &flagged(true));
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].symbol, "pkg.C.m");
+    assert!(run("USE_RESULT_ADDED", &flagged(true), &flagged(true)).is_empty());
+    assert!(run("USE_RESULT_ADDED", &flagged(true), &flagged(false)).is_empty());
+}

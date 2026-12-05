@@ -5,13 +5,17 @@
 mod class_abstract_added;
 mod class_final_added;
 mod constant_value_changed;
+mod enum_constant_arguments_changed;
 mod facts;
 mod field_final_added;
 mod field_kind_changed;
 mod field_type_changed;
 mod interface_member_added;
+mod internal_marked;
+mod member_became_abstract;
 mod member_static_added;
 mod member_static_removed;
+mod named_parameter_renamed;
 mod object_declaration_removed;
 mod object_kind_changed;
 mod object_visibility_narrowed;
@@ -25,6 +29,7 @@ mod parameter_type_changed;
 mod prelude;
 mod return_type_changed;
 mod type_supertype_removed;
+mod use_result_added;
 
 use crate::ir::rule::Rule;
 
@@ -54,5 +59,10 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(object_visibility_narrowed::ObjectVisibilityNarrowed),
         Box::new(constant_value_changed::ConstantValueChanged),
         Box::new(parameter_default_changed::ParameterDefaultChanged),
+        Box::new(named_parameter_renamed::NamedParameterRenamed),
+        Box::new(member_became_abstract::MemberBecameAbstract),
+        Box::new(internal_marked::InternalMarked),
+        Box::new(use_result_added::UseResultAdded),
+        Box::new(enum_constant_arguments_changed::EnumConstantArgumentsChanged),
     ]
 }

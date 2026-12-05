@@ -149,6 +149,13 @@ impl<'a> Item<'a> {
         self.role == Role::Constructor && (self.row.has("factory") || declared)
     }
 
+    /// The constructor call an enum value shows, such as `Level(1)`, when its page gives one.
+    pub(crate) fn call(&self) -> Option<&'a str> {
+        (self.role == Role::EnumCase)
+            .then(|| self.row.call())
+            .flatten()
+    }
+
     /// The description as `///` lines.
     pub(crate) fn docs(&self) -> Option<String> {
         self.row.docs().filter(|_| !self.half)

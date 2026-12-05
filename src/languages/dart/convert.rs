@@ -293,12 +293,13 @@ impl<'a> Conversion<'a> {
         let field = fields.iter().find(|f| f.name() == item.name()).copied();
         let symbol = self.member(field.unwrap_or(item), id, Kind::EnumCase, Some(owner));
         let ty = self.types.parse(name);
+        let init = field.and_then(|f| f.field().1);
         Symbol {
             ty: Some(crate::model::TypeRef {
                 nullable: Some(false),
                 ..ty
             }),
-            value: field.and_then(|f| f.field().1).map(String::from),
+            value: item.call().or(init).map(String::from),
             ..symbol
         }
     }
@@ -478,15 +479,20 @@ impl<'a> Conversion<'a> {
             false if named(&["protected"]) => Visibility::Protected,
             false => Visibility::Public,
         };
+        let internal = named(&["internal", "visibleForTesting"]);
+        let use_result = named(&["useResult"]);
         let symbol = Symbol {
             visibility,
             docs: docs.as_deref().and_then(Self::uncommented),
             deprecated: Self::deprecation(&annotations, deprecated),
-            internal: named(&["internal", "visibleForTesting"]),
+            internal,
             annotations,
             ..symbol
         };
-        Ext::new().text_opt("doc", docs).apply(symbol)
+        Ext::new()
+            .text_opt("doc", docs)
+            .flag("use_result", use_result)
+            .apply(symbol)
     }
 
     /// The text of `///` lines without their markers, or none when nothing is left.

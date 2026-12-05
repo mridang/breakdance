@@ -86,3 +86,44 @@ fn swapping_positional_parameters_is_reordered() {
     let findings = run("PARAMETER_ORDER_CHANGED", &old, &new);
     assert_eq!(findings.len(), 2);
 }
+
+/// A method `C.m` whose only parameter is named `name` and passed by name.
+fn named_method(name: &str) -> super_ast::model::Symbol {
+    let mut m = method("C", "m", &[], None);
+    m.signature.as_mut().unwrap().params = vec![param(name, "int", true, ParamKind::KeywordOnly)];
+    m
+}
+
+#[test]
+fn a_named_parameter_renamed_in_place_is_named_parameter_renamed() {
+    let old = snapshot(vec![class("C"), named_method("a")]);
+    let new = snapshot(vec![class("C"), named_method("b")]);
+    assert!(run("PARAMETER_DECLARATION_REMOVED", &old, &new).is_empty());
+    let findings = run("NAMED_PARAMETER_RENAMED", &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].symbol, "pkg.C.m");
+}
+
+#[test]
+fn a_named_parameter_that_becomes_positional_at_its_position_is_renamed() {
+    let old = snapshot(vec![class("C"), named_method("a")]);
+    let mut positional = method("C", "m", &[("x", "int", false)], None);
+    positional.signature.as_mut().unwrap().params[0].kind = ParamKind::Positional;
+    let new = snapshot(vec![class("C"), positional]);
+    assert_eq!(run("NAMED_PARAMETER_RENAMED", &old, &new).len(), 1);
+}
+
+#[test]
+fn a_named_parameter_that_keeps_its_name_is_not_renamed() {
+    let old = snapshot(vec![class("C"), named_method("a")]);
+    let new = snapshot(vec![class("C"), named_method("a")]);
+    assert!(run("NAMED_PARAMETER_RENAMED", &old, &new).is_empty());
+}
+
+#[test]
+fn a_named_parameter_removed_with_no_parameter_at_its_position_is_not_renamed() {
+    let old = snapshot(vec![class("C"), named_method("a")]);
+    let new = snapshot(vec![class("C"), method("C", "m", &[], None)]);
+    assert!(run("NAMED_PARAMETER_RENAMED", &old, &new).is_empty());
+    assert_eq!(run("PARAMETER_DECLARATION_REMOVED", &old, &new).len(), 1);
+}

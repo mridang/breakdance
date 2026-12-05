@@ -11,7 +11,7 @@ fn the_registry_lists_every_dart_rule_once() {
     let ids: Vec<&str> = all.iter().map(|r| r.id()).collect();
     let unique: BTreeSet<&str> = ids.iter().copied().collect();
     assert_eq!(unique.len(), ids.len());
-    assert_eq!(all.len(), 21);
+    assert_eq!(all.len(), 26);
 }
 
 #[test]

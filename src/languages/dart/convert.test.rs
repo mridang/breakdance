@@ -111,3 +111,18 @@ fn a_symbol_without_a_location_takes_its_ancestors_file() {
     assert_eq!(at("d.f"), Some(("lib/d.dart".into(), None, true)));
     assert_eq!(at("x.f"), None);
 }
+
+#[test]
+fn use_result_and_internal_come_from_their_annotations() {
+    let described = |annotations: &[&str]| {
+        let symbol = Symbol::new("pkg.C.m", Kind::Method, "m");
+        let annotations = annotations.iter().map(|a| a.to_string()).collect();
+        Conversion::described(symbol, annotations, None, false)
+    };
+    let plain = described(&["override"]);
+    assert!(!plain.ext.contains_key("use_result"));
+    assert!(!plain.internal);
+    let result = described(&["useResult"]);
+    assert_eq!(result.ext["use_result"], json!(true));
+    assert!(described(&["visibleForTesting"]).internal);
+}
