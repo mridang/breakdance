@@ -67,3 +67,29 @@ fn source_blocks_are_not_read_as_docstring_text() {
         Some(false)
     );
 }
+
+/// A page whose function heading drops the `/` of its positional-only parameter, as the
+/// signature of mkdocstrings-python 2 does, while its source block keeps it.
+const SLASH_PAGE: &str = r#"
+<div class="doc doc-object doc-module"><a id="pkg"></a><h1>pkg</h1>
+<div class="doc doc-contents"><div class="doc doc-children">
+<div class="doc doc-object doc-function">
+<h2 id="pkg.a" class="doc doc-heading"><code>a(x)</code></h2>
+<div class="doc doc-contents">
+<details class="mkdocstrings-source"><summary>Source code in <code>pkg/__init__.py</code></summary>
+<pre class="highlight"><code class="language-python">def a(x, /): ...</code></pre>
+</details></div></div>
+</div></div></div>
+"#;
+
+#[test]
+fn heading_without_a_slash_takes_the_positional_only_marker_of_its_definition() {
+    let entries = PyDialect::read_page(SLASH_PAGE).unwrap();
+    let kinds: Vec<ArgKind> = entries[0].members[0]
+        .sig
+        .params
+        .iter()
+        .map(|p| p.kind)
+        .collect();
+    assert_eq!(kinds, vec![ArgKind::PositionalOnly]);
+}

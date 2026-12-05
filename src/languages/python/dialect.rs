@@ -29,6 +29,7 @@ const SOURCES: PageSpec = PageSpec::new(
             Field::within("path", HEADING_IDS, Read::Attr("id")),
             Field::within("file", BLOCKS, Read::With(Source::file)).many(),
             Field::within("line", BLOCKS, Read::With(Source::line)).many(),
+            Field::within("def", BLOCKS, Read::With(Source::definition)),
         ]),
     )
     .requiring("path")],
@@ -117,7 +118,27 @@ impl PyDialect {
     /// Reads the objects of one rendered page, refined by the dialect as each is read.
     pub(super) fn read_page(text: &str) -> Result<Vec<Entry<PySig>>> {
         let reader = Reader { dialect: PyDialect };
-        reader.objects(&Page::parse(text))
+        let entries = reader.objects(&Page::parse(text))?;
+        let defs = Definitions(Self::read_definitions(text));
+        Ok(entries.into_iter().map(|e| defs.apply(e)).collect())
+    }
+
+    /// The definitions a rendered page's source blocks hold, each with the dotted path of the
+    /// object it belongs to: the text after its `def` keyword.
+    pub(super) fn read_definitions(text: &str) -> Vec<(String, String)> {
+        let page = Page::parse(text);
+        let Some(values) = SOURCES.read(Node(page.root())) else {
+            return vec![];
+        };
+        values
+            .members
+            .iter()
+            .filter_map(|object| {
+                let path = object.values.text("path")?.to_string();
+                let def = object.values.text("def")?.to_string();
+                Some((path, def))
+            })
+            .collect()
     }
 
     /// The places the source blocks of one rendered page name, each with the dotted path of the
@@ -148,11 +169,70 @@ impl PyDialect {
     }
 }
 
+/// The definitions a page's source blocks hold, by the dotted path of their object. The heading of
+/// a function can drop the `/` that marks its positional-only parameters; its definition keeps it.
+struct Definitions(Vec<(String, String)>);
+
+impl Definitions {
+    /// The entry with its members, and its parameters restored from its definition when the
+    /// heading lost the positional-only marker.
+    fn apply(&self, e: Entry<PySig>) -> Entry<PySig> {
+        let members = e.members.into_iter().map(|m| self.apply(m)).collect();
+        let definition = self.0.iter().find(|(path, _)| *path == e.path);
+        let params = match (e.kind, definition) {
+            ("function", Some((_, def))) => Self::restored(e.sig.params, def),
+            _ => e.sig.params,
+        };
+        Entry {
+            sig: PySig { params, ..e.sig },
+            members,
+            ..e
+        }
+    }
+
+    /// The parameters with the positional-only ones of the definition marked as such, when the
+    /// heading marks none and the definition marks some.
+    fn restored(params: Vec<Parameter>, def: &str) -> Vec<Parameter> {
+        let (written, _) = Callable(def).split();
+        let marked = |name: &str| {
+            written
+                .iter()
+                .any(|w| w.kind == ArgKind::PositionalOnly && w.name == name)
+        };
+        let heading_marks = params.iter().any(|p| p.kind == ArgKind::PositionalOnly);
+        if heading_marks {
+            return params;
+        }
+        params
+            .into_iter()
+            .map(|p| {
+                if marked(&p.name) {
+                    Parameter {
+                        kind: ArgKind::PositionalOnly,
+                        ..p
+                    }
+                } else {
+                    p
+                }
+            })
+            .collect()
+    }
+}
+
 /// An object's source block: a `details` element whose summary names the file in a `code`
 /// element (`Source code in <code>pkg/mod.py</code>`) and whose highlighted code numbers its lines.
 struct Source;
 
 impl Source {
+    /// The text after the `def` keyword of the definition a source block holds, or none when the
+    /// block holds no definition. Its parameters and body follow the name.
+    fn definition(block: Node<'_>) -> Option<String> {
+        Self::file(block)?;
+        let code = block.first("pre")?.text();
+        let at = code.find("def ")?;
+        Some(code[at + 4..].to_string())
+    }
+
     /// The elements that number the lines of a highlighted block, in the table, inline and
     /// `pymdownx-inline` styles.
     const NUMBERS: &'static str = ".linenos, .linenodiv, [data-linenos]";
