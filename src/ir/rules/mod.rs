@@ -63,6 +63,9 @@ pub fn unexplained(
                 conn, pair, reported,
             )
         }
+        "dart" => core::unexplained::findings::<crate::languages::dart::rules::coverage::Dart>(
+            conn, pair, reported,
+        ),
         "typescript" => core::unexplained::findings::<
             crate::languages::typescript::rules::coverage::TypeScriptCoverage,
         >(conn, pair, reported),

@@ -31,6 +31,9 @@ mod return_type_changed;
 mod type_supertype_removed;
 mod use_result_added;
 
+/// The complete comparison's reading of Dart: which removed members every Dart class still has.
+pub(crate) mod coverage;
+
 use crate::ir::rule::Rule;
 
 pub use facts::TypeText;

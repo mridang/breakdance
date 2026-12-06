@@ -1,0 +1,152 @@
+//! The Dart reading of the complete comparison: a removed override of an `Object` member is not a
+//! removal, and a field change that the named Dart rules grade as safe is safe here too.
+
+use super::facts::dart_change::DartChange;
+use super::facts::param::Passing;
+use super::facts::type_change::TypeChange;
+use crate::ir::rules::core::change::{Change, SymbolPair};
+use crate::ir::rules::core::field::{Field, FieldChange};
+use crate::ir::rules::core::param::Param;
+use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::rules::core::unexplained::{Coverage, Generic};
+use crate::ir::vocab::SymbolKind;
+
+/// The Dart coverage of the complete comparison. It pairs symbols by qualified name, as the named
+/// Dart rules do, and grades each type change with the same [`TypeChange`] they use.
+pub(crate) struct Dart;
+
+impl Dart {
+    /// The instance members every Dart class has through `Object`.
+    const OBJECT_MEMBERS: [&'static str; 5] =
+        ["toString", "hashCode", "runtimeType", "noSuchMethod", "=="];
+
+    /// Whether the class of a removed member still has it through `Object`, as every Dart class
+    /// does, so dropping an override of one of those members is not a removal.
+    fn still_inherited(symbol: &Symbol) -> bool {
+        symbol.parent().is_some() && Self::OBJECT_MEMBERS.contains(&symbol.name())
+    }
+
+    /// The parameter of the new symbol that the old parameter is, matched by name or, for two
+    /// positional parameters, by position, as the named parameter rules match them.
+    fn counterpart<'a>(pair: SymbolPair<'a>, old: &Param) -> Option<&'a Param> {
+        pair.new.params().iter().find(|new| {
+            new.name() == old.name()
+                || (new.position() == old.position() && old.is_positional() && new.is_positional())
+        })
+    }
+
+    /// Whether readers of the old written type still accept the new one, as the named return and
+    /// read-only rules grade it. An empty type on either side is never safe.
+    fn reads_kept(old: &str, new: &str, change: &Change) -> bool {
+        if old.is_empty() || new.is_empty() {
+            return false;
+        }
+        let dart = DartChange::of(change);
+        let grade = TypeChange::new(old, new, dart.hierarchy());
+        old == new || (!grade.is_undecided() && !grade.breaks_readers())
+    }
+
+    /// Whether writers of the old written type still fit the new one, as the named field rule
+    /// grades a writable field.
+    fn writes_kept(old: &str, new: &str, change: &Change) -> bool {
+        let dart = DartChange::of(change);
+        let grade = TypeChange::new(old, new, dart.hierarchy());
+        old == new || (!grade.is_undecided() && !grade.breaks_field())
+    }
+
+    /// Whether callers still pass an argument of the old type to the new parameter type, as the
+    /// named parameter rule grades it.
+    fn argument_kept(old: &str, new: &str, change: &Change) -> bool {
+        if old.is_empty() || new.is_empty() {
+            return false;
+        }
+        let dart = DartChange::of(change);
+        let grade = TypeChange::new(old, new, dart.hierarchy());
+        old == new || (!grade.is_undecided() && !grade.breaks_argument())
+    }
+}
+
+impl Dart {
+    /// Whether the symbol is a field, a property or a getter, the attribute shapes whose written
+    /// type the named rules grade.
+    fn is_attribute(pair: SymbolPair<'_>) -> bool {
+        pair.old.is_kind(SymbolKind::Property) || DartChange::attribute_type(pair.old).is_some()
+    }
+
+    /// Whether a plain field became a getter and a setter pair that keeps its type: the property
+    /// is the getter, the setter is the symbol written with `=`, and every reader and writer of the
+    /// field still compiles against the two.
+    fn became_accessors(pair: SymbolPair<'_>, change: &Change) -> bool {
+        let Some(old) = DartChange::attribute_type(pair.old) else {
+            return false;
+        };
+        let setter_name = format!("{}=", pair.new.qualified());
+        let Some(setter) = change.new().get(&setter_name) else {
+            return false;
+        };
+        let read = pair.new.returns().unwrap_or(pair.new.written_type());
+        let write = setter
+            .params()
+            .first()
+            .map_or(setter.written_type(), |param| param.written_type());
+        pair.new.is_kind(SymbolKind::Property)
+            && Self::reads_kept(old, read, change)
+            && Self::argument_kept(old, write, change)
+            && Self::writes_kept(old, write, change)
+    }
+}
+
+impl Coverage for Dart {
+    /// A removed member the class still has is not a removal.
+    fn removed(change: &Change) -> Vec<&Symbol> {
+        change
+            .unpublished_by_name()
+            .into_iter()
+            .filter(|symbol| !Self::still_inherited(symbol))
+            .collect()
+    }
+
+    /// The field changes that the named Dart rules allow, judged the same way. A parameter is
+    /// matched with its counterpart, so a named parameter that only moved position is not a
+    /// change of its type.
+    fn safe_in(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
+        match field.field() {
+            Field::Kind => Self::became_accessors(pair, change),
+            Field::ModifierAdded if matches!(field.after(), "get" | "set") => {
+                Self::became_accessors(pair, change)
+            }
+            Field::Returns if field.before().is_empty() => Self::became_accessors(pair, change),
+            Field::Returns => Self::reads_kept(field.before(), field.after(), change),
+            Field::Type if Self::is_attribute(pair) => {
+                let (old, new) = (field.before(), field.after());
+                if pair.new.name().ends_with('=') {
+                    Self::argument_kept(old, new, change)
+                } else {
+                    Self::reads_kept(old, new, change)
+                        && (DartChange::is_read_only(pair.new)
+                            || Self::writes_kept(old, new, change))
+                }
+            }
+            Field::ParamType(at) => pair
+                .old
+                .parameter_at(*at)
+                .and_then(|old| {
+                    Self::counterpart(pair, old).map(|new| {
+                        Self::argument_kept(old.written_type(), new.written_type(), change)
+                    })
+                })
+                .unwrap_or(false),
+            Field::ParamPassing(at) => pair.old.parameter_at(*at).is_some_and(|old| {
+                Self::counterpart(pair, old).is_some_and(|new| {
+                    old.kind() == new.kind() && (!old.is_optional() || new.is_optional())
+                })
+            }),
+            _ => Generic::safe(field, pair),
+        }
+    }
+}
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "coverage.test.rs"]
+mod tests;

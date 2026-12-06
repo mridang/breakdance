@@ -98,8 +98,8 @@ impl<'a> TypeChange<'a> {
             TypeText::simple_name(self.old),
             TypeText::simple_name(self.new),
         );
-        if on == "dynamic" && nn != "dynamic" {
-            return true;
+        if on == "dynamic" {
+            return nn == "dynamic";
         }
         if TypeText::admits_null(self.new) && !TypeText::admits_null(self.old) {
             return false;
@@ -133,3 +133,8 @@ impl<'a> TypeChange<'a> {
             && !(self.accepted_as_argument() && self.accepted_as_read())
     }
 }
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "type_change.test.rs"]
+mod tests;

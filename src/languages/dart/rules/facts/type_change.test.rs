@@ -1,0 +1,40 @@
+//! Unit tests for how a Dart type change is graded, kept beside the code they check.
+
+use super::*;
+use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::side::Side;
+use std::collections::HashMap;
+
+/// A change between two empty snapshots: the grading only needs the builtin names they know.
+fn hierarchy() -> Hierarchy {
+    let empty = || Side::new(Vec::new(), Default::default(), HashMap::new());
+    Hierarchy::of(&Change::of(empty(), empty()))
+}
+
+/// Whether a read of `old` as `new` breaks.
+fn breaks_readers(old: &str, new: &str) -> bool {
+    let hierarchy = hierarchy();
+    TypeChange::new(old, new, &hierarchy).breaks_readers()
+}
+
+#[test]
+fn a_dynamic_read_as_a_static_type_breaks() {
+    assert!(breaks_readers("dynamic", "Object?"));
+    assert!(breaks_readers("dynamic", "int"));
+}
+
+#[test]
+fn a_dynamic_read_as_dynamic_does_not_break() {
+    assert!(!breaks_readers("dynamic", "dynamic"));
+}
+
+#[test]
+fn a_narrowed_read_does_not_break() {
+    assert!(!breaks_readers("num", "int"));
+}
+
+#[test]
+fn a_widened_argument_does_not_break() {
+    let hierarchy = hierarchy();
+    assert!(!TypeChange::new("String", "String?", &hierarchy).breaks_argument());
+}
