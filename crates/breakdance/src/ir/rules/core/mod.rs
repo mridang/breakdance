@@ -13,6 +13,7 @@ pub(crate) mod shape;
 pub(crate) mod side;
 pub(crate) mod spec;
 pub(crate) mod symbol;
+pub(crate) mod throws;
 pub(crate) mod type_param;
 pub(crate) mod unexplained;
 

@@ -7,6 +7,7 @@ mod facts;
 mod internal_marked;
 mod member_static_added;
 mod member_static_removed;
+mod method_now_abstract;
 mod mixin_removed;
 mod object_declaration_removed;
 mod object_kind_changed;
@@ -45,5 +46,6 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(parameter_kind_changed::ParameterKindChanged),
         Box::new(return_type_changed::ReturnTypeChanged),
         Box::new(property_type_changed::PropertyTypeChanged),
+        Box::new(method_now_abstract::MethodNowAbstract),
     ]
 }

@@ -6,6 +6,7 @@ mod constant_value_changed;
 mod fixtures;
 mod internal_marked;
 mod member_static_added;
+mod method_now_abstract;
 mod mixin_removed;
 mod object_declaration_removed;
 mod object_kind_changed;
