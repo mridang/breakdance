@@ -22,14 +22,19 @@ impl Compare for EnumCaseAdded {
 
     fn hits(change: &Change) -> Vec<Hit> {
         let (old, new) = (change.old(), change.new());
+        let old_paths = Paths::of(old);
+        let (old_enums, new_enums) = (
+            old.groups_named(|g| g == Group::Enum),
+            new.groups_named(|g| g == Group::Enum),
+        );
         let added = new.symbols().iter().filter(|m| {
             let container = m.container();
             m.group() == Some(Group::EnumCase)
                 && m.is_declared_public()
                 && !container.is_empty()
-                && !old.has_path(&m.path())
-                && new.names(container, |g| g == Group::Enum)
-                && old.names(container, |g| g == Group::Enum)
+                && !old_paths.has(container, m.name())
+                && new_enums.contains(container)
+                && old_enums.contains(container)
         });
         Hit::first_per_detail(added.map(|m| m.hit("")).collect())
     }

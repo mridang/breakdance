@@ -24,10 +24,11 @@ impl Compare for ObjectDeclarationRemoved {
 
     fn hits(change: &Change) -> Vec<Hit> {
         let (old, new) = (change.old(), change.new());
+        let new_paths = Paths::of(new);
         let removed = old.public_members(new).into_iter();
         Hit::first_per_detail(
             removed
-                .filter(|m| !new.has_path(&m.path()))
+                .filter(|m| !new_paths.has(m.container(), m.name()))
                 .map(|m| m.hit("").with("visibility", m.visibility_word()))
                 .collect(),
         )

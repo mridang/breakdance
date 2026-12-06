@@ -4,7 +4,7 @@
 use super::group::Group;
 use super::member::Member;
 use super::pair::TypeScriptPair;
-use super::side::TypeScriptSide;
+use super::side::{Paths, TypeScriptSide};
 use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::symbol::Symbol;
@@ -19,11 +19,6 @@ pub(crate) trait TypeScriptChange {
 
     /// The old public members with no member at their path in the new snapshot, in load order.
     fn removed_members(&self) -> Vec<&Symbol>;
-
-    /// The new members an old member is compared with: the one with the same qualified name when
-    /// there is one, so an overload meets its own signature. Without one, the only new member at
-    /// the path when the path has a single old member too, and none otherwise.
-    fn counterparts(&self, old: &Symbol) -> Vec<&Symbol>;
 
     /// The hits `found` gives for each pair.
     fn paired_hits<'a, H: IntoIterator<Item = Hit>>(
@@ -44,35 +39,40 @@ pub(crate) trait TypeScriptChange {
     ) -> Vec<Hit>;
 }
 
-impl TypeScriptChange for Change {
-    fn counterparts(&self, old: &Symbol) -> Vec<&Symbol> {
-        let path = old.path();
-        let at_path = self.new().at_path(&path);
-        let same: Vec<&Symbol> = at_path
-            .iter()
-            .copied()
-            .filter(|new| new.qualified() == old.qualified())
-            .collect();
-        let single = self.old().at_path(&path).len() == 1 && at_path.len() == 1;
-        match (same.is_empty(), single) {
-            (false, _) => same,
-            (true, true) => at_path,
-            (true, false) => Vec::new(),
-        }
+/// The new members an old member is compared with: the one with the same qualified name when there
+/// is one, so an overload meets its own signature. Without one, the only new member at the path
+/// when the path has a single old member too, and none otherwise.
+fn counterparts<'a>(old: &Symbol, old_paths: &Paths<'a>, new_paths: &Paths<'a>) -> Vec<&'a Symbol> {
+    let (container, name) = (old.container(), old.name());
+    let at_path = new_paths.at(container, name);
+    let same: Vec<&Symbol> = at_path
+        .iter()
+        .copied()
+        .filter(|new| new.qualified() == old.qualified())
+        .collect();
+    let single = old_paths.at(container, name).len() == 1 && at_path.len() == 1;
+    match (same.is_empty(), single) {
+        (false, _) => same,
+        (true, true) => at_path.to_vec(),
+        (true, false) => Vec::new(),
     }
+}
 
+impl TypeScriptChange for Change {
     fn paired(&self) -> Vec<SymbolPair<'_>> {
+        let (old_paths, new_paths) = (Paths::of(self.old()), Paths::of(self.new()));
         let old = self.old().public_members(self.new()).into_iter();
         old.flat_map(|old| {
-            let new = self.counterparts(old).into_iter();
+            let new = counterparts(old, &old_paths, &new_paths).into_iter();
             new.map(move |new| SymbolPair { old, new })
         })
         .collect()
     }
 
     fn removed_members(&self) -> Vec<&Symbol> {
+        let new_paths = Paths::of(self.new());
         let old = self.old().public_members(self.new()).into_iter();
-        old.filter(|old| !self.new().has_path(&old.path()))
+        old.filter(|old| !new_paths.has(old.container(), old.name()))
             .collect()
     }
 

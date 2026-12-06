@@ -68,3 +68,34 @@ fn an_overload_is_paired_with_the_overload_of_its_own_signature() {
             .all(|p| p.old.qualified() == p.new.qualified())
     );
 }
+
+#[test]
+fn pairing_a_large_snapshot_does_not_rescan_it_per_member() {
+    let mut symbols = Vec::new();
+    for c in 0..800 {
+        let name = format!("Svc{c}");
+        let mut class = Symbol::new(name.clone(), Kind::Class, name.clone());
+        class.visibility = Visibility::Public;
+        symbols.push(class);
+        for m in 0..9 {
+            let mut method = Symbol::new(format!("{name}.m{m}"), Kind::Method, format!("m{m}"));
+            method.parent = Some(name.clone());
+            method.visibility = Visibility::Public;
+            symbols.push(method);
+        }
+    }
+    let mut conn = Connection::open_in_memory().unwrap();
+    let old = load(&mut conn, &snapshot(symbols.clone())).unwrap();
+    let new = load(&mut conn, &snapshot(symbols)).unwrap();
+    let change = Change::load(&conn, SnapshotPair { old, new }).unwrap();
+    let started = std::time::Instant::now();
+    let pairs = change.paired();
+    let removed = change.removed_members();
+    let elapsed = started.elapsed();
+    assert!(
+        elapsed < std::time::Duration::from_secs(5),
+        "pairing 8000 members took {elapsed:?}"
+    );
+    assert_eq!(pairs.len(), 8000);
+    assert!(removed.is_empty());
+}

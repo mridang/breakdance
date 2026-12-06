@@ -21,11 +21,20 @@ impl Compare for InterfaceMemberAdded {
 
     fn hits(change: &Change) -> Vec<Hit> {
         let (old, new) = (change.old(), change.new());
+        let old_paths = Paths::of(old);
+        let old_interfaces = old.groups_named(|g| g == Group::Interface);
+        let new_interfaces = new.groups_named(|g| g == Group::Interface);
         let added = new
             .symbols()
             .iter()
-            .filter(|m| m.is_declared_public() && !m.is_optional() && !old.has_path(&m.path()))
-            .filter(|m| old.is_interface(m.container()) && new.is_interface(m.container()));
+            .filter(|m| {
+                m.is_declared_public()
+                    && !m.is_optional()
+                    && !old_paths.has(m.container(), m.name())
+            })
+            .filter(|m| {
+                old_interfaces.contains(m.container()) && new_interfaces.contains(m.container())
+            });
         Hit::first_per_detail(added.map(|m| m.hit("")).collect())
     }
 }

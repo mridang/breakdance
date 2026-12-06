@@ -5,7 +5,7 @@ pub(crate) use super::facts::change::TypeScriptChange;
 pub(crate) use super::facts::group::Group;
 pub(crate) use super::facts::member::{Member, Passing};
 pub(crate) use super::facts::pair::TypeScriptPair;
-pub(crate) use super::facts::side::TypeScriptSide;
+pub(crate) use super::facts::side::{Paths, TypeScriptSide};
 pub(crate) use crate::ir::rule::{Category, Severity};
 pub(crate) use crate::ir::rules::core::{
     change::Change, compare::Compare, hit::Hit, side::Side, spec::RuleSpec, symbol::Symbol,
