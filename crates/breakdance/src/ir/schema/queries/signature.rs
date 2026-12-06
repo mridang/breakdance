@@ -1,27 +1,42 @@
+use crate::ir::schema::Scope;
 use crate::ir::schema::idents::*;
 use crate::ir::schema::rows::word_opt;
 use crate::ir::schema::rows::*;
 use crate::store::db;
 use anyhow::{Context, Result};
 use rusqlite::Connection;
-use sea_query::{Expr, ExprTrait, Order, Query};
+use sea_query::Query;
 
 /// The signature row of one symbol, when it has one.
 pub fn signature_of(conn: &Connection, symbol_id: i64) -> Result<Option<SignatureRow>> {
+    let rows = signatures_in(conn, Scope::Symbol(symbol_id))?;
+    Ok(rows.into_iter().next().map(|(_, row)| row))
+}
+
+/// The signature rows of the symbols in scope, each with the id of its symbol.
+pub fn signatures_in(conn: &Connection, scope: Scope) -> Result<Vec<(i64, SignatureRow)>> {
     let mut q = Query::select();
-    q.column(IrSignature::ReturnsTypeId)
+    q.columns([IrSignature::SymbolId, IrSignature::ReturnsTypeId])
         .from(IrSignature::Table)
-        .and_where(Expr::col(IrSignature::SymbolId).eq(symbol_id));
-    db::fetch_one(conn, &q, |row| {
-        Ok(SignatureRow {
-            returns_type_id: row.get(0)?,
-        })
+        .and_where(scope.on(IrSignature::SymbolId));
+    db::fetch(conn, &q, |row| {
+        Ok((
+            row.get("symbol_id")?,
+            SignatureRow {
+                returns_type_id: row.get("returns_type_id")?,
+            },
+        ))
     })
     .context("reading ir_signature")
 }
 
 /// Parameters of one symbol, in position order.
 pub fn params_of(conn: &Connection, symbol_id: i64) -> Result<Vec<ParamRow>> {
+    params_in(conn, Scope::Symbol(symbol_id))
+}
+
+/// Parameters of the symbols in scope, in no particular order: the reader sorts each symbol's own.
+pub fn params_in(conn: &Connection, scope: Scope) -> Result<Vec<ParamRow>> {
     let mut q = Query::select();
     q.columns([
         IrParam::SymbolId,
@@ -34,8 +49,7 @@ pub fn params_of(conn: &Connection, symbol_id: i64) -> Result<Vec<ParamRow>> {
         IrParam::DefaultText,
     ])
     .from(IrParam::Table)
-    .and_where(Expr::col(IrParam::SymbolId).eq(symbol_id))
-    .order_by(IrParam::Position, Order::Asc);
+    .and_where(scope.on(IrParam::SymbolId));
     db::fetch(conn, &q, |row| {
         Ok(ParamRow {
             symbol_id: row.get("symbol_id")?,
@@ -51,12 +65,19 @@ pub fn params_of(conn: &Connection, symbol_id: i64) -> Result<Vec<ParamRow>> {
     .context("reading ir_param")
 }
 
-/// Type ids of the exceptions one symbol throws, in position order.
-pub fn throws_of(conn: &Connection, symbol_id: i64) -> Result<Vec<i64>> {
+/// The exceptions the symbols in scope throw, as `(symbol id, position, type id)`, in no
+/// particular order: the reader sorts each symbol's own by position.
+pub fn throws_in(conn: &Connection, scope: Scope) -> Result<Vec<(i64, i64, i64)>> {
     let mut q = Query::select();
-    q.column(IrThrows::TypeId)
+    q.columns([IrThrows::SymbolId, IrThrows::Position, IrThrows::TypeId])
         .from(IrThrows::Table)
-        .and_where(Expr::col(IrThrows::SymbolId).eq(symbol_id))
-        .order_by(IrThrows::Position, Order::Asc);
-    db::fetch(conn, &q, |row| row.get(0)).context("reading ir_throws")
+        .and_where(scope.on(IrThrows::SymbolId));
+    db::fetch(conn, &q, |row| {
+        Ok((
+            row.get("symbol_id")?,
+            row.get("position")?,
+            row.get("type_id")?,
+        ))
+    })
+    .context("reading ir_throws")
 }

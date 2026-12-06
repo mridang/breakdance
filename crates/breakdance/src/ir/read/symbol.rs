@@ -1,34 +1,34 @@
-use super::types::{from_word, optional_type, signature, type_ref};
-use crate::ir::schema::{self, SymbolRow};
+use super::children::{Children, of};
+use super::types::from_word;
+use crate::ir::schema::SymbolRow;
 use crate::model::{Deprecation, Location, Supertype, Symbol, TypeParam};
 use anyhow::{Context, Result, bail};
-use rusqlite::Connection;
 
-fn type_params(conn: &Connection, symbol_id: i64) -> Result<Vec<TypeParam>> {
-    schema::type_params_of(conn, symbol_id)?
-        .into_iter()
+fn type_params(children: &Children, symbol_id: i64) -> Result<Vec<TypeParam>> {
+    of(&children.type_params, symbol_id)
+        .iter()
         .map(|tp| {
-            let bounds = schema::bounds_of(conn, tp.id)?
-                .into_iter()
-                .map(|b| type_ref(conn, b))
+            let bounds = of(&children.bounds, tp.id)
+                .iter()
+                .map(|&b| children.type_ref(b))
                 .collect::<Result<Vec<_>>>()?;
             Ok(TypeParam {
-                name: tp.name,
+                name: tp.name.clone(),
                 bounds,
-                variance: tp.variance,
-                default: optional_type(conn, tp.default_type_id)?,
+                variance: tp.variance.clone(),
+                default: children.optional_type(tp.default_type_id)?,
             })
         })
         .collect()
 }
 
-fn supertypes(conn: &Connection, symbol_id: i64) -> Result<Vec<Supertype>> {
-    schema::relations_of(conn, symbol_id)?
-        .into_iter()
+fn supertypes(children: &Children, symbol_id: i64) -> Result<Vec<Supertype>> {
+    of(&children.relations, symbol_id)
+        .iter()
         .map(|r| {
             Ok(Supertype {
-                relation: r.source_relation,
-                ty: type_ref(conn, r.type_id)?,
+                relation: r.source_relation.clone(),
+                ty: children.type_ref(r.type_id)?,
             })
         })
         .collect()
@@ -42,8 +42,8 @@ fn deprecation(row: &SymbolRow) -> Option<Deprecation> {
     })
 }
 
-pub(super) fn symbol(conn: &Connection, row: &SymbolRow) -> Result<Symbol> {
-    let attributes = schema::attributes_of(conn, row.id)?;
+pub(super) fn symbol(children: &Children, row: &SymbolRow) -> Result<Symbol> {
+    let attributes = of(&children.attributes, row.id);
     let annotations = attributes
         .iter()
         .filter(|a| a.key == "annotation")
@@ -66,9 +66,9 @@ pub(super) fn symbol(conn: &Connection, row: &SymbolRow) -> Result<Symbol> {
         (None, None) => None,
         (None, Some(_)) => bail!("symbol {} has a line without a file", row.qualified_name),
     };
-    let modifiers = schema::modifiers_of(conn, row.id)?
-        .into_iter()
-        .map(|m| m.source_keyword)
+    let modifiers = of(&children.modifiers, row.id)
+        .iter()
+        .map(|m| m.source_keyword.clone())
         .collect();
     Ok(Symbol {
         id: row.qualified_name.clone(),
@@ -77,10 +77,10 @@ pub(super) fn symbol(conn: &Connection, row: &SymbolRow) -> Result<Symbol> {
         parent: row.parent_name.clone(),
         visibility: from_word(&row.source_visibility)?,
         modifiers,
-        type_params: type_params(conn, row.id)?,
-        supertypes: supertypes(conn, row.id)?,
-        signature: signature(conn, row.id)?,
-        ty: optional_type(conn, row.type_id)?,
+        type_params: type_params(children, row.id)?,
+        supertypes: supertypes(children, row.id)?,
+        signature: children.signature(row.id)?,
+        ty: children.optional_type(row.type_id)?,
         value: row.value.clone(),
         deprecated: deprecation(row),
         internal: row.internal,

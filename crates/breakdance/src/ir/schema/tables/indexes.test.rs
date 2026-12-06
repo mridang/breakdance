@@ -1,6 +1,6 @@
 //! Unit tests for `indexes`, kept beside the code they check.
 
-use crate::ir::schema::{create, type_params_statement};
+use crate::ir::schema::{Scope, create, type_params_statement};
 use rusqlite::Connection;
 use sea_query::SqliteQueryBuilder;
 
@@ -13,23 +13,34 @@ fn plan(sql: &str) -> String {
     details.map(Result::unwrap).collect::<Vec<_>>().join("\n")
 }
 
+/// The plan of the type parameters of one symbol.
+fn one_symbol_plan() -> String {
+    plan(&type_params_statement(Scope::Symbol(7)).to_string(SqliteQueryBuilder))
+}
+
+/// The plan of the type parameters of every symbol of a snapshot.
+fn snapshot_plan() -> String {
+    plan(&type_params_statement(Scope::Snapshot(1)).to_string(SqliteQueryBuilder))
+}
+
 #[test]
 fn type_params_of_a_symbol_is_served_by_its_index() {
-    let sql = type_params_statement(7).to_string(SqliteQueryBuilder);
-    let detail = plan(&sql);
-    assert!(detail.contains("ir_type_param_symbol"), "{detail}");
+    assert!(one_symbol_plan().contains("ir_type_param_symbol"));
 }
 
 #[test]
 fn type_params_of_a_symbol_does_not_scan_the_table() {
-    let sql = type_params_statement(7).to_string(SqliteQueryBuilder);
-    let detail = plan(&sql);
-    assert!(!detail.contains("SCAN ir_type_param"), "{detail}");
+    assert!(!one_symbol_plan().contains("SCAN ir_type_param"));
 }
 
 #[test]
 fn type_params_of_a_symbol_needs_no_temporary_sort() {
-    let sql = type_params_statement(7).to_string(SqliteQueryBuilder);
-    let detail = plan(&sql);
-    assert!(!detail.contains("TEMP B-TREE"), "{detail}");
+    assert!(!one_symbol_plan().contains("TEMP B-TREE"));
+}
+
+#[test]
+fn type_params_of_a_snapshot_are_found_through_its_symbols_without_a_scan() {
+    let detail = snapshot_plan();
+    assert!(detail.contains("ir_type_param_symbol"), "{detail}");
+    assert!(!detail.contains("SCAN ir_type_param"), "{detail}");
 }
