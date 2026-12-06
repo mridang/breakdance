@@ -377,8 +377,20 @@ impl<'a> Conversion<'a> {
             let ty = types.with(&Generic::list(generics)).parse(name);
             let items = block.items().into_iter();
             let items = items.map(|i| i.text("id").split_once('.').map_or("", |x| x.1).to_string());
+            let assoc: Map<String, Value> = block
+                .items()
+                .into_iter()
+                .filter(|i| i.text("id").starts_with("associatedtype."))
+                .filter_map(|i| {
+                    let heading = i.opt("heading")?;
+                    let body = heading.trim_start_matches("type ").trim_end_matches(';');
+                    let (name, ty) = body.split_once('=')?;
+                    Some((name.trim().to_string(), Value::from(ty.trim())))
+                })
+                .collect();
             let entry = json!({"trait": name, "generics": generics,
-                "where": block.text("where"), "items": items.collect::<Vec<_>>()});
+                "where": block.text("where"), "items": items.collect::<Vec<_>>(),
+                "assoc_types": assoc});
             Some((Self::supertype(relation, ty), entry))
         });
         let (supertypes, entries): (Vec<Supertype>, Vec<Value>) = traits.unzip();

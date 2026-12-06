@@ -23,6 +23,7 @@ mod function_must_use_added;
 mod function_unsafe_added;
 mod function_unsafe_removed;
 mod generic_parameters_changed;
+mod impl_associated_type_changed;
 mod inherent_method_receiver_changed;
 mod member_type_changed;
 mod object_kind_changed;
@@ -79,6 +80,7 @@ use function_must_use_added::FunctionMustUseAdded;
 use function_unsafe_added::FunctionUnsafeAdded;
 use function_unsafe_removed::FunctionUnsafeRemoved;
 use generic_parameters_changed::GenericParametersChanged;
+use impl_associated_type_changed::ImplAssociatedTypeChanged;
 use inherent_method_receiver_changed::InherentMethodReceiverChanged;
 use member_type_changed::MemberTypeChanged;
 use object_kind_changed::ObjectKindChanged;
@@ -167,5 +169,6 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(TraitAssociatedTypeAdded),
         Box::new(BlanketImplAdded),
         Box::new(BlanketImplRemoved),
+        Box::new(ImplAssociatedTypeChanged),
     ]
 }
