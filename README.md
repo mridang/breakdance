@@ -145,8 +145,9 @@ they are recorded as `ext.value_unrendered` (see `crates/breakdance/src/language
 devbox run -- php phpDocumentor.phar -d src -t out
 breakdance import php out/classes out/files
 ```
-The class pages in `out/classes` and the file pages in `out/files` are the only PHP input, and they are read
-as written.
+The class pages in `out/classes` and the file pages in `out/files` are the PHP input, and they are read
+as written. phpDocumentor's index pages (the landing page, graphs, indices, namespaces, packages and reports)
+describe no code and are skipped, so passing the whole `out` directory works too.
 
 ### Python
 ```bash

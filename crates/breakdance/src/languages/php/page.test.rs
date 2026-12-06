@@ -56,13 +56,15 @@ class="phpdocumentor-signature__argument">[<span class="phpdocumentor-signature_
 }
 
 #[test]
-fn a_page_without_a_class_or_function_is_refused() {
+fn a_page_without_a_class_file_or_function_describes_no_code() {
     let page = Page::read("<html><body><p>x</p></body></html>");
-    let error = page.check(2).unwrap_err().to_string();
-    assert_eq!(
-        error,
-        "php HTML page 2 has neither a class nor a function article"
-    );
+    assert!(!page.describes_code());
+}
+
+#[test]
+fn a_file_page_with_no_function_still_describes_code() {
+    let page = Page::read(r#"<article class="phpdocumentor-element -file"></article>"#);
+    assert!(page.describes_code());
 }
 
 #[test]

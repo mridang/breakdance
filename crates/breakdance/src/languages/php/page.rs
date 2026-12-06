@@ -6,7 +6,7 @@
 
 use crate::base::html::spec::{Field, Member, PageSpec, PageValues, Read, Record, Section};
 use crate::base::html::{Child, Node, Page as Html};
-use anyhow::{Result, anyhow, ensure};
+use anyhow::{Result, anyhow};
 
 /// The type of a property, a constant or an argument, read from its signature fragment.
 const TYPE: Read = Read::With(Article::type_text);
@@ -109,8 +109,15 @@ impl Page {
         }
     }
 
-    /// Checks the page, numbered from 1: a class page names its class and each member, and any
-    /// other page is a file page whose functions are named.
+    /// Whether the page describes code: it has a class, a file or a function article. The index
+    /// pages (the landing page, graphs, indices, namespaces, packages and reports) do not.
+    pub(crate) fn describes_code(&self) -> bool {
+        let file = self.articles().iter().any(|a| a.has("-file"));
+        self.kind().is_some() || file || !self.functions().is_empty()
+    }
+
+    /// Checks a page that describes code, numbered from 1: a class page names its class and each
+    /// member, and any other page is a file page whose functions are named.
     pub(crate) fn check(&self, number: usize) -> Result<()> {
         let unnamed = |articles: Vec<Article<'_>>| articles.iter().any(|a| a.name().is_none());
         let fault = match self.kind() {
@@ -121,15 +128,10 @@ impl Page {
             None if unnamed(self.functions()) => Some("function without a name"),
             _ => None,
         };
-        if let Some(fault) = fault {
-            return Err(anyhow!(fault).context(format!("php HTML page {number}")));
+        match fault {
+            Some(fault) => Err(anyhow!(fault).context(format!("php HTML page {number}"))),
+            None => Ok(()),
         }
-        let file = self.articles().iter().any(|a| a.has("-file"));
-        ensure!(
-            self.kind().is_some() || file || !self.functions().is_empty(),
-            "php HTML page {number} has neither a class nor a function article"
-        );
-        Ok(())
     }
 
     /// The `Ns-Cls` stem of a `classes/<Ns-Cls>.html` heading link, when it has one.
