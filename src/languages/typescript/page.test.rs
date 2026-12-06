@@ -137,3 +137,21 @@ class="tsd-signature-type">Runner</span><span class="tsd-signature-symbol"> = ru
         .unwrap();
     assert_eq!(Slot::default(li).as_deref(), Some("runner = run"));
 }
+
+#[test]
+fn a_title_list_gains_the_bounds_the_declaration_prints() {
+    let box_page = page(
+        "Interface Store&lt;T&gt;",
+        r#"<div class="tsd-signature">interface Store&lt;T extends object&gt; {</div>"#,
+    )
+    .unwrap();
+    let params = box_page.generics().type_params();
+    assert_eq!(params.len(), 1);
+    assert_eq!(params[0].bounds[0].text, "object");
+}
+
+#[test]
+fn a_title_list_is_kept_without_a_declaration() {
+    let box_page = page("Interface Store&lt;T&gt;", "").unwrap();
+    assert_eq!(box_page.generics().tparams.as_deref(), Some("<T>"));
+}

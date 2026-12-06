@@ -4,7 +4,8 @@ use super::*;
 use crate::ir::load::load;
 use crate::ir::rule::SnapshotPair;
 use crate::model::{
-    Kind, Param, ParamKind, Signature, Snapshot, SourceInfo, Symbol, TypeRef, Visibility,
+    Kind, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype, Symbol, TypeParam, TypeRef,
+    Visibility,
 };
 use rusqlite::Connection;
 use serde_json::json;
@@ -173,4 +174,100 @@ fn a_member_is_known_by_the_path_the_named_rules_report() {
     let names = |id: &str| TypeScriptCoverage::names(named(change.old().symbols(), id));
     assert_eq!(names("Config#tags"), vec!["Config#tags", "Config.tags"]);
     assert_eq!(names("run(string)"), vec!["run(string)", "run"]);
+}
+
+/// An interface with the type parameters given as `(name, bounds, default)`.
+fn generic(params: &[(&str, &[&str], Option<&str>)]) -> Symbol {
+    let mut s = public("Box", Kind::Interface, None, "Box");
+    s.type_params = params
+        .iter()
+        .map(|(name, bounds, default)| TypeParam {
+            name: name.to_string(),
+            bounds: bounds.iter().map(|b| TypeRef::text(*b)).collect(),
+            variance: None,
+            default: default.map(TypeRef::text),
+        })
+        .collect();
+    s
+}
+
+#[test]
+fn a_bound_added_to_a_type_parameter_is_not_safe() {
+    let old = generic(&[("T", &[], None)]);
+    let new = generic(&[("T", &["object"], None)]);
+    let verdicts = safety(vec![old], vec![new], "Box");
+    assert_eq!(verdicts, vec![(Field::TypeParams, false)]);
+}
+
+#[test]
+fn a_bound_removed_from_a_type_parameter_is_safe() {
+    let old = generic(&[("T", &["object"], None)]);
+    let new = generic(&[("T", &[], None)]);
+    let verdicts = safety(vec![old], vec![new], "Box");
+    assert_eq!(verdicts, vec![(Field::TypeParams, true)]);
+}
+
+#[test]
+fn a_type_parameter_added_at_the_end_with_a_default_is_safe() {
+    let old = generic(&[("T", &[], None)]);
+    let new = generic(&[("T", &[], None), ("U", &[], Some("string"))]);
+    let verdicts = safety(vec![old], vec![new], "Box");
+    assert_eq!(verdicts, vec![(Field::TypeParams, true)]);
+}
+
+#[test]
+fn a_type_parameter_added_without_a_default_is_not_safe() {
+    let old = generic(&[("T", &[], None)]);
+    let new = generic(&[("T", &[], None), ("U", &[], None)]);
+    let verdicts = safety(vec![old], vec![new], "Box");
+    assert_eq!(verdicts, vec![(Field::TypeParams, false)]);
+}
+
+#[test]
+fn a_removed_implements_relation_of_a_class_is_safe() {
+    let mut old = public("Store", Kind::Class, None, "Store");
+    old.supertypes = vec![Supertype {
+        relation: "implements".into(),
+        ty: TypeRef::text("Labelled"),
+    }];
+    let new = public("Store", Kind::Class, None, "Store");
+    let verdicts = safety(vec![old], vec![new], "Store");
+    assert_eq!(verdicts, vec![(Field::SupertypeRemoved, true)]);
+}
+
+#[test]
+fn a_removed_extends_relation_of_a_class_is_not_safe() {
+    let mut old = public("Store", Kind::Class, None, "Store");
+    old.supertypes = vec![Supertype {
+        relation: "extends".into(),
+        ty: TypeRef::text("Base"),
+    }];
+    let new = public("Store", Kind::Class, None, "Store");
+    let verdicts = safety(vec![old], vec![new], "Store");
+    assert_eq!(verdicts, vec![(Field::SupertypeRemoved, false)]);
+}
+
+#[test]
+fn a_property_retyped_with_an_alias_of_its_old_type_is_safe() {
+    let property = |ty: &str| {
+        let mut s = public("Store.mode", Kind::Property, Some("Store"), "mode");
+        s.ty = Some(TypeRef::text(ty));
+        s
+    };
+    let old = property("\"copy\" | \"move\"");
+    let mut new = property("ServeStaticMode");
+    new.ext.insert(
+        "type_alias.ServeStaticMode".into(),
+        json!("\"copy\" | \"move\""),
+    );
+    let verdicts = safety(vec![old], vec![new], "Store.mode");
+    assert_eq!(verdicts, vec![(Field::Type, true)]);
+}
+
+#[test]
+fn a_type_parameter_default_removed_is_not_safe() {
+    let old = generic(&[("T", &[], None), ("C", &[], Some("string"))]);
+    let new = generic(&[("T", &[], None), ("C", &[], None)]);
+    let verdicts = safety(vec![old], vec![new], "Box");
+    assert_eq!(verdicts, vec![(Field::TypeParams, false)]);
 }

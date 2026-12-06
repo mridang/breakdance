@@ -13,6 +13,8 @@ mod object;
 mod page;
 /// The parser entry points: the TypeScript language parser and the HTML adapter.
 pub mod parser;
+/// The re-exports and renamed exports a page lists as references to a declaration.
+mod reference;
 /// The TypeScript breakage rules.
 pub mod rules;
 /// Signature text read into its name, type parameters, parameters, type and value.

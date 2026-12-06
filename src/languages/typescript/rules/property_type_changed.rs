@@ -19,7 +19,7 @@ impl Compare for PropertyTypeChanged {
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.grouped_hits(|pair| {
-            pair.changed(Symbol::type_text)
+            pair.changed_type(Symbol::type_text)
                 .filter(|_| pair.both_are(Group::Property))
                 .map(|detail| pair.new.hit(detail))
         })

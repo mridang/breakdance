@@ -6,6 +6,7 @@
 use super::doc::Doc;
 use super::object::{MemberType, ObjectLiteral, ObjectMember};
 use super::page::{MemberSection, Slot, TsPage};
+use super::reference::Reference;
 use super::signature::SigText;
 use crate::base::convert::{Ext, Scope, SnapshotBuilder};
 use crate::model::{
@@ -24,11 +25,13 @@ pub(crate) struct Conversion<'a> {
     known: BTreeSet<String>,
     /// The type text of every type alias page, by the alias's name.
     aliases: BTreeMap<String, String>,
+    /// The re-exports and renamed exports the pages list.
+    references: &'a [Reference],
 }
 
 impl<'a> Conversion<'a> {
-    /// The conversion of the pages.
-    pub(crate) fn new(pages: &'a [TsPage]) -> Self {
+    /// The conversion of the pages and the references the pages list.
+    pub(crate) fn new(pages: &'a [TsPage], references: &'a [Reference]) -> Self {
         let known = pages.iter().map(TsPage::id).collect();
         let aliases = pages.iter().filter(|p| p.kind() == Kind::TypeAlias);
         let aliases = aliases.filter_map(|page| {
@@ -39,6 +42,7 @@ impl<'a> Conversion<'a> {
             pages,
             known,
             aliases: aliases.collect(),
+            references,
         }
     }
 
@@ -58,6 +62,7 @@ impl<'a> Conversion<'a> {
                 self.pages
                     .iter()
                     .flat_map(|page| self.symbols(page))
+                    .chain(self.references.iter().flat_map(|r| self.reference(r)))
                     .map(|symbol| self.aliased(symbol)),
             )
             .notes(self.pages.iter().flat_map(Self::notes))
@@ -95,6 +100,85 @@ impl<'a> Conversion<'a> {
             ext.text(&format!("type_alias.{name}"), definition.clone())
         });
         ext.apply(symbol)
+    }
+
+    /// The symbols a reference names: the declaration it refers to, under the name it is exported
+    /// by, with the target's kind, type, signature and value, and its members under that name, so
+    /// the target's members keep their paths. A reference to a declaration the pages lack gives
+    /// none.
+    fn reference(&self, reference: &Reference) -> Vec<Symbol> {
+        let Some(target) = self.pages.iter().find(|p| p.name() == reference.target) else {
+            return vec![];
+        };
+        let mut found = self.symbols(target).into_iter();
+        let Some(own) = found.next() else {
+            return vec![];
+        };
+        let from = own.id.clone();
+        let name = reference.name.clone();
+        let exported = Symbol {
+            id: name.clone(),
+            name: name.clone(),
+            parent: None,
+            ..Self::renamed(own, &reference.target, &name)
+        };
+        let members = found.map(|m| {
+            let m = Self::renamed(m, &reference.target, &name);
+            let id = match m.id.strip_prefix(&from) {
+                Some(rest) => format!("{name}{rest}"),
+                None => m.id.clone(),
+            };
+            let parent = m
+                .parent
+                .as_ref()
+                .map(|p| if *p == from { name.clone() } else { p.clone() });
+            Symbol { id, parent, ..m }
+        });
+        once(exported).chain(members).collect()
+    }
+
+    /// The symbol with every type text that names `from` as a whole word naming `to` instead, so a
+    /// copy under another name writes its own type the way the exported name does.
+    fn renamed(symbol: Symbol, from: &str, to: &str) -> Symbol {
+        let text = |t: TypeRef| TypeRef {
+            text: Self::rename_word(&t.text, from, to),
+            ..t
+        };
+        let signature = symbol.signature.map(|sig| Signature {
+            params: sig
+                .params
+                .into_iter()
+                .map(|p| Param {
+                    ty: p.ty.map(text),
+                    ..p
+                })
+                .collect(),
+            returns: sig.returns.map(text),
+            throws: sig.throws,
+        });
+        Symbol {
+            ty: symbol.ty.map(text),
+            signature,
+            ..symbol
+        }
+    }
+
+    /// The text with each identifier equal to `from` replaced by `to`.
+    fn rename_word(text: &str, from: &str, to: &str) -> String {
+        let word = |c: char| c.is_alphanumeric() || c == '_' || c == '$';
+        let mut out = String::new();
+        let mut current = String::new();
+        for c in text.chars() {
+            if word(c) {
+                current.push(c);
+                continue;
+            }
+            out.push_str(if current == from { to } else { &current });
+            current.clear();
+            out.push(c);
+        }
+        out.push_str(if current == from { to } else { &current });
+        out
     }
 
     /// The identifiers in a type text, in order.

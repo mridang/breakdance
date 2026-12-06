@@ -40,15 +40,37 @@ impl Coverage for TypeScriptCoverage {
             || match field.field() {
                 Field::Returns => pair.changed_return().is_none(),
                 Field::ParamType(at) => Self::widens(pair, *at),
-                Field::Type | Field::Value => field.before().is_empty() || field.after().is_empty(),
+                Field::Type => {
+                    field.before().is_empty()
+                        || field.after().is_empty()
+                        || pair.changed_type(Symbol::type_text).is_none()
+                }
+                Field::Value => field.before().is_empty() || field.after().is_empty(),
                 Field::Kind => pair.old.group() == pair.new.group(),
                 Field::SupertypeRemoved => pair.dropped_bases().is_empty(),
+                Field::TypeParams => Self::type_params_safe(pair),
                 _ => false,
             }
     }
 }
 
 impl TypeScriptCoverage {
+    /// Whether the type parameters change only in ways no caller breaks: a bound removed from one
+    /// that keeps its name and default, and each type parameter added after them with a default.
+    fn type_params_safe(pair: SymbolPair<'_>) -> bool {
+        let (old, new) = (
+            pair.old.shape().type_params(),
+            pair.new.shape().type_params(),
+        );
+        let kept = old.iter().zip(new.iter()).all(|(before, after)| {
+            after.name() == before.name()
+                && !after.gained_bound_over(before)
+                && after.default() == before.default()
+        });
+        let added = new.get(old.len()..).unwrap_or_default();
+        new.len() >= old.len() && kept && added.iter().all(|p| p.default().is_some())
+    }
+
     /// Whether the parameter at `at` keeps its type, or its type only widens.
     fn widens(pair: SymbolPair<'_>, at: i64) -> bool {
         let aliases = pair.aliases();

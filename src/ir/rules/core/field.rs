@@ -256,15 +256,21 @@ impl FieldChange {
             .collect()
     }
 
-    /// The type parameters of the symbol in words, each with its bounds.
+    /// The type parameters of the symbol in words, each with its bounds and its default.
     fn generics(symbol: &Symbol) -> String {
         symbol
             .shape()
             .type_params()
             .iter()
-            .map(|param| match param.bounds() {
-                [] => param.name().to_string(),
-                bounds => format!("{}: {}", param.name(), bounds.join(" + ")),
+            .map(|param| {
+                let head = match param.bounds() {
+                    [] => param.name().to_string(),
+                    bounds => format!("{}: {}", param.name(), bounds.join(" + ")),
+                };
+                match param.default() {
+                    Some(default) => format!("{head} = {default}"),
+                    None => head,
+                }
             })
             .collect::<Vec<_>>()
             .join(", ")

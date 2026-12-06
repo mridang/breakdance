@@ -30,6 +30,11 @@ pub(crate) trait TypeScriptPair<'a> {
     /// `old -> new`, when both sides have one and they differ.
     fn changed(self, read: fn(&Symbol) -> Option<&str>) -> Option<String>;
 
+    /// The change of the declared type text `read` gives, as `old -> new`, when both sides have
+    /// one and the types differ. Aliases are expanded on both sides, so a name and the type it
+    /// stands for are the same type, and a type that only widens is still a change.
+    fn changed_type(self, read: fn(&Symbol) -> Option<&str>) -> Option<String>;
+
     /// The return type change as `old -> new`, when both sides declare one, they differ, and the
     /// new type is not assignable to the old one.
     fn changed_return(self) -> Option<String>;
@@ -38,7 +43,9 @@ pub(crate) trait TypeScriptPair<'a> {
     fn aliases(self) -> Lookup<'a>;
 
     /// The bases the old member had, in position order, that the new member no longer lists.
-    /// A base is named by the target it resolves to, else by its written text.
+    /// A base is named by the target it resolves to, else by its written text. A class that
+    /// stops implementing a type keeps every member it had, so an `implements` base of a class is
+    /// not dropped.
     fn dropped_bases(self) -> Vec<&'a str>;
 
     /// Each old parameter with the new parameter at its position, in old order.
@@ -96,6 +103,14 @@ impl<'a> TypeScriptPair<'a> for SymbolPair<'a> {
         (old != new).then(|| format!("{old} -> {new}"))
     }
 
+    fn changed_type(self, read: fn(&Symbol) -> Option<&str>) -> Option<String> {
+        let (old, new) = (read(self.old)?, read(self.new)?);
+        let aliases = self.aliases();
+        let same = TypeText::new(old).assignable_with(&TypeText::new(new), &aliases)
+            && TypeText::new(new).assignable_with(&TypeText::new(old), &aliases);
+        (old != new && !same).then(|| format!("{old} -> {new}"))
+    }
+
     fn changed_return(self) -> Option<String> {
         let (old, new) = (self.old.returns()?, self.new.returns()?);
         let narrowed = TypeText::new(new).assignable_with(&TypeText::new(old), &self.aliases());
@@ -111,10 +126,13 @@ impl<'a> TypeScriptPair<'a> for SymbolPair<'a> {
 
     fn dropped_bases(self) -> Vec<&'a str> {
         let kept = self.new.shape().supertypes_in_order();
-        let bases = self.old.shape().supertypes_in_order().iter();
+        let class = self.old.group() == Some(Group::Class);
+        let bases = self.old.shape().supertype_relations().iter();
         bases
-            .filter(|base| !kept.contains(base))
-            .map(String::as_str)
+            .filter(|(relation, base)| {
+                !(class && relation.as_str() == "implements") && !kept.contains(base)
+            })
+            .map(|(_, base)| base.as_str())
             .collect()
     }
 
@@ -136,3 +154,7 @@ impl<'a> TypeScriptPair<'a> for SymbolPair<'a> {
             .collect()
     }
 }
+
+#[cfg(test)]
+#[path = "pair.test.rs"]
+mod tests;

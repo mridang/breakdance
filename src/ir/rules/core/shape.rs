@@ -15,6 +15,7 @@ pub(crate) struct Shape {
     attributes: BTreeMap<String, String>,
     supertype_names: BTreeSet<String>,
     supertypes_in_order: Vec<String>,
+    supertype_relations: Vec<(String, String)>,
 }
 
 impl Shape {
@@ -34,6 +35,7 @@ impl Shape {
             attributes,
             supertype_names: BTreeSet::new(),
             supertypes_in_order: Vec::new(),
+            supertype_relations: Vec::new(),
         }
     }
 
@@ -55,9 +57,27 @@ impl Shape {
         }
     }
 
+    /// The same shape with the relation and name of each supertype in position order, repeats
+    /// kept: the relation word, then the qualified name it resolves to or its written text.
+    pub(crate) fn with_supertype_relations(
+        self,
+        supertype_relations: Vec<(String, String)>,
+    ) -> Self {
+        Self {
+            supertype_relations,
+            ..self
+        }
+    }
+
     /// The name of each supertype in position order, as `with_supertypes_in_order` gave them.
     pub(crate) fn supertypes_in_order(&self) -> &[String] {
         &self.supertypes_in_order
+    }
+
+    /// The relation word and name of each supertype in position order, as
+    /// `with_supertype_relations` gave them.
+    pub(crate) fn supertype_relations(&self) -> &[(String, String)] {
+        &self.supertype_relations
     }
 
     /// Whether the symbol carries the modifier keyword as the language wrote it.

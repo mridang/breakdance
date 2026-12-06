@@ -70,3 +70,20 @@ fn a_callable_key_spells_rest_markers_and_types_without_spaces() {
     assert!(s.value.is_none());
     assert_eq!(SigText::parse("x: number = 0").key(), "");
 }
+
+#[test]
+fn a_declared_list_keeps_the_bounds_and_defaults_after_the_name() {
+    let list = SigText::declared_list("interface Box<T extends object = {}> {", "Box");
+    assert_eq!(list.as_deref(), Some("<T extends object = {}>"));
+}
+
+#[test]
+fn a_declared_list_ignores_a_list_after_another_name() {
+    let text = "class Store extends Base<T> implements Iterable<T> {";
+    assert_eq!(SigText::declared_list(text, "Store"), None);
+}
+
+#[test]
+fn a_declared_list_is_none_for_a_name_without_a_list() {
+    assert_eq!(SigText::declared_list("class Store {", "Store"), None);
+}

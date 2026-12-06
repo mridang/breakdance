@@ -130,6 +130,19 @@ impl SigText {
         params.collect::<Vec<_>>().join(",")
     }
 
+    /// The type parameter list a declaration prints right after its name, such as `<T extends X>`
+    /// in `interface Box<T extends X> {`, or none when the text has no list after `name`. A list
+    /// after another name, such as the superclass's `Base<T>` in `class A extends Base<T>`, is not
+    /// the declaration's list.
+    pub(crate) fn declared_list(text: &str, name: &str) -> Option<String> {
+        let open = text.find('<')?;
+        let head = text[..open].trim_end();
+        let before = head.strip_suffix(name)?;
+        let named = before.is_empty() || before.ends_with(char::is_whitespace);
+        let close = Self::closing(&text[open..], '<')?;
+        named.then(|| text[open..=open + close].to_string())
+    }
+
     /// The type parameters the signature prints, `<T extends X = Y, U>`, with their bounds and
     /// defaults. Text that is not a list gives none.
     pub(crate) fn type_params(&self) -> Vec<TypeParam> {

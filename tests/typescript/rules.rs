@@ -8,6 +8,7 @@ use super_ast::languages::typescript::rules::rules;
 use super_ast::model::*;
 mod abstracts;
 mod bases;
+mod enums;
 mod helpers;
 mod interfaces;
 mod internal;
@@ -34,6 +35,28 @@ fn identical_snapshots_give_no_findings_from_any_rule() {
             Some("Store"),
             "put",
             &[("key", "string", false)],
+            Some("void"),
+        ),
+    ]);
+    for rule in rules() {
+        assert!(run(rule.as_ref(), &snap, &snap).is_empty(), "{}", rule.id());
+    }
+}
+
+#[test]
+fn identical_overloads_give_no_findings_from_any_rule() {
+    let snap = snapshot(vec![
+        class("Store"),
+        callable(
+            Some("Store"),
+            "put",
+            &[("key", "string", false)],
+            Some("void"),
+        ),
+        callable(
+            Some("Store"),
+            "put",
+            &[("key", "number", false), ("value", "string", false)],
             Some("void"),
         ),
     ]);

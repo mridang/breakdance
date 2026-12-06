@@ -34,10 +34,12 @@ impl ShapeQuery {
                 .map(|(id, (relation, text, _))| (*id, (relation.clone(), text.clone())))
                 .collect(),
         );
-        let names: Vec<(i64, String)> = relations
+        let named: Vec<(i64, (String, String))> = relations
             .into_iter()
-            .map(|(id, (_, text, target))| (id, target.unwrap_or(text)))
+            .map(|(id, (relation, text, target))| (id, (relation, target.unwrap_or(text))))
             .collect();
+        let names: Vec<(i64, String)> = named.iter().map(|(id, (_, n))| (*id, n.clone())).collect();
+        let supertype_relations: BTreeMap<i64, Vec<(String, String)>> = Self::grouped(named);
         let supertype_names: BTreeMap<i64, BTreeSet<String>> = Self::grouped(names.clone());
         let supertypes_in_order: BTreeMap<i64, Vec<String>> = Self::grouped(names);
         let type_params = self.type_params(conn)?;
@@ -60,8 +62,9 @@ impl ShapeQuery {
                     attributes.get(&id).cloned().unwrap_or_default(),
                 )
                 .with_supertype_names(supertype_names.get(&id).cloned().unwrap_or_default())
-                .with_supertypes_in_order(
-                    supertypes_in_order.get(&id).cloned().unwrap_or_default(),
+                .with_supertypes_in_order(supertypes_in_order.get(&id).cloned().unwrap_or_default())
+                .with_supertype_relations(
+                    supertype_relations.get(&id).cloned().unwrap_or_default(),
                 );
                 (id, shape)
             })
@@ -77,8 +80,9 @@ impl ShapeQuery {
             })?);
         let rows = db::fetch(conn, &self.type_param_rows(), |r| {
             let (symbol, id, name): (i64, i64, String) = (r.get(0)?, r.get(1)?, r.get(2)?);
+            let default: Option<String> = r.get(3)?;
             let bounds = bounds.get(&id).cloned().unwrap_or_default();
-            Ok((symbol, TypeParam::new(name, bounds)))
+            Ok((symbol, TypeParam::new(name, bounds).with_default(default)))
         })?;
         Ok(Self::grouped(rows))
     }
@@ -101,11 +105,21 @@ impl ShapeQuery {
         ]
     }
 
-    /// The type parameters of the snapshot's symbols in position order: symbol id, id, name.
+    /// The type parameters of the snapshot's symbols in position order: symbol id, id, name and
+    /// the written text of the default, when it has one.
     fn type_param_rows(&self) -> SelectStatement {
         Self::under_symbol(self.snapshot, IrTypeParam::Table, IrTypeParam::SymbolId)
             .column((IrTypeParam::Table, IrTypeParam::Id))
             .column((IrTypeParam::Table, IrTypeParam::Name))
+            .expr_as(
+                Expr::col((IrType::Table, IrType::Text)),
+                Alias::new("default_text"),
+            )
+            .left_join(
+                IrType::Table,
+                Expr::col((IrType::Table, IrType::Id))
+                    .equals((IrTypeParam::Table, IrTypeParam::DefaultTypeId)),
+            )
             .order_by((IrTypeParam::Table, IrTypeParam::SymbolId), Order::Asc)
             .order_by((IrTypeParam::Table, IrTypeParam::Position), Order::Asc)
             .take()

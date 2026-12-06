@@ -3,6 +3,10 @@
 use super::*;
 
 fn snapshot(pages: &[(&str, &str, &str)]) -> Snapshot {
+    snapshot_with(pages, &[])
+}
+
+fn snapshot_with(pages: &[(&str, &str, &str)], references: &[Reference]) -> Snapshot {
     let read: Vec<TsPage> = pages
         .iter()
         .filter_map(|(name, title, body)| {
@@ -13,7 +17,7 @@ class="tsd-breadcrumb"><li><a>{name}</a></li></ul><h1>{title}</h1></div>{body}</
             ))
         })
         .collect();
-    Conversion::new(&read).snapshot()
+    Conversion::new(&read, references).snapshot()
 }
 
 fn ids(s: &Snapshot) -> Vec<&str> {
@@ -125,4 +129,69 @@ fn a_symbol_records_the_definition_of_each_alias_its_types_name() {
     ]);
     let run = s.symbols.iter().find(|s| s.id == "run()").unwrap();
     assert_eq!(run.ext["type_alias.ReleaseType"], r#""major" | "minor""#);
+}
+
+#[test]
+fn a_reference_is_a_symbol_under_its_exported_name_with_its_targets_kind() {
+    let reference = Reference {
+        name: "default".into(),
+        target: "Plugin".into(),
+    };
+    let s = snapshot_with(&[("Plugin", "Class Plugin", "")], &[reference]);
+    let exported = s.symbols.iter().find(|s| s.id == "default").unwrap();
+    assert_eq!(
+        (exported.kind, exported.name.as_str()),
+        (Kind::Class, "default")
+    );
+    assert!(ids(&s).contains(&"Plugin"));
+}
+
+#[test]
+fn a_reference_to_a_declaration_the_pages_lack_gives_no_symbol() {
+    let reference = Reference {
+        name: "Gone".into(),
+        target: "Elsewhere".into(),
+    };
+    let s = snapshot_with(&[("Plugin", "Class Plugin", "")], &[reference]);
+    assert!(!ids(&s).contains(&"Gone"));
+}
+
+#[test]
+fn a_reference_carries_its_targets_members_under_the_exported_name() {
+    let reference = Reference {
+        name: "default".into(),
+        target: "Plugin".into(),
+    };
+    let body = r#"<section class="tsd-member"><h3><span>run</span></h3>
+<div class="tsd-signature"><span>run</span>(): void</div></section>"#;
+    let s = snapshot_with(&[("Plugin", "Class Plugin", body)], &[reference]);
+    let member = s
+        .symbols
+        .iter()
+        .find(|s| s.name == "run" && s.parent.as_deref() == Some("default"));
+    assert!(member.is_some());
+    assert!(
+        s.symbols
+            .iter()
+            .any(|s| s.name == "run" && s.parent.as_deref() == Some("Plugin"))
+    );
+}
+
+#[test]
+fn a_reference_writes_its_members_types_under_the_exported_name() {
+    let reference = Reference {
+        name: "default".into(),
+        target: "Plugin".into(),
+    };
+    let body = r#"<section class="tsd-member"><h3><span>make</span></h3>
+<div class="tsd-signature"><span>make</span>(): Plugin</div></section>"#;
+    let s = snapshot_with(&[("Plugin", "Class Plugin", body)], &[reference]);
+    let make = s
+        .symbols
+        .iter()
+        .find(|s| s.name == "make" && s.parent.as_deref() == Some("default"));
+    let returns = make
+        .and_then(|m| m.signature.as_ref())
+        .and_then(|sig| sig.returns.as_ref());
+    assert_eq!(returns.map(|t| t.text.as_str()), Some("default"));
 }

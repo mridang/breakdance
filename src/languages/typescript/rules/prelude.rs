@@ -8,6 +8,6 @@ pub(crate) use super::facts::pair::TypeScriptPair;
 pub(crate) use super::facts::side::TypeScriptSide;
 pub(crate) use crate::ir::rule::{Category, Severity};
 pub(crate) use crate::ir::rules::core::{
-    change::Change, compare::Compare, hit::Hit, spec::RuleSpec, symbol::Symbol,
+    change::Change, compare::Compare, hit::Hit, side::Side, spec::RuleSpec, symbol::Symbol,
 };
 pub(crate) use crate::ir::vocab::{Modifier, SymbolKind};

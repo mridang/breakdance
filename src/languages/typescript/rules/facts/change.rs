@@ -20,6 +20,11 @@ pub(crate) trait TypeScriptChange {
     /// The old public members with no member at their path in the new snapshot, in load order.
     fn removed_members(&self) -> Vec<&Symbol>;
 
+    /// The new members an old member is compared with: the one with the same qualified name when
+    /// there is one, so an overload meets its own signature. Without one, the only new member at
+    /// the path when the path has a single old member too, and none otherwise.
+    fn counterparts(&self, old: &Symbol) -> Vec<&Symbol>;
+
     /// The hits `found` gives for each pair.
     fn paired_hits<'a, H: IntoIterator<Item = Hit>>(
         &'a self,
@@ -40,10 +45,26 @@ pub(crate) trait TypeScriptChange {
 }
 
 impl TypeScriptChange for Change {
+    fn counterparts(&self, old: &Symbol) -> Vec<&Symbol> {
+        let path = old.path();
+        let at_path = self.new().at_path(&path);
+        let same: Vec<&Symbol> = at_path
+            .iter()
+            .copied()
+            .filter(|new| new.qualified() == old.qualified())
+            .collect();
+        let single = self.old().at_path(&path).len() == 1 && at_path.len() == 1;
+        match (same.is_empty(), single) {
+            (false, _) => same,
+            (true, true) => at_path,
+            (true, false) => Vec::new(),
+        }
+    }
+
     fn paired(&self) -> Vec<SymbolPair<'_>> {
         let old = self.old().public_members(self.new()).into_iter();
         old.flat_map(|old| {
-            let new = self.new().at_path(&old.path()).into_iter();
+            let new = self.counterparts(old).into_iter();
             new.map(move |new| SymbolPair { old, new })
         })
         .collect()
@@ -82,3 +103,7 @@ impl TypeScriptChange for Change {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "change.test.rs"]
+mod tests;

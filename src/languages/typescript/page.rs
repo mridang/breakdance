@@ -249,9 +249,13 @@ impl TsPage {
         self.parent.clone()
     }
 
-    /// The type parameter list the title prints, as a signature carrying only it.
+    /// The type parameter list the declaration prints after the name, with its bounds and
+    /// defaults, or else the list the title prints, as a signature carrying only it.
     pub(crate) fn generics(&self) -> SigText {
-        let tparams = self.generics.clone();
+        let declared = self
+            .signature()
+            .and_then(|text| SigText::declared_list(text, &self.name));
+        let tparams = declared.or_else(|| self.generics.clone());
         SigText {
             tparams,
             ..SigText::default()

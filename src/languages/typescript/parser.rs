@@ -2,10 +2,12 @@
 
 use super::convert::Conversion;
 use super::page::TsPage;
+use super::reference::Reference;
 use crate::adapters::InputFormat;
 use crate::base::parser::LanguageParser;
 use crate::model::Snapshot;
 use anyhow::{Result, ensure};
+use std::collections::HashSet;
 
 /// The TypeScript implementation of the language parser contract, accepting TypeDoc HTML input.
 pub struct TypescriptParser;
@@ -34,7 +36,13 @@ pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
         !read.is_empty(),
         "no TypeDoc declaration page found; give the directory written by `typedoc --html`"
     );
-    Ok(Conversion::new(&read).snapshot())
+    let mut seen = HashSet::new();
+    let mut references: Vec<Reference> = pages
+        .iter()
+        .flat_map(|text| Reference::read_all(text))
+        .collect();
+    references.retain(|r| seen.insert(r.clone()));
+    Ok(Conversion::new(&read, &references).snapshot())
 }
 
 #[cfg(test)]
