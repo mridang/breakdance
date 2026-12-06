@@ -61,7 +61,7 @@ fn rust_runs_the_shared_rule_and_its_kinds() {
         .iter()
         .map(|r| r.id())
         .collect();
-    assert_eq!(ids.len(), 45);
+    assert_eq!(ids.len(), 46);
     assert_eq!(ids[0], "OBJECT_DECLARATION_REMOVED");
     assert_eq!(ids[1], "TRAIT_SUPERTRAIT_ADDED");
 }

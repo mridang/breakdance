@@ -37,6 +37,7 @@ mod trait_constant_added;
 mod trait_deprecation_added;
 mod trait_dyn_removed;
 mod trait_method_added;
+mod trait_method_receiver_changed;
 mod trait_sealed_added;
 mod trait_sealed_removed;
 mod trait_supertrait_added;
@@ -85,6 +86,7 @@ use trait_constant_added::TraitConstantAdded;
 use trait_deprecation_added::TraitDeprecationAdded;
 use trait_dyn_removed::TraitDynRemoved;
 use trait_method_added::TraitMethodAdded;
+use trait_method_receiver_changed::TraitMethodReceiverChanged;
 use trait_sealed_added::TraitSealedAdded;
 use trait_sealed_removed::TraitSealedRemoved;
 use trait_supertrait_added::TraitSupertraitAdded;
@@ -143,5 +145,6 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(ReprTransparentRemoved),
         Box::new(StructKindChanged),
         Box::new(TargetFeatureAdded),
+        Box::new(TraitMethodReceiverChanged),
     ]
 }

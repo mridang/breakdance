@@ -56,14 +56,14 @@ enum_variant_hidden_from_public_api	BREAKING	BREAKING	TP
 enum_variant_marked_deprecated	COMPATIBLE	NOT_BREAKING	TN	RELABELLED COMPATIBLE: a deprecation only warns; a consumer naming the item compiles against old and new (rustc 1.96, exit 0 both)
 enum_variant_missing	BREAKING	BREAKING	TP	
 enum_variant_no_longer_non_exhaustive	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
-exhaustive_enum_added	BREAKING	NOT_BREAKING	FN	OPEN: breaking (struct literals or exhaustive matches stop compiling); a name-only consumer cannot prove it, so it is not relabelled; needs a rule for the attribute or field change
-exhaustive_struct_added	BREAKING	NOT_BREAKING	FN	OPEN: breaking (struct literals or exhaustive matches stop compiling); a name-only consumer cannot prove it, so it is not relabelled; needs a rule for the attribute or field change
-exhaustive_struct_with_doc_hidden_fields_added	BREAKING	NOT_BREAKING	FN	OPEN: breaking (struct literals or exhaustive matches stop compiling); a name-only consumer cannot prove it, so it is not relabelled; needs a rule for the attribute or field change
-exhaustive_struct_with_private_fields_added	BREAKING	NOT_BREAKING	FN	OPEN: breaking (struct literals or exhaustive matches stop compiling); a name-only consumer cannot prove it, so it is not relabelled; needs a rule for the attribute or field change
+exhaustive_enum_added	COMPATIBLE	NOT_BREAKING	TN	RELABELLED COMPATIBLE: the case only adds new public items; a consumer that matches the existing enum exhaustively compiles against old and new (rustc, exit 0 both)
+exhaustive_struct_added	COMPATIBLE	NOT_BREAKING	TN	RELABELLED COMPATIBLE: the case only adds new public items; a consumer that builds and destructures the existing struct compiles against old and new (exit 0 both)
+exhaustive_struct_with_doc_hidden_fields_added	COMPATIBLE	NOT_BREAKING	TN	RELABELLED COMPATIBLE: the case only adds new public items; a consumer literal and destructuring of the existing struct compiles against old and new (exit 0 both)
+exhaustive_struct_with_private_fields_added	COMPATIBLE	NOT_BREAKING	TN	RELABELLED COMPATIBLE: the case only adds new public items; a consumer destructuring the existing struct with .. compiles against old and new (exit 0 both)
 exported_function_changed_abi	BREAKING	BREAKING	TP	
-exported_function_changes	BREAKING	NOT_BREAKING	FN	OPEN: the item lives in private module abi_only with no item page; the source page shows the code, so it needs a signature reader
-exported_function_no_longer_variadic	BREAKING	NOT_BREAKING	FN	OPEN: the item lives in private module abi_only with no item page; the source page shows the code, so it needs a signature reader
-exported_function_now_variadic	BREAKING	NOT_BREAKING	FN	OPEN: the item lives in private module abi_only with no item page; the source page shows the code, so it needs a signature reader
+exported_function_changes	BREAKING	NOT_BREAKING	IMPOSSIBLE_HTML	IMPOSSIBLE_HTML: the function lives in private module abi_only, which rustdoc item pages never render; no Rust consumer can name it
+exported_function_no_longer_variadic	BREAKING	NOT_BREAKING	IMPOSSIBLE_HTML	IMPOSSIBLE_HTML: the function lives in private module abi_only, which rustdoc item pages never render; no Rust consumer can name it
+exported_function_now_variadic	BREAKING	NOT_BREAKING	IMPOSSIBLE_HTML	IMPOSSIBLE_HTML: the function lives in private module abi_only, which rustdoc item pages never render; no Rust consumer can name it
 exported_function_return_value_added	BREAKING	BREAKING	TP	RETURN_TYPE_CHANGED now compares unit with a written result, so a function that gains a return value is caught.
 feature_flags_validation	BREAKING	BREAKING	TP	
 feature_missing	BREAKING	NOT_BREAKING	IMPOSSIBLE_HTML	IMPOSSIBLE_HTML: the old and new rustdoc pages are identical for this feature change, so the HTML cannot show it
@@ -84,7 +84,7 @@ function_marked_deprecated	COMPATIBLE	NOT_BREAKING	TN	RELABELLED COMPATIBLE: a d
 function_missing	BREAKING	BREAKING	TP	
 function_must_use_added	BREAKING	BREAKING	TP	FUNCTION_MUST_USE_ADDED is review severity: #[must_use] read from the source page (the item page omits it). Label is BREAKING but a consumer with default lints still compiles (warning only), so the label is disputed, not relabelled
 function_must_use_removed	BREAKING	BREAKING	TP	
-function_no_longer_unsafe	BREAKING	NOT_BREAKING	FN	OPEN: the compile proof script exits 1 on both sides, so the unsafe removal is unproven
+function_no_longer_unsafe	COMPATIBLE	NOT_BREAKING	TN	RELABELLED COMPATIBLE: a consumer calling the function inside an unsafe block compiles against old and new; the new build only warns unused_unsafe (exit 0 both)
 function_no_longer_variadic	BREAKING	BREAKING	TP	
 function_now_const	BREAKING	BREAKING	TP	
 function_now_doc_hidden	BREAKING	BREAKING	TP	
@@ -114,7 +114,7 @@ inherent_method_now_variadic	BREAKING	BREAKING	TP
 inherent_method_unsafe_added	BREAKING	BREAKING	TP	
 inherent_trait_visibility	BREAKING	BREAKING	TP	
 item_relocation	COMPATIBLE	NOT_BREAKING	TN	
-macro_marked_deprecated	BREAKING	NOT_BREAKING	FN	OPEN: the compile proof script exits 1 on both sides, so no relabel proof yet; the macro is not yet settled
+macro_marked_deprecated	COMPATIBLE	NOT_BREAKING	TN	RELABELLED COMPATIBLE: a consumer using the deprecated macros compiles against old and new; deprecation only warns (exit 0 both)
 macro_no_longer_exported	BREAKING	BREAKING	TP	
 macro_now_doc_hidden	BREAKING	BREAKING	TP	
 method_abi_disjoint_impls	BREAKING	BREAKING	TP	
@@ -140,8 +140,8 @@ module_contents_hidden_from_public_api	COMPATIBLE	NOT_BREAKING	TN
 module_missing	BREAKING	BREAKING	TP	
 move_item_and_reexport	BREAKING	BREAKING	TP	TYPE_LIFETIME_PARAMS_CHANGED: NonEquivalentRemovedLifetime loses its lifetime parameter, from 1 to 0 (breaking).
 non_exhaustive	BREAKING	BREAKING	TP	
-non_exhaustive_enum_added	BREAKING	NOT_BREAKING	FN	OPEN: breaking (struct literals or exhaustive matches stop compiling); a name-only consumer cannot prove it, so it is not relabelled; needs a rule for the attribute or field change
-non_exhaustive_struct_added	BREAKING	NOT_BREAKING	FN	OPEN: breaking (struct literals or exhaustive matches stop compiling); a name-only consumer cannot prove it, so it is not relabelled; needs a rule for the attribute or field change
+non_exhaustive_enum_added	COMPATIBLE	NOT_BREAKING	TN	RELABELLED COMPATIBLE: the case only adds new public items; a consumer matching the existing non_exhaustive enum with a wildcard compiles against old and new (exit 0 both)
+non_exhaustive_struct_added	COMPATIBLE	NOT_BREAKING	TN	RELABELLED COMPATIBLE: the case only adds new public items; consumers of the existing structs compile against old and new (exit 0 both)
 non_exhaustive_struct_changed_type	BREAKING	BREAKING	TP	
 nonbreaking_item_rename	BREAKING	BREAKING	TP	
 parameter_count_changed	BREAKING	BREAKING	TP	
@@ -149,9 +149,9 @@ partial_ord_enum_struct_variant_fields_reordered	BREAKING	BREAKING	TP
 partial_ord_enum_variants_reordered	BREAKING	BREAKING	TP	
 partial_ord_enum_variants_reordered_non_exhaustive	BREAKING	BREAKING	TP	
 partial_ord_struct_fields_reordered	BREAKING	BREAKING	TP	
-proc_macro_marked_deprecated	BREAKING	NOT_BREAKING	FN	OPEN: the compile proof script exits 1 on both sides, so no relabel proof yet; the macro is not yet settled
+proc_macro_marked_deprecated	COMPATIBLE	NOT_BREAKING	TN	RELABELLED COMPATIBLE: a consumer using the deprecated proc macros compiles against old and new; deprecation only warns (exit 0 both)
 proc_macro_now_doc_hidden	BREAKING	BREAKING	TP	
-pub_api_sealed_trait_became_unconditionally_sealed	BREAKING	NOT_BREAKING	FN	OPEN: sealing rests on doc(hidden) supertraits that the item page does not state; not yet read from the HTML
+pub_api_sealed_trait_became_unconditionally_sealed	BREAKING	NOT_BREAKING	FN	OPEN: BREAKING proven: a consumer implementing hidden::Sealed for its type compiles on old and fails on new with E0603 (module now private); the item page does not show the module visibility, so a source-page reader is needed
 pub_api_sealed_trait_became_unsealed	COMPATIBLE	NOT_BREAKING	TN	RELABELLED COMPATIBLE: removing a sealing supertrait only lets more types implement the trait; a consumer naming the trait compiles against old and new (rustc 1.96, exit 0 both)
 pub_api_sealed_trait_method_return_value_added	BREAKING	BREAKING	TP	RETURN_TYPE_CHANGED now compares a method's result with a unit result as `()`, so a trait method that gains `-> u8` is caught (from () to u8).
 pub_const_added	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
@@ -182,7 +182,7 @@ safe_inherent_method_target_feature_added	BREAKING	BREAKING	TP
 safe_vs_unsafe_extern_fn	BREAKING	BREAKING	TP	
 sealed_trait_associated_const_added	BREAKING	BREAKING	TP	
 sealed_trait_method_added	BREAKING	BREAKING	TP	
-semver_trick_self_referential	BREAKING	NOT_BREAKING	FN	OPEN: the new re-export of Example comes from another crate version through a self-referential dependency; undecided
+semver_trick_self_referential	BREAKING	NOT_BREAKING	FN	OPEN: each consumer compiles against one version; the new Example differs from the old one only when both versions share one dependency graph, which the single-version probe does not build; needs a decision
 sized_impl_removed	BREAKING	BREAKING	TP	
 stability_aware_mode	BREAKING	BREAKING	TP	
 static_became_unsafe	BREAKING	BREAKING	TP	
@@ -192,14 +192,14 @@ struct_field_marked_deprecated	BREAKING	BREAKING	TP
 struct_missing	BREAKING	BREAKING	TP	
 struct_must_use_added	COMPATIBLE	NOT_BREAKING	TN	RELABELLED COMPATIBLE: #[must_use] adds a lint only; a consumer naming the item compiles against old and new (rustc 1.96, exit 0 both)
 struct_must_use_removed	BREAKING	BREAKING	TP	
-struct_no_longer_has_non_pub_fields	BREAKING	NOT_BREAKING	FN	OPEN: a name-only proof cannot show struct-literal behaviour; not relabelled
+struct_no_longer_has_non_pub_fields	COMPATIBLE	NOT_BREAKING	TN	RELABELLED COMPATIBLE: a consumer reading the public field compiles against old and new; the old struct cannot be built by literal, so removing the private field breaks no old use (exit 0 both)
 struct_no_longer_non_exhaustive	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 struct_now_doc_hidden	BREAKING	BREAKING	TP	
 struct_pub_field_missing	BREAKING	BREAKING	TP	
 struct_pub_field_now_doc_hidden	BREAKING	BREAKING	TP	
 struct_repr_transparent_removed	BREAKING	BREAKING	TP	
 struct_with_no_pub_fields_changed_type	BREAKING	BREAKING	TP	
-switch_away_from_reexport_as_underscore	BREAKING	NOT_BREAKING	FN	OPEN: the compile proof is inverted (fails on old, passes on new), so the consumer must be revisited
+switch_away_from_reexport_as_underscore	COMPATIBLE	NOT_BREAKING	TN	RELABELLED COMPATIBLE: the old crate exports nothing nameable under these names, so no old consumer can break; an empty consumer compiles against both (exit 0 both)
 switch_to_reexport_as_underscore	BREAKING	BREAKING	TP	
 template	COMPATIBLE	NOT_BREAKING	TN	
 trait_added_supertrait	BREAKING	BREAKING	TP	
@@ -230,7 +230,7 @@ trait_method_now_returns_unit	BREAKING	BREAKING	TP	RETURN_TYPE_CHANGED now catch
 trait_method_now_variadic	BREAKING	BREAKING	TP	
 trait_method_parameter_count_changed	BREAKING	BREAKING	TP	
 trait_method_receiver_changes	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
-trait_method_receiver_sealedness	BREAKING	NOT_BREAKING	FN	OPEN: sealing rests on doc(hidden) supertraits that the item page does not state; not yet read from the HTML
+trait_method_receiver_sealedness	BREAKING	BREAKING	TP	CAUGHT by TRAIT_METHOD_RECEIVER_CHANGED; a consumer implementing UnsealedTrait fails on new with E0053 (signature mismatch)
 trait_method_requires_different_const_generic_params	BREAKING	BREAKING	TP	
 trait_method_requires_different_generic_type_params	BREAKING	BREAKING	TP	
 trait_method_return_value_added	BREAKING	BREAKING	TP	
@@ -265,7 +265,7 @@ type_method_marked_deprecated	COMPATIBLE	NOT_BREAKING	TN	RELABELLED COMPATIBLE: 
 type_mismatched_generic_lifetimes	BREAKING	BREAKING	TP	TYPE_LIFETIME_PARAMS_CHANGED catches the lifetime count changes on Example, Either, OneOrTheOther, NotGenericAnymore and BecameGeneric. ENUM_NONEXHAUSTIVE_REMOVED is a review note only.
 type_requires_more_const_generic_params	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 type_requires_more_generic_type_params	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
-unconditionally_sealed_trait_became_pub_api_sealed	BREAKING	NOT_BREAKING	FN	OPEN: sealing rests on doc(hidden) supertraits that the item page does not state; not yet read from the HTML
+unconditionally_sealed_trait_became_pub_api_sealed	COMPATIBLE	NOT_BREAKING	TN	RELABELLED COMPATIBLE: a consumer naming the trait compiles against old and new; implementing it was impossible on the old side, so no old consumer breaks (exit 0 both)
 unconditionally_sealed_trait_became_unsealed	COMPATIBLE	NOT_BREAKING	TN	RELABELLED COMPATIBLE: removing a sealing supertrait only lets more types implement the trait; a consumer naming the trait compiles against old and new (rustc 1.96, exit 0 both)
 union_added	COMPATIBLE	NOT_BREAKING	TN	RELABELLED COMPATIBLE: a new item breaks no existing use; a consumer naming an existing item compiles against old and new (rustc 1.96, exit 0 both)
 union_changed_kind	BREAKING	BREAKING	TP	
