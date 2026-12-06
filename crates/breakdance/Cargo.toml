@@ -1,0 +1,27 @@
+[package]
+name = "breakdance"
+version = "0.0.0"
+description = "Detects breaking API changes across ten languages by diffing their generated HTML documentation"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+homepage.workspace = true
+
+[[bin]]
+name = "breakdance"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = { workspace = true }
+rusqlite = { workspace = true }
+sea-query = { workspace = true }
+sea-query-rusqlite = { workspace = true }
+scraper = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+quick-xml = { workspace = true }
+sha2 = { workspace = true }
+toml = { workspace = true }

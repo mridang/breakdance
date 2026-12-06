@@ -1,0 +1,13 @@
+# Tool caches and environments that the fixture generators (tests/fixtures/*/run*.sh) create.
+.gobin/
+.gems/
+**/.venv/
+.pub-cache/
+.dart_tool/
+pubspec.lock
+.build/
+node_modules/
+__pycache__/
+.runtime_calls.json
+.runtime_calls.json.lock
+*.log

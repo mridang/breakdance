@@ -1,0 +1,182 @@
+//! The details the Python parameter rules report on the parameter lists of an old and a new
+//! function.
+
+use super::annotation::Annotation;
+use crate::ir::rules::core::param::Param;
+
+/// The parameter lists of a function pair. Each method returns one detail per parameter the rule
+/// reports: a name, or `name: old -> new`. A parameter's kind is Griffe's name for it:
+/// `positional_only`, `positional`, `keyword_only`, `variadic` (`*args`) or `keyword_variadic`
+/// (`**kwargs`).
+pub(crate) struct ParamChange<'a> {
+    old: &'a [Param],
+    new: &'a [Param],
+    args: bool,
+    kwargs: bool,
+}
+
+impl<'a> ParamChange<'a> {
+    /// The parameter lists of the old and the new function, in position order.
+    pub(crate) fn new(old: &'a [Param], new: &'a [Param]) -> Self {
+        Self {
+            old,
+            new,
+            args: new.iter().any(|p| Self::kind(p) == "variadic"),
+            kwargs: new.iter().any(|p| Self::kind(p) == "keyword_variadic"),
+        }
+    }
+
+    /// Old parameters that are gone and that no `*args` or `**kwargs` of the new one absorbs. An
+    /// unknown kind may be positional-only, which `*args` absorbs, so it is absorbed by `*args`.
+    pub(crate) fn removed(&self) -> Vec<String> {
+        let absorbed = |o: &Param| match Self::kind(o) {
+            "keyword_only" => self.kwargs,
+            "positional_only" | "unknown" => self.args,
+            "positional" => self.args && self.kwargs,
+            _ => false,
+        };
+        self.old
+            .iter()
+            .filter(|o| Self::named(self.new, o.name()).next().is_none() && !absorbed(o))
+            .map(|o| o.name().to_string())
+            .collect()
+    }
+
+    /// Positional parameters whose index changed. An unknown kind is positional or
+    /// positional-only, so it counts as positional.
+    pub(crate) fn moved(&self) -> Vec<String> {
+        let positional =
+            |p: &Param| matches!(Self::kind(p), "positional" | "positional_only" | "unknown");
+        self.details(|o, n| {
+            let (from, to) = (o.position(), n.position());
+            (positional(o) && positional(n) && from != to)
+                .then(|| format!("{}: position {from} -> {to}", o.name()))
+        })
+    }
+
+    /// Parameters whose kind changed in one of Griffe's incompatible directions. A new parameter
+    /// of an unknown kind is never compared, since it may be either of two kinds. An old one of an
+    /// unknown kind is compared only in the directions that break whichever kind it has.
+    pub(crate) fn kind_changed(&self) -> Vec<String> {
+        self.details(|o, n| {
+            let (from, to) = (Self::kind(o), Self::kind(n));
+            self.kind_breaks(o, n)
+                .then(|| format!("{}: {from} -> {to}", o.name()))
+        })
+    }
+
+    /// Whether the kind of the old parameter `o` changing to the kind of the new one `n` is one of
+    /// Griffe's incompatible directions. A kind that did not change is never incompatible.
+    fn kind_breaks(&self, o: &Param, n: &Param) -> bool {
+        let (from, to) = (Self::kind(o), Self::kind(n));
+        from != to
+            && match (from, to) {
+                (_, "unknown") => false,
+                ("unknown", _) => self.breaks_unknown(to),
+                _ => self.breaks(from, to),
+            }
+    }
+
+    /// Whether the way the old parameter at position `at` is passed changes in a way that leaves
+    /// calls working, judged by name as the named rules judge it. Its kind must not change in an
+    /// incompatible direction, and an optional parameter must not become required. An old
+    /// parameter with no new one of its name is absorbed or removed, which the named declaration
+    /// rule reports, so it is not judged here.
+    pub(crate) fn passing_safe_at(&self, at: i64) -> bool {
+        self.old.iter().filter(|o| o.position() == at).all(|o| {
+            Self::named(self.new, o.name())
+                .all(|n| !(self.kind_breaks(o, n) || (o.is_optional() && !n.is_optional())))
+        })
+    }
+
+    /// Whether a parameter of a settled kind changing to `to` is one of Griffe's incompatible
+    /// directions.
+    fn breaks(&self, from: &str, to: &str) -> bool {
+        matches!(
+            (from, to),
+            ("positional_only", "keyword_only")
+                | ("keyword_only", "positional_only")
+                | ("positional", "positional_only" | "keyword_only")
+        ) || (to == "keyword_variadic" && from != "keyword_only" && !self.args)
+            || (to == "variadic" && from != "positional_only" && !self.kwargs)
+    }
+
+    /// Whether an old parameter of an unknown kind, positional-only or positional, changing to
+    /// `to` breaks calls whichever of the two it was. Keyword-only breaks both. A `**kwargs` breaks
+    /// both unless `*args` takes the positional arguments. Any other kind is not reported.
+    fn breaks_unknown(&self, to: &str) -> bool {
+        to == "keyword_only" || (to == "keyword_variadic" && !self.args)
+    }
+
+    /// Optional in the old function, required in the new one.
+    pub(crate) fn became_required(&self) -> Vec<String> {
+        self.old
+            .iter()
+            .filter(|o| {
+                o.is_optional() && Self::named(self.new, o.name()).any(|n| !n.is_optional())
+            })
+            .map(|o| o.name().to_string())
+            .collect()
+    }
+
+    /// Optional in both, neither variadic, with a different default text.
+    pub(crate) fn default_changed(&self) -> Vec<String> {
+        let plain = |p: &Param| {
+            p.is_optional() && !matches!(Self::kind(p), "variadic" | "keyword_variadic")
+        };
+        self.details(|o, n| {
+            let (before, after) = (o.default_text(), n.default_text());
+            (plain(o) && plain(n) && before != after).then(|| {
+                let (before, after) = (before.unwrap_or(""), after.unwrap_or(""));
+                format!("{}: {before} -> {after}", o.name())
+            })
+        })
+    }
+
+    /// Annotated in both with different annotation text. Widening to `| None` or
+    /// `Optional[...]` keeps every value the old annotation accepted, so it is not reported.
+    pub(crate) fn type_changed(&self) -> Vec<String> {
+        self.details(|o, n| {
+            let (from, to) = (o.type_text()?, n.type_text()?);
+            let change = Annotation::between(from, to)?;
+            (!change.widens()).then(|| format!("{}: {from} -> {to}", o.name()))
+        })
+    }
+
+    /// Required new parameters whose name did not exist before.
+    pub(crate) fn added_required(&self) -> Vec<String> {
+        self.new
+            .iter()
+            .filter(|n| !n.is_optional() && Self::named(self.old, n.name()).next().is_none())
+            .map(|n| n.name().to_string())
+            .collect()
+    }
+
+    /// The details `grade` reports on each old parameter and every new parameter of its name.
+    fn details(&self, grade: impl Fn(&Param, &Param) -> Option<String>) -> Vec<String> {
+        self.old
+            .iter()
+            .flat_map(|o| Self::named(self.new, o.name()).filter_map(|n| grade(o, n)))
+            .collect()
+    }
+
+    /// The parameters of a list with this name. A name names at most one parameter in valid
+    /// Python.
+    fn named<'p>(params: &'p [Param], name: &'p str) -> impl Iterator<Item = &'p Param> {
+        params.iter().filter(move |p| p.name() == name)
+    }
+
+    /// Griffe's name for the parameter's kind. A kind the page does not settle is stored as
+    /// `block`, which is not one of Python's kinds, so it reads as `unknown`.
+    fn kind(param: &Param) -> &str {
+        match param.kind() {
+            kind @ ("positional_only" | "positional" | "keyword_only" | "variadic"
+            | "keyword_variadic") => kind,
+            _ => "unknown",
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "param.test.rs"]
+mod tests;

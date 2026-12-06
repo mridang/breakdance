@@ -26,7 +26,7 @@ breakdance ir rules --language <language>
 `<language>` is one of: `java dotnet php python ruby typescript go rust swift dart`. `import` takes one
 or more inputs. A directory contributes every `.html` or `.htm` file under it. `php` takes the HTML
 pages of phpDocumentor (`out/classes` and `out/files`), and `rust` takes the HTML pages of `cargo doc`, as a directory or as files. Without `-o` the snapshot
-goes to stdout. Snapshots follow `src/model/` (`schema_version` 1).
+goes to stdout. Snapshots follow `crates/breakdance/src/model/` (`schema_version` 1).
 
 `check` loads each snapshot separately, applies the policy and prints the API leaks it finds. Exit code:
 `0` no findings, `1` findings, `2` usage or I/O error (bad flag, unreadable file, invalid policy).
@@ -37,7 +37,7 @@ goes to stdout. Snapshots follow `src/model/` (`schema_version` 1).
 
 `ir import` writes a snapshot into the normalised IR tables of a SQLite file and prints its id. `ir check`
 runs the breakage rules registered for the language over two stored snapshots, and exits `1` when a finding
-is breaking. `ir rules` lists those rules. The rules for each language are in `src/languages/<lang>/rules/`.
+is breaking. `ir rules` lists those rules. The rules for each language are in `crates/breakdance/src/languages/<lang>/rules/`.
 
 ## Reporters
 
@@ -99,8 +99,8 @@ GitHub shows an annotation inline only when its line is part of the pull request
 
 Run everything through devbox (`devbox run -- <cmd>`) so tool versions are pinned. Paths
 below assume this repository is checked out at `$SUPER_AST`. Sample outputs are in
-`tests/fixtures/<language>/samples/`, and each language has a leak-demo package in
-`tests/fixtures/<language>/leakdemo/`.
+`crates/breakdance/tests/fixtures/<language>/samples/`, and each language has a leak-demo package in
+`crates/breakdance/tests/fixtures/<language>/leakdemo/`.
 
 | Language | Tool | Needs as input | Input |
 |---|---|---|---|
@@ -130,14 +130,14 @@ what the pages do not show (`@hidden`/`@internal` tags, annotations javadoc does
 # project root; the .NET SDK and docfx come from devbox
 devbox run -- dotnet build src/<Project> -c Release -f <tfm> -o bin
 # docfx.json: metadata from bin/<Assembly>.dll with includePrivateMembers and disableDefaultFilter
-# (see tests/fixtures/dotnet/leakdemo/docfx.json); build writes one page per type to site/api
+# (see crates/breakdance/tests/fixtures/dotnet/leakdemo/docfx.json); build writes one page per type to site/api
 devbox run -- docfx docfx.json
 breakdance import dotnet site/api
 ```
 One run per target framework. Only the type pages are read; namespace pages, the table of contents and the
 index are skipped. Visibility and EditorBrowsable filtering are applied by the adapter, which is why the
 metadata run includes private members and disables DocFX's default filter. HTML has no enum member values;
-they are recorded as `ext.value_unrendered` (see `src/languages/dotnet/mod.rs`).
+they are recorded as `ext.value_unrendered` (see `crates/breakdance/src/languages/dotnet/mod.rs`).
 
 ### PHP
 ```bash
@@ -154,7 +154,7 @@ as written.
 mkdocs build
 breakdance import python site
 ```
-The input is the HTML page that mkdocstrings-python renders for each module (see `src/languages/python/mod.rs`). Pages
+The input is the HTML page that mkdocstrings-python renders for each module (see `crates/breakdance/src/languages/python/mod.rs`). Pages
 that hold no module object, such as the site index, are skipped. The repo has no HTML sample for Python yet.
 
 ### Ruby
@@ -164,7 +164,7 @@ devbox run -- yard doc -o doc 'lib/**/*.rb' 'sig/**/*.rbs'
 devbox run -- rdoc -o doc --visibility=private lib sig
 breakdance import ruby doc --format html
 ```
-The import reads the directory's pages with the reader their generator names: `yard doc`'s default template, or RDoc 8's Aliki theme (Darkfish is not read, as RDoc 9 removes it). YARD 0.9.40+ puts RBS types on the page when it reads `sig/*.rbs`. RDoc shows the first RBS overload of each method and attribute type. Neither shows RBS-only overloads, and protected and private members appear only when the tool runs with its visibility flags (`--protected --private` for YARD, `--visibility=private` for RDoc). A YARD sample is in `tests/fixtures/ruby/samples/yard-html`.
+The import reads the directory's pages with the reader their generator names: `yard doc`'s default template, or RDoc 8's Aliki theme (Darkfish is not read, as RDoc 9 removes it). YARD 0.9.40+ puts RBS types on the page when it reads `sig/*.rbs`. RDoc shows the first RBS overload of each method and attribute type. Neither shows RBS-only overloads, and protected and private members appear only when the tool runs with its visibility flags (`--protected --private` for YARD, `--visibility=private` for RDoc). A YARD sample is in `crates/breakdance/tests/fixtures/ruby/samples/yard-html`.
 
 ### TypeScript
 ```bash
@@ -174,9 +174,9 @@ devbox run -- npx typedoc --html out/typedoc --entryPoints src/index.ts --tsconf
 breakdance import typescript out/typedoc --format html
 ```
 The entry point must be inside the tsconfig `include`. One run per `package.json` export subpath.
-`tests/fixtures/typescript/leakdemo/run-html.sh` runs this for the leak demo. HTML has no column numbers, and it
+`crates/breakdance/tests/fixtures/typescript/leakdemo/run-html.sh` runs this for the leak demo. HTML has no column numbers, and it
 does not print a location for some interface and namespace pages, the value of a literal-typed property, or an
-interface's call-signature location. The TypeDoc pin is the one in `tests/fixtures/typescript/leakdemo/lib/package.json`
+interface's call-signature location. The TypeDoc pin is the one in `crates/breakdance/tests/fixtures/typescript/leakdemo/lib/package.json`
 (0.28.20); devbox does not pin npm packages.
 
 ### Go
@@ -187,7 +187,7 @@ devbox run -- .gobin/pkgsite -http=localhost:8087 /path/to/module &
 curl "http://localhost:8087/<module path>" > pkg.html    # one page per package; repeat per package
 breakdance import go pkg.html
 ```
-Pages are the only input. pkgsite shows only exported API, so unexported types are not seen (see `src/languages/go/mod.rs`).
+Pages are the only input. pkgsite shows only exported API, so unexported types are not seen (see `crates/breakdance/src/languages/go/mod.rs`).
 The host GOOS/GOARCH decides what pkgsite sees; run once per target platform if the API differs.
 
 ### Rust
@@ -200,9 +200,9 @@ Binary-only crates have no API, so there is nothing to document. Pass the direct
 The HTML is read as stable `cargo doc` writes it; no nightly toolchain is needed.
 
 ### Swift
-The input is the DocC HTML pages of the package, read from one directory (see `src/languages/swift/parser.rs`). Symbol
+The input is the DocC HTML pages of the package, read from one directory (see `crates/breakdance/src/languages/swift/parser.rs`). Symbol
 pages are the ones with a `.topictitle` and an eyebrow such as `Instance Method`. The repo has no DocC HTML
-sample; the leak-demo snapshot is `tests/fixtures/swift/snapshots/leakdemo-swift.json`. The command that writes
+sample; the leak-demo snapshot is `crates/breakdance/tests/fixtures/swift/snapshots/leakdemo-swift.json`. The command that writes
 the pages is upstream's Swift-DocC tooling and is not run in this repo, so it is not given here.
 ```bash
 breakdance import swift <docc-html-dir> -o swift.snapshot.json
@@ -214,7 +214,7 @@ devbox run -- bash -c 'cd <pkg_dir> && dart pub get && dart doc'
 breakdance import dart <pkg_dir>/doc/api
 ```
 Run `dart pub get` in the target package first. `dart doc` writes its HTML under `doc/api` by default, and
-those pages are the input. A sample is in `tests/fixtures/dart/samples/leakdemo-html`.
+those pages are the input. A sample is in `crates/breakdance/tests/fixtures/dart/samples/leakdemo-html`.
 
 ## Step 2: import
 
@@ -261,7 +261,7 @@ attributed to the public symbol whose own signature starts that path: the walk d
 public-API symbols (they report for themselves), so the enclosing classes and packages that merely inherit
 the reach are not listed. `--all-reaching` lifts that and prints every enclosing symbol too.
 
-**Known limits of the demo snapshots** (the leak-demo fixtures under `tests/fixtures`): TypeScript's unexported `Hidden` has no
+**Known limits of the demo snapshots** (the leak-demo fixtures under `crates/breakdance/tests/fixtures`): TypeScript's unexported `Hidden` has no
 symbol; rust's `doc(hidden)` is absent from the `cargo doc` HTML, and that HTML marks no item as private, so the
 rust leak demo shows no leak; dotnet and swift plant a public type marked
 internal because a true internal leak cannot compile. Types the extractor could not resolve are not
@@ -271,7 +271,7 @@ checked (origin `unknown`).
 
 A concept that breaks callers in one language is checked in every language where the construct exists. A
 changed default, a removed parameter or a change of return reference is one concept, so each language that
-has the construct gets a rule for it. `src/ir/rules/CATALOGUE.md` maps each concept to its rule id in each
+has the construct gets a rule for it. `crates/breakdance/src/ir/rules/CATALOGUE.md` maps each concept to its rule id in each
 language and lists the constructs that still have no rule. Each rule counts only API members: public
 members, and protected members when the type can be subclassed. A private member is not API, so removing it
 is not reported.
@@ -280,11 +280,11 @@ is not reported.
 
 A false alarm is a change reported as breaking that does not break users. The goal is zero false alarms, because a tool that cries wolf teaches people to ignore it, and a real break then gets lost among the noise.
 
-The rate is measured on the per-language benchmark cases under `tests/benchmarks/<lang>/`. Each case is an old and a new version of a package with a label saying whether the change is breaking, and each language is scored on the HTML input (`ir-html-results.tsv`). All ten languages, PHP included, have zero false alarms. The latest counts are in `tests/benchmarks/SNAPSHOT.md`.
+The rate is measured on the per-language benchmark cases under `crates/breakdance/tests/benchmarks/<lang>/`. Each case is an old and a new version of a package with a label saying whether the change is breaking, and each language is scored on the HTML input (`ir-html-results.tsv`). All ten languages, PHP included, have zero false alarms. The latest counts are in `crates/breakdance/tests/benchmarks/SNAPSHOT.md`.
 
 When the tool and a label disagree, the disagreement is settled in one of three ways. (a) If the rule is wrong, fix the rule and add a test that fails without the fix. (b) If the label is wrong, relabel the case, and only with proof: a consumer that compiles against the old version and fails against the new. (c) If the fact that decides the case is not in the HTML at all, mark the case IMPOSSIBLE_HTML, and only with proof that the fact is absent from the page.
 
-Some cases are IMPOSSIBLE_HTML: the fact that decides them is not in the HTML. Ten cases are in that group, each with its reason in `tests/benchmarks/SNAPSHOT.md`. Two examples: Go's `whole` depends on an unexported method, which pkgsite does not render, and Swift's `spm06_nonvended_target` depends on product membership, which lives only in `Package.swift`. For users, the practical advice is to document only the targets you ship, so that the HTML the tool reads contains only the API your consumers can actually use.
+Some cases are IMPOSSIBLE_HTML: the fact that decides them is not in the HTML. Ten cases are in that group, each with its reason in `crates/breakdance/tests/benchmarks/SNAPSHOT.md`. Two examples: Go's `whole` depends on an unexported method, which pkgsite does not render, and Swift's `spm06_nonvended_target` depends on product membership, which lives only in `Package.swift`. For users, the practical advice is to document only the targets you ship, so that the HTML the tool reads contains only the API your consumers can actually use.
 
 Python needs mkdocstrings `show_source` turned on. mkdocstrings-python 2.0.11 drops the `/` positional-only marker from headings, so the parser reads that marker from the source block, and the source block is only rendered when `show_source` is on.
 
@@ -299,14 +299,14 @@ Python needs mkdocstrings `show_source` turned on. mkdocstrings-python 2.0.11 dr
 ## Layout
 
 ```
-src/model/           shared snapshot schema
-src/check/           policy, SQLite engine and report for `breakdance check`
-src/ir/              normalised IR tables, the typed breakage rules and the `ir` command
-src/reporters/       console, sarif, github and json reporters for the findings of `check` and `ir check`
-src/store/           SQLite store of raw inputs and snapshot facts (`import --db`, `verify`)
-src/adapters/        dispatch by language and input format (shared)
-src/languages/<lang>/ HTML -> Snapshot, plus the language rules in src/languages/<lang>/rules/
-tests/<lang>/       tests for the language
-tests/fixtures/      leak-demo packages, snapshots and real tool output (samples/)
-tests/benchmarks/   labels, cases and results for the comparison runs
+crates/breakdance/src/model/           shared snapshot schema
+crates/breakdance/src/check/           policy, SQLite engine and report for `breakdance check`
+crates/breakdance/src/ir/              normalised IR tables, the typed breakage rules and the `ir` command
+crates/breakdance/src/reporters/       console, sarif, github and json reporters for the findings of `check` and `ir check`
+crates/breakdance/src/store/           SQLite store of raw inputs and snapshot facts (`import --db`, `verify`)
+crates/breakdance/src/adapters/        dispatch by language and input format (shared)
+crates/breakdance/src/languages/<lang>/ HTML -> Snapshot, plus the language rules in crates/breakdance/src/languages/<lang>/rules/
+crates/breakdance/tests/<lang>/       tests for the language
+crates/breakdance/tests/fixtures/      leak-demo packages, snapshots and real tool output (samples/)
+crates/breakdance/tests/benchmarks/   labels, cases and results for the comparison runs
 ```
