@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 
 /// The unchecked exception roots and the common JDK unchecked exceptions. A type that is one of
 /// these, or that extends one, needs no handler, so adding it does not break callers.
-const UNCHECKED: [&str; 16] = [
+pub(crate) const UNCHECKED: [&str; 16] = [
     "java.lang.RuntimeException",
     "java.lang.Error",
     "java.lang.IllegalArgumentException",

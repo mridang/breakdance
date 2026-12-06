@@ -5,6 +5,7 @@ use super::builders::*;
 use super::support::*;
 use breakdance::ir::rule::Severity;
 use breakdance::languages::java::rules::method_throws_added::MethodThrowsAdded;
+use breakdance::languages::java::rules::method_throws_removed::MethodThrowsRemoved;
 use serde_json::json;
 
 /// A public method of `C` that declares the given exception types.
@@ -84,4 +85,52 @@ fn a_subtype_of_a_declared_checked_exception_is_not_reported() {
         throwing("p.C#write()", &["p.DiskException"]),
     ]);
     assert!(run(&MethodThrowsAdded, &old, &new).is_empty());
+}
+
+#[test]
+fn a_checked_exception_removed_from_a_public_method_is_reported_on_the_method() {
+    let old = snapshot(with_method(throwing(
+        "p.C#write()",
+        &["java.io.IOException"],
+    )));
+    let new = snapshot(with_method(throwing("p.C#write()", &[])));
+    let found = run(&MethodThrowsRemoved, &old, &new);
+    assert_eq!(reported(&found), ["p.C#write()"]);
+    assert_eq!(found[0].severity, Severity::Breaking);
+}
+
+#[test]
+fn a_throws_clause_unchanged_is_not_reported_as_removed() {
+    let old = snapshot(with_method(throwing(
+        "p.C#write()",
+        &["java.io.IOException"],
+    )));
+    let new = snapshot(with_method(throwing(
+        "p.C#write()",
+        &["java.io.IOException"],
+    )));
+    assert!(run(&MethodThrowsRemoved, &old, &new).is_empty());
+}
+
+#[test]
+fn an_unchecked_exception_removed_from_a_public_method_is_not_reported() {
+    let old = snapshot(with_method(throwing(
+        "p.C#write()",
+        &["java.lang.IllegalStateException"],
+    )));
+    let new = snapshot(with_method(throwing("p.C#write()", &[])));
+    assert!(run(&MethodThrowsRemoved, &old, &new).is_empty());
+}
+
+#[test]
+fn a_checked_exception_narrowed_to_a_subtype_is_not_reported() {
+    let old = snapshot(with_method(throwing(
+        "p.C#write()",
+        &["java.io.IOException"],
+    )));
+    let new = snapshot(with_method(throwing(
+        "p.C#write()",
+        &["java.io.FileNotFoundException"],
+    )));
+    assert!(run(&MethodThrowsRemoved, &old, &new).is_empty());
 }
