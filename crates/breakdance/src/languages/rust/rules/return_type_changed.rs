@@ -1,6 +1,6 @@
 //! Breakage rule `RETURN_TYPE_CHANGED`.
 
-use super::facts::Transition;
+use super::facts::{Transition, same_written};
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
@@ -55,13 +55,33 @@ impl ReturnTypeChanged {
     /// the asyncness is the same, and futures when only the asyncness differs. None when there is
     /// nothing to compare, such as a bare `impl Future` against an async callable.
     pub(crate) fn compared(old: &Symbol, new: &Symbol) -> Option<(String, String)> {
-        let (before, after) = if old.has_modifier("async") == new.has_modifier("async") {
-            (Some(Yielded::of(old).text()), Some(Yielded::of(new).text()))
-        } else {
-            (Yielded::of(old).future(), Yielded::of(new).future())
-        };
-        Some((before?, after?))
+        if old.has_modifier("async") == new.has_modifier("async") {
+            let (before, after) = (Yielded::of(old).text(), Yielded::of(new).text());
+            let equivalent = same_written(old, new, &before, &after)
+                || opaque_to_concrete(&before, &after)
+                || strengthened(&before, &after);
+            return (!equivalent).then_some((before, after));
+        }
+        Some((Yielded::of(old).future()?, Yielded::of(new).future()?))
     }
+}
+
+/// Whether an opaque `impl Trait` result became a concrete type. Callers could only use the result
+/// through the trait, and the concrete type keeps that trait, so nothing they wrote stops
+/// compiling. A bare `impl Future` is left to the async rules.
+fn opaque_to_concrete(before: &str, after: &str) -> bool {
+    before.starts_with("impl ") && !before.starts_with("impl Future") && !after.starts_with("impl ")
+}
+
+/// Whether the new result only adds auto traits to the old one, such as `+ Send` on a trait
+/// object. Every caller of the old result still accepts the new one.
+fn strengthened(before: &str, after: &str) -> bool {
+    let without = ["Send", "Sync"]
+        .iter()
+        .fold(after.to_string(), |text, auto| {
+            text.replace(&format!(" + {auto}"), "")
+        });
+    without == before && after != before
 }
 
 impl Compare for ReturnTypeChanged {

@@ -3,14 +3,18 @@
 
 mod discriminant_value;
 mod discriminants;
+mod equivalence;
 mod extension;
 mod target_features;
 mod transition;
+mod type_params;
 mod written_type;
 
 pub use discriminant_value::DiscriminantValue;
 pub use discriminants::Discriminants;
+pub(crate) use equivalence::same_written;
 pub use extension::Extension;
 pub use target_features::TargetFeatures;
 pub use transition::Transition;
+pub(crate) use type_params::{added_for_impl_args, loosened};
 pub use written_type::WrittenType;

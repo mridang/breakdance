@@ -96,3 +96,136 @@ fn a_bare_impl_future_that_becomes_a_written_value_is_breaking() {
     let new = callable(Some("u8"), &[]);
     assert!(!all_safe(old, new));
 }
+
+/// A public function named `run` with the given parameters, written result, modifiers and type
+/// parameters.
+fn shaped(
+    params: &[(&str, &str)],
+    returns: Option<&str>,
+    modifiers: &[&str],
+    generics: Vec<crate::ir::rules::core::type_param::TypeParam>,
+) -> Symbol {
+    let row = SymbolRow {
+        id: 1,
+        qualified: "pkg.run".into(),
+        name: "run".into(),
+        kind: None,
+        source_kind: "function".into(),
+        visibility: Some("public".into()),
+        internal: false,
+        deprecated: false,
+        parent_id: None,
+        parent_name: None,
+        value: None,
+        type_text: None,
+        file: None,
+        line: None,
+    };
+    let params = params
+        .iter()
+        .enumerate()
+        .map(|(at, (name, ty))| {
+            crate::ir::rules::core::param::Param::new(
+                at as i64,
+                name.to_string(),
+                Some(ty.to_string()),
+            )
+        })
+        .collect();
+    let shape = Shape::new(
+        modifiers.iter().map(|m| m.to_string()).collect(),
+        Default::default(),
+        generics,
+        Default::default(),
+    );
+    Symbol::new(row, Some(returns.map(String::from)), false, params).with_shape(shape)
+}
+
+/// A type parameter named `name` with the given bounds.
+fn bounded(name: &str, bounds: &[&str]) -> crate::ir::rules::core::type_param::TypeParam {
+    crate::ir::rules::core::type_param::TypeParam::new(
+        name.into(),
+        bounds.iter().map(|b| b.to_string()).collect(),
+    )
+}
+
+/// A function that becomes `const fn` is safe: callers that called it at run time still compile.
+#[test]
+fn a_function_that_becomes_const_is_safe() {
+    let old = callable(Some("u8"), &[]);
+    let new = callable(Some("u8"), &["const"]);
+    assert!(all_safe(old, new));
+}
+
+/// A `const fn` that stops being const breaks callers that use it in a constant.
+#[test]
+fn a_const_function_that_stops_being_const_is_breaking() {
+    let old = callable(Some("u8"), &["const"]);
+    let new = callable(Some("u8"), &[]);
+    assert!(!all_safe(old, new));
+}
+
+/// A bound dropped from a type parameter is safe.
+#[test]
+fn a_bound_dropped_from_a_type_parameter_is_safe() {
+    let old = shaped(
+        &[("t", "T")],
+        Some("T"),
+        &[],
+        vec![bounded("T", &["Clone"])],
+    );
+    let new = shaped(&[("t", "T")], Some("T"), &[], vec![bounded("T", &[])]);
+    assert!(all_safe(old, new));
+}
+
+/// A bound added to a type parameter is breaking.
+#[test]
+fn a_bound_added_to_a_type_parameter_is_breaking() {
+    let old = shaped(&[("t", "T")], Some("T"), &[], vec![bounded("T", &[])]);
+    let new = shaped(
+        &[("t", "T")],
+        Some("T"),
+        &[],
+        vec![bounded("T", &["Debug"])],
+    );
+    assert!(!all_safe(old, new));
+}
+
+/// A type parameter renamed in place, with its uses renamed too, is safe.
+#[test]
+fn a_type_parameter_renamed_in_place_is_safe() {
+    let old = shaped(&[("t", "T")], Some("(T, T)"), &[], vec![bounded("T", &[])]);
+    let new = shaped(&[("t", "X")], Some("(X, X)"), &[], vec![bounded("X", &[])]);
+    assert!(all_safe(old, new));
+}
+
+/// An `impl Trait` argument named as a type parameter with the same bounds is safe.
+#[test]
+fn an_impl_argument_named_with_the_same_bounds_is_safe() {
+    let old = shaped(
+        &[("items", "impl IntoIterator<Item = u32>")],
+        None,
+        &[],
+        vec![],
+    );
+    let new = shaped(
+        &[("items", "I")],
+        None,
+        &[],
+        vec![bounded("I", &["IntoIterator<Item = u32>"])],
+    );
+    assert!(all_safe(old, new));
+}
+
+/// An explicit lifetime on a plain function, where elision gave the same meaning, is safe.
+#[test]
+fn an_explicit_lifetime_equal_to_elision_is_safe() {
+    let old = shaped(&[("s", "&str")], Some("&str"), &[], vec![]);
+    let new = shaped(
+        &[("s", "&'a str")],
+        Some("&'a str"),
+        &[],
+        vec![bounded("'a", &[])],
+    );
+    assert!(all_safe(old, new));
+}

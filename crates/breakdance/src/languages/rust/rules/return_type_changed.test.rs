@@ -77,3 +77,36 @@ fn a_method_that_gains_a_return_value_changes_its_result() {
         Some("from () to u8".to_string())
     );
 }
+
+/// An opaque `impl Iterator` result that becomes a concrete type is not compared: callers can only
+/// use the result through the trait, which the concrete type keeps.
+#[test]
+fn an_opaque_result_that_becomes_concrete_is_not_compared() {
+    let old = callable("function", Some("impl Iterator<Item = u16>"), &[]);
+    let new = callable("function", Some("Range<u16>"), &[]);
+    assert!(ReturnTypeChanged::compared(&old, &new).is_none());
+}
+
+/// A concrete result that becomes opaque is still compared, since callers could name the old type.
+#[test]
+fn a_concrete_result_that_becomes_opaque_is_compared() {
+    let old = callable("function", Some("Range<u16>"), &[]);
+    let new = callable("function", Some("impl Iterator<Item = u16>"), &[]);
+    assert!(ReturnTypeChanged::compared(&old, &new).is_some());
+}
+
+/// A boxed trait object that gains `Send` is a strengthening, so it is not compared.
+#[test]
+fn a_result_that_gains_an_auto_trait_is_not_compared() {
+    let old = callable("function", Some("Box<dyn Speak>"), &[]);
+    let new = callable("function", Some("Box<dyn Speak + Send>"), &[]);
+    assert!(ReturnTypeChanged::compared(&old, &new).is_none());
+}
+
+/// A boxed trait object that loses `Send` is breaking, so it is still compared.
+#[test]
+fn a_result_that_loses_an_auto_trait_is_compared() {
+    let old = callable("function", Some("Box<dyn Speak + Send>"), &[]);
+    let new = callable("function", Some("Box<dyn Speak>"), &[]);
+    assert!(ReturnTypeChanged::compared(&old, &new).is_some());
+}
