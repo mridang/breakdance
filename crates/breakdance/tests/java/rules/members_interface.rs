@@ -1,8 +1,10 @@
-//! Abstract methods added to a public interface or abstract class.
+//! Abstract methods added to a public interface or abstract class, and elements added to an
+//! annotation type.
 
 use super::builders::*;
 use super::support::*;
 use breakdance::ir::rule::Severity;
+use breakdance::languages::java::rules::annotation_element_added::AnnotationElementAdded;
 use breakdance::languages::java::rules::class_requirement_added::ClassRequirementAdded;
 use breakdance::languages::java::rules::interface_method_added::InterfaceMethodAdded;
 
@@ -60,4 +62,53 @@ fn an_abstract_method_added_to_an_abstract_class_is_reported_on_the_class() {
     let old = snapshot(abstract_class(false));
     let new = snapshot(abstract_class(true));
     assert_eq!(reported(&run(&ClassRequirementAdded, &old, &new)), [C]);
+}
+
+#[test]
+fn a_required_element_added_to_a_public_annotation_is_reported_on_the_annotation() {
+    let annotation = |with_element: bool| {
+        let mut out = vec![
+            sym("p.A", "annotation", "public", None, &[]),
+            with_value(
+                sym(
+                    "p.A#priority()",
+                    "method",
+                    "public",
+                    Some("p.A"),
+                    &["abstract"],
+                ),
+                "0",
+            ),
+        ];
+        if with_element {
+            out.push(sym(
+                "p.A#name()",
+                "method",
+                "public",
+                Some("p.A"),
+                &["abstract"],
+            ));
+        }
+        out
+    };
+    let old = snapshot(annotation(false));
+    let new = snapshot(annotation(true));
+    assert_eq!(reported(&run(&AnnotationElementAdded, &old, &new)), ["p.A"]);
+}
+
+#[test]
+fn an_element_with_a_default_added_to_an_annotation_is_not_reported() {
+    let annotation = |with_element: bool| {
+        let mut out = vec![sym("p.A", "annotation", "public", None, &[])];
+        if with_element {
+            out.push(with_value(
+                sym("p.A#name()", "method", "public", Some("p.A"), &["abstract"]),
+                "\"\"",
+            ));
+        }
+        out
+    };
+    let old = snapshot(annotation(false));
+    let new = snapshot(annotation(true));
+    assert!(run(&AnnotationElementAdded, &old, &new).is_empty());
 }

@@ -25,7 +25,7 @@ fn a_constant_that_loses_its_final_is_reported() {
     let old = snapshot(vec![
         container("public"),
         with_value(
-            sym("p.C.f", "field", "public", Some(C), &["static", "final"]),
+            sym("p.C.f", "constant", "public", Some(C), &["static", "final"]),
             "0",
         ),
     ]);
@@ -34,6 +34,35 @@ fn a_constant_that_loses_its_final_is_reported() {
         sym("p.C.f", "field", "public", Some(C), &["static"]),
     ]);
     assert_eq!(reported(&run(&ConstantValueRemoved, &old, &new)), ["p.C.f"]);
+}
+
+#[test]
+fn a_constant_that_loses_its_static_is_reported() {
+    let old = snapshot(vec![
+        container("public"),
+        with_value(
+            sym("p.C.f", "constant", "public", Some(C), &["static", "final"]),
+            "0",
+        ),
+    ]);
+    let new = snapshot(vec![
+        container("public"),
+        with_value(sym("p.C.f", "field", "public", Some(C), &["final"]), "0"),
+    ]);
+    assert_eq!(reported(&run(&ConstantValueRemoved, &old, &new)), ["p.C.f"]);
+}
+
+#[test]
+fn an_instance_field_with_a_literal_that_loses_its_final_is_not_reported() {
+    let old = snapshot(vec![
+        container("public"),
+        with_value(sym("p.C.f", "field", "public", Some(C), &["final"]), "0"),
+    ]);
+    let new = snapshot(vec![
+        container("public"),
+        sym("p.C.f", "field", "public", Some(C), &[]),
+    ]);
+    assert!(run(&ConstantValueRemoved, &old, &new).is_empty());
 }
 
 #[test]

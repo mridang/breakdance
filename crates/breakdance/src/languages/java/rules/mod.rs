@@ -11,6 +11,8 @@ mod prelude;
 /// The complete comparison's reading of Java: which removed members the class still inherits.
 pub(crate) mod coverage;
 
+/// The ANNOTATION_ELEMENT_ADDED breakage rule.
+pub mod annotation_element_added;
 /// The CLASS_ABSTRACT_ADDED breakage rule.
 pub mod class_abstract_added;
 /// The CLASS_FINAL_ADDED breakage rule.
@@ -103,6 +105,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(field_type_changed::FieldTypeChanged),
         Box::new(return_type_changed::ReturnTypeChanged),
         Box::new(interface_method_added::InterfaceMethodAdded),
+        Box::new(annotation_element_added::AnnotationElementAdded),
         Box::new(class_requirement_added::ClassRequirementAdded),
         Box::new(method_now_abstract::MethodNowAbstract),
         Box::new(method_throws_added::MethodThrowsAdded),

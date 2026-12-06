@@ -27,6 +27,11 @@ pub(crate) trait Api {
         changed: impl Fn(SymbolPair<'_>) -> bool,
     ) -> Vec<Hit>;
 
+    /// A hit at each public or protected constant of a public container that the new side still
+    /// declares, but no longer as a compile-time constant: it lost `static` or `final`, or its
+    /// initializer stopped being a constant. The new symbol may have any kind.
+    fn lost_constants(&self) -> Vec<Hit>;
+
     /// A hit at each member that a public container declares itself, that `keep` accepts, and
     /// that the container no longer has on the new side.
     fn removed_declared(&self, keep: impl Fn(&Symbol) -> bool) -> Vec<Hit>;
@@ -77,6 +82,21 @@ impl Api for Change {
         let hits = pairs
             .filter(|&(old, new)| old.shares_kind(new, kinds) && changed(SymbolPair { old, new }));
         self.report(hits.map(|(old, _)| old).collect())
+    }
+
+    fn lost_constants(&self) -> Vec<Hit> {
+        let found = self.old().symbols().iter().filter(|old| {
+            let container = old
+                .parent()
+                .is_some_and(|parent| self.old().is_public(parent));
+            old.is_kind(SymbolKind::Constant) && old.is_exposed() && container
+        });
+        let lost = found.filter(|old| {
+            self.new()
+                .get(old.qualified())
+                .is_some_and(|new| !new.is_kind(SymbolKind::Constant))
+        });
+        self.report(lost.collect())
     }
 
     fn removed_declared(&self, keep: impl Fn(&Symbol) -> bool) -> Vec<Hit> {

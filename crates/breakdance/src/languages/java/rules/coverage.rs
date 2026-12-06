@@ -9,6 +9,7 @@ use crate::ir::rules::core::change::SymbolPair;
 use crate::ir::rules::core::field::{Field, FieldChange};
 use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::rules::core::unexplained::{Coverage, Generic};
+use crate::ir::vocab::SymbolKind;
 
 /// The Java coverage of the complete comparison. It pairs symbols by qualified name, as every
 /// language does, and counts a public symbol as removed only when its class no longer has it, so a
@@ -30,6 +31,22 @@ impl Java {
     }
 }
 
+impl Java {
+    /// Whether the parameter at `at` was an array and is now the varargs of the same type, passed
+    /// the same way. Callers that pass an array still compile, and the erased descriptor is the
+    /// same, so nothing that linked before stops linking.
+    fn array_became_varargs(pair: SymbolPair<'_>, at: i64) -> bool {
+        match (pair.old.parameter_at(at), pair.new.parameter_at(at)) {
+            (Some(old), Some(new)) => {
+                old.kind() == "positional"
+                    && new.kind() == "variadic"
+                    && old.written_type() == new.written_type()
+            }
+            _ => false,
+        }
+    }
+}
+
 impl Coverage for Java {
     fn removed(change: &Change) -> Vec<&Symbol> {
         change
@@ -41,8 +58,11 @@ impl Coverage for Java {
 
     /// `transient` only changes how instances are serialized, never how callers compile or link,
     /// so adding or removing it is safe. A type parameter list that goes from none to some is safe
-    /// too: the erasure is unchanged and existing raw uses still compile, with a warning. Every
-    /// other difference is judged by the generic rules.
+    /// too: the erasure is unchanged and existing raw uses still compile, with a warning. An
+    /// abstract method that becomes `default` keeps every implementer compiling, and an array
+    /// parameter that becomes varargs of the same type is safe for the same reason. The value of a
+    /// field that is not a constant is never inlined, so that value may change. Every other
+    /// difference is judged by the generic rules.
     fn safe(field: &FieldChange, pair: SymbolPair<'_>) -> bool {
         match field.field() {
             Field::ModifierAdded | Field::ModifierRemoved
@@ -50,7 +70,14 @@ impl Coverage for Java {
             {
                 true
             }
+            Field::ModifierAdded
+                if field.after() == "default" && pair.old.has_modifier("abstract") =>
+            {
+                true
+            }
             Field::TypeParams if field.before().is_empty() => true,
+            Field::ParamPassing(at) if Self::array_became_varargs(pair, *at) => true,
+            Field::Value if pair.old.is_kind(SymbolKind::Field) => true,
             _ => Generic::safe(field, pair),
         }
     }

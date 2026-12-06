@@ -3,6 +3,7 @@
 use super::*;
 use crate::ir::rules::core::change::SymbolPair;
 use crate::ir::rules::core::field::{Field, FieldChange};
+use crate::ir::rules::core::param::Param;
 use crate::ir::rules::core::query::symbol_row::SymbolRow;
 use crate::ir::rules::core::shape::Shape;
 use crate::ir::rules::core::side::Side;
@@ -11,6 +12,24 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 /// A symbol with a qualified name, an optional parent and a visibility word.
 fn symbol(qualified: &str, parent: Option<&str>, visibility: &str) -> Symbol {
+    with_kind(qualified, parent, visibility, "method", None, Vec::new())
+}
+
+/// A symbol of the given source kind, with its value and its parameters.
+fn with_kind(
+    qualified: &str,
+    parent: Option<&str>,
+    visibility: &str,
+    source_kind: &str,
+    value: Option<&str>,
+    params: Vec<Param>,
+) -> Symbol {
+    // The loader maps the source kind to the SCIP kind that `is_kind` reads.
+    let scip = match source_kind {
+        "constant" => "Constant",
+        "field" => "Field",
+        _ => "Method",
+    };
     let row = SymbolRow {
         id: 1,
         qualified: qualified.into(),
@@ -19,19 +38,19 @@ fn symbol(qualified: &str, parent: Option<&str>, visibility: &str) -> Symbol {
             .next()
             .unwrap_or(qualified)
             .into(),
-        kind: None,
-        source_kind: "method".into(),
+        kind: Some(scip.into()),
+        source_kind: source_kind.into(),
         visibility: Some(visibility.into()),
         internal: false,
         deprecated: false,
         parent_id: None,
         parent_name: parent.map(String::from),
-        value: None,
+        value: value.map(String::from),
         type_text: None,
         file: None,
         line: None,
     };
-    Symbol::new(row, Some(None), false, Vec::new()).with_shape(Shape::default())
+    Symbol::new(row, Some(None), false, params).with_shape(Shape::default())
 }
 
 /// A public type that extends the named supertypes.
@@ -206,4 +225,105 @@ fn a_type_parameter_removed_from_a_generic_type_is_still_breaking() {
     let old = vec![generic("p.C", &[("T", &[])])];
     let new = vec![generic("p.C", &[])];
     assert!(!judged(old, new, "p.C", Field::TypeParams));
+}
+
+/// A public method with the given parameters and modifier words.
+fn method_with(qualified: &str, params: Vec<Param>, modifiers: &[&str]) -> Symbol {
+    let mods: BTreeSet<String> = modifiers.iter().map(|word| word.to_string()).collect();
+    let shape = Shape::new(mods, Vec::new(), Vec::new(), BTreeMap::new());
+    with_kind(qualified, None, "public", "method", None, params).with_shape(shape)
+}
+
+/// The one parameter of a method, at position 0, of the given written type and passing kind.
+fn param(kind: &str, ty: &str) -> Vec<Param> {
+    let passed = Param::new(0, "parts".into(), Some(ty.into()));
+    vec![passed.with_passing(kind == "variadic", kind.into(), None)]
+}
+
+#[test]
+fn an_abstract_method_that_becomes_default_is_safe() {
+    let old = vec![method_with("p.I#m()", Vec::new(), &["abstract"])];
+    let new = vec![method_with("p.I#m()", Vec::new(), &["default"])];
+    assert!(judged(old, new, "p.I#m()", Field::ModifierAdded));
+}
+
+#[test]
+fn a_static_method_that_becomes_default_is_still_breaking() {
+    let old = vec![method_with("p.I#m()", Vec::new(), &["static"])];
+    let new = vec![method_with("p.I#m()", Vec::new(), &["default"])];
+    assert!(!judged(old, new, "p.I#m()", Field::ModifierAdded));
+}
+
+#[test]
+fn an_array_parameter_that_becomes_varargs_of_the_same_type_is_safe() {
+    let old = vec![method_with(
+        "p.C#join(java.lang.String[])",
+        param("positional", "java.lang.String[]"),
+        &[],
+    )];
+    let new = vec![method_with(
+        "p.C#join(java.lang.String[])",
+        param("variadic", "java.lang.String[]"),
+        &[],
+    )];
+    let name = "p.C#join(java.lang.String[])";
+    assert!(judged(old, new, name, Field::ParamPassing(0)));
+}
+
+#[test]
+fn a_varargs_parameter_that_becomes_an_array_is_still_breaking() {
+    let old = vec![method_with(
+        "p.C#join(java.lang.String[])",
+        param("variadic", "java.lang.String[]"),
+        &[],
+    )];
+    let new = vec![method_with(
+        "p.C#join(java.lang.String[])",
+        param("positional", "java.lang.String[]"),
+        &[],
+    )];
+    let name = "p.C#join(java.lang.String[])";
+    assert!(!judged(old, new, name, Field::ParamPassing(0)));
+}
+
+#[test]
+fn a_value_of_an_instance_field_that_changes_is_safe() {
+    let old = vec![with_kind(
+        "p.C#f",
+        None,
+        "public",
+        "field",
+        Some("\"a\""),
+        Vec::new(),
+    )];
+    let new = vec![with_kind(
+        "p.C#f",
+        None,
+        "public",
+        "field",
+        None,
+        Vec::new(),
+    )];
+    assert!(judged(old, new, "p.C#f", Field::Value));
+}
+
+#[test]
+fn a_value_of_a_constant_that_changes_is_still_breaking() {
+    let old = vec![with_kind(
+        "p.C.K",
+        None,
+        "public",
+        "constant",
+        Some("1"),
+        Vec::new(),
+    )];
+    let new = vec![with_kind(
+        "p.C.K",
+        None,
+        "public",
+        "constant",
+        Some("2"),
+        Vec::new(),
+    )];
+    assert!(!judged(old, new, "p.C.K", Field::Value));
 }
