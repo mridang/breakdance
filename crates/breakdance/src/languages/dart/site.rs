@@ -25,6 +25,9 @@ pub(crate) struct Site {
     prefixes: BTreeMap<String, String>,
     /// The source each member's page shows, by (owner, name); the first page of a member wins.
     sources: BTreeMap<(String, String), String>,
+    /// The members whose own page heading says `abstract`, by (owner, name). The class page's
+    /// summary row does not carry that badge for a method, so the member's page is the source.
+    abstracts: BTreeSet<(String, String)>,
     /// Where the source link of each member's or typedef's page points, by (owner, name); the
     /// first page wins.
     locations: BTreeMap<(String, String), Location>,
@@ -77,6 +80,15 @@ impl Site {
                 Some((key, page.location()?))
             })
             .collect();
+        let abstracts = members
+            .clone()
+            .filter(|page| {
+                page.heading_words()
+                    .split_whitespace()
+                    .any(|w| w == "abstract")
+            })
+            .map(|page| (page.owner().into(), page.member_name().into()))
+            .collect();
         let sources = members
             .rev()
             .map(|page| {
@@ -91,6 +103,7 @@ impl Site {
             file,
             prefixes,
             sources,
+            abstracts,
             locations,
             located,
             pages,
@@ -141,6 +154,12 @@ impl Site {
     pub(crate) fn source(&self, owner: &str, name: &str) -> Option<&str> {
         let key = (owner.to_string(), name.to_string());
         self.sources.get(&key).map(String::as_str)
+    }
+
+    /// True when the member `name` of `owner` has a page whose heading says `abstract`.
+    pub(crate) fn is_abstract(&self, owner: &str, name: &str) -> bool {
+        self.abstracts
+            .contains(&(owner.to_string(), name.to_string()))
     }
 
     /// Where the source link of the page of the member `name` of `owner` points. An unnamed

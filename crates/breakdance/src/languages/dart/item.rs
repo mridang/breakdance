@@ -184,6 +184,12 @@ impl<'a> Item<'a> {
         }
     }
 
+    /// True for an abstract member: badged in the class's summary, or its own page's heading says
+    /// `abstract`. A method's summary row does not always carry the badge, the page does.
+    pub(crate) fn is_abstract(&self) -> bool {
+        self.has("abstract") || self.site.is_abstract(self.owner, self.name())
+    }
+
     /// True when the row has the badge, and is not the setter half of a row.
     pub(crate) fn has(&self, badge: &str) -> bool {
         !self.half && self.row.has(badge)

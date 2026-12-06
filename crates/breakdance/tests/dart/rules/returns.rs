@@ -30,6 +30,28 @@ fn a_record_return_that_changes_shape_is_changed_return_type() {
 }
 
 #[test]
+fn widening_the_type_argument_of_a_future_return_is_changed_return_type() {
+    let ret = |t: &str| snapshot(vec![class("C"), method("C", "n", &[], Some(t))]);
+    assert_eq!(
+        run(
+            "RETURN_TYPE_CHANGED",
+            &ret("Future<int>"),
+            &ret("Future<Object>")
+        )
+        .len(),
+        1
+    );
+    assert!(
+        run(
+            "RETURN_TYPE_CHANGED",
+            &ret("Future<Object>"),
+            &ret("Future<int>")
+        )
+        .is_empty()
+    );
+}
+
+#[test]
 fn a_type_the_snapshot_cannot_decide_is_not_reported() {
     let ret = |t: &str| snapshot(vec![class("C"), method("C", "n", &[], Some(t))]);
     assert!(run("RETURN_TYPE_CHANGED", &ret("T"), &ret("U")).is_empty());

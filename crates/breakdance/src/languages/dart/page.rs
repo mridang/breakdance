@@ -237,6 +237,11 @@ impl DartPage {
         self.own("name").unwrap_or("")
     }
 
+    /// The words the heading gives after the name, such as `abstract method`.
+    pub(crate) fn heading_words(&self) -> &str {
+        self.own("word").unwrap_or("")
+    }
+
     /// What the page documents, from its heading's kind and the words after its name.
     pub(crate) fn kind(&self) -> PageKind {
         let Some(kind) = self.own("kind") else {

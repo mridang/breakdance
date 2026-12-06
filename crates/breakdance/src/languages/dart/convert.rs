@@ -312,7 +312,7 @@ impl<'a> Conversion<'a> {
             .collect();
         let badges = [
             (item.is_static(), "static"),
-            (item.has("abstract"), "abstract"),
+            (item.is_abstract(), "abstract"),
         ];
         let symbol = Symbol {
             type_params: self.type_params(item.type_params()),

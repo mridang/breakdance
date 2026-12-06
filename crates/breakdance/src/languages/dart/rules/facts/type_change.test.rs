@@ -38,3 +38,20 @@ fn a_widened_argument_does_not_break() {
     let hierarchy = hierarchy();
     assert!(!TypeChange::new("String", "String?", &hierarchy).breaks_argument());
 }
+
+#[test]
+fn a_generic_return_widened_in_its_argument_breaks() {
+    assert!(breaks_readers("Future<int>", "Future<Object>"));
+}
+
+#[test]
+fn a_generic_return_narrowed_in_its_argument_does_not_break() {
+    assert!(!breaks_readers("Future<Object>", "Future<int>"));
+}
+
+#[test]
+fn a_generic_argument_widened_to_a_supertype_does_not_break() {
+    let hierarchy = hierarchy();
+    assert!(!TypeChange::new("List<int>", "List<num>", &hierarchy).breaks_argument());
+    assert!(TypeChange::new("List<num>", "List<int>", &hierarchy).breaks_argument());
+}

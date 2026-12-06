@@ -91,7 +91,8 @@ impl Hierarchy {
     /// Transitive subtyping: declared supertypes plus the builtin ladder, and every other name
     /// below `Object` and `dynamic`.
     pub(crate) fn is_subtype(&self, a: &str, b: &str) -> bool {
-        if a != "dynamic" && self.names.contains(a) && (b == "dynamic" || b == "Object") {
+        let named = self.names.contains(a) || self.known.contains(a);
+        if a != "dynamic" && named && (b == "dynamic" || b == "Object") {
             return true;
         }
         self.reaches(a, b, &BTreeSet::new())

@@ -127,3 +127,35 @@ fn a_named_parameter_removed_with_no_parameter_at_its_position_is_not_renamed() 
     assert!(run("NAMED_PARAMETER_RENAMED", &old, &new).is_empty());
     assert_eq!(run("PARAMETER_DECLARATION_REMOVED", &old, &new).len(), 1);
 }
+
+#[test]
+fn renaming_a_positional_parameter_in_place_is_not_a_required_addition() {
+    let old = snapshot(vec![
+        class("C"),
+        method("C", "m", &[("image", "Object", false)], None),
+    ]);
+    let new = snapshot(vec![
+        class("C"),
+        method("C", "m", &[("ref", "Object", false)], None),
+    ]);
+    assert!(run("PARAMETER_REQUIRED_ADDED", &old, &new).is_empty());
+    assert!(run("PARAMETER_DECLARATION_REMOVED", &old, &new).is_empty());
+}
+
+#[test]
+fn inserting_a_required_positional_parameter_is_still_a_required_addition() {
+    let old = snapshot(vec![
+        class("C"),
+        method("C", "m", &[("a", "int", false)], None),
+    ]);
+    let new = snapshot(vec![
+        class("C"),
+        method("C", "m", &[("x", "int", false), ("a", "int", false)], None),
+    ]);
+    let findings = run("PARAMETER_REQUIRED_ADDED", &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(
+        findings[0].message,
+        "public pkg.C.m gained the required parameter x"
+    );
+}

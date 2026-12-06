@@ -88,7 +88,8 @@ impl<'a> TypeChange<'a> {
         if TypeText::admits_null(self.old) && !TypeText::admits_null(self.new) {
             return false;
         }
-        on == nn || self.hierarchy.is_subtype(&on, &nn)
+        (on == nn && self.args_accepted(|pair| pair.accepted_as_argument()))
+            || self.hierarchy.is_subtype(&on, &nn)
     }
 
     /// A value read where the old type was declared is still accepted as the new type (a return,
@@ -104,7 +105,24 @@ impl<'a> TypeChange<'a> {
         if TypeText::admits_null(self.new) && !TypeText::admits_null(self.old) {
             return false;
         }
-        on == nn || self.hierarchy.is_subtype(&nn, &on)
+        (on == nn && self.args_accepted(|pair| pair.accepted_as_read()))
+            || self.hierarchy.is_subtype(&nn, &on)
+    }
+
+    /// Whether the type arguments of the two texts, read in the same direction, are all accepted.
+    /// `Future<Network>` read as `Future<Object>` is not, because a `Network` read now gets an
+    /// `Object`. A pair the snapshot cannot decide is not reported, as at the top level, and texts
+    /// whose argument counts differ are not graded.
+    fn args_accepted(&self, accepts: impl Fn(&TypeChange<'a>) -> bool) -> bool {
+        match (type_args(self.old), type_args(self.new)) {
+            (Some(old), Some(new)) if old.len() == new.len() => {
+                old.into_iter().zip(new).all(|(o, n)| {
+                    let pair = TypeChange::new(o, n, self.hierarchy);
+                    pair.is_undecided() || accepts(&pair)
+                })
+            }
+            _ => true,
+        }
     }
 
     /// A read of the type breaks: records are breaking; otherwise the readers must still accept
@@ -132,6 +150,30 @@ impl<'a> TypeChange<'a> {
             || self.is_undecided()
             || (self.accepted_as_argument() && self.accepted_as_read()))
     }
+}
+
+/// The written type arguments of a generic type text, split at the top level: `Map<K, V>?` gives
+/// `K` and `V`. A text without an argument list gives none.
+fn type_args(text: &str) -> Option<Vec<&str>> {
+    let inner = text.strip_suffix('?').unwrap_or(text).trim_end();
+    let open = inner.find('<')?;
+    let body = inner[open + 1..].strip_suffix('>')?;
+    let mut args = Vec::new();
+    let mut depth = 0i64;
+    let mut start = 0;
+    for (i, c) in body.char_indices() {
+        match c {
+            '<' | '(' => depth += 1,
+            '>' | ')' => depth -= 1,
+            ',' if depth == 0 => {
+                args.push(body[start..i].trim());
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    args.push(body[start..].trim());
+    Some(args)
 }
 
 /// The unit tests of this module.
