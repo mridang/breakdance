@@ -159,6 +159,7 @@ const PAGE: PageSpec = PageSpec::new(
             IMPL,
         )
         .requiring("header"),
+        Section::new("#implementors-list section.impl", "implementor", IMPL).requiring("header"),
     ],
 );
 

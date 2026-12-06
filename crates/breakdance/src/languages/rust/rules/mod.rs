@@ -2,6 +2,8 @@
 //! two snapshots through the shared rules core. The few facts only Rust reads live in `facts`.
 
 mod auto_trait_impl_removed;
+mod blanket_impl_added;
+mod blanket_impl_removed;
 mod constant_value_changed;
 pub(crate) mod coverage;
 mod derive_helper_removed;
@@ -21,6 +23,7 @@ mod function_must_use_added;
 mod function_unsafe_added;
 mod function_unsafe_removed;
 mod generic_parameters_changed;
+mod inherent_method_receiver_changed;
 mod member_type_changed;
 mod object_kind_changed;
 mod object_visibility_narrowed;
@@ -35,6 +38,7 @@ mod struct_field_added;
 mod struct_kind_changed;
 mod struct_opaque_added;
 mod target_feature_added;
+mod trait_associated_type_added;
 mod trait_constant_added;
 mod trait_deprecation_added;
 mod trait_dyn_removed;
@@ -44,6 +48,7 @@ mod trait_sealed_added;
 mod trait_sealed_removed;
 mod trait_supertrait_added;
 mod trait_supertrait_removed;
+mod tuple_struct_field_added;
 mod type_copy_added;
 mod type_deprecation_added;
 mod type_derive_removed;
@@ -55,6 +60,8 @@ pub use crate::ir::rules::core::query::shapes::{AttributeQuery, ModifierQuery, R
 
 use crate::ir::rule::Rule;
 use auto_trait_impl_removed::AutoTraitImplRemoved;
+use blanket_impl_added::BlanketImplAdded;
+use blanket_impl_removed::BlanketImplRemoved;
 use constant_value_changed::ConstantValueChanged;
 use derive_helper_removed::DeriveHelperRemoved;
 use enum_discriminant_changed::EnumDiscriminantChanged;
@@ -72,6 +79,7 @@ use function_must_use_added::FunctionMustUseAdded;
 use function_unsafe_added::FunctionUnsafeAdded;
 use function_unsafe_removed::FunctionUnsafeRemoved;
 use generic_parameters_changed::GenericParametersChanged;
+use inherent_method_receiver_changed::InherentMethodReceiverChanged;
 use member_type_changed::MemberTypeChanged;
 use object_kind_changed::ObjectKindChanged;
 use object_visibility_narrowed::ObjectVisibilityNarrowed;
@@ -86,6 +94,7 @@ use struct_field_added::StructFieldAdded;
 use struct_kind_changed::StructKindChanged;
 use struct_opaque_added::StructOpaqueAdded;
 use target_feature_added::TargetFeatureAdded;
+use trait_associated_type_added::TraitAssociatedTypeAdded;
 use trait_constant_added::TraitConstantAdded;
 use trait_deprecation_added::TraitDeprecationAdded;
 use trait_dyn_removed::TraitDynRemoved;
@@ -95,6 +104,7 @@ use trait_sealed_added::TraitSealedAdded;
 use trait_sealed_removed::TraitSealedRemoved;
 use trait_supertrait_added::TraitSupertraitAdded;
 use trait_supertrait_removed::TraitSupertraitRemoved;
+use tuple_struct_field_added::TupleStructFieldAdded;
 use type_copy_added::TypeCopyAdded;
 use type_deprecation_added::TypeDeprecationAdded;
 use type_derive_removed::TypeDeriveRemoved;
@@ -152,5 +162,10 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(StructKindChanged),
         Box::new(TargetFeatureAdded),
         Box::new(TraitMethodReceiverChanged),
+        Box::new(InherentMethodReceiverChanged),
+        Box::new(TupleStructFieldAdded),
+        Box::new(TraitAssociatedTypeAdded),
+        Box::new(BlanketImplAdded),
+        Box::new(BlanketImplRemoved),
     ]
 }

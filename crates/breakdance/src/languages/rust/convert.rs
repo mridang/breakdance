@@ -256,7 +256,17 @@ impl<'a> Conversion<'a> {
             supertypes: extends.map(|ty| Self::supertype("extends", ty)).collect(),
             ..Self::modified(s, markers.map(|m| m.1.to_string()))
         };
+        let blanket = page.of("implementor").into_iter().filter_map(|block| {
+            let (generics, rest) = Text(block.text("header")).impl_header();
+            let (_, ty) = Text(rest).around(" for ")?;
+            let declared = Generic::list(generics);
+            declared
+                .iter()
+                .any(|g| g.name == ty)
+                .then(|| block.text("header").to_string())
+        });
         let ext = Ext::new().opt_value("dyn_compatible", dyn_compatible.map(Value::from));
+        let ext = Self::listed(ext, "blanket_implementors", blanket);
         (ext.apply(symbol), items)
     }
 
