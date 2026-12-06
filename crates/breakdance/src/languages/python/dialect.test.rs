@@ -214,3 +214,117 @@ fn returns_of(page: &str) -> Option<String> {
         .returns
         .clone()
 }
+
+/// A frozen dataclass whose class block holds the decorator, a docstring with an `Attributes`
+/// section, two annotated fields (one with a default), a method whose body annotates an attribute
+/// at a deeper indent, and whose attribute headings carry no annotation.
+const FROZEN: &str = r#"
+<div class="doc doc-object doc-class">
+<h2 id="pkg.D" class="doc doc-heading"><code>D</code></h2>
+<div class="doc doc-contents">
+<details class="mkdocstrings-source"><summary>Source code in <code>pkg/__init__.py</code></summary>
+<pre class="highlight"><code class="language-python">@dataclass(frozen=True)
+class D:
+    """A record.
+
+    Attributes:
+        total: Not a field.
+    """
+
+    total: int
+    unit: str = ""
+
+    def run(self) -> None:
+        self.total: float = 1
+</code></pre>
+</details>
+<div class="doc doc-children">
+<div class="doc doc-object doc-attribute">
+<h3 id="pkg.D.total" class="doc doc-heading"><code>total</code></h3>
+<div class="doc doc-contents"></div></div>
+<div class="doc doc-object doc-attribute">
+<h3 id="pkg.D.unit" class="doc doc-heading"><code>unit = ''</code></h3>
+<div class="doc doc-contents"></div></div>
+</div></div></div>
+"#;
+
+/// The decorator names read for the class `pkg.D` of a page.
+fn class_decorators(page: &str) -> Vec<String> {
+    PyDialect::read_decorators(page)
+        .into_iter()
+        .find(|(path, _)| path == "pkg.D")
+        .map(|(_, names)| names)
+        .unwrap_or_default()
+}
+
+#[test]
+fn a_frozen_dataclass_decorator_adds_the_name_frozen() {
+    assert_eq!(
+        class_decorators(FROZEN),
+        vec!["dataclass".to_string(), "frozen".to_string()]
+    );
+}
+
+#[test]
+fn a_plain_dataclass_decorator_does_not_add_frozen() {
+    let page = FROZEN.replace("@dataclass(frozen=True)", "@dataclass");
+    assert_eq!(class_decorators(&page), vec!["dataclass".to_string()]);
+}
+
+#[test]
+fn class_body_annotations_are_read_at_the_top_level_indent_only() {
+    assert_eq!(
+        PyDialect::read_annotations(FROZEN),
+        vec![
+            ("pkg.D.total".to_string(), "int".to_string()),
+            ("pkg.D.unit".to_string(), "str".to_string()),
+        ]
+    );
+}
+
+#[test]
+fn an_attribute_takes_the_annotation_its_class_body_writes() {
+    let entries = PyDialect::read_page(FROZEN).unwrap();
+    let total = &entries[0].members[0];
+    assert_eq!(total.path, "pkg.D.total");
+    assert_eq!(total.sig.annotation.as_deref(), Some("int"));
+}
+
+#[test]
+fn the_fields_of_a_frozen_dataclass_are_marked_frozen() {
+    let entries = PyDialect::read_page(FROZEN).unwrap();
+    let marked: Vec<bool> = entries[0]
+        .members
+        .iter()
+        .map(|m| m.labels.iter().any(|l| l == "frozen"))
+        .collect();
+    assert_eq!(marked, vec![true, true]);
+}
+
+#[test]
+fn a_source_block_settles_the_parameter_annotations_the_heading_omits() {
+    let page = function_page(
+        "colorize(text, clazz)",
+        Some("def colorize(text: Union[str, bytes], clazz: str) -> str: ..."),
+    );
+    let params = &PyDialect::read_page(&page).unwrap()[0].members[0]
+        .sig
+        .params;
+    let annotations: Vec<Option<String>> = params.iter().map(|p| p.annotation.clone()).collect();
+    assert_eq!(
+        annotations,
+        vec![
+            Some("Union[str, bytes]".to_string()),
+            Some("str".to_string())
+        ]
+    );
+}
+
+#[test]
+fn a_parameter_annotation_the_heading_gives_is_kept() {
+    let page = function_page("a(x: int)", Some("def a(x: str): ..."));
+    let params = &PyDialect::read_page(&page).unwrap()[0].members[0]
+        .sig
+        .params;
+    assert_eq!(params[0].annotation.as_deref(), Some("int"));
+}

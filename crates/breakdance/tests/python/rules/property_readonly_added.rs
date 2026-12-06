@@ -18,7 +18,7 @@ fn a_property_that_becomes_read_only_is_one_finding() {
     let findings = run(&PropertyReadonlyAdded, &with(false), &with(true));
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "pkg.C.p");
-    assert_eq!(findings[0].message, "property pkg.C.p became read-only");
+    assert_eq!(findings[0].message, "Property pkg.C.p became read-only");
 }
 
 #[test]
@@ -29,4 +29,26 @@ fn a_property_already_read_only_gives_no_finding() {
 #[test]
 fn a_property_that_gains_a_setter_gives_no_finding() {
     assert!(run(&PropertyReadonlyAdded, &with(true), &with(false)).is_empty());
+}
+
+/// The class `pkg.D` holding the field `pkg.D.a`, read-only or not, as a frozen dataclass sets it.
+fn field(readonly: bool) -> breakdance::model::Snapshot {
+    let mut a = member("pkg.D.a", Kind::Field, "pkg.D");
+    if readonly {
+        a.modifiers.push("readonly".into());
+    }
+    package(vec![class("pkg.D", "pkg"), a])
+}
+
+#[test]
+fn a_field_that_becomes_read_only_is_one_finding() {
+    let findings = run(&PropertyReadonlyAdded, &field(false), &field(true));
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].symbol, "pkg.D.a");
+    assert_eq!(findings[0].message, "Field pkg.D.a became read-only");
+}
+
+#[test]
+fn a_field_already_read_only_gives_no_finding() {
+    assert!(run(&PropertyReadonlyAdded, &field(true), &field(true)).is_empty());
 }

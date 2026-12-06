@@ -24,6 +24,36 @@ fn html_property_is_a_property_typed_by_its_annotation() {
     assert_eq!(size.ty.as_ref().unwrap().text, "int");
 }
 
+/// A frozen dataclass whose field `unit` has a default, so its heading is in the class body
+/// (class-attribute) and is also set per instance (instance-attribute).
+const FROZEN_PAGE: &str = r##"<div class="doc doc-object doc-module"><a id="m"></a><h1>m</h1>
+<div class="doc doc-contents"><div class="doc doc-children">
+<div class="doc doc-object doc-class"><h2 id="m.D" class="doc doc-heading"><code>D</code></h2>
+<div class="doc doc-contents">
+<details class="mkdocstrings-source"><summary>Source code in <code>m.py</code></summary>
+<pre class="highlight"><code>@dataclass(frozen=True)
+class D:
+    total: int
+    unit: str = ""
+</code></pre></details>
+<div class="doc doc-children">
+<div class="doc doc-object doc-attribute"><h3 id="m.D.total" class="doc doc-heading"><code>total</code>
+<span class="doc doc-labels"><small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small></span></h3></div>
+<div class="doc doc-object doc-attribute"><h3 id="m.D.unit" class="doc doc-heading"><code>unit = ''</code>
+<span class="doc doc-labels"><small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small><small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small></span></h3></div>
+</div></div></div>
+</div></div></div>"##;
+
+#[test]
+fn html_dataclass_field_with_a_default_is_an_instance_field_and_a_frozen_one_is_read_only() {
+    let s = adapt_html(&[FROZEN_PAGE]).unwrap();
+    let unit = get(&s, "m.D.unit");
+    assert_eq!(unit.kind, Kind::Field);
+    assert!(!unit.modifiers.contains(&"static".to_string()));
+    assert!(unit.modifiers.contains(&"readonly".to_string()));
+    assert_eq!(unit.ty.as_ref().unwrap().text, "str");
+}
+
 #[test]
 fn html_bases_are_read_as_written_and_inherited_members_come_from_them() {
     let page = r##"<div class="doc doc-object doc-module"><a id="m"></a><h1>m</h1>

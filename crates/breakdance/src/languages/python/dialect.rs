@@ -31,6 +31,7 @@ const SOURCES: PageSpec = PageSpec::new(
             Field::within("line", BLOCKS, Read::With(Source::line)).many(),
             Field::within("def", BLOCKS, Read::With(Source::definition)),
             Field::within("decorators", BLOCKS, Read::Each(Source::decorators)).many(),
+            Field::within("members", BLOCKS, Read::Each(Source::members)).many(),
         ]),
     )
     .requiring("path")],
@@ -123,8 +124,30 @@ impl PyDialect {
         let defs = Definitions {
             definitions: Self::read_definitions(text),
             decorators: Self::read_decorators(text),
+            annotations: Self::read_annotations(text),
         };
-        Ok(entries.into_iter().map(|e| defs.apply(e)).collect())
+        Ok(entries.into_iter().map(|e| defs.apply(e, false)).collect())
+    }
+
+    /// The annotations a rendered page's class bodies write for their attributes, each by the
+    /// dotted path of the attribute. The page's attribute headings do not carry them.
+    pub(super) fn read_annotations(text: &str) -> Vec<(String, String)> {
+        let page = Page::parse(text);
+        let Some(values) = SOURCES.read(Node(page.root())) else {
+            return vec![];
+        };
+        let mut annotations = vec![];
+        for object in &values.members {
+            let Some(path) = object.values.text("path") else {
+                continue;
+            };
+            for member in object.values.list("members") {
+                if let Some((name, annotation)) = member.split_once(": ") {
+                    annotations.push((format!("{path}.{name}"), annotation.to_string()));
+                }
+            }
+        }
+        annotations
     }
 
     /// The definitions a rendered page's source blocks hold, each with the dotted path of the
@@ -204,17 +227,30 @@ struct Definitions {
     definitions: Vec<(String, String)>,
     /// The decorator names above each definition or class.
     decorators: Vec<(String, Vec<String>)>,
+    /// The annotation of each class attribute, by the dotted path of the attribute.
+    annotations: Vec<(String, String)>,
 }
 
 impl Definitions {
     /// The entry with its members, its parameters restored from its definition when the heading
-    /// lost the positional-only marker, and its return type read from its definition when the
-    /// heading omits the annotation.
-    fn apply(&self, e: Entry<PySig>) -> Entry<PySig> {
-        let members = e.members.into_iter().map(|m| self.apply(m)).collect();
+    /// lost the positional-only marker, and its parameter annotations and return type read from
+    /// its definition when the heading omits them. An attribute takes its annotation from its
+    /// class body, and an attribute of a frozen dataclass is marked `frozen`. `frozen` is set when
+    /// the entry's container is a frozen dataclass.
+    fn apply(&self, e: Entry<PySig>, frozen: bool) -> Entry<PySig> {
+        let frozen_here = e.kind == "class"
+            && self
+                .decorators
+                .iter()
+                .any(|(path, names)| *path == e.path && names.iter().any(|n| n == "frozen"));
+        let members = e
+            .members
+            .into_iter()
+            .map(|m| self.apply(m, frozen_here))
+            .collect();
         let definition = self.definitions.iter().find(|(path, _)| *path == e.path);
         let params = match (e.kind, definition) {
-            ("function", Some((_, def))) => Self::restored(e.sig.params, def),
+            ("function", Some((_, def))) => Self::annotated(Self::restored(e.sig.params, def), def),
             ("function", None) => Self::unsettled(e.sig.params),
             _ => e.sig.params,
         };
@@ -224,6 +260,14 @@ impl Definitions {
             }
             _ => e.sig.returns.clone(),
         };
+        let annotation = match (e.kind, &e.sig.annotation) {
+            ("attribute", None) => self
+                .annotations
+                .iter()
+                .find(|(path, _)| *path == e.path)
+                .map(|(_, annotation)| annotation.clone()),
+            _ => e.sig.annotation.clone(),
+        };
         let finals = self.decorators.iter().any(|(path, names)| {
             *path == e.path && names.iter().any(|n| n.rsplit('.').next() == Some("final"))
         });
@@ -232,17 +276,41 @@ impl Definitions {
             .iter()
             .cloned()
             .chain(finals.then(|| "final".to_string()))
+            .chain((frozen && e.kind == "attribute").then(|| "frozen".to_string()))
             .collect();
         Entry {
             sig: PySig {
                 params,
                 returns,
+                annotation,
                 ..e.sig
             },
             members,
             labels,
             ..e
         }
+    }
+
+    /// The parameters with the annotation their definition gives, for each one the heading left
+    /// unannotated. The heading of a callable does not show annotations in every renderer setup.
+    fn annotated(params: Vec<Parameter>, def: &str) -> Vec<Parameter> {
+        let (written, _) = Callable(def).split();
+        params
+            .into_iter()
+            .map(|p| {
+                let annotation = written
+                    .iter()
+                    .find(|w| w.name == p.name)
+                    .and_then(|w| w.annotation.clone());
+                match (&p.annotation, annotation) {
+                    (None, Some(annotation)) => Parameter {
+                        annotation: Some(annotation),
+                        ..p
+                    },
+                    _ => p,
+                }
+            })
+            .collect()
     }
 
     /// The parameters of a function with no source block to settle them. When the heading marks
@@ -311,8 +379,9 @@ impl Source {
     }
 
     /// The decorators written above the definition a source block holds, by name without their
-    /// arguments, such as `final` for `@typing.final`. The code's last `pre` holds the code, after
-    /// any block of line numbers.
+    /// arguments, such as `final` for `@typing.final`. A `dataclass` decorator that sets
+    /// `frozen=True` also adds the name `frozen`, because its fields cannot be assigned. The code's
+    /// last `pre` holds the code, after any block of line numbers.
     fn decorators(block: Node<'_>) -> Vec<String> {
         if Self::file(block).is_none() {
             return vec![];
@@ -323,11 +392,56 @@ impl Source {
         code.lines()
             .map(str::trim)
             .take_while(|line| line.starts_with('@'))
-            .map(|line| {
+            .flat_map(|line| {
                 let name = line.trim_start_matches('@');
-                name.split('(').next().unwrap_or("").trim().to_string()
+                let name = name.split('(').next().unwrap_or("").trim().to_string();
+                let frozen = line.replace(' ', "").contains("frozen=True");
+                std::iter::once(name).chain(frozen.then(|| "frozen".to_string()))
             })
             .collect()
+    }
+
+    /// The annotated attributes a class's source block writes at the top of its body, each as
+    /// `name: annotation`. Only lines indented one level (four spaces) count, so a method's body
+    /// and the lines of a docstring are not read as attributes.
+    fn members(block: Node<'_>) -> Vec<String> {
+        if Self::file(block).is_none() {
+            return vec![];
+        }
+        let Some(code) = block.all("pre").last().map(|pre| pre.raw_text()) else {
+            return vec![];
+        };
+        let mut in_docstring = false;
+        let mut members = vec![];
+        for line in code.lines() {
+            let text = line.trim();
+            let quotes = text.matches("\"\"\"").count();
+            if in_docstring {
+                in_docstring = quotes % 2 == 0;
+                continue;
+            }
+            let indent = line.len() - line.trim_start().len();
+            if indent == 4 {
+                members.extend(Self::annotated_member(text));
+            }
+            in_docstring = quotes % 2 == 1;
+        }
+        members
+    }
+
+    /// The `name: annotation` text of one line of a class body, when the line annotates a plain
+    /// name. A value after the annotation is left out.
+    fn annotated_member(text: &str) -> Option<String> {
+        let (name, _) = text.split_once(':')?;
+        let name = name.trim();
+        let plain = !name.is_empty()
+            && name.chars().all(|c| c.is_alphanumeric() || c == '_')
+            && !name.starts_with(|c: char| c.is_ascii_digit());
+        if !plain {
+            return None;
+        }
+        let (annotation, _) = Attribute(text).split();
+        annotation.map(|annotation| format!("{name}: {annotation}"))
     }
 
     /// The elements that number the lines of a highlighted block, in the table, inline and
