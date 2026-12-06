@@ -18,6 +18,7 @@ mod member_type_changed;
 mod modifier_query;
 mod object_kind_changed;
 mod object_visibility_narrowed;
+mod reexport_removed;
 mod parameter_declaration_removed;
 mod parameter_required_added;
 mod parameter_type_changed;

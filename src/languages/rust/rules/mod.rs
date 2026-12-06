@@ -27,6 +27,7 @@ mod object_visibility_narrowed;
 mod parameter_declaration_removed;
 mod parameter_required_added;
 mod parameter_type_changed;
+mod reexport_removed;
 mod repr_transparent_removed;
 mod return_type_changed;
 mod struct_exhaustive_added;
@@ -77,6 +78,7 @@ use object_visibility_narrowed::ObjectVisibilityNarrowed;
 use parameter_declaration_removed::ParameterDeclarationRemoved;
 use parameter_required_added::ParameterRequiredAdded;
 use parameter_type_changed::ParameterTypeChanged;
+use reexport_removed::ReexportRemoved;
 use repr_transparent_removed::ReprTransparentRemoved;
 use return_type_changed::ReturnTypeChanged;
 use struct_exhaustive_added::StructExhaustiveAdded;
@@ -145,6 +147,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(AutoTraitImplRemoved),
         Box::new(DeriveHelperRemoved),
         Box::new(ExportNameChanged),
+        Box::new(ReexportRemoved),
         Box::new(ReprTransparentRemoved),
         Box::new(StructKindChanged),
         Box::new(TargetFeatureAdded),
