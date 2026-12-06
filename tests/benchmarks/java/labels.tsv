@@ -68,3 +68,5 @@ J066	Methods.nonFinalToFinalMethod	compatchanges	BREAKING	Methods#nonFinalToFina
 J067	Methods.staticNonFinalToStaticFinalMethod	compatchanges	BREAKING	Methods#staticNonFinalToStaticFinalMethod	test_JLS_13_4_17: true
 J068	Methods.staticToNonStaticMethod	compatchanges	BREAKING	Methods#staticToNonStaticMethod	test_JLS_13_4_18: false
 J069	Methods.nonStaticToStaticMethod	compatchanges	BREAKING	Methods#nonStaticToStaticMethod	test_JLS_13_4_18: false
+J070	ClassModifier.NonStaticToStaticInnerClass	compatchanges	BREAKING	ClassModifier.NonStaticToStaticInnerClass	javac: outer.new Inner() compiles against old, against new "qualified new of static class"
+J071	ClassModifier.StaticToNonStaticInnerClass	compatchanges	BREAKING	ClassModifier.StaticToNonStaticInnerClass	javac: new Inner() compiles against old, against new "an enclosing instance ... is required"

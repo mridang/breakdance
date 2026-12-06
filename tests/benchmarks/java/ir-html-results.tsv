@@ -23,7 +23,7 @@ J021	COMPATIBLE	NOT_BREAKING	TN	CAbstract
 J022	COMPATIBLE	NOT_BREAKING	TN	DefaultInSubInterface.CClass
 J023	COMPATIBLE	NOT_BREAKING	TN	UnrelatedDefaultInSubInterface.CClass
 J024	COMPATIBLE	NOT_BREAKING	TN	DefaultInParentInterface.CClass
-J025	COMPATIBLE	BREAKING	FP	CClass: open false alarm. API_CHANGED reports "no longer extends IInterfaceWithDefault", but CClass still reaches it through the new superclass CAddedSuperClass (javac compiles a consumer against both versions); deciding it needs the Change in Coverage::safe
+J025	COMPATIBLE	NOT_BREAKING	TN	CClass: safe. "no longer extends IInterfaceWithDefault" is judged by Coverage::safe_in: the new CAddedSuperClass still reaches it
 J026	BREAKING	BREAKING	TP	ClassWithFinalPublicMethod
 J027	BREAKING	BREAKING	TP	ClassWithFinalPublicMethodInSuperClass.SubClass
 J028	COMPATIBLE	NOT_BREAKING	TN	AbstractClassGetsNewSuperclass
@@ -54,7 +54,7 @@ J052	BREAKING	BREAKING	TP	ClassMembers.ClassFieldChangesAccessibility
 J053	BREAKING	BREAKING	TP	ClassMembers.ClassMethodChangesAccessibility
 J054	BREAKING	BREAKING	TP	ClassMembers.ClassConstructorChangesAccessibility
 J055	BREAKING	BREAKING	TP	binarycompatiblity.SubclassOverridesStaticField
-J056	BREAKING	BREAKING	TP	Fields.finalToNonFinalField: relabelled COMPATIBLE to BREAKING. javac against new: "constant expression required" for a case label using Methods/Fields CONST; caught by CONSTANT_VALUE_REMOVED
+J056	BREAKING	BREAKING	TP	Fields.finalToNonFinalField: relabelled COMPATIBLE to BREAKING. javac against new: "constant expression required" for a case label using the constant; caught by CONSTANT_VALUE_REMOVED
 J057	BREAKING	BREAKING	TP	Fields.nonfinalToFinalField
 J058	BREAKING	BREAKING	TP	Fields.staticToNonStaticField
 J059	BREAKING	BREAKING	TP	Fields.nonStaticToStaticField
@@ -68,3 +68,5 @@ J066	BREAKING	BREAKING	TP	Methods.nonFinalToFinalMethod
 J067	BREAKING	BREAKING	TP	Methods.staticNonFinalToStaticFinalMethod: relabelled COMPATIBLE to BREAKING. javac against new: a subclass declaring the same static method fails, "overridden method is static,final"; caught by METHOD_FINAL_ADDED
 J068	BREAKING	BREAKING	TP	Methods.staticToNonStaticMethod
 J069	BREAKING	BREAKING	TP	Methods.nonStaticToStaticMethod
+J070	BREAKING	BREAKING	TP	ClassModifier.NonStaticToStaticInnerClass: javac against new: "qualified new of static class"; caught by CLASS_STATIC_CHANGED
+J071	BREAKING	BREAKING	TP	ClassModifier.StaticToNonStaticInnerClass: javac against new: "an enclosing instance ... is required"; caught by CLASS_STATIC_CHANGED

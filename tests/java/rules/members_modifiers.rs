@@ -2,6 +2,7 @@
 
 use super::builders::*;
 use super::support::*;
+use super_ast::languages::java::rules::class_static_changed::ClassStaticChanged;
 use super_ast::languages::java::rules::field_final_added::FieldFinalAdded;
 use super_ast::languages::java::rules::field_static_added::FieldStaticAdded;
 use super_ast::languages::java::rules::field_static_removed::FieldStaticRemoved;
@@ -92,4 +93,28 @@ fn a_field_that_becomes_final_is_reported() {
         sym("p.C.f", "field", "public", Some(C), &["final"]),
     ]);
     assert_eq!(reported(&run(&FieldFinalAdded, &old, &new)), ["p.C.f"]);
+}
+
+#[test]
+fn a_nested_class_that_becomes_static_is_reported() {
+    let inner = |mods: &[&str]| sym("p.C.N", "class", "public", Some(C), mods);
+    let old = snapshot(vec![container("public"), inner(&[])]);
+    let new = snapshot(vec![container("public"), inner(&["static"])]);
+    assert_eq!(reported(&run(&ClassStaticChanged, &old, &new)), ["p.C.N"]);
+}
+
+#[test]
+fn a_nested_class_that_stops_being_static_is_reported() {
+    let inner = |mods: &[&str]| sym("p.C.N", "class", "public", Some(C), mods);
+    let old = snapshot(vec![container("public"), inner(&["static"])]);
+    let new = snapshot(vec![container("public"), inner(&[])]);
+    assert_eq!(reported(&run(&ClassStaticChanged, &old, &new)), ["p.C.N"]);
+}
+
+#[test]
+fn a_nested_class_that_keeps_its_static_modifier_is_not_reported() {
+    let inner = || sym("p.C.N", "class", "public", Some(C), &["static"]);
+    let old = snapshot(vec![container("public"), inner()]);
+    let new = snapshot(vec![container("public"), inner()]);
+    assert!(run(&ClassStaticChanged, &old, &new).is_empty());
 }

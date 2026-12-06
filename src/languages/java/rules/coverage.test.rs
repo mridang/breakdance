@@ -1,6 +1,8 @@
 //! Unit tests for the Java coverage of the complete comparison, kept beside the code they check.
 
 use super::*;
+use crate::ir::rules::core::change::SymbolPair;
+use crate::ir::rules::core::field::{Field, FieldChange};
 use crate::ir::rules::core::query::symbol_row::SymbolRow;
 use crate::ir::rules::core::shape::Shape;
 use crate::ir::rules::core::side::Side;
@@ -98,4 +100,73 @@ fn a_method_the_supertype_only_has_privately_is_removed() {
         subtype("p.Child", &["p.Base"]),
     ];
     assert_eq!(removed(old, new), ["p.Child#pulled()"]);
+}
+
+/// A symbol with a shape: the `(relation, name)` supertypes it writes, and the modifier words.
+fn shaped(qualified: &str, extends: &[(&str, &str)], modifiers: &[&str]) -> Symbol {
+    let relations: Vec<(String, String)> = extends
+        .iter()
+        .map(|(relation, name)| (relation.to_string(), name.to_string()))
+        .collect();
+    let names: BTreeSet<String> = extends.iter().map(|(_, name)| name.to_string()).collect();
+    let mods: BTreeSet<String> = modifiers.iter().map(|word| word.to_string()).collect();
+    let shape =
+        Shape::new(mods, relations, Vec::new(), BTreeMap::new()).with_supertype_names(names);
+    symbol(qualified, None, "public").with_shape(shape)
+}
+
+/// Whether the safe-in check accepts the one field of the given kind that differs for the symbol
+/// `name`, between its old and new versions in the change of `old` and `new`. The field must
+/// differ, or the check panics.
+fn judged(old: Vec<Symbol>, new: Vec<Symbol>, name: &str, field: Field) -> bool {
+    let change = Change::of(side(old), side(new));
+    let before = change.old().get(name).expect("old symbol");
+    let after = change.new().get(name).expect("new symbol");
+    let found = FieldChange::between(before, after)
+        .into_iter()
+        .find(|change| *change.field() == field)
+        .expect("the field differs");
+    let pair = SymbolPair {
+        old: before,
+        new: after,
+    };
+    Java::safe_in(&found, pair, &change)
+}
+
+#[test]
+fn a_removed_supertype_the_new_side_still_reaches_is_safe() {
+    let old = vec![shaped("p.Child", &[("implements", "p.Base")], &[])];
+    let new = vec![
+        shaped("p.Child", &[("extends", "p.Mid")], &[]),
+        shaped("p.Mid", &[("implements", "p.Base")], &[]),
+    ];
+    assert!(judged(old, new, "p.Child", Field::SupertypeRemoved));
+}
+
+#[test]
+fn a_removed_supertype_the_new_side_does_not_reach_is_breaking() {
+    let old = vec![shaped("p.Child", &[("implements", "p.Base")], &[])];
+    let new = vec![shaped("p.Child", &[], &[])];
+    assert!(!judged(old, new, "p.Child", Field::SupertypeRemoved));
+}
+
+#[test]
+fn a_field_that_becomes_transient_is_safe() {
+    let old = vec![shaped("p.C#f", &[], &[])];
+    let new = vec![shaped("p.C#f", &[], &["transient"])];
+    assert!(judged(old, new, "p.C#f", Field::ModifierAdded));
+}
+
+#[test]
+fn a_field_that_stops_being_transient_is_safe() {
+    let old = vec![shaped("p.C#f", &[], &["transient"])];
+    let new = vec![shaped("p.C#f", &[], &[])];
+    assert!(judged(old, new, "p.C#f", Field::ModifierRemoved));
+}
+
+#[test]
+fn a_field_that_becomes_static_is_still_breaking() {
+    let old = vec![shaped("p.C#f", &[], &[])];
+    let new = vec![shaped("p.C#f", &[], &["static"])];
+    assert!(!judged(old, new, "p.C#f", Field::ModifierAdded));
 }

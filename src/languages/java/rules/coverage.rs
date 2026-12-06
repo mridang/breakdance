@@ -3,9 +3,12 @@
 
 use super::facts::inheritance::Inheritance;
 use super::facts::member::Member;
+use super::type_supertype_removed::TypeSupertypeRemoved;
 use crate::ir::rules::core::Change;
+use crate::ir::rules::core::change::SymbolPair;
+use crate::ir::rules::core::field::{Field, FieldChange};
 use crate::ir::rules::core::symbol::Symbol;
-use crate::ir::rules::core::unexplained::Coverage;
+use crate::ir::rules::core::unexplained::{Coverage, Generic};
 
 /// The Java coverage of the complete comparison. It pairs symbols by qualified name, as every
 /// language does, and counts a public symbol as removed only when its class no longer has it, so a
@@ -34,6 +37,28 @@ impl Coverage for Java {
             .into_iter()
             .filter(|symbol| !Self::still_inherited(change, symbol))
             .collect()
+    }
+
+    /// `transient` only changes how instances are serialized, never how callers compile or link,
+    /// so adding or removing it is safe. Every other difference is judged by the generic rules.
+    fn safe(field: &FieldChange, pair: SymbolPair<'_>) -> bool {
+        match field.field() {
+            Field::ModifierAdded | Field::ModifierRemoved
+                if field.before() == "transient" || field.after() == "transient" =>
+            {
+                true
+            }
+            _ => Generic::safe(field, pair),
+        }
+    }
+
+    /// A removed supertype is safe when the new side still reaches it, through one of its new
+    /// supertypes, as TYPE_SUPERTYPE_REMOVED judges it.
+    fn safe_in(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
+        match field.field() {
+            Field::SupertypeRemoved => !TypeSupertypeRemoved::drops_a_supertype(change, pair.old),
+            _ => Self::safe(field, pair),
+        }
     }
 }
 

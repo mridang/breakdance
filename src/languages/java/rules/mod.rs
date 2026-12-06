@@ -19,6 +19,8 @@ pub mod class_final_added;
 pub mod class_kind_changed;
 /// The CLASS_REQUIREMENT_ADDED breakage rule.
 pub mod class_requirement_added;
+/// The CLASS_STATIC_CHANGED breakage rule.
+pub mod class_static_changed;
 /// The CLASS_VISIBILITY_NARROWED breakage rule.
 pub mod class_visibility_narrowed;
 /// The CONSTANT_VALUE_CHANGED breakage rule.
@@ -76,6 +78,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(class_kind_changed::ClassKindChanged),
         Box::new(class_abstract_added::ClassAbstractAdded),
         Box::new(class_final_added::ClassFinalAdded),
+        Box::new(class_static_changed::ClassStaticChanged),
         Box::new(class_visibility_narrowed::ClassVisibilityNarrowed),
         Box::new(member_visibility_narrowed::MemberVisibilityNarrowed),
         Box::new(method_final_added::MethodFinalAdded),
