@@ -9,7 +9,10 @@ mod object_kind_changed;
 mod parameter_declaration_removed;
 mod parameter_required_added;
 mod parameter_type_changed;
+mod promoted_field_ambiguous;
 mod return_type_changed;
+mod struct_field_added;
+mod struct_not_comparable;
 pub use crate::ir::rules::core::query;
 mod type_interface_removed;
 
@@ -22,7 +25,10 @@ use object_kind_changed::ObjectKindChanged;
 use parameter_declaration_removed::ParameterDeclarationRemoved;
 use parameter_required_added::ParameterRequiredAdded;
 use parameter_type_changed::ParameterTypeChanged;
+use promoted_field_ambiguous::PromotedFieldAmbiguous;
 use return_type_changed::ReturnTypeChanged;
+use struct_field_added::StructFieldAdded;
+use struct_not_comparable::StructNotComparable;
 use type_interface_removed::TypeInterfaceRemoved;
 
 /// Returns the Go breaking-change rules, in the order they are checked.
@@ -38,5 +44,8 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(ReturnTypeChanged),
         Box::new(TypeInterfaceRemoved),
         Box::new(InterfaceMethodAdded),
+        Box::new(StructFieldAdded),
+        Box::new(StructNotComparable),
+        Box::new(PromotedFieldAmbiguous),
     ]
 }

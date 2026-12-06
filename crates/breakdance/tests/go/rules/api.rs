@@ -22,6 +22,9 @@ fn the_rules_are_the_apidiff_breakages_in_order() {
             "RETURN_TYPE_CHANGED",
             "TYPE_INTERFACE_REMOVED",
             "INTERFACE_METHOD_ADDED",
+            "STRUCT_FIELD_ADDED",
+            "STRUCT_NOT_COMPARABLE",
+            "PROMOTED_FIELD_AMBIGUOUS",
         ]
     );
 }
@@ -134,3 +137,143 @@ fn a_narrowed_type_parameter_constraint_is_flagged() {
     );
 }
 
+/// The struct `Item` of `example.com/apidiff_struct` with the given fields, as the page shows them.
+fn struct_page(fields: &str) -> String {
+    package_page(
+        "example.com/apidiff_struct",
+        &format!(
+            r##"<h3 id="Item" data-kind="type"><span>type Item</span></h3>
+<div class="Documentation-declaration"><pre>type Item struct {{
+{fields}}}</pre></div>"##
+        ),
+    )
+}
+
+/// A struct whose fields are all exported gains an exported field, so a literal that lists the
+/// fields by position no longer compiles. It is breaking.
+#[test]
+fn an_exported_field_added_to_a_struct_of_exported_fields_is_flagged() {
+    let old = struct_page(
+        "<span id=\"Item.Title\" data-kind=\"field\">\tTitle <a href=\"/builtin#string\">string</a>\n</span>",
+    );
+    let new = struct_page(
+        "<span id=\"Item.Title\" data-kind=\"field\">\tTitle <a href=\"/builtin#string\">string</a>\n</span>\
+         <span id=\"Item.Score\" data-kind=\"field\">\tScore <a href=\"/builtin#int\">int</a>\n</span>",
+    );
+    let findings = html_findings(&[&old], &[&new]);
+    assert!(
+        findings.iter().any(|f| f.rule == "STRUCT_FIELD_ADDED"
+            && f.severity == Severity::Breaking
+            && f.message == "public example.com/apidiff_struct.Item gained field Score"),
+        "{findings:?}"
+    );
+}
+
+/// A struct with an unexported field, or with no fields, cannot be built by position outside its
+/// package, so an exported field added to it breaks nothing.
+#[test]
+fn an_exported_field_added_to_a_struct_that_cannot_be_built_by_position_is_not_flagged() {
+    let unexported = struct_page(
+        "<span id=\"Item.id\" data-kind=\"field\">\tid <a href=\"/builtin#int\">int</a>\n</span>",
+    );
+    let unexported_new = struct_page(
+        "<span id=\"Item.id\" data-kind=\"field\">\tid <a href=\"/builtin#int\">int</a>\n</span>\
+         <span id=\"Item.Name\" data-kind=\"field\">\tName <a href=\"/builtin#string\">string</a>\n</span>",
+    );
+    let empty = struct_page("");
+    let empty_new = struct_page(
+        "<span id=\"Item.Name\" data-kind=\"field\">\tName <a href=\"/builtin#string\">string</a>\n</span>",
+    );
+    for (old, new) in [(&unexported, &unexported_new), (&empty, &empty_new)] {
+        let findings = html_findings(&[old], &[new]);
+        assert!(
+            findings.iter().all(|f| f.rule != "STRUCT_FIELD_ADDED"),
+            "{findings:?}"
+        );
+    }
+}
+
+/// A struct that gains a field of a slice type can no longer be compared with `==`, so every caller
+/// that compares it stops compiling. It is breaking.
+#[test]
+fn a_struct_that_gains_an_incomparable_field_is_flagged() {
+    let old = struct_page(
+        "<span id=\"Item.Key\" data-kind=\"field\">\tKey <a href=\"/builtin#string\">string</a>\n</span>",
+    );
+    let new = struct_page(
+        "<span id=\"Item.Key\" data-kind=\"field\">\tKey <a href=\"/builtin#string\">string</a>\n</span>\
+         <span id=\"Item.Tags\" data-kind=\"field\">\tTags []<a href=\"/builtin#string\">string</a>\n</span>",
+    );
+    let findings = html_findings(&[&old], &[&new]);
+    assert!(
+        findings.iter().any(|f| f.rule == "STRUCT_NOT_COMPARABLE"
+            && f.severity == Severity::Breaking
+            && f.message.contains("Tags")),
+        "{findings:?}"
+    );
+}
+
+/// A struct that stays comparable when it gains a field of a comparable type is not flagged.
+#[test]
+fn a_struct_that_gains_a_comparable_field_is_not_flagged_as_incomparable() {
+    let old = struct_page(
+        "<span id=\"Item.Key\" data-kind=\"field\">\tKey <a href=\"/builtin#string\">string</a>\n</span>",
+    );
+    let new = struct_page(
+        "<span id=\"Item.Key\" data-kind=\"field\">\tKey <a href=\"/builtin#string\">string</a>\n</span>\
+         <span id=\"Item.Count\" data-kind=\"field\">\tCount <a href=\"/builtin#int\">int</a>\n</span>",
+    );
+    let findings = html_findings(&[&old], &[&new]);
+    assert!(
+        findings.iter().all(|f| f.rule != "STRUCT_NOT_COMPARABLE"),
+        "{findings:?}"
+    );
+}
+
+/// The package `example.com/apidiff_promoted`: `Base` and `Extra` both have a field `Name`, and
+/// `Tag` embeds `Base`, and also `Extra` when `both` is set.
+fn promoted_page(both: bool) -> String {
+    let extra = if both {
+        "<span id=\"Tag.Extra\" data-kind=\"field\">\t<a href=\"#Extra\">Extra</a>\n</span>"
+    } else {
+        ""
+    };
+    package_page(
+        "example.com/apidiff_promoted",
+        &format!(
+            r##"<div class="Documentation-type">
+<h4 tabindex="-1" id="Base" data-kind="type"><span>type Base</span></h4>
+<div class="Documentation-declaration"><pre>type Base struct {{
+<span id="Base.Name" data-kind="field">	Name <a href="/builtin#string">string</a>
+</span>}}</pre></div>
+</div>
+<div class="Documentation-type">
+<h4 tabindex="-1" id="Extra" data-kind="type"><span>type Extra</span></h4>
+<div class="Documentation-declaration"><pre>type Extra struct {{
+<span id="Extra.Name" data-kind="field">	Name <a href="/builtin#int">int</a>
+</span>}}</pre></div>
+</div>
+<div class="Documentation-type">
+<h4 tabindex="-1" id="Tag" data-kind="type"><span>type Tag</span></h4>
+<div class="Documentation-declaration"><pre>type Tag struct {{
+<span id="Tag.Key" data-kind="field">	Key <a href="/builtin#string">string</a>
+</span><span id="Tag.Base" data-kind="field">	<a href="#Base">Base</a>
+</span>{extra}}}</pre></div>
+</div>"##
+        ),
+    )
+}
+
+/// A struct that embeds a second type with a field of the same name as the first one's field makes
+/// that name ambiguous, so `t.Name` no longer compiles. It is breaking.
+#[test]
+fn a_promoted_field_that_two_embedded_types_share_is_flagged_as_ambiguous() {
+    let findings = html_findings(&[&promoted_page(false)], &[&promoted_page(true)]);
+    assert!(
+        findings.iter().any(|f| f.rule == "PROMOTED_FIELD_AMBIGUOUS"
+            && f.severity == Severity::Breaking
+            && f.message
+                == "public example.com/apidiff_promoted.Tag has an ambiguous promoted field Name"),
+        "{findings:?}"
+    );
+}

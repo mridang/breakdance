@@ -32,10 +32,10 @@ fn every_language_has_unique_rule_ids_and_the_shared_removal_rule_unless_it_opts
 }
 
 #[test]
-fn go_runs_its_own_ten_rules_with_unique_ids() {
+fn go_runs_its_own_thirteen_rules_with_unique_ids() {
     let rules = for_language("go").unwrap();
     let ids: Vec<&str> = rules.iter().map(|r| r.id()).collect();
-    assert_eq!(ids.len(), 10);
+    assert_eq!(ids.len(), 13);
     let mut unique = ids.clone();
     unique.sort();
     unique.dedup();
@@ -61,7 +61,7 @@ fn rust_runs_the_shared_rule_and_its_kinds() {
         .iter()
         .map(|r| r.id())
         .collect();
-    assert_eq!(ids.len(), 54);
+    assert_eq!(ids.len(), 53);
     assert_eq!(ids[0], "OBJECT_DECLARATION_REMOVED");
     assert_eq!(ids[1], "TRAIT_SUPERTRAIT_ADDED");
 }
