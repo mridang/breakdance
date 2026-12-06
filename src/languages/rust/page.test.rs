@@ -89,3 +89,27 @@ fn a_variant_attribute_is_not_an_attribute_of_the_enum() {
     let page = RustPage::read(ENUM).unwrap();
     assert_eq!(page.attributes(), vec!["non_exhaustive".to_string()]);
 }
+
+/// A trait page whose one required method has docs, which rustdoc wraps in a toggle.
+const TRAIT: &str = concat!(
+    r#"<!DOCTYPE html><html><head><meta name="generator" content="rustdoc">"#,
+    r#"<title>Shape in demo - Rust</title></head><body class="rustdoc trait">"#,
+    r#"<div class="methods">"#,
+    r#"<details class="toggle method-toggle" open><summary><section id="tymethod.name" "#,
+    r#"class="method"><h4 class="code-header">fn name(&amp;self) -&gt; String</h4></section>"#,
+    r#"</summary><div class="docblock"><p>Display name.</p></div></details>"#,
+    r#"</div></body></html>"#
+);
+
+/// A method whose docs rustdoc wraps in a toggle is still a member of the trait, so a change to
+/// it is seen.
+#[test]
+fn a_documented_method_in_a_toggle_is_a_member() {
+    let page = RustPage::read(TRAIT).unwrap();
+    let ids: Vec<&str> = page
+        .of("method")
+        .into_iter()
+        .map(|m| m.text("id"))
+        .collect();
+    assert_eq!(ids, vec!["tymethod.name"]);
+}

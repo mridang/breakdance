@@ -140,7 +140,11 @@ const PAGE: PageSpec = PageSpec::new(
                     .many(),
             ]),
         ),
-        Section::new("div.methods > section", "method", ASSOC),
+        Section::new(
+            "div.methods > section, div.methods > details > summary > section",
+            "method",
+            ASSOC,
+        ),
         Section::new("#implementations-list section.impl", "inherent", IMPL)
             .requiring("header")
             .nested_in("details", ITEMS),
