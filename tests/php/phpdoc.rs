@@ -1,5 +1,9 @@
 //! Parser tests for the phpDocumentor reader: the HTML class and file pages.
 
+use rusqlite::Connection;
+use super_ast::ir::load::load;
+use super_ast::ir::rule::{Finding, Severity, SnapshotPair};
+use super_ast::ir::rules;
 use super_ast::languages::php::parser::adapt_html;
 use super_ast::model::*;
 
@@ -10,6 +14,30 @@ mod html {
 }
 mod html_members;
 mod html_pages;
+
+/// Every finding of the PHP rules and of the complete comparison, with each side read from its
+/// phpDocumentor HTML pages: the same path `ir import --format html` and `ir check` take.
+fn html_findings(old: &[&str], new: &[&str]) -> Vec<Finding> {
+    let mut conn = Connection::open_in_memory().unwrap();
+    let pair = SnapshotPair {
+        old: load(&mut conn, &adapt_html(old).unwrap()).unwrap(),
+        new: load(&mut conn, &adapt_html(new).unwrap()).unwrap(),
+    };
+    let mut findings = Vec::new();
+    for rule in rules::for_language("php").unwrap() {
+        findings.extend(rule.check(&conn, pair).unwrap());
+    }
+    let unexplained = rules::unexplained("php", &conn, pair, &findings).unwrap();
+    findings.extend(unexplained);
+    findings
+}
+
+/// True when some breaking finding is about a symbol whose name contains `name`.
+fn breaking_about(findings: &[Finding], name: &str) -> bool {
+    findings
+        .iter()
+        .any(|f| f.severity == Severity::Breaking && f.symbol.contains(name))
+}
 
 fn sym<'a>(s: &'a Snapshot, id: &str) -> &'a Symbol {
     s.symbols

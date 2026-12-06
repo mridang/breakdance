@@ -48,3 +48,56 @@ fn html_functions_of_one_short_name_keep_their_namespaces() {
         "int"
     );
 }
+
+/// One phpDocumentor file page with the namespace function `name()` in `TheNamespace`, returning
+/// `mixed`. The benchmark renders the same page for both sides of a `#[\NoDiscard]` change.
+fn nodiscard_page(name: &str) -> String {
+    format!(
+        r#"<html><body>
+<article class="phpdocumentor-element -file"><h2>Test.php</h2></article>
+<article class="phpdocumentor-element -function - ">
+<h4 class="phpdocumentor-element__name" id="function_{name}">{name}()<a
+href="namespaces/thenamespace.html#function_{name}" class="headerlink"></a></h4>
+<code class="phpdocumentor-code phpdocumentor-signature "><span
+class="phpdocumentor-signature__name">{name}</span><span>(</span><span>)</span><span> : </span><span
+class="phpdocumentor-signature__response_type">mixed</span></code>
+</article>
+</body></html>"#
+    )
+}
+
+/// `becameNoDiscard()` gains `#[\NoDiscard]` on the new side. The page does not show the
+/// attribute, so both sides read the same and no finding can be made.
+#[test]
+#[ignore = "phpDocumentor does not render #[\\NoDiscard]"]
+fn a_function_that_gains_nodiscard_is_breaking() {
+    let page = nodiscard_page("becameNoDiscard");
+    let findings = html_findings(&[&page], &[&page]);
+    assert!(breaking_about(&findings, "becameNoDiscard"), "{findings:?}");
+}
+
+/// `becameNoDiscardWithDifferentCasing()` gains `#[\nodiscard]`, which PHP reads as the same
+/// attribute. The page does not show it, so the two sides read the same.
+#[test]
+#[ignore = "phpDocumentor does not render #[\\NoDiscard]"]
+fn a_function_that_gains_nodiscard_in_other_casing_is_breaking() {
+    let page = nodiscard_page("becameNoDiscardWithDifferentCasing");
+    let findings = html_findings(&[&page], &[&page]);
+    assert!(
+        breaking_about(&findings, "becameNoDiscardWithDifferentCasing"),
+        "{findings:?}"
+    );
+}
+
+/// `becameNoDiscardViaImport()` gains `#[ImportedNoDiscard]`, an alias of `NoDiscard`. The page
+/// does not show the attribute, so the two sides read the same.
+#[test]
+#[ignore = "phpDocumentor does not render #[\\NoDiscard]"]
+fn a_function_that_gains_nodiscard_through_an_import_is_breaking() {
+    let page = nodiscard_page("becameNoDiscardViaImport");
+    let findings = html_findings(&[&page], &[&page]);
+    assert!(
+        breaking_about(&findings, "becameNoDiscardViaImport"),
+        "{findings:?}"
+    );
+}

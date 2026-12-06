@@ -100,3 +100,36 @@ fn html_method_id_keeps_the_declared_case() {
             .any(|x| x.id == "Demo\\Lib\\Transport::send()")
     );
 }
+
+/// A `ClassBecomingReadonly` page with the public property `$mutableToReadonlyThroughClass` of
+/// type `int`. The class-level `readonly` of the new side is not on the page, so both sides read
+/// the same.
+fn class_readonly_page() -> String {
+    class_page(
+        "Demo-Lib-ClassBecomingReadonly",
+        "class",
+        r#"<article class="phpdocumentor-element -property -public">
+<h4 class="phpdocumentor-element__name"
+id="property_mutableToReadonlyThroughClass">$mutableToReadonlyThroughClass<a
+href="classes/Demo-Lib-ClassBecomingReadonly.html#property_mutableToReadonlyThroughClass"
+class="headerlink"></a></h4>
+<code class="phpdocumentor-code phpdocumentor-signature"><span
+class="phpdocumentor-signature__visibility">public</span> <span
+class="phpdocumentor-signature__type">int</span> <span
+class="phpdocumentor-signature__name">$mutableToReadonlyThroughClass</span></code>
+</article>"#,
+    )
+}
+
+/// The property `$mutableToReadonlyThroughClass` becomes readonly because its class is declared
+/// `readonly` on the new side. The class header renders no modifier on either side.
+#[test]
+#[ignore = "class-level readonly is not on the page"]
+fn a_property_that_becomes_readonly_through_its_class_is_breaking() {
+    let page = class_readonly_page();
+    let findings = html_findings(&[&page], &[&page]);
+    assert!(
+        breaking_about(&findings, "mutableToReadonlyThroughClass"),
+        "{findings:?}"
+    );
+}

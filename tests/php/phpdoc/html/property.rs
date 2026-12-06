@@ -18,3 +18,53 @@ fn html_property_type_shown_on_the_page_is_not_a_native_type() {
     let s = adapt_html(&[&page]).unwrap();
     assert!(sym(&s, "Demo\\Lib\\P::$x").ty.is_none());
 }
+
+/// One public property `$name` on a phpDocumentor class page, showing the type `ty`.
+fn property_page(name: &str, ty: &str) -> String {
+    let article = format!(
+        r#"<article class="phpdocumentor-element -property -public">
+<h4 class="phpdocumentor-element__name" id="property_{name}">${name}<a
+href="classes/Demo-Lib-TheClass.html#property_{name}" class="headerlink"></a></h4>
+<code class="phpdocumentor-code phpdocumentor-signature"><span
+class="phpdocumentor-signature__visibility">public</span> <span
+class="phpdocumentor-signature__type">{ty}</span> <span
+class="phpdocumentor-signature__name">${name}</span></code>
+</article>"#
+    );
+    class_page("Demo-Lib-TheClass", "class", &article)
+}
+
+/// `$propertyWithDocblockTypeHintChangeToNativeTypeHint` is `@var int` on the old side and `int` on
+/// the new. The page shows `int` on both sides, and the docblock and native types look the same.
+#[test]
+#[ignore = "docblock vs native property type indistinguishable on the page"]
+fn a_docblock_type_that_becomes_a_native_type_of_the_same_name_is_breaking() {
+    let name = "propertyWithDocblockTypeHintChangeToNativeTypeHint";
+    let page = property_page(name, "int");
+    let findings = html_findings(&[&page], &[&page]);
+    assert!(breaking_about(&findings, name), "{findings:?}");
+}
+
+/// `$propertyWithDocblockTypeHintChangeToNativeTypeHintAndTypeChange` is `@var int` on the old side
+/// and `float` on the new. The page shows the type change, but the reader does not read it.
+#[test]
+#[ignore = "docblock vs native property type indistinguishable on the page"]
+fn a_docblock_type_that_becomes_a_different_native_type_is_breaking() {
+    let name = "propertyWithDocblockTypeHintChangeToNativeTypeHintAndTypeChange";
+    let old = property_page(name, "int");
+    let new = property_page(name, "float");
+    let findings = html_findings(&[&old], &[&new]);
+    assert!(breaking_about(&findings, name), "{findings:?}");
+}
+
+/// `$propertyWithDeclaredTypeRemoved` is `int` on the old side and untyped on the new, which the
+/// page renders as `mixed`. The reader does not read the types of properties from the page.
+#[test]
+#[ignore = "docblock vs native property type indistinguishable on the page"]
+fn a_declared_property_type_that_is_removed_is_breaking() {
+    let name = "propertyWithDeclaredTypeRemoved";
+    let old = property_page(name, "int");
+    let new = property_page(name, "mixed");
+    let findings = html_findings(&[&old], &[&new]);
+    assert!(breaking_about(&findings, name), "{findings:?}");
+}
