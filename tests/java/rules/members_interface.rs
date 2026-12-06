@@ -27,7 +27,7 @@ fn an_abstract_method_added_to_a_public_interface_is_reported_on_the_interface()
 }
 
 #[test]
-fn an_abstract_method_added_to_an_interface_is_review_not_breaking() {
+fn an_abstract_method_added_to_an_interface_is_breaking() {
     let old = snapshot(vec![sym("p.I", "interface", "public", None, &[])]);
     let new = snapshot(vec![
         sym("p.I", "interface", "public", None, &[]),
@@ -35,7 +35,17 @@ fn an_abstract_method_added_to_an_interface_is_review_not_breaking() {
     ]);
     let found = run(&InterfaceMethodAdded, &old, &new);
     assert_eq!(found.len(), 1);
-    assert_eq!(found[0].severity, Severity::Review);
+    assert_eq!(found[0].severity, Severity::Breaking);
+}
+
+#[test]
+fn a_default_method_added_to_an_interface_is_not_reported() {
+    let old = snapshot(vec![sym("p.I", "interface", "public", None, &[])]);
+    let new = snapshot(vec![
+        sym("p.I", "interface", "public", None, &[]),
+        sym("p.I#m()", "method", "public", Some("p.I"), &["default"]),
+    ]);
+    assert!(run(&InterfaceMethodAdded, &old, &new).is_empty());
 }
 
 #[test]
