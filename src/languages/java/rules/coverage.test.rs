@@ -6,6 +6,7 @@ use crate::ir::rules::core::field::{Field, FieldChange};
 use crate::ir::rules::core::query::symbol_row::SymbolRow;
 use crate::ir::rules::core::shape::Shape;
 use crate::ir::rules::core::side::Side;
+use crate::ir::rules::core::type_param::TypeParam;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 /// A symbol with a qualified name, an optional parent and a visibility word.
@@ -169,4 +170,40 @@ fn a_field_that_becomes_static_is_still_breaking() {
     let old = vec![shaped("p.C#f", &[], &[])];
     let new = vec![shaped("p.C#f", &[], &["static"])];
     assert!(!judged(old, new, "p.C#f", Field::ModifierAdded));
+}
+
+/// A public symbol that declares the named type parameters, each with its bounds.
+fn generic(qualified: &str, params: &[(&str, &[&str])]) -> Symbol {
+    let type_params: Vec<TypeParam> = params
+        .iter()
+        .map(|(name, bounds)| {
+            TypeParam::new(
+                name.to_string(),
+                bounds.iter().map(|bound| bound.to_string()).collect(),
+            )
+        })
+        .collect();
+    let shape = Shape::new(BTreeSet::new(), Vec::new(), type_params, BTreeMap::new());
+    symbol(qualified, None, "public").with_shape(shape)
+}
+
+#[test]
+fn a_type_parameter_added_to_a_non_generic_type_is_safe() {
+    let old = vec![generic("p.C", &[])];
+    let new = vec![generic("p.C", &[("T", &[])])];
+    assert!(judged(old, new, "p.C", Field::TypeParams));
+}
+
+#[test]
+fn a_type_parameter_bound_added_to_an_existing_one_is_still_breaking() {
+    let old = vec![generic("p.C", &[("T", &[])])];
+    let new = vec![generic("p.C", &[("T", &["java.lang.Number"])])];
+    assert!(!judged(old, new, "p.C", Field::TypeParams));
+}
+
+#[test]
+fn a_type_parameter_removed_from_a_generic_type_is_still_breaking() {
+    let old = vec![generic("p.C", &[("T", &[])])];
+    let new = vec![generic("p.C", &[])];
+    assert!(!judged(old, new, "p.C", Field::TypeParams));
 }

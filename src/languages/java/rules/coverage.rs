@@ -40,7 +40,9 @@ impl Coverage for Java {
     }
 
     /// `transient` only changes how instances are serialized, never how callers compile or link,
-    /// so adding or removing it is safe. Every other difference is judged by the generic rules.
+    /// so adding or removing it is safe. A type parameter list that goes from none to some is safe
+    /// too: the erasure is unchanged and existing raw uses still compile, with a warning. Every
+    /// other difference is judged by the generic rules.
     fn safe(field: &FieldChange, pair: SymbolPair<'_>) -> bool {
         match field.field() {
             Field::ModifierAdded | Field::ModifierRemoved
@@ -48,6 +50,7 @@ impl Coverage for Java {
             {
                 true
             }
+            Field::TypeParams if field.before().is_empty() => true,
             _ => Generic::safe(field, pair),
         }
     }
