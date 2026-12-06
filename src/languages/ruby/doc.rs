@@ -1,6 +1,7 @@
 //! The documentation of a YARD object: the docstring read as plain text, and the tags its tag
 //! sections and notes give, with what the snapshot takes from them.
 
+use super::rbs::{RbsParam, RbsSignature};
 use crate::base::html::spec::Member;
 use crate::base::html::{Child, Node, collapse_whitespace};
 use crate::model::Deprecation;
@@ -129,12 +130,15 @@ impl<'a> Tag<'a> {
     }
 }
 
-/// The documentation of one object: its docstring, and its tags followed by its notes.
+/// The documentation of one object: its docstring, its tags followed by its notes, and the RBS
+/// signature its page shows, which gives the types the tags do not.
 pub(crate) struct Doc<'a> {
     /// The docstring as plain text.
     text: Option<&'a str>,
     /// The tags, in the order the page gives them, then the docstring's notes.
     tags: Vec<Tag<'a>>,
+    /// The RBS signature the member carries, when its page shows one that parses.
+    signature: Option<RbsSignature>,
 }
 
 impl<'a> Doc<'a> {
@@ -142,6 +146,12 @@ impl<'a> Doc<'a> {
     pub(crate) fn of(member: &'a Member) -> Self {
         let docstring = member.children_of("docstring").into_iter().next();
         let tags = member.children_of("tags").into_iter().next();
+        let signature = member
+            .children_of("signature")
+            .into_iter()
+            .next()
+            .and_then(|sig| sig.values.text("text"))
+            .and_then(RbsSignature::parse);
         Self {
             text: docstring.and_then(|d| d.values.text("text")),
             tags: tags
@@ -150,12 +160,17 @@ impl<'a> Doc<'a> {
                 .flat_map(|section| &section.children)
                 .map(Tag)
                 .collect(),
+            signature,
         }
     }
 
     /// The documentation of a docstring with no tags.
     pub(crate) fn plain(text: Option<&'a str>) -> Self {
-        Self { text, tags: vec![] }
+        Self {
+            text,
+            tags: vec![],
+            signature: None,
+        }
     }
 
     /// The docstring without its `:nodoc:` marks, or none when nothing is left.
@@ -202,10 +217,11 @@ impl<'a> Doc<'a> {
             .collect()
     }
 
-    /// The types of the first tag of `kind`, for the parameter `name` when one is given; none
-    /// when that tag lists none.
-    pub(crate) fn types(&self, kind: &str, name: Option<&str>) -> Option<&'a [String]> {
-        self.tags
+    /// The types of the first tag of `kind`, for the parameter `name` when one is given, else the
+    /// RBS signature's return type for `return`. None when neither lists any.
+    pub(crate) fn types(&self, kind: &str, name: Option<&str>) -> Option<Vec<String>> {
+        let tagged = self
+            .tags
             .iter()
             .find(|t| {
                 t.kind() == kind
@@ -213,8 +229,52 @@ impl<'a> Doc<'a> {
                         t.name().map(|x| x.trim_start_matches(['*', '&'])) == Some(n)
                     })
             })
-            .map(Tag::types)
-            .filter(|types| !types.is_empty())
+            .map(|t| t.types().to_vec())
+            .filter(|types| !types.is_empty());
+        tagged.or_else(|| match kind {
+            "return" => self
+                .signature
+                .as_ref()?
+                .returns
+                .clone()
+                .map(|ret| vec![ret]),
+            _ => None,
+        })
+    }
+
+    /// The parameters the page gives in position order: the RBS signature's when the page shows
+    /// one, else the `@param` tags, whose unnamed ones (RBS types YARD shows without a name) keep
+    /// no name.
+    pub(crate) fn rbs_params(&self) -> Vec<RbsParam> {
+        if let Some(sig) = &self.signature {
+            return sig.params.clone();
+        }
+        self.tags
+            .iter()
+            .filter(|t| t.kind() == "param")
+            .filter(|t| !t.types().is_empty())
+            .map(|t| RbsParam {
+                name: t
+                    .name()
+                    .map(|n| n.trim_start_matches(['*', '&']))
+                    .filter(|n| !n.is_empty())
+                    .map(String::from),
+                ty: t.types().join(" | "),
+            })
+            .collect()
+    }
+
+    /// The types of the parameter at position `at` named `name`: its `@param` tag, else the page's
+    /// parameter with that name, else the one at that position when it has no name.
+    pub(crate) fn param_types(&self, at: usize, name: &str) -> Option<Vec<String>> {
+        self.types("param", Some(name)).or_else(|| {
+            let params = self.rbs_params();
+            let param = params
+                .iter()
+                .find(|p| p.name.as_deref() == Some(name))
+                .or_else(|| params.get(at).filter(|p| p.name.is_none()))?;
+            Some(vec![param.ty.clone()])
+        })
     }
 
     /// Every type the `@raise` tags list, in order.

@@ -51,10 +51,17 @@ const ITEM: Record = Record::new(&[NAME, TYPES, Field::within("text", ".inline",
 /// A see-also item: its name, its types and its whole text.
 const SEE: Record = Record::new(&[NAME, TYPES, Field::itself("text", Read::Text)]);
 
-/// A method or attribute block: its heading's anchor, name, text, extras and aliases, and the
-/// source line that names its file.
+/// The scope a YARD heading's anchor names: `-class_method` anchors a class member.
+fn yard_scope(signature: Node<'_>) -> Option<String> {
+    let class = signature.attr("id")?.ends_with("-class_method");
+    Some(if class { "class" } else { "instance" }.into())
+}
+
+/// A method or attribute block: its heading's anchor, scope, name, text, extras and aliases, and
+/// the source line that names its file.
 const BLOCK: Record = Record::new(&[
     Field::within("anchor", ".signature", Read::Attr("id")),
+    Field::within("scope", ".signature", Read::With(yard_scope)),
     Field::within("name", ".signature strong", Read::Text),
     Field::within("heading", ".signature", Read::Text).skipping(&[
         ".aliases",
@@ -157,7 +164,7 @@ pub(crate) struct Namespace {
 
 impl Namespace {
     /// The namespace a page documents, or none when its heading names no class or module.
-    fn of(page: PageValues) -> Option<Self> {
+    pub(crate) fn of(page: PageValues) -> Option<Self> {
         let (kind, name) = Self::title(page.own.text("heading")?)?;
         let superclass = page.own.text("superclass").filter(|_| kind == "class");
         Some(Self {
@@ -374,9 +381,9 @@ impl<'a> Block<'a> {
         self.member.kind == "attribute"
     }
 
-    /// True for a member of the class itself, which its anchor names.
+    /// True for a member of the class itself, which the page's scope names.
     pub(crate) fn is_class(&self) -> bool {
-        self.field("anchor").ends_with("-class_method")
+        self.field("scope") == "class"
     }
 
     /// `class` or `instance`.
@@ -426,7 +433,11 @@ impl<'a> Block<'a> {
         ["public", "protected", "private"]
             .into_iter()
             .find(|word| listed.contains(word))
-            .or_else(|| ["private", "protected"].into_iter().find(|w| self.has(w)))
+            .or_else(|| {
+                ["public", "protected", "private"]
+                    .into_iter()
+                    .find(|w| self.has(w))
+            })
     }
 
     /// True when the summary entry marks the block deprecated.

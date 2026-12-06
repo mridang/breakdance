@@ -2,7 +2,7 @@
 
 use super::fixtures::*;
 use super::run::{messages, run};
-use super_ast::languages::ruby::parser::adapt_html;
+use breakdance::languages::ruby::parser::adapt_html;
 
 #[test]
 fn a_changed_parameter_type_is_a_finding() {
@@ -69,33 +69,41 @@ fn a_parameter_type_changed_on_a_private_method_is_not_a_finding() {
     assert!(run("PARAMETER_TYPE_CHANGED", &old, &new).is_empty());
 }
 
-/// One YARD page of `class Client` with `greet(name)`, as the benchmark renders it on both sides.
-/// The RBS signature that types `name` as `Integer` (old) or `String` (new) is in `sig/demo.rbs`,
-/// which YARD does not read, so the two pages are identical.
-const CLIENT_PAGE: &str = r#"<!DOCTYPE html>
+/// One YARD page of `Demo::Client`, as `yard doc` writes it when it reads `sig/demo.rbs`: `greet`'s
+/// heading has no parameter list, and its RBS parameter type shows as an unnamed `@param` tag. The
+/// benchmark's old side types it `Integer`, its new side `String`.
+fn client_page(param: &str) -> String {
+    format!(
+        r#"<!DOCTYPE html>
 <html>
-<head><meta charset="utf-8"><title>Class: Client &mdash; Documentation by YARD 0.9.46</title></head>
+<head><meta charset="utf-8"><title>Class: Demo::Client &mdash; Documentation by YARD 0.9.46</title></head>
 <body>
 <div id="content">
-<h1>Class: Client</h1>
-<dl><dt>Inherits:</dt><dd><span class="inheritName">Object</span></dd></dl>
+<h1>Class: Demo::Client</h1>
 <h2>Instance Method Details</h2>
 <div class="method_details first">
-<h3 class="signature first" id="greet-instance_method">#<strong>greet</strong>(name)
-&nbsp;&#x21d2; <tt>Object</tt></h3>
-<div class="docstring"><div class="docstring">Returns the name.</div></div>
+<h3 class="signature first" id="greet-instance_method">#<strong>greet</strong>
+&nbsp;&#x21d2; <tt>String</tt></h3>
+<div class="docstring"><div class="discussion"></div></div>
+<div class="tags">
+<p class="tag_title">Parameters:</p>
+<ul class="param"><li><span class='name'></span><span class='type'>(<tt>{param}</tt>)</span></li></ul>
+<p class="tag_title">Returns:</p>
+<ul class="return"><li><span class='type'>(<tt>String</tt>)</span></li></ul>
+</div>
 </div>
 </div>
 </body>
-</html>"#;
+</html>"#
+    )
+}
 
 /// The benchmark case 22: `greet`'s parameter changes from `Integer` to `String` in the RBS
-/// signature only. The YARD pages of both sides are identical, so the HTML cannot show the change.
+/// signature, which YARD shows as the type of the unnamed parameter.
 #[test]
-#[ignore = "IMPOSSIBLE_HTML: the type lives only in sig/demo.rbs, and YARD pages do not show it"]
 fn an_rbs_only_parameter_type_narrowing_is_a_finding() {
-    let old = adapt_html(&[CLIENT_PAGE]).unwrap();
-    let new = adapt_html(&[CLIENT_PAGE]).unwrap();
+    let old = adapt_html(&[&client_page("Integer")]).unwrap();
+    let new = adapt_html(&[&client_page("String")]).unwrap();
     let found = run("PARAMETER_TYPE_CHANGED", &old, &new);
     assert!(
         messages(&found).iter().any(|m| m.contains("greet")),

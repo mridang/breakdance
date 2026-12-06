@@ -1,12 +1,12 @@
-# super-ast
+# breakdance
 
 Detect breaking API changes across languages. Each language's own documentation tool writes the
 public API as HTML; a Rust binary reads that output and
 normalises it into one language-agnostic snapshot that can be checked and queried.
 
 ```
-your project ──(language tool)──▶ tool output ──(super-ast import)──▶ snapshot.json ──▶ check
-                                                                 └─(super-ast ir import)─▶ IR database ──▶ ir check
+your project ──(language tool)──▶ tool output ──(breakdance import)──▶ snapshot.json ──▶ check
+                                                                 └─(breakdance ir import)─▶ IR database ──▶ ir check
 ```
 
 The Rust binary never spawns a process and never needs a language runtime. Generating the
@@ -15,12 +15,12 @@ tool output is a normal step in the project's own toolchain (the commands below)
 ## Using the binary
 
 ```bash
-super-ast import <language> <input>... [-o snapshot.json]
-super-ast check <snapshot.json>... [--policy policy.toml] [--reporter <name>[:<path>]]... [--all-reaching]
-super-ast verify <input>... <language> [--format html] [--examples N]
-super-ast ir import <language> <input>... [--format html] --db <file.db>
-super-ast ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> [--reporter <name>[:<path>]]...
-super-ast ir rules --language <language>
+breakdance import <language> <input>... [-o snapshot.json]
+breakdance check <snapshot.json>... [--policy policy.toml] [--reporter <name>[:<path>]]... [--all-reaching]
+breakdance verify <input>... <language> [--format html] [--examples N]
+breakdance ir import <language> <input>... [--format html] --db <file.db>
+breakdance ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> [--reporter <name>[:<path>]]...
+breakdance ir rules --language <language>
 ```
 
 `<language>` is one of: `java dotnet php python ruby typescript go rust swift dart`. `import` takes one
@@ -51,18 +51,18 @@ is breaking. `ir rules` lists those rules. The rules for each language are in `s
 The flag can repeat, and one value can list several reporters separated by commas. Several reporters can run at once, each to its own destination:
 
 ```bash
-super-ast check snapshot.json --reporter console --reporter sarif:build/api.sarif
-super-ast check snapshot.json --reporter console,sarif:build/api.sarif   # the same, in one flag
+breakdance check snapshot.json --reporter console --reporter sarif:build/api.sarif
+breakdance check snapshot.json --reporter console,sarif:build/api.sarif   # the same, in one flag
 ```
 
-Without a path, `console`, `github` and `json` write to stdout, and `sarif` writes `super-ast.sarif` in the current directory. Give `sarif:-` to send the log to stdout, or name another file with `sarif:<path>`; missing parent directories are created. At most one reporter may write to stdout, except that `github` may share it with `console`. Two reporters cannot write the same file. An unknown reporter name is a usage error (exit `2`) that lists the valid names. Exit codes do not change: `0` clean, `1` findings, `2` usage or I/O error.
+Without a path, `console`, `github` and `json` write to stdout, and `sarif` writes `breakdance.sarif` in the current directory. Give `sarif:-` to send the log to stdout, or name another file with `sarif:<path>`; missing parent directories are created. At most one reporter may write to stdout, except that `github` may share it with `console`. Two reporters cannot write the same file. An unknown reporter name is a usage error (exit `2`) that lists the valid names. Exit codes do not change: `0` clean, `1` findings, `2` usage or I/O error.
 
 A GitHub Actions job can annotate the pull request and upload the SARIF log to code scanning:
 
 ```yaml
 - name: Check breaking changes
   run: >-
-    super-ast ir check old.db#1 new.db#2 --language go
+    breakdance ir check old.db#1 new.db#2 --language go
     --reporter github --reporter sarif:results.sarif
 - name: Upload SARIF
   if: always()
@@ -87,7 +87,7 @@ A rule that already names a location keeps it while the symbol still exists in t
 Paths in the documentation are relative to the package that was documented. When that package is not at the root of the repository, give `--source-root <dir>` to `check` or `ir check`, and every reported path gets `<dir>` in front, `/`-separated and without `./`, so it matches the repository root as GitHub and SARIF expect:
 
 ```bash
-super-ast ir check old.db#1 new.db#2 --language go --source-root packages/client \
+breakdance ir check old.db#1 new.db#2 --language go --source-root packages/client \
   --reporter github --reporter sarif:results.sarif
 ```
 
@@ -108,7 +108,7 @@ below assume this repository is checked out at `$SUPER_AST`. Sample outputs are 
 | .NET | DocFX `build` (`docfx`) | built DLLs (`dotnet build`) | HTML |
 | PHP | phpDocumentor default HTML template | sources | HTML |
 | Python | mkdocstrings-python pages | a mkdocs site with the Python handler | HTML |
-| Ruby | YARD `doc` | sources | HTML |
+| Ruby | YARD `doc` or RDoc 8 Aliki theme (`rdoc`) | sources | HTML |
 | TypeScript | TypeDoc `--html` | sources + tsconfig | HTML |
 | Go | pkgsite HTML (`golang.org/x/pkgsite` v0.7.0, pkg.go.dev layout) | module served locally | HTML |
 | Rust | HTML of stable `cargo doc` | a lib crate | HTML |
@@ -119,7 +119,7 @@ below assume this repository is checked out at `$SUPER_AST`. Sample outputs are 
 ```bash
 # project root; needs jdk in devbox. Put dependency jars on -cp when the sources use them.
 devbox run -- javadoc -quiet -package -d html-out <sources>
-super-ast import java html-out
+breakdance import java html-out
 ```
 The directory's class pages and `constant-values.html` are read, and `ext.html_omits` on each symbol lists
 what the pages do not show (`@hidden`/`@internal` tags, annotations javadoc does not print,
@@ -132,7 +132,7 @@ devbox run -- dotnet build src/<Project> -c Release -f <tfm> -o bin
 # docfx.json: metadata from bin/<Assembly>.dll with includePrivateMembers and disableDefaultFilter
 # (see tests/fixtures/dotnet/leakdemo/docfx.json); build writes one page per type to site/api
 devbox run -- docfx docfx.json
-super-ast import dotnet site/api
+breakdance import dotnet site/api
 ```
 One run per target framework. Only the type pages are read; namespace pages, the table of contents and the
 index are skipped. Visibility and EditorBrowsable filtering are applied by the adapter, which is why the
@@ -143,7 +143,7 @@ they are recorded as `ext.value_unrendered` (see `src/languages/dotnet/mod.rs`).
 ```bash
 # phpDocumentor (phpDocumentor.phar) from the project root; the default template writes the HTML to out/
 devbox run -- php phpDocumentor.phar -d src -t out
-super-ast import php out/classes out/files
+breakdance import php out/classes out/files
 ```
 The class pages in `out/classes` and the file pages in `out/files` are the only PHP input, and they are read
 as written.
@@ -152,27 +152,26 @@ as written.
 ```bash
 # upstream command, not run in this repo: build a mkdocs site that uses the mkdocstrings Python handler
 mkdocs build
-super-ast import python site
+breakdance import python site
 ```
 The input is the HTML page that mkdocstrings-python renders for each module (see `src/languages/python/mod.rs`). Pages
 that hold no module object, such as the site index, are skipped. The repo has no HTML sample for Python yet.
 
 ### Ruby
 ```bash
-# ruby in devbox; yard in a project-local GEM_HOME
-devbox run -- yard doc -o doc 'lib/**/*.rb'
-super-ast import ruby doc --format html
+# ruby in devbox; yard or rdoc in a project-local GEM_HOME
+devbox run -- yard doc -o doc 'lib/**/*.rb' 'sig/**/*.rbs'
+devbox run -- rdoc -o doc --visibility=private lib sig
+breakdance import ruby doc --format html
 ```
-This reads the default template of YARD 0.9.x. It has no RBS, so signatures, RBS-only types and overloads
-are absent, and protected and private members appear only when yard doc runs with `--protected --private`.
-A sample is in `tests/fixtures/ruby/samples/yard-html`.
+The import reads the directory's pages with the reader their generator names: `yard doc`'s default template, or RDoc 8's Aliki theme (Darkfish is not read, as RDoc 9 removes it). YARD 0.9.40+ puts RBS types on the page when it reads `sig/*.rbs`. RDoc shows the first RBS overload of each method and attribute type. Neither shows RBS-only overloads, and protected and private members appear only when the tool runs with its visibility flags (`--protected --private` for YARD, `--visibility=private` for RDoc). A YARD sample is in `tests/fixtures/ruby/samples/yard-html`.
 
 ### TypeScript
 ```bash
 # nodejs in devbox; npm install typedoc project-locally
 devbox run -- npx typedoc --html out/typedoc --entryPoints src/index.ts --tsconfig tsconfig.json \
   --skipErrorChecking --excludeInternal false --excludePrivate false --excludeProtected false
-super-ast import typescript out/typedoc --format html
+breakdance import typescript out/typedoc --format html
 ```
 The entry point must be inside the tsconfig `include`. One run per `package.json` export subpath.
 `tests/fixtures/typescript/leakdemo/run-html.sh` runs this for the leak demo. HTML has no column numbers, and it
@@ -186,7 +185,7 @@ interface's call-signature location. The TypeDoc pin is the one in `tests/fixtur
 devbox run -- sh -c 'GOBIN="$PWD/.gobin" go install golang.org/x/pkgsite/cmd/pkgsite@v0.7.0'
 devbox run -- .gobin/pkgsite -http=localhost:8087 /path/to/module &
 curl "http://localhost:8087/<module path>" > pkg.html    # one page per package; repeat per package
-super-ast import go pkg.html
+breakdance import go pkg.html
 ```
 Pages are the only input. pkgsite shows only exported API, so unexported types are not seen (see `src/languages/go/mod.rs`).
 The host GOOS/GOARCH decides what pkgsite sees; run once per target platform if the API differs.
@@ -195,7 +194,7 @@ The host GOOS/GOARCH decides what pkgsite sees; run once per target platform if 
 ```bash
 devbox run -- cargo doc --no-deps --lib
 # output: target/doc/<crate>/   (add --features / --all-features / -p <crate> as needed)
-super-ast import rust target/doc/<crate>/
+breakdance import rust target/doc/<crate>/
 ```
 Binary-only crates have no API, so there is nothing to document. Pass the directory, not `index.html`.
 The HTML is read as stable `cargo doc` writes it; no nightly toolchain is needed.
@@ -206,13 +205,13 @@ pages are the ones with a `.topictitle` and an eyebrow such as `Instance Method`
 sample; the leak-demo snapshot is `tests/fixtures/swift/snapshots/leakdemo-swift.json`. The command that writes
 the pages is upstream's Swift-DocC tooling and is not run in this repo, so it is not given here.
 ```bash
-super-ast import swift <docc-html-dir> -o swift.snapshot.json
+breakdance import swift <docc-html-dir> -o swift.snapshot.json
 ```
 
 ### Dart
 ```bash
 devbox run -- bash -c 'cd <pkg_dir> && dart pub get && dart doc'
-super-ast import dart <pkg_dir>/doc/api
+breakdance import dart <pkg_dir>/doc/api
 ```
 Run `dart pub get` in the target package first. `dart doc` writes its HTML under `doc/api` by default, and
 those pages are the input. A sample is in `tests/fixtures/dart/samples/leakdemo-html`.
@@ -220,8 +219,8 @@ those pages are the input. A sample is in `tests/fixtures/dart/samples/leakdemo-
 ## Step 2: import
 
 ```bash
-super-ast import java html-out -o java.snapshot.json
-super-ast check java.snapshot.json --policy policy.toml
+breakdance import java html-out -o java.snapshot.json
+breakdance check java.snapshot.json --policy policy.toml
 ```
 
 ## Policy
@@ -301,7 +300,7 @@ Python needs mkdocstrings `show_source` turned on. mkdocstrings-python 2.0.11 dr
 
 ```
 src/model/           shared snapshot schema
-src/check/           policy, SQLite engine and report for `super-ast check`
+src/check/           policy, SQLite engine and report for `breakdance check`
 src/ir/              normalised IR tables, the typed breakage rules and the `ir` command
 src/reporters/       console, sarif, github and json reporters for the findings of `check` and `ir check`
 src/store/           SQLite store of raw inputs and snapshot facts (`import --db`, `verify`)

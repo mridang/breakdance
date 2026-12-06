@@ -7,6 +7,7 @@
 
 use super::doc::Doc;
 use super::page::{Block, Constant, Namespace};
+use super::parser::Generator;
 use super::types::Types;
 use crate::base::convert::{Ext, SnapshotBuilder};
 use crate::model::{
@@ -56,8 +57,14 @@ impl<'a> Conversion<'a> {
         !noisy && !matches!(ns.id().split("::").next(), Some("RSpec" | "Minitest"))
     }
 
-    /// The snapshot of the namespaces, with `source` as its source and `notes` among its notes.
-    pub(crate) fn snapshot(&self, source: SourceInfo, notes: Vec<Unresolved>) -> Snapshot {
+    /// The snapshot of the namespaces, with `source` as its source and `notes` among its notes. The
+    /// `generator` says which of the HTML's own gaps each symbol records.
+    pub(crate) fn snapshot(
+        &self,
+        generator: Generator,
+        source: SourceInfo,
+        notes: Vec<Unresolved>,
+    ) -> Snapshot {
         let methods = self.methods();
         let defined: BTreeSet<String> = methods.keys().cloned().collect();
         let symbols: BTreeMap<String, Symbol> = self
@@ -77,7 +84,7 @@ impl<'a> Conversion<'a> {
             .symbols(
                 Self::located(Self::settled(symbols))
                     .into_values()
-                    .map(Self::lacking),
+                    .map(|symbol| Self::lacking(symbol, generator)),
             )
             .notes(notes.into_iter().chain(unresolved))
             .keep_duplicate_notes()
@@ -274,23 +281,47 @@ impl<'a> Conversion<'a> {
     fn signature(&self, block: Block<'_>, doc: &Doc<'_>, ctor: bool) -> Signature {
         let owner = block.owner();
         let parse = |types: &[String]| self.types.parse(&Types::rbs(types), owner);
-        let typed = |kind: &str, name: Option<&str>| doc.types(kind, name).map(parse);
-        let params = block.params().into_iter().map(|p| {
-            let kind = p.kind();
-            Param {
-                name: p.name().to_string(),
-                kind,
-                ty: typed("param", Some(p.name())).filter(|_| kind != ParamKind::Block),
-                optional: p.default.is_some()
-                    || matches!(
+        let typed = |kind: &str, name: Option<&str>| doc.types(kind, name).map(|t| parse(&t));
+        let heading = block.params();
+        let params: Vec<Param> = if heading.is_empty() {
+            // A page whose heading shows no list (a method only its RBS signature or its
+            // @param tags type) gives the parameters those list, an unnamed one named by position.
+            doc.rbs_params()
+                .into_iter()
+                .enumerate()
+                .map(|(at, p)| Param {
+                    name: p.name.unwrap_or_else(|| format!("arg{}", at + 1)),
+                    kind: ParamKind::Positional,
+                    ty: Some(parse(std::slice::from_ref(&p.ty))),
+                    optional: false,
+                    default: None,
+                })
+                .collect()
+        } else {
+            heading
+                .into_iter()
+                .enumerate()
+                .map(|(at, p)| {
+                    let kind = p.kind();
+                    Param {
+                        name: p.name().to_string(),
                         kind,
-                        ParamKind::Variadic | ParamKind::KeywordVariadic | ParamKind::Block
-                    ),
-                default: p.default,
-            }
-        });
+                        ty: doc
+                            .param_types(at, p.name())
+                            .filter(|_| kind != ParamKind::Block)
+                            .map(|types| parse(&types)),
+                        optional: p.default.is_some()
+                            || matches!(
+                                kind,
+                                ParamKind::Variadic | ParamKind::KeywordVariadic | ParamKind::Block
+                            ),
+                        default: p.default,
+                    }
+                })
+                .collect()
+        };
         Signature {
-            params: params.collect(),
+            params,
             returns: typed("return", None).filter(|_| !ctor),
             throws: doc
                 .raises()
@@ -349,7 +380,13 @@ impl<'a> Conversion<'a> {
         let both = || reader.into_iter().chain(writer);
         let ty = reader
             .and_then(|b| b.doc().types("return", None))
-            .or_else(|| writer.and_then(|b| b.doc().types("param", None)));
+            .or_else(|| {
+                writer.and_then(|b| {
+                    b.doc()
+                        .types("param", None)
+                        .or_else(|| b.doc().types("return", None))
+                })
+            });
         let symbol = Symbol {
             parent: Some(last.owner().to_string()),
             modifiers: Self::modifiers(&[
@@ -363,7 +400,7 @@ impl<'a> Conversion<'a> {
                     .find_map(|(b, _)| b.visibility())
                     .or(Some("public")),
             ),
-            ty: ty.map(|t| self.types.parse(&Types::rbs(t), last.owner())),
+            ty: ty.map(|t| self.types.parse(&Types::rbs(&t), last.owner())),
             docs: both().find_map(|b| b.doc().clean()),
             internal: both().any(|b| b.doc().internal()),
             deprecated: both().find_map(|b| b.doc().deprecation(b.listed_deprecated())),
@@ -514,16 +551,23 @@ impl<'a> Conversion<'a> {
             .collect()
     }
 
-    /// The symbol with the `html_lacks` entry its kind needs: what YARD's HTML leaves out.
-    fn lacking(symbol: Symbol) -> Symbol {
-        let lacks: &[&str] = match symbol.kind {
-            Kind::Class | Kind::Mixin => &["line", "rbs_declaration"],
-            Kind::Constant => &["rbs_type"],
-            Kind::Method | Kind::Constructor | Kind::Property => {
+    /// The symbol with the `html_lacks` entry its kind needs: what the generator's HTML leaves out.
+    /// YARD's HTML shows no RBS, while RDoc's shows the first overload of each method and
+    /// attribute.
+    fn lacking(symbol: Symbol, generator: Generator) -> Symbol {
+        let lacks: &[&str] = match (symbol.kind, generator) {
+            (Kind::Class | Kind::Mixin, _) => &["line", "rbs_declaration"],
+            (Kind::Constant, _) => &["rbs_type"],
+            (Kind::Method | Kind::Constructor, Generator::Yard) => {
                 &["rbs_signature", "rbs_overloads"]
             }
+            (Kind::Method | Kind::Constructor, Generator::Rdoc) => &["rbs_overloads"],
+            (Kind::Property, Generator::Yard) => &["rbs_signature", "rbs_overloads"],
             _ => return symbol,
         };
+        if lacks.is_empty() {
+            return symbol;
+        }
         Ext::new()
             .texts("html_lacks", lacks.iter().map(|l| l.to_string()).collect())
             .apply(symbol)

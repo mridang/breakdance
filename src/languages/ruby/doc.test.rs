@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::base::html::Page;
+use crate::base::html::spec::{Value, Values};
 
 /// The docstring text of the first `div` of an HTML fragment.
 fn docstring(html: &str) -> Option<String> {
@@ -54,5 +55,37 @@ fn a_flag_alone_records_a_bare_deprecation() {
     assert_eq!(
         doc.deprecation(true).map(|d| d.message),
         Some(None::<String>)
+    );
+}
+
+/// A member whose page shows an RBS signature.
+fn signed(signature: &str) -> Member {
+    let values: Values = [("text", Value::Text(signature.to_string()))]
+        .into_iter()
+        .collect();
+    Member::new("method", Values::default()).with_children(vec![Member::new("signature", values)])
+}
+
+/// An unnamed RBS parameter is paired with the heading's parameter at its position, and a named
+/// one by its name.
+#[test]
+fn an_rbs_parameter_pairs_by_name_or_position() {
+    let member = signed("(String, Integer size) -> void");
+    let doc = Doc::of(&member);
+    assert_eq!(doc.param_types(0, "name"), Some(vec!["String".to_string()]));
+    assert_eq!(
+        doc.param_types(1, "size"),
+        Some(vec!["Integer".to_string()])
+    );
+    assert_eq!(doc.param_types(2, "other"), None);
+}
+
+/// The RBS return type is the return type when no tag gives one.
+#[test]
+fn the_rbs_return_is_the_return_type() {
+    let member = signed("(Integer) -> String");
+    assert_eq!(
+        Doc::of(&member).types("return", None),
+        Some(vec!["String".to_string()])
     );
 }

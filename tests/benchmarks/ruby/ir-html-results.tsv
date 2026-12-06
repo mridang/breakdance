@@ -20,4 +20,4 @@ id	label	pred	outcome	note
 19-class-to-module	BREAKING	BREAKING	TP	
 20-keyword-removed	BREAKING	BREAKING	TP	
 21-method-moved-to-superclass	COMPATIBLE	NOT_BREAKING	TN	API_CHANGED read Client#hello as removed until the Ruby coverage counted a method that the superclass still provides as kept (coverage.rs)
-22-rbs-param-type-narrowed	BREAKING	NOT_BREAKING	FN	IMPOSSIBLE_HTML: the type lives only in sig/demo.rbs (Integer to String). The YARD pages of old and new are identical apart from the build timestamp, and lib/demo.rb is byte-identical on both sides, so no HTML run can see the change.
+22-rbs-param-type-narrowed	BREAKING	BREAKING	TP	yard 0.9.46 reads sig/*.rbs (rerun 2026-12-06): the RBS type of the unnamed parameter shows as an unnamed @param tag, read by position on the Demo::Client page

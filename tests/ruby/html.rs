@@ -1,6 +1,7 @@
 //! HTML reader tests: the namespace fields, the method headings, and the visibility rules of YARD
-//! pages.
+//! and RDoc pages.
 
 mod methods;
 mod namespaces;
+mod rdoc;
 mod visibility;

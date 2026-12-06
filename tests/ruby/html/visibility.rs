@@ -2,8 +2,8 @@
 //! are detected.
 
 use crate::common::{RICH, sym};
-use super_ast::languages::ruby::parser::adapt_html;
-use super_ast::model::*;
+use breakdance::languages::ruby::parser::adapt_html;
+use breakdance::model::*;
 
 #[test]
 fn html_visibility_is_read_from_the_page_not_from_absence() {
@@ -47,7 +47,8 @@ fn html_input_is_detected_and_needs_class_pages() {
         id=\"content\"><h1>Index</h1></div></body></html>"])
     .unwrap_err();
     assert!(
-        e.to_string().contains("no YARD class or module pages"),
+        e.to_string()
+            .contains("no YARD or RDoc class or module pages"),
         "{e}"
     );
     assert!(adapt_html(&[]).is_err());
