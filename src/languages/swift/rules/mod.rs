@@ -5,6 +5,7 @@
 mod argument_label_changed;
 mod class_final_added;
 mod constant_value_changed;
+pub(crate) mod coverage;
 mod discardable_result_removed;
 mod enum_case_added;
 mod facts;

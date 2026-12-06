@@ -14,13 +14,13 @@ c13_conformance_removed	BREAKING	BREAKING	TP	TYPE_SUPERTYPE_REMOVED
 c14_constraint_added	BREAKING	BREAKING	TP	GENERIC_CONSTRAINT_ADDED
 c15_type_renamed	BREAKING	BREAKING	TP	OBJECT_DECLARATION_REMOVED for Alpha and Beta
 c16_init_added	COMPATIBLE	NOT_BREAKING	TN	no finding
-c17_final_added	COMPATIBLE	NOT_BREAKING	TN	no finding; a public non-open class cannot be subclassed outside its module
+c17_final_added	COMPATIBLE	NOT_BREAKING	TN	no finding; a public class that was not open gaining final is safe (CLASS_FINAL_ADDED exception), judged by Swift coverage
 c18_var_to_let	BREAKING	BREAKING	TP	PROPERTY_READONLY_ADDED; label relabelled to BREAKING, proof in COMPARISON.md
 c19_case_added	BREAKING	BREAKING	TP	ENUM_CASE_ADDED
 c20_typealias_retarget	BREAKING	BREAKING	TP	MEMBER_TYPE_CHANGED
 spm01_remove_func	BREAKING	BREAKING	TP	OBJECT_DECLARATION_REMOVED on foo
-spm02_bar_multi	BREAKING	BREAKING	TP	OBJECT_DECLARATION_REMOVED for bar() and Qux.x
+spm02_bar_multi	BREAKING	BREAKING	TP	OBJECT_DECLARATION_REMOVED for bar() and Qux.x; API_CHANGED type parameters changed T -> T, U (no named rule)
 spm03_nobreak_body	COMPATIBLE	NOT_BREAKING	TN	no finding
 spm04_add_target	COMPATIBLE	NOT_BREAKING	TN	no finding
 spm05_remove_target_from_product	COMPATIBLE	NOT_BREAKING	TN	no finding
-spm06_nonvended_target	COMPATIBLE	BREAKING	IMPOSSIBLE_HTML	OBJECT_DECLARATION_REMOVED for Qux.Qux.x; Qux is in no product, product membership is only in Package.swift and appears in no rendered page, and every other page is identical old and new
+spm06_nonvended_target	COMPATIBLE	BREAKING	IMPOSSIBLE_HTML	OBJECT_DECLARATION_REMOVED for Qux.Qux.x and API_CHANGED type parameters changed T -> T, U; Qux is in no product, product membership is only in Package.swift and appears in no rendered page, and every other page is identical old and new

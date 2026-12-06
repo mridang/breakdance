@@ -66,6 +66,9 @@ pub fn unexplained(
         "typescript" => core::unexplained::findings::<
             crate::languages::typescript::rules::coverage::TypeScriptCoverage,
         >(conn, pair, reported),
+        "swift" => core::unexplained::findings::<crate::languages::swift::rules::coverage::Swift>(
+            conn, pair, reported,
+        ),
         _ => core::unexplained::findings::<core::unexplained::Generic>(conn, pair, reported),
     }
 }
