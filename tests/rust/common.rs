@@ -2,10 +2,12 @@
 
 mod add_like;
 mod hidden_without_paths;
+mod html_findings;
 mod sample;
 mod signature;
 
 pub use add_like::*;
 pub use hidden_without_paths::*;
+pub use html_findings::*;
 pub use sample::*;
 pub use signature::*;

@@ -48,3 +48,28 @@ fn an_enum_whose_discriminants_were_already_undefined_is_not_reported() {
         .push(implements("Drop"));
     assert!(run("ENUM_DISCRIMINANTS_UNDEFINED", &old, &new).is_empty());
 }
+
+/// Benchmark case `enum_discriminant_loss_combinations`, explicit non-unit discriminant cause: the
+/// variant `Explicit() = 2` of a `#[repr(u8)]` enum loses its discriminant. Rustdoc writes no
+/// `= N` for it, so the enum page is byte-identical on both sides.
+#[test]
+#[ignore = "IMPOSSIBLE_HTML: rustdoc writes no `= N` for an explicit discriminant"]
+fn an_explicit_discriminant_that_is_lost_is_breaking() {
+    let page = rd_page(
+        "enum",
+        "Explicit",
+        r#"<div class="main-heading"><h1>Enum <span class="enum">Explicit</span></h1></div>
+<pre class="rust item-decl"><code><div class="code-attribute">#[repr(u8)]</div>pub enum Explicit {
+    Tuple(),
+    Explicit(),
+}</code></pre>
+<h2 id="variants" class="variants section-header">Variants</h2>
+<div class="variants">
+<section id="variant.Tuple" class="variant"><h3 class="code-header">Tuple()</h3></section>
+<section id="variant.Explicit" class="variant"><h3 class="code-header">Explicit()</h3></section>
+</div>"#,
+    );
+    let root = crate_root("enum_discriminant_loss_combinations");
+    let findings = html_findings(&[&root, &page], &[&root, &page]);
+    assert!(any_breaking(&findings), "{findings:?}");
+}
