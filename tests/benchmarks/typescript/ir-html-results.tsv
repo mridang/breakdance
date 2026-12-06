@@ -16,6 +16,6 @@ id	label	pred	outcome	note
 15-added-optional-parameter	COMPATIBLE	NOT_BREAKING	TN	re-measured 2026-12-05 on master: no finding (TypeDoc 0.28.20, TypeScript 5.9.3)
 16-added-exported-function	COMPATIBLE	NOT_BREAKING	TN	
 17-added-class-method	COMPATIBLE	NOT_BREAKING	TN	
-18-return-type-narrowed	COMPATIBLE	NOT_BREAKING	TN	
-19-parameter-type-widened	COMPATIBLE	NOT_BREAKING	TN	
+18-return-type-narrowed	COMPATIBLE	NOT_BREAKING	TN	re-measured 2026-12-06 on master: no finding, the complete comparison's TypeScript coverage reads the narrowing as safe
+19-parameter-type-widened	COMPATIBLE	NOT_BREAKING	TN	re-measured 2026-12-06 on master: no finding, the complete comparison's TypeScript coverage reads the widening as safe
 20-renamed-parameter	COMPATIBLE	NOT_BREAKING	TN	re-measured 2026-12-05 on master: no finding (TypeDoc 0.28.20, TypeScript 5.9.3)
