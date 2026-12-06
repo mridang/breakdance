@@ -95,7 +95,7 @@ impl<'a> RubyChange<'a> {
 
     /// Whether the member is still reachable in the new snapshot, through an ancestor of its class
     /// or as the twin in the other scope, so removing it from its class is not a removal.
-    fn is_moved(self, member: &Symbol) -> bool {
+    pub(crate) fn is_moved(self, member: &Symbol) -> bool {
         let inherited = member.is_any(&MEMBERS)
             && member
                 .parent()

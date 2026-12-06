@@ -2,6 +2,7 @@
 
 mod class_superclass_changed;
 mod constant_value_changed;
+pub(crate) mod coverage;
 mod facts;
 mod internal_marked;
 mod member_static_added;
