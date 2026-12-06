@@ -65,3 +65,33 @@ fn an_item_with_no_attribute_is_not_marked() {
     let source = SourcePage::read(&page(&["#[inline]", "pub fn f() {}"])).unwrap();
     assert!(!source.declares_must_use(2));
 }
+
+#[test]
+fn the_attributes_above_an_item_are_listed_in_source_order() {
+    let source = SourcePage::read(&page(&[
+        "#[target_feature(enable = \"avx2\")]",
+        "#[target_feature(enable = \"fma\")]",
+        "pub unsafe fn f() {}",
+    ]))
+    .unwrap();
+    assert_eq!(
+        source.attributes_above(3),
+        vec![
+            "target_feature(enable = \"avx2\")".to_string(),
+            "target_feature(enable = \"fma\")".to_string(),
+        ]
+    );
+}
+
+#[test]
+fn an_escaped_quote_in_an_attribute_reads_as_a_quote() {
+    let source = SourcePage::read(&page(&[
+        "#[target_feature(enable=&quot;avx2&quot;)]",
+        "pub unsafe fn f() {}",
+    ]))
+    .unwrap();
+    assert_eq!(
+        source.attributes_above(2),
+        vec!["target_feature(enable=\"avx2\")".to_string()]
+    );
+}

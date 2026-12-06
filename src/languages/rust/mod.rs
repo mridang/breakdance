@@ -21,6 +21,8 @@
 //! `TypeParam` for a generic parameter in scope. The root's `ext["html_gaps"]` lists what the
 //! HTML cannot give.
 
+/// Rust type text read into type references.
+mod attribute;
 /// Builds the snapshot from the pages of one crate.
 mod convert;
 /// Declaration text: generics, where-clauses, headings, impl headers and badges.
@@ -31,7 +33,6 @@ mod page;
 pub mod parser;
 /// The Rust breaking-change rules.
 pub mod rules;
-/// Rust type text read into type references.
 mod source_page;
 mod types;
 

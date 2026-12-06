@@ -4,6 +4,7 @@
 //! re-export of the crate's own item lists its path on the first symbol of that id, and symbols
 //! that still share an id are told apart by their kind.
 
+use super::attribute::Attribute;
 use super::decl::{Callable, Generic, Text};
 use super::page::{Element, RustPage};
 use super::source_page::SourcePage;
@@ -173,7 +174,9 @@ impl<'a> Conversion<'a> {
             }
             ("const", _) => vec![Ok(Self::constant(&types, symbol, after))],
             ("static", _) => {
-                let words = once("static").chain(text.contains("static mut").then_some("mut"));
+                let words = once("static")
+                    .chain(text.contains("static mut").then_some("mut"))
+                    .chain(text.contains("unsafe static").then_some("unsafe"));
                 let symbol = Self::constant(&types, symbol, after);
                 vec![Ok(Self::modified(symbol, words.map(String::from)))]
             }
@@ -362,7 +365,13 @@ impl<'a> Conversion<'a> {
         let (supertypes, entries): (Vec<Supertype>, Vec<Value>) = traits.unzip();
         let auto = page.of("auto").into_iter().filter_map(|block| {
             let (_, rest) = Text(block.text("header")).impl_header();
-            Text(rest).around(" for ").map(|(name, _)| name.to_string())
+            let (name, _) = Text(rest).around(" for ")?;
+            (!name.starts_with('!')).then(|| name.to_string())
+        });
+        let negative = page.of("auto").into_iter().filter_map(|block| {
+            let (_, rest) = Text(block.text("header")).impl_header();
+            let (name, _) = Text(rest).around(" for ")?;
+            name.strip_prefix('!').map(String::from)
         });
         let blanket = page
             .of("blanket")
@@ -370,7 +379,11 @@ impl<'a> Conversion<'a> {
             .map(|b| b.text("header").to_string());
         let ext = Ext::new().when(!entries.is_empty(), "trait_impls", Value::Array(entries));
         let ext = Self::listed(
-            Self::listed(ext, "auto_traits", auto),
+            Self::listed(
+                Self::listed(ext, "auto_traits", auto),
+                "auto_traits_negative",
+                negative,
+            ),
             "blanket_impls",
             blanket,
         );
@@ -538,23 +551,52 @@ impl<'a> Conversion<'a> {
         }
     }
 
-    /// The symbol with `must_use` among its modifiers when it is a function or method whose source
-    /// line carries `#[must_use]`. The item page leaves the attribute out of its declaration, so
-    /// the source page of the file is the only page that shows it.
+    /// The symbol with the attributes its source line carries. The item page leaves most of them
+    /// out of its declaration, so the source page of the file is the only page that shows them.
+    /// A function or method gets `must_use` among its modifiers, its enabled target features and
+    /// the name it is exported under; a derive gets its helper attributes; a type gets its `repr`.
     fn marked(&self, symbol: Symbol) -> Symbol {
-        let declared = symbol
+        let texts: Vec<String> = symbol
             .location
             .as_ref()
             .and_then(|at| {
                 let source = self.sources.iter().find(|src| src.file() == at.file)?;
-                Some(source.declares_must_use(at.line?))
+                Some(source.attributes_above(at.line?))
             })
-            .unwrap_or(false);
+            .unwrap_or_default();
+        let read: Vec<Attribute> = texts.iter().map(|text| Attribute::of(text)).collect();
         let callable = matches!(symbol.kind, Kind::Function | Kind::Method);
-        if declared && callable {
+        let must_use = callable && read.iter().any(|a| a.name() == "must_use");
+        let symbol = if must_use {
             Self::modified(symbol, ["must_use".to_string()])
         } else {
             symbol
+        };
+        let exported = read.iter().find_map(|a| Self::exported(a, &symbol.name));
+        let exported = exported.filter(|_| callable);
+        let features = read.iter().flat_map(|a| a.features());
+        let features = features.filter(|_| callable).collect::<Vec<_>>();
+        let helpers = read.iter().flat_map(|a| a.helpers()).collect::<Vec<_>>();
+        let repr = read
+            .iter()
+            .filter(|a| a.name() == "repr")
+            .flat_map(|a| a.arguments())
+            .collect::<Vec<_>>();
+        let ext = Ext::new();
+        let ext = Self::listed(ext, "target_features", features.into_iter());
+        let ext = Self::listed(ext, "exported_name", exported.into_iter());
+        let ext = Self::listed(ext, "derive_helpers", helpers.into_iter());
+        let ext = Self::listed(ext, "repr", repr.into_iter());
+        ext.apply(symbol)
+    }
+
+    /// The name a function is exported under: its `export_name` value, or its own name when it
+    /// is `no_mangle`.
+    fn exported(attribute: &Attribute, name: &str) -> Option<String> {
+        match attribute.name() {
+            "no_mangle" => Some(name.to_string()),
+            "export_name" => attribute.value(),
+            _ => None,
         }
     }
 

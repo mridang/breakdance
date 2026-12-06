@@ -1,8 +1,10 @@
 //! The Rust breakage rules: one struct per rule, in a file named after its id, each comparing the
 //! two snapshots through the shared rules core. The few facts only Rust reads live in `facts`.
 
+mod auto_trait_impl_removed;
 mod constant_value_changed;
 pub(crate) mod coverage;
+mod derive_helper_removed;
 mod enum_discriminant_changed;
 mod enum_discriminants_undefined;
 mod enum_exhaustive_added;
@@ -10,6 +12,7 @@ mod enum_nonexhaustive_added;
 mod enum_nonexhaustive_removed;
 mod enum_variant_added;
 mod enum_variant_field_added;
+mod export_name_changed;
 mod facts;
 mod function_abi_changed;
 mod function_declaration_added;
@@ -17,15 +20,19 @@ mod function_deprecation_added;
 mod function_must_use_added;
 mod function_unsafe_added;
 mod function_unsafe_removed;
+mod generic_parameters_changed;
 mod member_type_changed;
 mod object_kind_changed;
 mod object_visibility_narrowed;
 mod parameter_declaration_removed;
 mod parameter_required_added;
 mod parameter_type_changed;
+mod repr_transparent_removed;
 mod return_type_changed;
 mod struct_exhaustive_added;
+mod struct_kind_changed;
 mod struct_opaque_added;
+mod target_feature_added;
 mod trait_constant_added;
 mod trait_deprecation_added;
 mod trait_dyn_removed;
@@ -44,7 +51,9 @@ mod variant_deprecation_added;
 pub use crate::ir::rules::core::query::shapes::{AttributeQuery, ModifierQuery, RelationQuery};
 
 use crate::ir::rule::Rule;
+use auto_trait_impl_removed::AutoTraitImplRemoved;
 use constant_value_changed::ConstantValueChanged;
+use derive_helper_removed::DeriveHelperRemoved;
 use enum_discriminant_changed::EnumDiscriminantChanged;
 use enum_discriminants_undefined::EnumDiscriminantsUndefined;
 use enum_exhaustive_added::EnumExhaustiveAdded;
@@ -52,21 +61,26 @@ use enum_nonexhaustive_added::EnumNonexhaustiveAdded;
 use enum_nonexhaustive_removed::EnumNonexhaustiveRemoved;
 use enum_variant_added::EnumVariantAdded;
 use enum_variant_field_added::EnumVariantFieldAdded;
+use export_name_changed::ExportNameChanged;
 use function_abi_changed::FunctionAbiChanged;
 use function_declaration_added::FunctionDeclarationAdded;
 use function_deprecation_added::FunctionDeprecationAdded;
 use function_must_use_added::FunctionMustUseAdded;
 use function_unsafe_added::FunctionUnsafeAdded;
 use function_unsafe_removed::FunctionUnsafeRemoved;
+use generic_parameters_changed::GenericParametersChanged;
 use member_type_changed::MemberTypeChanged;
 use object_kind_changed::ObjectKindChanged;
 use object_visibility_narrowed::ObjectVisibilityNarrowed;
 use parameter_declaration_removed::ParameterDeclarationRemoved;
 use parameter_required_added::ParameterRequiredAdded;
 use parameter_type_changed::ParameterTypeChanged;
+use repr_transparent_removed::ReprTransparentRemoved;
 use return_type_changed::ReturnTypeChanged;
 use struct_exhaustive_added::StructExhaustiveAdded;
+use struct_kind_changed::StructKindChanged;
 use struct_opaque_added::StructOpaqueAdded;
+use target_feature_added::TargetFeatureAdded;
 use trait_constant_added::TraitConstantAdded;
 use trait_deprecation_added::TraitDeprecationAdded;
 use trait_dyn_removed::TraitDynRemoved;
@@ -122,5 +136,12 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(TraitSealedRemoved),
         Box::new(ConstantValueChanged),
         Box::new(TypeLifetimeParamsChanged),
+        Box::new(GenericParametersChanged),
+        Box::new(AutoTraitImplRemoved),
+        Box::new(DeriveHelperRemoved),
+        Box::new(ExportNameChanged),
+        Box::new(ReprTransparentRemoved),
+        Box::new(StructKindChanged),
+        Box::new(TargetFeatureAdded),
     ]
 }

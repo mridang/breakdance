@@ -43,6 +43,11 @@ impl SourcePage {
                 (_, None) => String::new(),
             })
             .collect::<String>()
+            .replace("&quot;", "\"")
+            .replace("&#39;", "'")
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&amp;", "&")
             .trim()
             .to_string()
     }
@@ -52,15 +57,29 @@ impl SourcePage {
         &self.file
     }
 
-    /// Whether the item declared on `line` carries `#[must_use]`: an attribute above it, with only
-    /// other attributes, blank lines and comments between, names it.
+    /// Whether the item declared on `line` carries `#[must_use]`.
     pub(crate) fn declares_must_use(&self, line: u32) -> bool {
+        self.attributes_above(line)
+            .iter()
+            .any(|attribute| attribute.starts_with("must_use"))
+    }
+
+    /// The attributes of the item declared on `line`, each without its `#[` and `]`, in source
+    /// order. The attributes sit above the item, with only other attributes, blank lines and
+    /// comments between them.
+    pub(crate) fn attributes_above(&self, line: u32) -> Vec<String> {
         let item = (line as usize).saturating_sub(1).min(self.lines.len());
-        self.lines[..item]
+        let above: Vec<&String> = self.lines[..item]
             .iter()
             .rev()
             .take_while(|text| text.is_empty() || text.starts_with("#[") || text.starts_with("//"))
-            .any(|text| text.starts_with("#[must_use"))
+            .collect();
+        above
+            .into_iter()
+            .rev()
+            .filter_map(|text| text.strip_prefix("#[")?.strip_suffix(']'))
+            .map(String::from)
+            .collect()
     }
 }
 
