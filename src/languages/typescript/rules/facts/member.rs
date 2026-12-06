@@ -2,7 +2,7 @@
 //! answers.
 
 use super::group::Group;
-use super::type_text::TypeText;
+use super::type_text::{Aliases, TypeText};
 use crate::ir::load::map_modifier;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::param::Param;
@@ -43,6 +43,10 @@ pub(crate) trait Member {
 
     /// A hit at this symbol under its path as a reader sees it: `greet`, `Store.get`.
     fn hit(&self, detail: impl Into<String>) -> Hit;
+
+    /// The definition of the type alias `name` that the importer recorded on this symbol, for the
+    /// names its declared types use. None when the symbol does not record it.
+    fn alias_text(&self, name: &str) -> Option<String>;
 }
 
 impl Member for Symbol {
@@ -90,6 +94,11 @@ impl Member for Symbol {
         let shown = path.strip_prefix('.').unwrap_or(&path).to_string();
         Hit::about(self, detail.into()).with_symbol(shown)
     }
+
+    fn alias_text(&self, name: &str) -> Option<String> {
+        let text = self.shape().attribute(&format!("ext.type_alias.{name}"))?;
+        serde_json::from_str(text).ok()
+    }
 }
 
 /// The TypeScript facts of a parameter: whether it is a rest parameter, and whether a new type
@@ -102,8 +111,9 @@ pub(crate) trait Passing {
     fn is_required(&self) -> bool;
 
     /// Whether this parameter's type is assignable to the type of `newer`, so the change widens
-    /// it. A parameter without a type on either side is never widened.
-    fn widens_to(&self, newer: &Param) -> bool;
+    /// it, with the type aliases in either type expanded through `aliases`. A parameter without a
+    /// type on either side is never widened.
+    fn widens_to(&self, newer: &Param, aliases: &dyn Aliases) -> bool;
 }
 
 impl Passing for Param {
@@ -115,9 +125,11 @@ impl Passing for Param {
         !self.is_optional() && !self.is_rest()
     }
 
-    fn widens_to(&self, newer: &Param) -> bool {
+    fn widens_to(&self, newer: &Param, aliases: &dyn Aliases) -> bool {
         match (self.type_text(), newer.type_text()) {
-            (Some(old), Some(new)) => TypeText::new(old).assignable_to(&TypeText::new(new)),
+            (Some(old), Some(new)) => {
+                TypeText::new(old).assignable_with(&TypeText::new(new), aliases)
+            }
             _ => false,
         }
     }

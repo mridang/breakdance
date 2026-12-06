@@ -2,6 +2,7 @@
 //! with a root member written `.name`, not by qualified name, so a changed signature is not a
 //! removal.
 
+pub(crate) mod coverage;
 mod facts;
 
 pub mod class_abstract_added;
@@ -25,6 +26,7 @@ mod prelude;
 pub mod property_required_changed;
 pub mod property_type_changed;
 pub mod return_type_changed;
+pub mod type_alias_changed;
 pub mod type_supertype_removed;
 
 pub use class_abstract_added::ClassAbstractAdded;
@@ -47,6 +49,7 @@ pub use parameter_type_changed::ParameterTypeChanged;
 pub use property_required_changed::PropertyRequiredChanged;
 pub use property_type_changed::PropertyTypeChanged;
 pub use return_type_changed::ReturnTypeChanged;
+pub use type_alias_changed::TypeAliasChanged;
 pub use type_supertype_removed::TypeSupertypeRemoved;
 
 use crate::ir::rule::Rule;
@@ -75,5 +78,6 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(ParameterKindChanged),
         Box::new(PropertyTypeChanged),
         Box::new(ObjectInternalAdded),
+        Box::new(TypeAliasChanged),
     ]
 }

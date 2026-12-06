@@ -11,6 +11,7 @@ mod bases;
 mod helpers;
 mod interfaces;
 mod internal;
+mod object_literal;
 mod parameter_defaults;
 mod parameter_types;
 mod parameters;
@@ -20,6 +21,7 @@ mod removal;
 mod returns;
 mod runner;
 mod statics;
+mod type_aliases;
 mod values;
 mod visibility;
 

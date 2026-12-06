@@ -2,7 +2,7 @@
 
 use super::group::Group;
 use super::member::Member;
-use super::type_text::TypeText;
+use super::type_text::{Aliases, TypeText};
 use crate::ir::rules::core::change::SymbolPair;
 use crate::ir::rules::core::param::Param;
 use crate::ir::rules::core::symbol::Symbol;
@@ -34,6 +34,9 @@ pub(crate) trait TypeScriptPair<'a> {
     /// new type is not assignable to the old one.
     fn changed_return(self) -> Option<String>;
 
+    /// The type aliases either side records, to expand names in the two type texts with.
+    fn aliases(self) -> Lookup<'a>;
+
     /// The bases the old member had, in position order, that the new member no longer lists.
     /// A base is named by the target it resolves to, else by its written text.
     fn dropped_bases(self) -> Vec<&'a str>;
@@ -46,6 +49,23 @@ pub(crate) trait TypeScriptPair<'a> {
 
     /// The new parameters whose position the old side did not have.
     fn added_params(self) -> Vec<&'a Param>;
+}
+
+/// The type aliases of one pair: the definitions either side records for a name.
+#[derive(Clone, Copy)]
+pub(crate) struct Lookup<'a> {
+    /// The old member.
+    old: &'a Symbol,
+    /// The new member.
+    new: &'a Symbol,
+}
+
+impl Aliases for Lookup<'_> {
+    fn definition(&self, name: &str) -> Option<String> {
+        self.old
+            .alias_text(name)
+            .or_else(|| self.new.alias_text(name))
+    }
 }
 
 impl<'a> TypeScriptPair<'a> for SymbolPair<'a> {
@@ -78,8 +98,15 @@ impl<'a> TypeScriptPair<'a> for SymbolPair<'a> {
 
     fn changed_return(self) -> Option<String> {
         let (old, new) = (self.old.returns()?, self.new.returns()?);
-        let narrowed = TypeText::new(new).assignable_to(&TypeText::new(old));
+        let narrowed = TypeText::new(new).assignable_with(&TypeText::new(old), &self.aliases());
         (old != new && !narrowed).then(|| format!("{old} -> {new}"))
+    }
+
+    fn aliases(self) -> Lookup<'a> {
+        Lookup {
+            old: self.old,
+            new: self.new,
+        }
     }
 
     fn dropped_bases(self) -> Vec<&'a str> {

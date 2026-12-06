@@ -86,3 +86,43 @@ Base.n</p></aside></section>"#;
     let n = s.symbols.iter().find(|s| s.id == "Sub#n").unwrap();
     assert_eq!(n.ext["inherited_from"], "Base#n");
 }
+
+#[test]
+fn a_variable_typed_by_an_object_literal_becomes_its_members() {
+    let body =
+        r#"<div class="tsd-signature">default: { publish(a: X): void; retries?: number; }</div>"#;
+    let s = snapshot(&[("default", "Variable default", body)]);
+    let [owner, publish, retries] = &s.symbols[..] else {
+        panic!("expected the variable and its two members");
+    };
+    assert_eq!(owner.ty, None);
+    assert_eq!(owner.ext["object_literal"], true);
+    assert_eq!(
+        (publish.id.as_str(), publish.kind, publish.parent.as_deref()),
+        ("default.publish", Kind::Method, Some("default"))
+    );
+    let sig = publish.signature.as_ref().unwrap();
+    assert_eq!(sig.returns.as_ref().unwrap().text, "void");
+    assert_eq!(sig.params[0].name, "a");
+    assert_eq!(
+        (retries.id.as_str(), retries.kind),
+        ("default.retries", Kind::Property)
+    );
+    assert_eq!(retries.modifiers, vec!["optional"]);
+    assert_eq!(retries.ty.as_ref().unwrap().text, "number");
+}
+
+#[test]
+fn a_symbol_records_the_definition_of_each_alias_its_types_name() {
+    let alias = r#"<div class="tsd-signature">ReleaseType: "major" | "minor"</div>"#;
+    let run = concat!(
+        r#"<ul class="tsd-signatures"><li><div class="tsd-signature">"#,
+        "run(): Promise&lt;ReleaseType | null&gt;</div></li></ul>"
+    );
+    let s = snapshot(&[
+        ("ReleaseType", "Type Alias ReleaseType", alias),
+        ("run", "Function run", run),
+    ]);
+    let run = s.symbols.iter().find(|s| s.id == "run()").unwrap();
+    assert_eq!(run.ext["type_alias.ReleaseType"], r#""major" | "minor""#);
+}

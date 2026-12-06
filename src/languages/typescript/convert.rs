@@ -4,6 +4,7 @@
 //! order; the pages' own symbols keep theirs.
 
 use super::doc::Doc;
+use super::object::{MemberType, ObjectLiteral, ObjectMember};
 use super::page::{MemberSection, Slot, TsPage};
 use super::signature::SigText;
 use crate::base::convert::{Ext, Scope, SnapshotBuilder};
@@ -11,7 +12,7 @@ use crate::model::{
     Kind, Origin, Param, Signature, Snapshot, SourceInfo, Supertype, Symbol, TypeRef, Unresolved,
     Visibility,
 };
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::iter::once;
 
 /// One conversion: the pages, and the ids they declare, which make a link internal and a
@@ -21,13 +22,24 @@ pub(crate) struct Conversion<'a> {
     pages: &'a [TsPage],
     /// The id of every page.
     known: BTreeSet<String>,
+    /// The type text of every type alias page, by the alias's name.
+    aliases: BTreeMap<String, String>,
 }
 
 impl<'a> Conversion<'a> {
     /// The conversion of the pages.
     pub(crate) fn new(pages: &'a [TsPage]) -> Self {
         let known = pages.iter().map(TsPage::id).collect();
-        Self { pages, known }
+        let aliases = pages.iter().filter(|p| p.kind() == Kind::TypeAlias);
+        let aliases = aliases.filter_map(|page| {
+            let ty = SigText::parse(page.signature()?).ty?;
+            Some((page.name().to_string(), ty))
+        });
+        Self {
+            pages,
+            known,
+            aliases: aliases.collect(),
+        }
     }
 
     /// The snapshot of the pages. The package is the first package a page links to, unless
@@ -42,12 +54,56 @@ impl<'a> Conversion<'a> {
         };
         SnapshotBuilder::new("typescript", package)
             .source(source)
-            .symbols(self.pages.iter().flat_map(|page| self.symbols(page)))
+            .symbols(
+                self.pages
+                    .iter()
+                    .flat_map(|page| self.symbols(page))
+                    .map(|symbol| self.aliased(symbol)),
+            )
             .notes(self.pages.iter().flat_map(Self::notes))
             .keep_duplicate_notes()
             .suffix_only(Self::claimed)
             .suffix_duplicates(|s, n| format!("{}~{n}", s.id))
             .build()
+    }
+
+    /// The symbol with the definition of every type alias its declared types name, the alias
+    /// definitions those name in turn included. The rules expand a name to its definition when
+    /// they compare two types, so a narrowing to a named union is seen as one.
+    fn aliased(&self, symbol: Symbol) -> Symbol {
+        let texts = symbol
+            .ty
+            .iter()
+            .chain(symbol.signature.iter().flat_map(|sig| {
+                sig.returns
+                    .iter()
+                    .chain(sig.params.iter().filter_map(|p| p.ty.as_ref()))
+            }))
+            .map(|ty| ty.text.clone());
+        let mut pending: Vec<String> = texts.flat_map(|t| Self::names(&t)).collect();
+        let mut found: BTreeMap<String, String> = BTreeMap::new();
+        while let Some(name) = pending.pop() {
+            if found.contains_key(&name) {
+                continue;
+            }
+            if let Some(definition) = self.aliases.get(&name) {
+                pending.extend(Self::names(definition));
+                found.insert(name, definition.clone());
+            }
+        }
+        let ext = found.iter().fold(Ext::new(), |ext, (name, definition)| {
+            ext.text(&format!("type_alias.{name}"), definition.clone())
+        });
+        ext.apply(symbol)
+    }
+
+    /// The identifiers in a type text, in order.
+    fn names(text: &str) -> Vec<String> {
+        let words = text.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '$'));
+        words
+            .filter(|word| !word.is_empty())
+            .map(String::from)
+            .collect()
     }
 
     /// True for a member symbol, whose id is suffixed when it repeats one.
@@ -105,15 +161,79 @@ impl<'a> Conversion<'a> {
                 .map(|text| {
                     let sig = SigText::parse(text);
                     let type_params = page.generics().type_params();
-                    Symbol {
-                        ty: Self::type_ref(sig.ty.as_deref(), &Scope::of(&type_params)),
+                    let scope = Scope::of(&type_params);
+                    let symbol = Symbol {
+                        ty: Self::type_ref(sig.ty.as_deref(), &scope),
                         value: sig.value.filter(|_| kind != Kind::TypeAlias),
                         type_params,
                         ..own
+                    };
+                    let literal = sig.ty.as_deref().and_then(ObjectLiteral::parse);
+                    let object = matches!(kind, Kind::Variable | Kind::Constant | Kind::TypeAlias);
+                    match literal.filter(|_| object) {
+                        Some(literal) => Self::object(symbol, &literal, &scope),
+                        None => vec![symbol],
                     }
                 })
-                .into_iter()
-                .collect(),
+                .unwrap_or_default(),
+        }
+    }
+
+    /// A variable or alias whose type is an object literal: the symbol without its type text,
+    /// flagged so its group reads it as the object it is, then one symbol per member. A property
+    /// is a property with its type; a function-typed member is a method with its signature.
+    fn object(owner: Symbol, literal: &ObjectLiteral, scope: &Scope) -> Vec<Symbol> {
+        let owner = Ext::new()
+            .flag("object_literal", true)
+            .apply(Symbol { ty: None, ..owner });
+        let id = owner.id.clone();
+        let members = literal
+            .members()
+            .iter()
+            .map(|m| Self::object_member(&id, m, scope));
+        once(owner).chain(members).collect()
+    }
+
+    /// One member of an object literal type, placed under its owner: id `owner.name`, so its path
+    /// and its qualified name are the same.
+    fn object_member(owner: &str, member: &ObjectMember, scope: &Scope) -> Symbol {
+        let kind = match member.member {
+            MemberType::Property(_) => Kind::Property,
+            MemberType::Method(_) => Kind::Method,
+        };
+        let placed = Symbol {
+            parent: Some(owner.to_string()),
+            visibility: Visibility::Public,
+            modifiers: Self::adding(vec![], "readonly", member.readonly),
+            ..Symbol::new(
+                format!("{owner}.{}", member.name),
+                kind,
+                member.name.as_str(),
+            )
+        };
+        match &member.member {
+            MemberType::Property(ty) => Self::property(placed, ty.clone(), member.optional, scope),
+            MemberType::Method(sig) => Self::object_method(placed, sig, member.optional, scope),
+        }
+    }
+
+    /// A method of an object literal type: its parameters and return type, `optional` when its
+    /// name is marked so.
+    fn object_method(placed: Symbol, sig: &SigText, optional: bool, scope: &Scope) -> Symbol {
+        let params = sig.params.iter().flatten().map(|p| Param {
+            ty: p.ty.clone().map(|t| scope.mark(t)),
+            ..p.clone()
+        });
+        let signature = Signature {
+            params: params.collect(),
+            returns: Self::type_ref(sig.ty.as_deref(), scope),
+            throws: vec![],
+        };
+        Symbol {
+            modifiers: Self::adding(placed.modifiers.clone(), "optional", optional),
+            signature: Some(signature),
+            type_params: sig.type_params(),
+            ..placed
         }
     }
 

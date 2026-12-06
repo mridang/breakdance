@@ -3,6 +3,7 @@
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
 use super_ast::languages::typescript::rules::*;
+use super_ast::model::{Kind, TypeRef};
 
 #[test]
 fn return_changed_type_reports_the_old_and_new_text() {
@@ -32,5 +33,27 @@ fn return_changed_type_ignores_a_narrowing_to_literals() {
         class("Box"),
         callable(Some("Box"), "kind", &[], Some("\"a\" | \"b\"")),
     ]);
+    assert!(run(&ReturnTypeChanged, &old, &new).is_empty());
+}
+
+#[test]
+fn return_changed_type_ignores_a_narrowing_through_a_named_alias() {
+    let mut alias = member(None, "ReleaseType", Kind::TypeAlias);
+    alias.ty = Some(TypeRef::text("\"major\" | \"minor\""));
+    let mut new = callable(
+        Some("Box"),
+        "analyze",
+        &[],
+        Some("Promise<ReleaseType | null>"),
+    );
+    new.ext.insert(
+        "type_alias.ReleaseType".into(),
+        serde_json::json!("\"major\" | \"minor\""),
+    );
+    let old = snapshot(vec![
+        class("Box"),
+        callable(Some("Box"), "analyze", &[], Some("Promise<string | null>")),
+    ]);
+    let new = snapshot(vec![class("Box"), new, alias]);
     assert!(run(&ReturnTypeChanged, &old, &new).is_empty());
 }

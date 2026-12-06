@@ -21,8 +21,11 @@ impl Compare for ParameterTypeChanged {
     fn hits(change: &Change) -> Vec<Hit> {
         change.callable_hits(|pair| {
             let params = pair.same_position_params().into_iter();
+            let aliases = pair.aliases();
             params
-                .filter(|(old, new)| old.type_differs_from(new) && !old.widens_to(new))
+                .filter(move |(old, new)| {
+                    old.type_differs_from(new) && !old.widens_to(new, &aliases)
+                })
                 .map(move |(old, new)| pair.new.hit(old.change_detail(new)))
         })
     }

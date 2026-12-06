@@ -7,6 +7,8 @@
 mod convert;
 /// The documentation of a page or a signature: its comment, labels and sources.
 mod doc;
+/// The members of an object literal type, read into one symbol per member.
+mod object;
 /// The page spec of a TypeDoc declaration page, and the views over what it reads.
 mod page;
 /// The parser entry points: the TypeScript language parser and the HTML adapter.

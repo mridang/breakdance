@@ -41,3 +41,28 @@ fn group_table_matches_the_cozo_kinds() {
     };
     assert_eq!(group(other), Some(Group::Namespace));
 }
+
+/// A symbol of the kind whose shape records the given attribute as the importer does.
+fn with_attribute(kind: SymbolKind, key: &str, value: &str) -> Symbol {
+    let attributes = std::collections::BTreeMap::from([(key.to_string(), value.to_string())]);
+    let shape = crate::ir::rules::core::shape::Shape::new(
+        std::collections::BTreeSet::new(),
+        Vec::new(),
+        Vec::new(),
+        attributes,
+    );
+    Symbol::new(row(kind), None, false, Vec::new()).with_shape(shape)
+}
+
+#[test]
+fn a_variable_or_alias_typed_by_an_object_literal_is_a_container() {
+    let object = "ext.object_literal";
+    let value = with_attribute(SymbolKind::Variable, object, "true");
+    assert_eq!(Group::of(&value), Some(Group::Namespace));
+    let alias = with_attribute(SymbolKind::TypeAlias, object, "true");
+    assert_eq!(Group::of(&alias), Some(Group::Interface));
+    let plain = Symbol::new(row(SymbolKind::Variable), None, false, Vec::new());
+    assert_eq!(Group::of(&plain), Some(Group::Value));
+    let union = Symbol::new(row(SymbolKind::TypeAlias), None, false, Vec::new());
+    assert_eq!(Group::of(&union), Some(Group::TypeAlias));
+}

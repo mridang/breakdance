@@ -42,3 +42,20 @@ fn parameter_changed_type_ignores_a_widening() {
     ));
     assert!(run(&ParameterTypeChanged, &old, &new).is_empty());
 }
+
+#[test]
+fn parameter_changed_type_reports_a_boolean_narrowed_to_true() {
+    let old = client(callable(
+        Some("Client"),
+        "send",
+        &[("retry", "boolean", false)],
+        None,
+    ));
+    let new = client(callable(
+        Some("Client"),
+        "send",
+        &[("retry", "true", false)],
+        None,
+    ));
+    assert_eq!(run(&ParameterTypeChanged, &old, &new).len(), 1);
+}

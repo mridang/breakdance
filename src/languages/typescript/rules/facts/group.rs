@@ -28,6 +28,10 @@ impl Group {
             Some(SymbolKind::Interface) => Group::Interface,
             Some(SymbolKind::Enum) => Group::Enum,
             Some(SymbolKind::EnumMember) => Group::EnumCase,
+            Some(SymbolKind::Variable | SymbolKind::Constant) if Self::object_literal(symbol) => {
+                Group::Namespace
+            }
+            Some(SymbolKind::TypeAlias) if Self::object_literal(symbol) => Group::Interface,
             Some(SymbolKind::TypeAlias) => Group::TypeAlias,
             Some(SymbolKind::Function | SymbolKind::Method | SymbolKind::Constructor) => {
                 Group::Callable
@@ -37,6 +41,12 @@ impl Group {
             None if symbol.source_kind() == "other" => Group::Namespace,
             _ => return None,
         })
+    }
+
+    /// Whether the symbol's type is an object literal whose members the importer read into child
+    /// symbols. Such a value is an object with named members, and such an alias is an interface.
+    pub(crate) fn object_literal(symbol: &Symbol) -> bool {
+        symbol.shape().attribute("ext.object_literal") == Some("true")
     }
 
     /// The group's word as a message shows it.

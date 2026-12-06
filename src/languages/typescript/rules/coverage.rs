@@ -1,0 +1,57 @@
+//! How the complete comparison reads TypeScript: members are paired by path, and the field changes
+//! that the named rules already allow are safe here too, so the two never disagree.
+
+use super::facts::change::TypeScriptChange;
+use super::facts::member::{Member, Passing};
+use super::facts::pair::TypeScriptPair;
+use crate::ir::rules::core::change::{Change, SymbolPair};
+use crate::ir::rules::core::field::{Field, FieldChange};
+use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::rules::core::unexplained::{Coverage, Generic};
+
+/// The TypeScript coverage of the complete comparison.
+pub(crate) struct TypeScriptCoverage;
+
+impl Coverage for TypeScriptCoverage {
+    /// Members are paired by path, `parent.name`, as the named rules pair them.
+    fn pairs(change: &Change) -> Vec<SymbolPair<'_>> {
+        change.paired()
+    }
+
+    /// A public member is removed when nothing sits at its path in the new snapshot, so a changed
+    /// signature (a different qualified name) is not a removal.
+    fn removed(change: &Change) -> Vec<&Symbol> {
+        change.removed_members()
+    }
+
+    /// The generic safe changes, and the ones a named TypeScript rule allows: a return type that
+    /// narrows (or a side with no return type), a parameter type that widens, a value or type
+    /// recorded on one side only, a kind change within one group, and a dropped base that a
+    /// listed base still covers.
+    fn safe(field: &FieldChange, pair: SymbolPair<'_>) -> bool {
+        Generic::safe(field, pair)
+            || match field.field() {
+                Field::Returns => pair.changed_return().is_none(),
+                Field::ParamType(at) => Self::widens(pair, *at),
+                Field::Type | Field::Value => field.before().is_empty() || field.after().is_empty(),
+                Field::Kind => pair.old.group() == pair.new.group(),
+                Field::SupertypeRemoved => pair.dropped_bases().is_empty(),
+                _ => false,
+            }
+    }
+}
+
+impl TypeScriptCoverage {
+    /// Whether the parameter at `at` keeps its type, or its type only widens.
+    fn widens(pair: SymbolPair<'_>, at: i64) -> bool {
+        let aliases = pair.aliases();
+        match (pair.old.parameter_at(at), pair.new.parameter_at(at)) {
+            (Some(old), Some(new)) => !old.type_differs_from(new) || old.widens_to(new, &aliases),
+            _ => false,
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "coverage.test.rs"]
+mod tests;
