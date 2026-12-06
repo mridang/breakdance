@@ -118,7 +118,7 @@ fn a_value_group_gives_each_name() {
     assert_eq!(
         read,
         [
-            ("A", "Mode", "iota"),
+            ("A", "Mode", "0"),
             ("C", "", "1, 2"),
             ("D", "", "1, 2"),
             ("E", "", "'x'")
@@ -153,4 +153,58 @@ fn an_interface_with_unexported_methods_is_sealed() {
     assert!(sealed.sealed);
     let open = TypeDecl::parse("type I interface {\n\tM1()\n}").unwrap();
     assert!(!open.sealed);
+}
+
+/// A function literal reads as the function type it declares, without its body.
+#[test]
+fn a_function_literal_reads_as_its_signature() {
+    let f = Func::literal("func(who []string) string { return \"hi\" }").unwrap();
+    assert_eq!(f.name, "");
+    assert_eq!(pairs(&f.params), [("who", "[]string")]);
+    assert_eq!(pairs(&f.results), [("", "string")]);
+    let bare = Func::literal("func() {\n}").unwrap();
+    assert!(bare.params.is_empty() && bare.results.is_empty());
+    assert!(Func::literal("struct{}{}").is_none());
+    assert!(Func::literal("func() interface{} { return nil }").is_none());
+}
+
+/// A function variable keeps its literal, so its value reads as a function.
+#[test]
+fn a_function_variable_is_read_from_its_literal() {
+    let decls = ValueDecl::parse("var Hello = func(who []string) string {\n\treturn \"hi\"\n}");
+    assert_eq!(decls[0].name, "Hello");
+    assert!(Func::literal(&decls[0].value).is_some());
+}
+
+/// A constant spec without an expression repeats the one before it, with `iota` set to its own
+/// index in the group, so a moved `iota` moves the values.
+#[test]
+fn a_repeated_constant_counts_iota_from_its_own_index() {
+    let values = |text: &str| -> Vec<(String, String, String)> {
+        ValueDecl::parse(text)
+            .into_iter()
+            .map(|v| (v.name, v.ty, v.value))
+            .collect()
+    };
+    let before = values("const (\n\tTierA Tier = iota\n\tTierB\n\tTierC\n)");
+    let after = values("const (\n\tTierB Tier = iota\n\tTierA\n\tTierC\n)");
+    let pick = |all: &[(String, String, String)], name: &str| {
+        all.iter().find(|(n, _, _)| n == name).unwrap().2.clone()
+    };
+    assert_eq!(pick(&before, "TierA"), "0");
+    assert_eq!(pick(&before, "TierB"), "1");
+    assert_eq!(pick(&after, "TierA"), "1");
+    assert_eq!(pick(&after, "TierB"), "0");
+    assert_eq!(pick(&after, "TierC"), "2");
+    assert_eq!(before[1].1, "Tier");
+}
+
+/// A repeated expression keeps its arithmetic, and only `iota` is replaced by the index.
+#[test]
+fn iota_inside_an_expression_is_replaced_by_the_index() {
+    let values = ValueDecl::parse("const (\n\tA = 1 << iota\n\tB\n)");
+    assert_eq!(values[0].value, "1 << 0");
+    assert_eq!(values[1].value, "1 << 1");
+    let named = ValueDecl::parse("const X = iotas + iota");
+    assert_eq!(named[0].value, "iotas + 0");
 }

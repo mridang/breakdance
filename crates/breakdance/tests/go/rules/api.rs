@@ -1,7 +1,10 @@
 //! Public API breakage rules: rule order, removed and added parameters, and added interface
 //! methods.
 
+use super::interfaces::package_page;
 use super::*;
+use crate::common::html_findings;
+use breakdance::ir::rule::Severity;
 
 #[test]
 fn the_rules_are_the_apidiff_breakages_in_order() {
@@ -91,3 +94,43 @@ fn an_exported_method_added_to_a_public_interface_is_flagged() {
         "public example.com/lib.I gained method N"
     );
 }
+
+/// A type parameter whose constraint widens from `comparable` to `any` keeps every caller working,
+/// so it is not flagged.
+#[test]
+fn a_widened_type_parameter_constraint_is_not_flagged() {
+    let page = |constraint: &str| {
+        package_page(
+            "example.com/apidiff_generic",
+            &format!(
+                r##"<h3 id="Pick" data-kind="function"><span>func Pick</span></h3>
+<div class="Documentation-declaration"><pre>func Pick[T {constraint}](xs []T) T</pre></div>"##
+            ),
+        )
+    };
+    let findings = html_findings(&[&page("comparable")], &[&page("any")]);
+    assert!(
+        findings.iter().all(|f| f.severity != Severity::Breaking),
+        "{findings:?}"
+    );
+}
+
+/// A type parameter whose constraint narrows from `any` to `comparable` still breaks its callers.
+#[test]
+fn a_narrowed_type_parameter_constraint_is_flagged() {
+    let page = |constraint: &str| {
+        package_page(
+            "example.com/apidiff_generic",
+            &format!(
+                r##"<h3 id="Pick" data-kind="function"><span>func Pick</span></h3>
+<div class="Documentation-declaration"><pre>func Pick[T {constraint}](xs []T) T</pre></div>"##
+            ),
+        )
+    };
+    let findings = html_findings(&[&page("any")], &[&page("comparable")]);
+    assert!(
+        findings.iter().any(|f| f.severity == Severity::Breaking),
+        "{findings:?}"
+    );
+}
+

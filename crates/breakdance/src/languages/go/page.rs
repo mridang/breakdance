@@ -43,7 +43,8 @@ const PAGE: PageSpec = PageSpec::new(
             ]),
         ),
         Section::new(
-            "section.Documentation-constants pre, section.Documentation-variables pre",
+            "section.Documentation-constants pre, section.Documentation-variables pre, \
+             div.Documentation-typeConstant pre, div.Documentation-typeVariable pre",
             "value",
             Record::new(&[
                 Field::itself("decls", Read::Raw).many(),

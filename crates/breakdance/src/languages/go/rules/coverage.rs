@@ -3,7 +3,40 @@
 
 use crate::ir::rules::core::change::SymbolPair;
 use crate::ir::rules::core::field::{Field, FieldChange};
+use crate::ir::rules::core::param::Param;
 use crate::ir::rules::core::unexplained::{Coverage, Generic};
+
+/// Whether the pair is a function, or method, that became a variable holding a function with the
+/// same parameters and results. Every call and every pass of the value works as before, so the
+/// change is not a breaking kind change.
+pub(crate) fn function_became_variable(pair: SymbolPair<'_>) -> bool {
+    let (old, new) = (pair.old, pair.new);
+    let same_param = |(a, b): (&Param, &Param)| {
+        a.written_type() == b.written_type()
+            && a.kind() == b.kind()
+            && a.is_optional() == b.is_optional()
+    };
+    old.is_function_or_method()
+        && new.source_kind() == "variable"
+        && old.returns() == new.returns()
+        && old.params().len() == new.params().len()
+        && old.params().iter().zip(new.params()).all(same_param)
+}
+
+/// Whether every type parameter of the pair keeps its name and default, and its constraint is the
+/// same or widens to `any`. A wider constraint admits every type the narrower one did, so no caller
+/// stops compiling.
+pub(crate) fn constraints_widened(pair: SymbolPair<'_>) -> bool {
+    let before = pair.old.shape().type_params();
+    let after = pair.new.shape().type_params();
+    before.len() == after.len()
+        && before.iter().zip(after).all(|(b, a)| {
+            let widened = a.bounds().iter().all(|bound| bound == "any");
+            b.name() == a.name()
+                && b.default() == a.default()
+                && (b.bounds() == a.bounds() || widened)
+        })
+}
 
 /// The Go coverage of the complete comparison. It pairs symbols by qualified name, as the named Go
 /// rules do, and counts two changes as safe that the generic rules do not allow.
@@ -15,6 +48,8 @@ impl Coverage for Go {
     /// are in the method set of the pointer too. Every other change is judged by the generic rules.
     fn safe(field: &FieldChange, pair: SymbolPair<'_>) -> bool {
         match field.field() {
+            Field::Kind if function_became_variable(pair) => true,
+            Field::TypeParams if constraints_widened(pair) => true,
             Field::ModifierAdded if field.after() == "alias" => true,
             Field::ModifierRemoved if matches!(field.before(), "defined" | "pointer-receiver") => {
                 true

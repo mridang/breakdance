@@ -111,3 +111,26 @@ fn a_sealed_interface_is_marked_sealed() {
         .unwrap();
     assert_eq!(i.modifiers, ["sealed"]);
 }
+
+/// A variable whose value is a function literal has the signature of that function, and its body
+/// is not kept as a value, so an edited body is not an API change.
+#[test]
+fn a_function_variable_has_the_signature_of_its_literal() {
+    let pages = [page(
+        "ex.com/m",
+        "<section class=\"Documentation-variables\"><pre><span id=\"Hello\" data-kind=\"variable\">\
+         var Hello = func(who []string) string {\n\treturn &#34;hi&#34;\n}</span></pre></section>",
+    )];
+    let snapshot = Conversion::new(&pages).snapshot();
+    let hello = snapshot
+        .symbols
+        .iter()
+        .find(|s| s.id == "ex.com/m.Hello")
+        .unwrap();
+    assert_eq!(hello.kind, Kind::Variable);
+    assert!(hello.value.is_none() && hello.ty.is_none());
+    let sig = hello.signature.as_ref().unwrap();
+    assert_eq!(sig.params[0].name, "who");
+    assert_eq!(sig.params[0].ty.as_ref().unwrap().text, "[]string");
+    assert_eq!(sig.returns.as_ref().unwrap().text, "string");
+}

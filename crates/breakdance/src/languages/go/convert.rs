@@ -256,7 +256,9 @@ impl<'a> Conversion<'a> {
             })
     }
 
-    /// A constant or variable. Without a type, its type is the untyped kind of its literal.
+    /// A constant or variable. Without a type, its type is the untyped kind of its literal. A
+    /// variable whose value is a function literal has that function's signature instead, and its
+    /// body is not kept, so editing the body is not an API change.
     fn value(&self, object: &Object<'_>, v: &ValueDecl) -> Symbol {
         let (types, path) = (self.types(object), object.page.path());
         let kind = if v.kind == "const" {
@@ -264,15 +266,27 @@ impl<'a> Conversion<'a> {
         } else {
             Kind::Variable
         };
-        let ty = match v.ty.is_empty() {
-            true => types.reference(v.untyped(), &[]),
-            false => types.read(&v.ty, &[]),
-        };
         let id = format!("{path}.{}", v.name);
-        let value = Symbol {
-            ty: Some(ty),
-            value: Some(v.value.clone()).filter(|value| !value.is_empty()),
-            ..Self::symbol(object.page, &id, kind, path, &object.value_docs())
+        let base = Self::symbol(object.page, &id, kind, path, &object.value_docs());
+        let value = match Func::literal(&v.value) {
+            Some(func) => {
+                let (signature, ext) = Self::signature(&types, &func, &[]);
+                ext.apply(Symbol {
+                    signature: Some(signature),
+                    ..base
+                })
+            }
+            None => {
+                let ty = match v.ty.is_empty() {
+                    true => types.reference(v.untyped(), &[]),
+                    false => types.read(&v.ty, &[]),
+                };
+                Symbol {
+                    ty: Some(ty),
+                    value: Some(v.value.clone()).filter(|value| !value.is_empty()),
+                    ..base
+                }
+            }
         };
         let location = object.location(self.names.package());
         let value = Self::derived(value, location.as_ref());

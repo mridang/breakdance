@@ -1,6 +1,8 @@
 //! Kind and type rules: variables becoming constants, changed types and alias-to-defined changes.
 
+use super::interfaces::package_page;
 use super::*;
+use crate::common::html_findings;
 
 #[test]
 fn a_variable_that_becomes_a_constant_is_flagged() {
@@ -60,4 +62,44 @@ fn an_alias_that_stays_an_alias_is_not_a_type_change() {
     let old = make_snapshot(vec![make_type_alias("example.com/lib.U", "alias", "int")]);
     let new = make_snapshot(vec![make_type_alias("example.com/lib.U", "alias", "int")]);
     assert!(run("MEMBER_TYPE_CHANGED", &old, &new).is_empty());
+}
+
+/// A function that becomes a variable holding a function of the same signature keeps every call
+/// working, so it is not flagged.
+#[test]
+fn a_function_that_becomes_a_variable_of_the_same_signature_is_not_flagged() {
+    let old = package_page(
+        "example.com/apidiff_funcvar",
+        r##"<h3 id="Hello" data-kind="function"><span>func Hello</span></h3>
+<div class="Documentation-declaration"><pre>func Hello(who []<a href="/builtin#string">string</a>) <a href="/builtin#string">string</a></pre></div>"##,
+    );
+    let new = package_page(
+        "example.com/apidiff_funcvar",
+        r##"<section class="Documentation-variables"><div class="Documentation-declaration"><pre><span id="Hello" data-kind="variable">var Hello = func(who []<a href="/builtin#string">string</a>) <a href="/builtin#string">string</a> {
+	return &#34;hi&#34;
+}</span></pre></div></section>"##,
+    );
+    let findings = html_findings(&[&old], &[&new]);
+    assert!(findings.is_empty(), "{findings:?}");
+}
+
+/// A function that becomes a variable with a different result type still breaks its callers.
+#[test]
+fn a_function_that_becomes_a_variable_of_another_signature_is_flagged() {
+    let old = package_page(
+        "example.com/apidiff_funcvar",
+        r##"<h3 id="Hello" data-kind="function"><span>func Hello</span></h3>
+<div class="Documentation-declaration"><pre>func Hello(who []<a href="/builtin#string">string</a>) <a href="/builtin#string">string</a></pre></div>"##,
+    );
+    let new = package_page(
+        "example.com/apidiff_funcvar",
+        r##"<section class="Documentation-variables"><div class="Documentation-declaration"><pre><span id="Hello" data-kind="variable">var Hello = func(who []<a href="/builtin#string">string</a>) <a href="/builtin#int">int</a> {
+	return 1
+}</span></pre></div></section>"##,
+    );
+    let findings = html_findings(&[&old], &[&new]);
+    assert!(
+        findings.iter().any(|f| f.rule == "OBJECT_KIND_CHANGED"),
+        "{findings:?}"
+    );
 }

@@ -54,7 +54,7 @@ fn a_type_that_drops_an_interface_method_is_flagged() {
 }
 
 /// A pkg.go.dev page for the package `p` at `path`, with the type blocks `body`.
-fn package_page(path: &str, body: &str) -> String {
+pub fn package_page(path: &str, body: &str) -> String {
     format!(
         r#"<!DOCTYPE html><html><head><title>p package - {path} - Go Packages</title></head><body>
 <h1 class="UnitHeader-titleHeading" data-test-id="UnitHeader-title">p</h1>

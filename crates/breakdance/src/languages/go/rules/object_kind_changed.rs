@@ -6,6 +6,8 @@ use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
 
+use super::coverage::function_became_variable;
+
 /// Breaking rule: a public symbol that both snapshots declare now has a different source kind.
 ///
 /// It catches a public symbol whose source kind, such as `function`, `struct` or `interface`, is
@@ -17,8 +19,9 @@ use crate::ir::rules::core::spec::RuleSpec;
 /// It breaks users because code that builds or uses the old kind of declaration no longer
 /// compiles against the new one.
 ///
-/// Exceptions: a symbol that keeps its source kind is not reported, and a symbol that is not
-/// public in both snapshots is ignored.
+/// Exceptions: a symbol that keeps its source kind is not reported, a symbol that is not public in
+/// both snapshots is ignored, and a function that became a variable holding a function with the same
+/// parameters and results is not reported, since callers work as before.
 pub struct ObjectKindChanged;
 
 impl Compare for ObjectKindChanged {
@@ -33,7 +36,7 @@ impl Compare for ObjectKindChanged {
         change
             .public_pairs()
             .into_iter()
-            .filter(|pair| pair.source_kind_changed())
+            .filter(|pair| pair.source_kind_changed() && !function_became_variable(*pair))
             .map(|pair| Hit::about(pair.new, pair.kind_transition()))
             .collect()
     }

@@ -126,3 +126,33 @@ fn an_object_is_located_under_the_module() {
     );
     assert!(f.location("other.com/x").is_none());
 }
+
+/// The constants and variables a type declares are read as values, with the type's own
+/// declaration wrappers around them.
+#[test]
+fn typed_constants_and_variables_are_read() {
+    let p = page(
+        "<h4 id=\"Mode\" data-kind=\"type\">type Mode</h4><pre>type Mode string</pre>\
+         <div class=\"Documentation-typeConstant\"><div class=\"Documentation-declaration\"><pre>const (\n\
+         <span id=\"ModeOn\" data-kind=\"constant\">\tModeOn Mode = &#34;on&#34;\n</span>\
+         <span id=\"ModeOff\" data-kind=\"constant\">\tModeOff Mode = &#34;off&#34;\n</span>)</pre>\
+         </div></div>\
+         <div class=\"Documentation-typeVariable\"><pre><span id=\"Default\" data-kind=\"variable\">\
+         var Default Mode = &#34;on&#34;</span></pre></div>",
+    );
+    let values: Vec<(String, String, String)> = p
+        .objects()
+        .iter()
+        .filter(|o| o.kind() == "value")
+        .flat_map(|o| o.values())
+        .map(|v| (v.kind.to_string(), v.name, v.value))
+        .collect();
+    assert_eq!(
+        values,
+        [
+            ("const".into(), "ModeOn".into(), "\"on\"".into()),
+            ("const".into(), "ModeOff".into(), "\"off\"".into()),
+            ("var".into(), "Default".into(), "\"on\"".into()),
+        ]
+    );
+}

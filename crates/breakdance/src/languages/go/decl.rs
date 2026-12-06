@@ -25,6 +25,11 @@ impl<'a> Code<'a> {
             .find(|&at| self.0[at..].starts_with(char::is_whitespace))
     }
 
+    /// The byte offset of the first `pat` outside every bracket.
+    fn find_top(self, pat: &str) -> Option<usize> {
+        Self::BRACKETS.find_top(self.0, pat)
+    }
+
     /// The identifier the text starts with, empty when it starts with anything else.
     fn ident(self) -> &'a str {
         let end = self.0.find(|c: char| !(c.is_alphanumeric() || c == '_'));
@@ -213,6 +218,21 @@ impl Func {
             false => (vec![], tail),
         };
         Self::signature(name, tail, receiver, tparams)
+    }
+
+    /// The function type a function literal declares, read from `func(x int) string { ... }` as its
+    /// signature without the body. None for any other text, and for a literal whose results name
+    /// a struct or an interface, since their braces would end the type early.
+    pub(crate) fn literal(value: &str) -> Option<Self> {
+        let tail = value.trim().strip_prefix("func")?.trim_start();
+        tail.starts_with('(').then_some(())?;
+        let (_, after) = Code(tail).group()?;
+        let end = Code(after).find_top("{").unwrap_or(after.len());
+        let results = after[..end].trim();
+        if results.contains("struct") || results.contains("interface") {
+            return None;
+        }
+        Self::signature("", &tail[..tail.len() - after.len() + end], None, vec![])
     }
 
     /// The receiver type a receiver list names, without the receiver's name.
@@ -455,24 +475,69 @@ impl ValueDecl {
             Some(group) => Code(group.trim_end().trim_end_matches(')')).lines(),
             None => vec![Code(rest).uncommented().to_string()],
         };
+        let mut repeated = None;
         lines
             .iter()
             .filter(|line| !line.is_empty())
-            .flat_map(|line| Self::line(kind, line))
+            .enumerate()
+            .flat_map(|(index, line)| Self::line(kind, index, line, &mut repeated))
             .collect()
     }
 
-    /// The values one line of a declaration gives.
-    fn line(kind: &'static str, line: &str) -> Vec<Self> {
+    /// The values one line of a declaration gives. A constant spec without an expression repeats
+    /// the type and expression of the last spec that had one, as Go does, and `iota` in the
+    /// expression is replaced by the spec's index in its group.
+    fn line(
+        kind: &'static str,
+        index: usize,
+        line: &str,
+        repeated: &mut Option<(String, String)>,
+    ) -> Vec<Self> {
         let (left, value) = line.split_once('=').unwrap_or((line, ""));
         let (names, ty) = Code(left.trim()).names();
-        let value = |name| Self {
-            kind,
-            name,
-            ty: ty.to_string(),
-            value: value.trim().to_string(),
+        let (ty, value) = (ty.to_string(), value.trim().to_string());
+        let (ty, value) = match (kind, value.is_empty(), repeated.clone()) {
+            ("const", true, Some((repeated_ty, repeated_value))) => {
+                (if ty.is_empty() { repeated_ty } else { ty }, repeated_value)
+            }
+            _ => (ty, value),
         };
-        names.into_iter().map(value).collect()
+        if kind == "const" && !value.is_empty() {
+            *repeated = Some((ty.clone(), value.clone()));
+        }
+        let value = match kind {
+            "const" => Self::with_iota(&value, index),
+            _ => value,
+        };
+        names
+            .into_iter()
+            .map(|name| Self {
+                kind,
+                name,
+                ty: ty.clone(),
+                value: value.clone(),
+            })
+            .collect()
+    }
+
+    /// The expression with each `iota` identifier replaced by the index of its spec in the group.
+    fn with_iota(expr: &str, index: usize) -> String {
+        let word = |c: char| c.is_alphanumeric() || c == '_';
+        let (mut out, mut name) = (String::new(), String::new());
+        for c in expr.chars().chain(Some(' ')) {
+            if word(c) {
+                name.push(c);
+                continue;
+            }
+            match name.as_str() {
+                "iota" => out.push_str(&index.to_string()),
+                _ => out.push_str(&name),
+            }
+            name.clear();
+            out.push(c);
+        }
+        out.pop();
+        out
     }
 
     /// The untyped kind of the value's literal, or empty when it is not a literal.
