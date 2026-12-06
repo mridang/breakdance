@@ -1,6 +1,8 @@
 //! Interface rule: a type that drops a method of a public interface stops implementing it.
 
 use super::*;
+use crate::common::html_findings;
+use super_ast::ir::rule::Severity;
 
 #[test]
 fn a_type_that_drops_an_interface_method_is_flagged() {
@@ -48,5 +50,85 @@ fn a_type_that_drops_an_interface_method_is_flagged() {
     assert_eq!(
         findings[0].message,
         "public example.com/lib.T no longer implements example.com/lib.I"
+    );
+}
+
+/// A pkg.go.dev page for the package `p` at `path`, with the type blocks `body`.
+fn package_page(path: &str, body: &str) -> String {
+    format!(
+        r#"<!DOCTYPE html><html><head><title>p package - {path} - Go Packages</title></head><body>
+<h1 class="UnitHeader-titleHeading" data-test-id="UnitHeader-title">p</h1>
+{body}
+</body></html>"#
+    )
+}
+
+/// The types of `example.com/apidiff_whole` as the page shows them on both sides: `WI1` with the
+/// unexported method hidden, and `WS1` with its exported method. Neither side shows `m1`.
+const WHOLE_BODY: &str = r##"<div class="Documentation-type">
+<h4 tabindex="-1" id="WI1" data-kind="type" class="Documentation-typeHeader"><span>type WI1
+<a class="Documentation-idLink" href="#WI1">¶</a></span></h4>
+<div class="Documentation-declaration"><pre>type WI1 interface {
+<span id="WI1.M1" data-kind="method">	M1()
+</span>	<span class="comment">// contains filtered or unexported methods</span>
+}</pre></div>
+</div>
+<div class="Documentation-type">
+<h4 tabindex="-1" id="WS1" data-kind="type" class="Documentation-typeHeader"><span>type WS1
+<a class="Documentation-idLink" href="#WS1">¶</a></span></h4>
+<div class="Documentation-declaration"><pre>type WS1 <a href="/builtin#int">int</a></pre></div>
+<div class="Documentation-typeMethod">
+<h4 tabindex="-1" id="WS1.M1" data-kind="method" class="Documentation-typeMethodHeader">
+<span>func (WS1) M1 <a class="Documentation-idLink" href="#WS1.M1">¶</a></span></h4>
+<div class="Documentation-declaration"><pre>func (<a href="#WS1">WS1</a>) M1()</pre></div>
+</div>
+</div>"##;
+
+/// Benchmark case `apidiff_whole`: `WI1` loses the unexported method `m1` and `WS1` loses its
+/// `m1`. Both are unexported, so no page shows them and the two sides read the same.
+#[test]
+#[ignore = "IMPOSSIBLE_HTML: pkgsite never renders the unexported method m1"]
+fn losing_an_unexported_interface_method_breaks_the_whole_package() {
+    let page = package_page("example.com/apidiff_whole", WHOLE_BODY);
+    let findings = html_findings(&[&page], &[&page]);
+    assert!(
+        findings.iter().any(|f| f.severity == Severity::Breaking),
+        "{findings:?}"
+    );
+}
+
+/// The interface `I3` of `example.com/apidiff_types` embeds `io.Reader` and declares `M()` on the
+/// old side. The new side declares `Read` itself. The method set is the same, so the change is
+/// compatible, but the page lists `Read` only on the new side.
+#[test]
+#[ignore = "OPEN: Read comes from the embedded io.Reader, whose methods the page does not render"]
+fn an_interface_that_spells_out_an_embedded_method_is_not_breaking() {
+    let old = package_page(
+        "example.com/apidiff_types",
+        r##"<div class="Documentation-type">
+<h4 tabindex="-1" id="I3" data-kind="type" class="Documentation-typeHeader"><span>type I3
+<a class="Documentation-idLink" href="#I3">¶</a></span></h4>
+<div class="Documentation-declaration"><pre>type I3 interface {
+	<a href="/io">io</a>.<a href="/io#Reader">Reader</a>
+<span id="I3.M" data-kind="method">	M()
+</span>}</pre></div>
+</div>"##,
+    );
+    let new = package_page(
+        "example.com/apidiff_types",
+        r##"<div class="Documentation-type">
+<h4 tabindex="-1" id="I3" data-kind="type" class="Documentation-typeHeader"><span>type I3
+<a class="Documentation-idLink" href="#I3">¶</a></span></h4>
+<div class="Documentation-declaration"><pre>type I3 interface {
+<span id="I3.M" data-kind="method">	M()
+</span><span id="I3.Read" data-kind="method">	Read([]<a href="/builtin#byte">byte</a>) (<a
+href="/builtin#int">int</a>, <a href="/builtin#error">error</a>)
+</span>}</pre></div>
+</div>"##,
+    );
+    let findings = html_findings(&[&old], &[&new]);
+    assert!(
+        findings.iter().all(|f| f.severity != Severity::Breaking),
+        "{findings:?}"
     );
 }

@@ -1,5 +1,9 @@
 //! Shared fixtures and snapshot helpers for the Go integration tests.
 
+use rusqlite::Connection;
+use super_ast::ir::load::load;
+use super_ast::ir::rule::{Finding, SnapshotPair};
+use super_ast::ir::rules;
 use super_ast::languages::go::parser::adapt_html;
 use super_ast::model::*;
 
@@ -18,4 +22,21 @@ pub fn find<'a>(s: &'a Snapshot, id: &str) -> &'a Symbol {
 /// Adapts the two pkg.go.dev HTML pages of the leak demo into a snapshot.
 pub fn html_snap() -> Snapshot {
     adapt_html(&[HTML_LIB, HTML_STORE]).unwrap()
+}
+
+/// Every finding of the Go rules and of the complete comparison, with each side read from its
+/// pkg.go.dev pages: the path `ir import --format html` and `ir check` take.
+pub fn html_findings(old: &[&str], new: &[&str]) -> Vec<Finding> {
+    let mut conn = Connection::open_in_memory().unwrap();
+    let pair = SnapshotPair {
+        old: load(&mut conn, &adapt_html(old).unwrap()).unwrap(),
+        new: load(&mut conn, &adapt_html(new).unwrap()).unwrap(),
+    };
+    let mut findings = Vec::new();
+    for rule in rules::for_language("go").unwrap() {
+        findings.extend(rule.check(&conn, pair).unwrap());
+    }
+    let unexplained = rules::unexplained("go", &conn, pair, &findings).unwrap();
+    findings.extend(unexplained);
+    findings
 }
