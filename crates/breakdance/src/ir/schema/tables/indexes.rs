@@ -49,5 +49,24 @@ pub(super) fn index_statements() -> Vec<IndexCreateStatement> {
                 i.col(IrAttribute::SymbolId);
             }],
         ),
+        // `type_params_of` runs once per symbol when a snapshot is read back, and returns the
+        // parameters in position order: the symbol leads, and the position makes the order free.
+        index(
+            Idx::TypeParamSymbol,
+            IrTypeParam::Table,
+            &[
+                &|i| {
+                    i.col(IrTypeParam::SymbolId);
+                },
+                &|i| {
+                    i.col(IrTypeParam::Position);
+                },
+            ],
+        ),
     ]
 }
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "indexes.test.rs"]
+mod tests;

@@ -21,6 +21,8 @@ pub(super) enum Idx {
     TypeTarget,
     #[iden = "ir_attribute_symbol"]
     AttributeSymbol,
+    #[iden = "ir_type_param_symbol"]
+    TypeParamSymbol,
 }
 
 /// Every column of `ir_symbol`, in the order `SymbolRow::from_row` reads them by name.
