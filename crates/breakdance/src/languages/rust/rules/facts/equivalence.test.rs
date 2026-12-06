@@ -211,3 +211,29 @@ fn a_member_type_without_a_container_must_match_exactly() {
     assert!(!same_under_defaults(None, "[u8; 4]", "[u8; N]"));
     assert!(same_under_defaults(None, "[u8; 4]", "[u8; 4]"));
 }
+
+/// A `&str` argument widened to `impl AsRef<str>` still takes every value it took before, since
+/// `&str` implements the bound.
+#[test]
+fn a_str_argument_widened_to_impl_as_ref_is_the_same_argument() {
+    assert!(widened_argument("&str", "impl AsRef<str>"));
+}
+
+/// A `String` argument widened to `impl Into<String>` takes every value it took before.
+#[test]
+fn a_string_argument_widened_to_impl_into_is_the_same_argument() {
+    assert!(widened_argument("String", "impl Into<String>"));
+}
+
+/// A `u8` argument widened to `impl AsRef<str>` refuses the values it took before, so it is not
+/// the same argument.
+#[test]
+fn a_number_argument_widened_to_impl_as_ref_is_not_the_same_argument() {
+    assert!(!widened_argument("u8", "impl AsRef<str>"));
+}
+
+/// A widening to a bound the old type is not known to implement is not the same argument.
+#[test]
+fn a_str_argument_widened_to_an_unknown_bound_is_not_the_same_argument() {
+    assert!(!widened_argument("&str", "impl Iterator<Item = u8>"));
+}

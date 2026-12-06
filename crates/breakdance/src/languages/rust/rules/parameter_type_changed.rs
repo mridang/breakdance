@@ -1,6 +1,6 @@
 //! Breakage rule `PARAMETER_TYPE_CHANGED`.
 
-use super::facts::{Transition, same_written};
+use super::facts::{Transition, same_written, widened_argument};
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 
@@ -33,7 +33,9 @@ impl Compare for ParameterTypeChanged {
                     .filter_map(move |(from, to)| {
                         let (before, after) =
                             (from.type_text().unwrap_or(""), to.type_text().unwrap_or(""));
-                        if same_written(p.old, p.new, before, after) {
+                        if same_written(p.old, p.new, before, after)
+                            || widened_argument(before, after)
+                        {
                             return None;
                         }
                         Transition::between(Some(from.name()), from.type_text(), to.type_text())

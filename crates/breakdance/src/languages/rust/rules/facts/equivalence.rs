@@ -135,6 +135,21 @@ fn with_const_defaults(container: &Symbol, text: &str) -> String {
     replace_words(text, &pairs)
 }
 
+/// Whether an argument of type `before` widened to `after` takes every value it took before. Only a
+/// few std types are known to implement a bound, so a widening is the same only for those: `&str`
+/// and `String` against `AsRef<str>`, `Into<String>` and `Display`.
+pub(crate) fn widened_argument(before: &str, after: &str) -> bool {
+    let Some(bounds) = after.strip_prefix("impl ") else {
+        return false;
+    };
+    let known: &[&str] = match before {
+        "&str" | "String" => &["AsRef<str>", "Into<String>", "Display"],
+        _ => &[],
+    };
+    let bounds = bounds_of(bounds);
+    !bounds.is_empty() && bounds.iter().all(|b| known.contains(&b.as_str()))
+}
+
 /// Whether `before` is an `impl Trait` argument and `after` names a type parameter of the new
 /// symbol with the same bounds. Callers could not name the `impl` argument, so the named form
 /// adds nothing they must write.

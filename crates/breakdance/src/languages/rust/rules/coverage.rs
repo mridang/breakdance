@@ -1,7 +1,9 @@
 //! The Rust reading of the complete comparison: a result change and an `async` change are judged
 //! the way RETURN_TYPE_CHANGED judges them, so the two never disagree about a change.
 
-use super::facts::{Transition, added_for_impl_args, loosened, same_under_defaults, same_written};
+use super::facts::{
+    Transition, added_for_impl_args, loosened, same_under_defaults, same_written, widened_argument,
+};
 use super::return_type_changed::ReturnTypeChanged;
 use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::field::{Field, FieldChange};
@@ -26,7 +28,10 @@ impl Coverage for Rust {
         match field.field() {
             Field::Returns => Self::result_safe(pair),
             Field::ModifierAdded if field.after() == "const" => true,
-            Field::ParamType(_) => same_written(pair.old, pair.new, field.before(), field.after()),
+            Field::ParamType(_) => {
+                same_written(pair.old, pair.new, field.before(), field.after())
+                    || widened_argument(field.before(), field.after())
+            }
             Field::TypeParams => {
                 loosened(pair.old, pair.new) || added_for_impl_args(pair.old, pair.new)
             }
