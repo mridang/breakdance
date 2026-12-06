@@ -50,6 +50,20 @@ impl<'a> Yielded<'a> {
 /// async callable against the non-async one that returns the same future.
 pub struct ReturnTypeChanged;
 
+impl ReturnTypeChanged {
+    /// The two results this rule compares for one pair of callables. Both are written results when
+    /// the asyncness is the same, and futures when only the asyncness differs. None when there is
+    /// nothing to compare, such as a bare `impl Future` against an async callable.
+    pub(crate) fn compared(old: &Symbol, new: &Symbol) -> Option<(String, String)> {
+        let (before, after) = if old.has_modifier("async") == new.has_modifier("async") {
+            (Some(Yielded::of(old).text()), Some(Yielded::of(new).text()))
+        } else {
+            (Yielded::of(old).future(), Yielded::of(new).future())
+        };
+        Some((before?, after?))
+    }
+}
+
 impl Compare for ReturnTypeChanged {
     const SPEC: RuleSpec = RuleSpec {
         id: "RETURN_TYPE_CHANGED",
@@ -63,14 +77,7 @@ impl Compare for ReturnTypeChanged {
             .pairs(&["function", "method"])
             .into_iter()
             .filter_map(|p| {
-                let (old, new) = (Yielded::of(p.old), Yielded::of(p.new));
-                let (before, after) = if p.old.has_modifier("async") == p.new.has_modifier("async")
-                {
-                    (Some(old.text()), Some(new.text()))
-                } else {
-                    (old.future(), new.future())
-                };
-                let (before, after) = (before?, after?);
+                let (before, after) = Self::compared(p.old, p.new)?;
                 Transition::between(None, Some(&before), Some(&after))
                     .map(|t| Hit::about(p.new, t.describe()))
             })

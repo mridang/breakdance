@@ -2,6 +2,7 @@
 //! two snapshots through the shared rules core. The few facts only Rust reads live in `facts`.
 
 mod constant_value_changed;
+pub(crate) mod coverage;
 mod enum_discriminant_changed;
 mod enum_discriminants_undefined;
 mod enum_exhaustive_added;

@@ -75,6 +75,9 @@ pub fn unexplained(
         "ruby" => core::unexplained::findings::<crate::languages::ruby::rules::coverage::Ruby>(
             conn, pair, reported,
         ),
+        "rust" => core::unexplained::findings::<crate::languages::rust::rules::coverage::Rust>(
+            conn, pair, reported,
+        ),
         "python" => {
             core::unexplained::findings::<crate::languages::python::rules::coverage::Python>(
                 conn, pair, reported,

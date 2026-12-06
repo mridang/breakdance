@@ -1,8 +1,8 @@
 id	label	pred	outcome	note
 associated_items_hidden_from_public_api	BREAKING	BREAKING	TP	RELABELLED BREAKING (label was wrong): a consumer calling reader().read_inferred() compiles against old and fails against new with E0599 (no method read_inferred for Reader<Inferred>), because the method moved to the Internal impl; the tool's verdict is right but its messages name unrelated items (read_internal)
-async_impl_future_equivalence	COMPATIBLE	NOT_BREAKING	TN	
+async_impl_future_equivalence	COMPATIBLE	NOT_BREAKING	TN	Compatible: async fn and a bare impl Future are judged by RETURN_TYPE_CHANGED (nothing to compare)
 attribute_proc_macro_missing	BREAKING	BREAKING	TP	
-auto_trait_impl_added	BREAKING	NOT_BREAKING	FN	
+auto_trait_impl_added	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 auto_trait_impl_removed	BREAKING	NOT_BREAKING	FN	
 broken_rustdoc	COMPATIBLE	NOT_BREAKING	TN	HTML and JSON run with --cap-lints=warn because the crate denies missing_docs and broken links; the oracle says no change
 cfg_conditional_compilation	COMPATIBLE	NOT_BREAKING	TN	
@@ -30,9 +30,9 @@ enum_non_exhaustive_tuple_variant_changed_kind	BREAKING	BREAKING	TP
 enum_non_exhaustive_tuple_variant_field_added	BREAKING	BREAKING	TP	
 enum_non_exhaustive_variant_added	BREAKING	BREAKING	TP	
 enum_now_doc_hidden	BREAKING	BREAKING	TP	
-enum_repr_int_added	BREAKING	NOT_BREAKING	FN	
-enum_repr_int_changed	BREAKING	NOT_BREAKING	FN	
-enum_repr_int_removed	BREAKING	NOT_BREAKING	FN	
+enum_repr_int_added	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
+enum_repr_int_changed	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
+enum_repr_int_removed	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 enum_repr_transparent_removed	BREAKING	NOT_BREAKING	FN	
 enum_repr_variant_discriminant_changed	BREAKING	BREAKING	TP	ENUM_DISCRIMINANT_CHANGED: rustdoc writes the discriminant of every fieldless variant (`First = 2`), so the changed number is in the HTML
 enum_struct_field_hidden_from_public_api	BREAKING	BREAKING	TP	
@@ -55,7 +55,7 @@ enum_variant_field_hidden_with_reexport	BREAKING	BREAKING	TP
 enum_variant_hidden_from_public_api	BREAKING	BREAKING	TP	
 enum_variant_marked_deprecated	BREAKING	NOT_BREAKING	FN	
 enum_variant_missing	BREAKING	BREAKING	TP	
-enum_variant_no_longer_non_exhaustive	BREAKING	NOT_BREAKING	FN	
+enum_variant_no_longer_non_exhaustive	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 exhaustive_enum_added	BREAKING	NOT_BREAKING	FN	
 exhaustive_struct_added	BREAKING	NOT_BREAKING	FN	
 exhaustive_struct_with_doc_hidden_fields_added	BREAKING	NOT_BREAKING	FN	
@@ -82,18 +82,18 @@ function_generics_reordered	BREAKING	BREAKING	TP
 function_like_proc_macro_missing	BREAKING	BREAKING	TP	
 function_marked_deprecated	BREAKING	NOT_BREAKING	FN	
 function_missing	BREAKING	BREAKING	TP	
-function_must_use_added	BREAKING	NOT_BREAKING	FN	FUNCTION_MUST_USE_ADDED is review severity: #[must_use] read from the source page (the item page omits it). Label is BREAKING but a consumer with default lints still compiles (warning only), so the label is disputed, not relabelled
+function_must_use_added	BREAKING	BREAKING	TP	FUNCTION_MUST_USE_ADDED is review severity: #[must_use] read from the source page (the item page omits it). Label is BREAKING but a consumer with default lints still compiles (warning only), so the label is disputed, not relabelled
 function_must_use_removed	BREAKING	BREAKING	TP	
 function_no_longer_unsafe	BREAKING	NOT_BREAKING	FN	
 function_no_longer_variadic	BREAKING	BREAKING	TP	
-function_now_const	BREAKING	NOT_BREAKING	FN	
+function_now_const	BREAKING	BREAKING	TP	
 function_now_doc_hidden	BREAKING	BREAKING	TP	
 function_now_returns_unit	BREAKING	BREAKING	TP	RETURN_TYPE_CHANGED now catches a function's result going from a written value to unit.
 function_now_variadic	BREAKING	BREAKING	TP	
 function_requires_different_const_generic_params	BREAKING	BREAKING	TP	
 function_requires_different_generic_type_params	BREAKING	BREAKING	TP	
 function_unsafe_added	BREAKING	BREAKING	TP	
-global_value_marked_deprecated	BREAKING	NOT_BREAKING	FN	
+global_value_marked_deprecated	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 hidden_reexports	BREAKING	BREAKING	TP	
 infinite_importable_paths	COMPATIBLE	NOT_BREAKING	TN	re-export cycle; the importer overflowed its stack before the fix; JSON false alarm also occurs on an acyclic variant
 inherent_associated_const_now_doc_hidden	BREAKING	BREAKING	TP	
@@ -107,7 +107,7 @@ inherent_method_must_use_added	BREAKING	BREAKING	TP
 inherent_method_must_use_removed	BREAKING	BREAKING	TP	
 inherent_method_no_longer_unsafe	BREAKING	BREAKING	TP	
 inherent_method_no_longer_variadic	BREAKING	BREAKING	TP	
-inherent_method_now_const	BREAKING	NOT_BREAKING	FN	
+inherent_method_now_const	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 inherent_method_now_doc_hidden	BREAKING	BREAKING	TP	
 inherent_method_now_returns_unit	BREAKING	BREAKING	TP	RETURN_TYPE_CHANGED now catches an inherent method's result going from a written value to unit.
 inherent_method_now_variadic	BREAKING	BREAKING	TP	
@@ -126,14 +126,14 @@ method_export_name_changed	BREAKING	NOT_BREAKING	FN
 method_generic_disjoint_impls	BREAKING	BREAKING	TP	
 method_generic_reorder_trait_visibility	BREAKING	BREAKING	TP	
 method_moved_to_trait_must_use_added	BREAKING	BREAKING	TP	
-method_receiver_changes	BREAKING	NOT_BREAKING	FN	
+method_receiver_changes	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 method_receiver_disjoint_impls	BREAKING	BREAKING	TP	
 method_receiver_removal	BREAKING	BREAKING	TP	
 method_requires_different_const_generic_params	BREAKING	BREAKING	TP	
 method_requires_different_generic_type_params	BREAKING	BREAKING	TP	
 method_return_unit_disjoint_impls	BREAKING	BREAKING	TP	
 method_safety_disjoint_impls	BREAKING	BREAKING	TP	
-method_target_feature_disjoint_impls	BREAKING	NOT_BREAKING	FN	
+method_target_feature_disjoint_impls	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 method_variadic_disjoint_impls	BREAKING	BREAKING	TP	
 method_variadic_trait_visibility	BREAKING	BREAKING	TP	
 module_contents_hidden_from_public_api	COMPATIBLE	NOT_BREAKING	TN	
@@ -154,10 +154,10 @@ proc_macro_now_doc_hidden	BREAKING	BREAKING	TP
 pub_api_sealed_trait_became_unconditionally_sealed	BREAKING	NOT_BREAKING	FN	
 pub_api_sealed_trait_became_unsealed	BREAKING	NOT_BREAKING	FN	
 pub_api_sealed_trait_method_return_value_added	BREAKING	BREAKING	TP	RETURN_TYPE_CHANGED now compares a method's result with a unit result as `()`, so a trait method that gains `-> u8` is caught (from () to u8).
-pub_const_added	BREAKING	NOT_BREAKING	FN	
+pub_const_added	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 pub_module_level_const_missing	BREAKING	BREAKING	TP	
 pub_module_level_const_now_doc_hidden	BREAKING	BREAKING	TP	
-pub_static_added	BREAKING	NOT_BREAKING	FN	
+pub_static_added	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 pub_static_became_const	BREAKING	BREAKING	TP	
 pub_static_became_hidden_const	BREAKING	BREAKING	TP	
 pub_static_missing	BREAKING	BREAKING	TP	
@@ -168,10 +168,10 @@ pub_use_handling	COMPATIBLE	NOT_BREAKING	TN
 renamed_enum_with_reexport	BREAKING	BREAKING	TP	
 repr_align_added_removed	BREAKING	BREAKING	TP	
 repr_align_changed	BREAKING	BREAKING	TP	
-repr_c_added	BREAKING	NOT_BREAKING	FN	
+repr_c_added	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 repr_c_enum_struct_variant_fields_reordered	BREAKING	BREAKING	TP	
 repr_c_plain_struct_fields_reordered	BREAKING	BREAKING	TP	
-repr_c_removed	BREAKING	NOT_BREAKING	FN	
+repr_c_removed	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 repr_packed_added_removed	BREAKING	BREAKING	TP	
 repr_packed_changed	BREAKING	BREAKING	TP	
 repr_transparent_added	BREAKING	NOT_BREAKING	FN	
@@ -193,7 +193,7 @@ struct_missing	BREAKING	BREAKING	TP
 struct_must_use_added	BREAKING	NOT_BREAKING	FN	
 struct_must_use_removed	BREAKING	BREAKING	TP	
 struct_no_longer_has_non_pub_fields	BREAKING	NOT_BREAKING	FN	
-struct_no_longer_non_exhaustive	BREAKING	NOT_BREAKING	FN	
+struct_no_longer_non_exhaustive	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 struct_now_doc_hidden	BREAKING	BREAKING	TP	
 struct_pub_field_missing	BREAKING	BREAKING	TP	
 struct_pub_field_now_doc_hidden	BREAKING	BREAKING	TP	
@@ -203,20 +203,20 @@ switch_away_from_reexport_as_underscore	BREAKING	NOT_BREAKING	FN
 switch_to_reexport_as_underscore	BREAKING	BREAKING	TP	
 template	COMPATIBLE	NOT_BREAKING	TN	
 trait_added_supertrait	BREAKING	BREAKING	TP	
-trait_allows_fewer_const_generic_params	BREAKING	NOT_BREAKING	FN	
-trait_allows_fewer_generic_type_params	BREAKING	NOT_BREAKING	FN	
+trait_allows_fewer_const_generic_params	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
+trait_allows_fewer_generic_type_params	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 trait_associated_const_added	BREAKING	BREAKING	TP	
-trait_associated_const_default_removed	BREAKING	NOT_BREAKING	FN	
+trait_associated_const_default_removed	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 trait_associated_const_marked_deprecated	BREAKING	NOT_BREAKING	FN	
 trait_associated_const_now_doc_hidden	BREAKING	BREAKING	TP	
 trait_associated_const_with_default_added	BREAKING	BREAKING	TP	
 trait_associated_type_added	BREAKING	BREAKING	TP	
-trait_associated_type_default_removed	BREAKING	NOT_BREAKING	FN	
+trait_associated_type_default_removed	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 trait_associated_type_marked_deprecated	BREAKING	NOT_BREAKING	FN	
 trait_associated_type_now_doc_hidden	BREAKING	BREAKING	TP	
 trait_associated_type_removed	BREAKING	BREAKING	TP	
 trait_changed_kind	BREAKING	BREAKING	TP	
-trait_generics_reordered	BREAKING	NOT_BREAKING	FN	
+trait_generics_reordered	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 trait_items_hidden_from_public_api	COMPATIBLE	NOT_BREAKING	TN	
 trait_marked_deprecated	BREAKING	NOT_BREAKING	FN	
 trait_method_added	BREAKING	BREAKING	TP	
@@ -229,7 +229,7 @@ trait_method_now_doc_hidden	BREAKING	BREAKING	TP
 trait_method_now_returns_unit	BREAKING	BREAKING	TP	RETURN_TYPE_CHANGED now catches a function's result going from a written value to unit.
 trait_method_now_variadic	BREAKING	BREAKING	TP	
 trait_method_parameter_count_changed	BREAKING	BREAKING	TP	
-trait_method_receiver_changes	BREAKING	NOT_BREAKING	FN	
+trait_method_receiver_changes	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 trait_method_receiver_sealedness	BREAKING	NOT_BREAKING	FN	
 trait_method_requires_different_const_generic_params	BREAKING	BREAKING	TP	
 trait_method_requires_different_generic_type_params	BREAKING	BREAKING	TP	
@@ -248,8 +248,8 @@ trait_no_longer_dyn_compatible	BREAKING	BREAKING	TP
 trait_now_doc_hidden	BREAKING	BREAKING	TP	
 trait_removed_associated_constant	BREAKING	BREAKING	TP	
 trait_removed_supertrait	BREAKING	BREAKING	TP	
-trait_requires_more_const_generic_params	COMPATIBLE	NOT_BREAKING	TN	
-trait_requires_more_generic_type_params	COMPATIBLE	NOT_BREAKING	TN	
+trait_requires_more_const_generic_params	BREAKING	BREAKING	TP	RELABELLED BREAKING (label was wrong): a consumer `impl ConstGenericAdded<u8> for S {}` compiles against old and fails against new with E0107 (trait takes 2 generic arguments but 1 was supplied); the page shows the new parameter, and API_CHANGED reports it
+trait_requires_more_generic_type_params	BREAKING	BREAKING	TP	RELABELLED BREAKING (label was wrong): a consumer `impl GenericAdded<u8> for S {}` compiles against old and fails against new with E0107 (trait takes 2 generic arguments but 1 was supplied); API_CHANGED reports the added parameter
 trait_supertrait_where_self_equivalence	COMPATIBLE	NOT_BREAKING	TN	fixed on master: no breaking finding on the HTML pages
 trait_unsafe_added	BREAKING	BREAKING	TP	
 trait_unsafe_removed	BREAKING	BREAKING	TP	
@@ -258,13 +258,13 @@ tuple_struct_to_plain_struct	BREAKING	BREAKING	TP
 type_allows_fewer_const_generic_params	BREAKING	BREAKING	TP	
 type_allows_fewer_generic_type_params	BREAKING	BREAKING	TP	
 type_associated_const_marked_deprecated	BREAKING	BREAKING	TP	
-type_generics_reordered	BREAKING	NOT_BREAKING	FN	
+type_generics_reordered	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 type_hidden_from_public_api	BREAKING	BREAKING	TP	
 type_marked_deprecated	BREAKING	NOT_BREAKING	FN	
 type_method_marked_deprecated	BREAKING	NOT_BREAKING	FN	
 type_mismatched_generic_lifetimes	BREAKING	BREAKING	TP	TYPE_LIFETIME_PARAMS_CHANGED catches the lifetime count changes on Example, Either, OneOrTheOther, NotGenericAnymore and BecameGeneric. ENUM_NONEXHAUSTIVE_REMOVED is a review note only.
-type_requires_more_const_generic_params	BREAKING	NOT_BREAKING	FN	
-type_requires_more_generic_type_params	BREAKING	NOT_BREAKING	FN	
+type_requires_more_const_generic_params	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
+type_requires_more_generic_type_params	BREAKING	BREAKING	TP	Caught by API_CHANGED only: no named Rust rule reports this change
 unconditionally_sealed_trait_became_pub_api_sealed	BREAKING	NOT_BREAKING	FN	
 unconditionally_sealed_trait_became_unsealed	BREAKING	NOT_BREAKING	FN	
 union_added	BREAKING	NOT_BREAKING	FN	
