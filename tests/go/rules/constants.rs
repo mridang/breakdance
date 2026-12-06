@@ -41,7 +41,7 @@ fn a_parameter_whose_type_changes_is_flagged_by_position() {
 }
 
 #[test]
-fn a_changed_or_removed_result_type_is_flagged() {
+fn a_changed_removed_or_gained_result_type_is_flagged() {
     let old = make_snapshot(vec![make_function("example.com/lib.F", &[], Some("int"))]);
     let changed = make_snapshot(vec![make_function(
         "example.com/lib.F",
@@ -57,5 +57,8 @@ fn a_changed_or_removed_result_type_is_flagged() {
         run("RETURN_TYPE_CHANGED", &old, &removed)[0].message,
         "public example.com/lib.F changed result type: int -> (none)"
     );
-    assert!(run("RETURN_TYPE_CHANGED", &removed, &old).is_empty());
+    assert_eq!(
+        run("RETURN_TYPE_CHANGED", &removed, &old)[0].message,
+        "public example.com/lib.F changed result type: (none) -> int"
+    );
 }

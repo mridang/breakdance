@@ -1,6 +1,7 @@
 //! The Go breaking-change rule set, listed in the order the apidiff rules are reported.
 
 mod constant_value_changed;
+pub(crate) mod coverage;
 mod interface_method_added;
 mod member_type_changed;
 mod object_declaration_removed;

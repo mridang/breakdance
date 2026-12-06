@@ -180,8 +180,13 @@ impl<'a> Conversion<'a> {
             relation: "embeds".into(),
             ty: types.read(&embed, &scope),
         });
+        let sealed = t.sealed.then(|| "sealed".to_string());
         let symbol = Symbol {
-            modifiers: ty.map(|_| word.to_string()).into_iter().collect(),
+            modifiers: ty
+                .map(|_| word.to_string())
+                .into_iter()
+                .chain(sealed)
+                .collect(),
             ty: ty.map(|text| types.read(text, &scope)),
             supertypes: embeds.collect(),
             type_params: Self::type_params(&types, &t.tparams, &scope),

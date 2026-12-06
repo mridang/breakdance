@@ -1,20 +1,20 @@
 id	label	pred	outcome	note
-apidiff_aliases	BREAKING	BREAKING	TP	
+apidiff_aliases	BREAKING	BREAKING	TP	C (defined type to alias of int) was a complete-comparison false alarm; now safe.
 apidiff_basics	BREAKING	BREAKING	TP	
 apidiff_constants	BREAKING	BREAKING	TP	
-apidiff_functions	BREAKING	BREAKING	TP	
+apidiff_functions	BREAKING	BREAKING	TP	Sub-findings: F2 (none to bool) and F6 (positional to variadic) are now RETURN_TYPE_CHANGED and PARAMETER_TYPE_CHANGED.
 apidiff_generic_methods	BREAKING	BREAKING	TP	
-apidiff_generics	BREAKING	BREAKING	TP	
+apidiff_generics	BREAKING	BREAKING	TP	GF2 and GT2 (constraint tightened) are caught by API_CHANGED only; no named rule.
 apidiff_messageset	BREAKING	BREAKING	TP	
-apidiff_method_sets	BREAKING	BREAKING	TP	
+apidiff_method_sets	BREAKING	BREAKING	TP	SM.P4 (pointer to value receiver) was a complete-comparison false alarm; now safe.
 apidiff_multi_levels	BREAKING	BREAKING	TP	
 apidiff_order	BREAKING	BREAKING	TP	
 apidiff_other_packages	BREAKING	BREAKING	TP	
 apidiff_splitting	BREAKING	BREAKING	TP	
 apidiff_structs	BREAKING	BREAKING	TP	
-apidiff_types	BREAKING	BREAKING	TP	
+apidiff_types	BREAKING	BREAKING	TP	I2 (sealed, gains M2) was a false alarm; now safe. Open: I3 gaining Read is a false alarm, because Read comes from the embedded io.Reader, whose methods the page does not render.
 apidiff_variables	BREAKING	BREAKING	TP	
-apidiff_whole	BREAKING	NOT_BREAKING	FN	IMPOSSIBLE_HTML: the deciding fact is the unexported method m1 on WI1 and WS1, which appears nowhere in the pkgsite page
+apidiff_whole	BREAKING	NOT_BREAKING	FN	IMPOSSIBLE_HTML: the deciding fact is the unexported method m1 on WI1 and WS1, which pkgsite never renders
 apidiff_aliases__identity	COMPATIBLE	NOT_BREAKING	TN	
 apidiff_basics__identity	COMPATIBLE	NOT_BREAKING	TN	
 apidiff_constants__identity	COMPATIBLE	NOT_BREAKING	TN	

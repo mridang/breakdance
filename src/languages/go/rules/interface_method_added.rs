@@ -19,8 +19,9 @@ use crate::ir::rules::core::spec::RuleSpec;
 /// It breaks users because every existing type that implements the interface no longer satisfies
 /// it until it adds the new method.
 ///
-/// Exceptions: a method that was already present is not reported, and an unexported method is
-/// never reported.
+/// Exceptions: a method that was already present is not reported, an unexported method is never
+/// reported, and an interface that declares unexported methods in the old snapshot is not reported,
+/// because no other package can implement it.
 pub struct InterfaceMethodAdded;
 
 impl Compare for InterfaceMethodAdded {
@@ -36,6 +37,7 @@ impl Compare for InterfaceMethodAdded {
             .public_pairs()
             .into_iter()
             .filter(|pair| pair.old.is_interface() && pair.new.is_interface())
+            .filter(|pair| !pair.old.has_modifier("sealed"))
             .filter_map(|pair| {
                 change
                     .new()
@@ -55,3 +57,8 @@ impl Compare for InterfaceMethodAdded {
             .collect()
     }
 }
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "interface_method_added.test.rs"]
+mod tests;

@@ -1,7 +1,7 @@
 //! The RETURN_TYPE_CHANGED rule: a public Go function or method changed its result type.
 
 use crate::ir::rule::{Category, Severity};
-use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
@@ -9,7 +9,8 @@ use crate::ir::rules::core::spec::RuleSpec;
 /// Breaking rule: a public function or method has a different result type, or no longer has one.
 ///
 /// It catches a public symbol with a recorded return type whose return type is different in the
-/// new snapshot, or is missing there. A symbol that never had a return type is not reported.
+/// new snapshot, or is missing there. A function that gains its first result is reported too, as
+/// `(none) -> type`, because its type changes for every caller that stores it.
 ///
 /// Example: `Count() int` became `Count() int64`. The rule reports
 /// `public example.com/lib.Count changed result type: int -> int64`.
@@ -18,6 +19,16 @@ use crate::ir::rules::core::spec::RuleSpec;
 ///
 /// Exceptions: a return type that is unchanged is not reported.
 pub struct ReturnTypeChanged;
+
+impl ReturnTypeChanged {
+    /// The result a symbol that had none now declares, as `(none) -> type`.
+    fn gained_result(pair: SymbolPair<'_>) -> Option<String> {
+        match (pair.old.returns(), pair.new.returns()) {
+            (None, Some(after)) => Some(format!("(none) -> {after}")),
+            _ => None,
+        }
+    }
+}
 
 impl Compare for ReturnTypeChanged {
     const SPEC: RuleSpec = RuleSpec {
@@ -33,8 +44,14 @@ impl Compare for ReturnTypeChanged {
             .into_iter()
             .filter_map(|pair| {
                 pair.return_change()
+                    .or_else(|| Self::gained_result(pair))
                     .map(|detail| Hit::about(pair.new, detail))
             })
             .collect()
     }
 }
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "return_type_changed.test.rs"]
+mod tests;

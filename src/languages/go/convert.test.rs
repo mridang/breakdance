@@ -94,3 +94,20 @@ fn fields_inherit_the_file_of_their_type() {
     assert_eq!(x.ext["location.derived"], true);
     assert!(find("ex.com/m").location.is_none());
 }
+
+/// A sealed interface carries the `sealed` modifier, so a change that seals it is visible.
+#[test]
+fn a_sealed_interface_is_marked_sealed() {
+    let pages = [page(
+        "ex.com/m",
+        "<h3 id=\"I\" data-kind=\"type\">type I</h3><pre>type I interface {\n\tM1()\n\t// contains \
+         filtered or unexported methods\n}</pre>",
+    )];
+    let snapshot = Conversion::new(&pages).snapshot();
+    let i = snapshot
+        .symbols
+        .iter()
+        .find(|s| s.id == "ex.com/m.I")
+        .unwrap();
+    assert_eq!(i.modifiers, ["sealed"]);
+}

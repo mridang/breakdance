@@ -141,3 +141,16 @@ fn the_untyped_kind_follows_the_literal() {
     assert_eq!(kind("true"), "untyped bool");
     assert_eq!(kind("f()"), "");
 }
+
+/// An interface whose page notes that it has unexported methods is sealed, and one without the
+/// note is not.
+#[test]
+fn an_interface_with_unexported_methods_is_sealed() {
+    let sealed = TypeDecl::parse(
+        "type I interface {\n\tM1()\n\t// contains filtered or unexported methods\n}",
+    )
+    .unwrap();
+    assert!(sealed.sealed);
+    let open = TypeDecl::parse("type I interface {\n\tM1()\n}").unwrap();
+    assert!(!open.sealed);
+}

@@ -292,6 +292,10 @@ pub(crate) enum Shape {
     Interface(Vec<String>),
 }
 
+/// The note pkg.go.dev writes in an interface that declares unexported methods, which its page
+/// leaves out.
+const UNEXPORTED_NOTE: &str = "contains filtered or unexported methods";
+
 /// A named type: its name, its type parameters and its shape.
 pub(crate) struct TypeDecl {
     /// The name.
@@ -300,6 +304,9 @@ pub(crate) struct TypeDecl {
     pub(crate) tparams: Vec<Named>,
     /// What it declares.
     pub(crate) shape: Shape,
+    /// True for an interface that declares unexported methods, so no other package can implement
+    /// it.
+    pub(crate) sealed: bool,
 }
 
 impl TypeDecl {
@@ -329,10 +336,12 @@ impl TypeDecl {
             None if rest.starts_with("interface") => Shape::Interface(body()?),
             None => Shape::Defined(rest.to_string()),
         };
+        let sealed = matches!(shape, Shape::Interface(_)) && rest.contains(UNEXPORTED_NOTE);
         (!name.is_empty()).then(|| Self {
             name: name.to_string(),
             tparams,
             shape,
+            sealed,
         })
     }
 
