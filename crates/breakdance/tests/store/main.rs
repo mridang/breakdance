@@ -5,7 +5,6 @@ mod import;
 mod verify;
 
 use sea_query::{Expr, ExprTrait, Func, Iden, Query, SelectStatement, SqliteQueryBuilder};
-use sea_query_rusqlite::RusqliteBinder;
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
@@ -67,8 +66,7 @@ fn imported(name: &str) -> String {
 
 fn count(db: &str, select: &SelectStatement) -> i64 {
     let c = rusqlite::Connection::open(db).unwrap();
-    let (sql, values) = select.build_rusqlite(SqliteQueryBuilder);
-    c.query_row(&sql, &*values.as_params(), |r| r.get(0))
+    c.query_row(&select.to_string(SqliteQueryBuilder), [], |r| r.get(0))
         .unwrap()
 }
 

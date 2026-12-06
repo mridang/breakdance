@@ -37,13 +37,15 @@ fn raw_blob_is_byte_equal_to_the_input_and_hashed() {
     let db = imported("raw.db");
     let input = html_bytes(SAMPLE);
     let c = rusqlite::Connection::open(&db).unwrap();
-    let (sql, values) = Query::select()
+    let select = Query::select()
         .columns([Revision::RawBlob, Revision::Sha256])
         .from(Revision::Table)
         .and_where(Expr::col(Revision::Id).eq(1))
-        .build_rusqlite(SqliteQueryBuilder);
+        .to_owned();
     let (blob, sha): (Vec<u8>, String) = c
-        .query_row(&sql, &*values.as_params(), |r| Ok((r.get(0)?, r.get(1)?)))
+        .query_row(&select.to_string(SqliteQueryBuilder), [], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })
         .unwrap();
     assert_eq!(blob, input);
     assert_eq!(sha.len(), 64);

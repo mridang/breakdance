@@ -14,9 +14,8 @@ homepage = "https://github.com/mridang/breakdance"
 
 [workspace.dependencies]
 anyhow = "1"
-rusqlite = { version = "0.38", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 sea-query = "1.0.2"
-sea-query-rusqlite = "0.8.0"
 scraper = "0.29.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
