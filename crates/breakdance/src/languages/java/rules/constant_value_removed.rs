@@ -3,12 +3,13 @@
 use super::prelude::*;
 
 /// Catches a public or protected constant of a public class that is no longer a compile-time
-/// constant on the new side: it loses `final`, or its initializer stops being a constant
-/// expression.
+/// constant on the new side: it loses `static` or `final`, or its initializer stops being a
+/// constant expression.
 /// Example: `public static final int MAX = 3;` becomes `public static int MAX = 3;`.
 /// It breaks users because a constant can be used where only a constant expression is allowed,
 /// such as a `case` label or an annotation value, and those uses stop compiling.
-/// Exceptions: constants that keep their value, and fields that were never constants.
+/// Exceptions: constants that keep their value, and instance fields. An instance field with a
+/// literal initializer is not a constant, so removing its `final` changes nothing for callers.
 pub struct ConstantValueRemoved;
 
 impl Compare for ConstantValueRemoved {
@@ -20,8 +21,6 @@ impl Compare for ConstantValueRemoved {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_members(&[SymbolKind::Field], |pair| {
-            pair.old.value_text().is_some() && pair.new.value_text().is_none()
-        })
+        change.lost_constants()
     }
 }
