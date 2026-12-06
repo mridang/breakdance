@@ -18,6 +18,13 @@ impl Coverage for TypeScriptCoverage {
         change.paired()
     }
 
+    /// The qualified name, and the path the named TypeScript rules report a member under.
+    fn names(symbol: &Symbol) -> Vec<String> {
+        let path = symbol.path();
+        let shown = path.strip_prefix('.').unwrap_or(&path).to_string();
+        vec![symbol.qualified().to_string(), shown]
+    }
+
     /// A public member is removed when nothing sits at its path in the new snapshot, so a changed
     /// signature (a different qualified name) is not a removal.
     fn removed(change: &Change) -> Vec<&Symbol> {

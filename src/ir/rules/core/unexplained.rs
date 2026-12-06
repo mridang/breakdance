@@ -33,6 +33,12 @@ pub(crate) trait Coverage {
         change.public_pairs_by_name()
     }
 
+    /// The names the language's named rules report the symbol under, so the comparison can tell
+    /// that a rule already reported it. Defaults to the qualified name.
+    fn names(symbol: &Symbol) -> Vec<String> {
+        vec![symbol.qualified().to_string()]
+    }
+
     /// Every public symbol of the old version that has no public counterpart in the new version.
     fn removed(change: &Change) -> Vec<&Symbol> {
         change.unpublished_by_name()
@@ -116,7 +122,9 @@ pub(crate) fn findings<C: Coverage>(
 fn changed<C: Coverage>(change: &Change, named: &BTreeSet<&str>) -> Vec<Hit> {
     C::pairs(change)
         .into_iter()
-        .filter(|pair| !covered(change, pair.old, named) && !named.contains(pair.new.qualified()))
+        .filter(|pair| {
+            !covered::<C>(change, pair.old, named) && !covered::<C>(change, pair.new, named)
+        })
         .flat_map(|pair| {
             FieldChange::between(pair.old, pair.new)
                 .into_iter()
@@ -132,18 +140,24 @@ fn removed<C: Coverage>(change: &Change, named: &BTreeSet<&str>) -> Vec<Hit> {
     let gone = C::removed(change);
     let names: BTreeSet<&str> = gone.iter().map(|symbol| symbol.qualified()).collect();
     gone.iter()
-        .filter(|symbol| !covered(change, symbol, named))
+        .filter(|symbol| !covered::<C>(change, symbol, named))
         .filter(|symbol| !enclosers(change, symbol).iter().any(|p| names.contains(p)))
         .map(|symbol| Hit::about(symbol, "was removed".into()))
         .collect()
 }
 
-/// Whether a named rule reported the symbol or one of its enclosing symbols.
-fn covered(change: &Change, symbol: &Symbol, named: &BTreeSet<&str>) -> bool {
-    named.contains(symbol.qualified())
+/// Whether a named rule reported the symbol or one of its enclosing symbols, under any of the
+/// names the language reports them by.
+fn covered<C: Coverage>(change: &Change, symbol: &Symbol, named: &BTreeSet<&str>) -> bool {
+    let reported = |symbol: &Symbol| {
+        C::names(symbol)
+            .iter()
+            .any(|name| named.contains(name.as_str()))
+    };
+    reported(symbol)
         || enclosers(change, symbol)
             .iter()
-            .any(|parent| named.contains(parent))
+            .any(|parent| named.contains(parent) || change.old().get(parent).is_some_and(reported))
 }
 
 /// The names of the symbols that enclose the symbol in the old version, innermost first. A cycle

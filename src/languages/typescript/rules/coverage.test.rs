@@ -163,3 +163,14 @@ fn a_class_that_becomes_an_interface_is_not_safe() {
     let verdicts = safety(vec![old], vec![new], "Client");
     assert_eq!(verdicts, vec![(Field::Kind, false)]);
 }
+
+#[test]
+fn a_member_is_known_by_the_path_the_named_rules_report() {
+    let class = public("Config", Kind::Interface, None, "Config");
+    let tags = public("Config#tags", Kind::Property, Some("Config"), "tags");
+    let call = callable("run(string)", "void", &[("text", "string")]);
+    let change = change(vec![class, tags, call], Vec::new());
+    let names = |id: &str| TypeScriptCoverage::names(named(change.old().symbols(), id));
+    assert_eq!(names("Config#tags"), vec!["Config#tags", "Config.tags"]);
+    assert_eq!(names("run(string)"), vec!["run(string)", "run"]);
+}

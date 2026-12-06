@@ -210,3 +210,22 @@ fn a_language_can_judge_a_field_change_with_the_whole_change() {
     assert!(changed::<StillDeclared>(&change, &named).is_empty());
     assert_eq!(changed::<Generic>(&change, &named).len(), 1);
 }
+
+/// A coverage whose named rules report a symbol by its bare name.
+struct BareNames;
+
+impl Coverage for BareNames {
+    fn names(symbol: &Symbol) -> Vec<String> {
+        vec![symbol.name().to_string()]
+    }
+}
+
+#[test]
+fn a_symbol_reported_under_another_name_the_language_gives_is_left_to_that_rule() {
+    let old = vec![symbol("pkg.Config#tags", "property", None, Some("string"))];
+    let new = vec![symbol("pkg.Config#tags", "property", None, Some("number"))];
+    let change = Change::of(side(old), side(new));
+    let named: BTreeSet<&str> = BTreeSet::from(["tags"]);
+    assert!(changed::<BareNames>(&change, &named).is_empty());
+    assert_eq!(changed::<Generic>(&change, &named).len(), 1);
+}
