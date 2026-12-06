@@ -1,5 +1,9 @@
 //! Shared fixtures and snapshot helpers for the Swift integration tests.
 
+use super_ast::ir::load::load;
+use super_ast::ir::rule::{Finding, SnapshotPair};
+use super_ast::ir::rules;
+use super_ast::languages::swift::parser::adapt_html;
 use super_ast::model::*;
 
 /// A rendered DocC page: breadcrumb `crumbs`, eyebrow, title, the badge after the title, and
@@ -54,4 +58,21 @@ pub fn html_symbol<'a>(s: &'a Snapshot, id: &str) -> &'a Symbol {
         .iter()
         .find(|x| x.id == id)
         .unwrap_or_else(|| panic!("no symbol {id}"))
+}
+
+/// Every finding of the Swift rules and of the complete comparison, with each side read from its
+/// DocC pages: the path `ir import --format html` and `ir check` take.
+pub fn html_findings(old: &[&str], new: &[&str]) -> Vec<Finding> {
+    let mut conn = rusqlite::Connection::open_in_memory().unwrap();
+    let pair = SnapshotPair {
+        old: load(&mut conn, &adapt_html(old).unwrap()).unwrap(),
+        new: load(&mut conn, &adapt_html(new).unwrap()).unwrap(),
+    };
+    let mut findings = Vec::new();
+    for rule in rules::for_language("swift").unwrap() {
+        findings.extend(rule.check(&conn, pair).unwrap());
+    }
+    let unexplained = rules::unexplained("swift", &conn, pair, &findings).unwrap();
+    findings.extend(unexplained);
+    findings
 }

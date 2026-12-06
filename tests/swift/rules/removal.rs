@@ -1,1 +1,106 @@
+//! Removal tests for the Swift adapter: a member or a type that a non-vended target no longer
+//! declares is not a breaking change for any consumer.
 
+use crate::common::html_findings;
+use super_ast::ir::rule::Severity;
+
+/// A DocC page of the target `Qux`: one breadcrumb per `hrefs` entry, the eyebrow, the title and
+/// the declaration `body`.
+fn qux_page(url: &str, hrefs: &[&str], eyebrow: &str, title: &str, body: &str) -> String {
+    let crumbs: String = hrefs
+        .iter()
+        .map(|href| {
+            format!(
+                r#"<li class="nav-menu-item hierarchy-item"><a class="parent item"
+href="{href}">Qux</a></li>"#
+            )
+        })
+        .collect();
+    format!(
+        r#"<html><head><meta property="og:url"
+content="https://docs.example/documentation/{url}"></head><body><main>
+<ul class="nav-menu-items hierarchy">{crumbs}</ul>
+<div class="topictitle"><span class="eyebrow">{eyebrow}</span><h1
+class="title"><span>{title}</span></h1></div>
+{body}
+</main></body></html>"#
+    )
+}
+
+/// The module page of the target `Qux`, identical on both sides.
+fn qux_module() -> String {
+    format!(
+        r#"<html><head><meta property="og:url"
+content="https://docs.example/documentation/qux/"></head><body><main>
+<div class="topictitle"><span class="eyebrow">Framework</span><h1
+class="title"><span>Qux</span></h1></div>
+</main></body></html>"#
+    )
+}
+
+/// The declaration `class Qux<...>` with the type parameters `params`, as the DocC page renders it.
+fn class_declaration(params: &[&str]) -> String {
+    let names: Vec<String> = params
+        .iter()
+        .map(|p| format!(r#"<span class="token-genericParameter">{p}</span>"#))
+        .collect();
+    let generics = names.join("<span>,</span>");
+    format!(
+        r#"<section class="declaration"><pre class="source"><code><span
+class="token-keyword">class</span> <span class="token-identifier">Qux</span>
+<span>&lt;</span>{generics}<span>&gt;</span></code></pre></section>"#
+    )
+}
+
+/// The class `Qux<T>` on the old side, under the module `Qux`.
+fn qux_class_old() -> String {
+    qux_page(
+        "qux/qux/",
+        &["/documentation/qux"],
+        "Class",
+        "Qux",
+        &class_declaration(&["T"]),
+    )
+}
+
+/// The class `Qux<T, U>` on the new side: the type parameter list changed.
+fn qux_class_new() -> String {
+    qux_page(
+        "qux/qux/",
+        &["/documentation/qux"],
+        "Class",
+        "Qux",
+        &class_declaration(&["T", "U"]),
+    )
+}
+
+/// The instance property `x` of `Qux`, which only the old side documents: the new side makes it
+/// private, so its page is gone.
+fn qux_x_old() -> String {
+    let declaration = r#"<section class="declaration"><pre class="source"><code><span
+class="token-keyword">let</span> <span class="token-identifier">x</span><span>: </span><span
+class="type-identifier-link"><span>Int</span></span></code></pre></section>"#;
+    qux_page(
+        "qux/qux/x/",
+        &["/documentation/qux", "/documentation/qux/qux"],
+        "Instance Property",
+        "x",
+        declaration,
+    )
+}
+
+/// Benchmark case `spm06_nonvended_target`: `Qux` is an executable target that no library vends,
+/// so the changes to it are compatible. The pages show the removal of `x` and the type parameter
+/// change, and the only fact that says `Qux` is not vended is in `Package.swift`.
+#[test]
+#[ignore = "IMPOSSIBLE_HTML: product membership is only in Package.swift, not on any page"]
+fn changes_to_a_target_no_product_vends_are_not_breaking() {
+    let module = qux_module();
+    let (old_class, old_x) = (qux_class_old(), qux_x_old());
+    let new_class = qux_class_new();
+    let findings = html_findings(&[&module, &old_class, &old_x], &[&module, &new_class]);
+    assert!(
+        findings.iter().all(|f| f.severity != Severity::Breaking),
+        "{findings:?}"
+    );
+}
