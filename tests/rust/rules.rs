@@ -23,6 +23,7 @@ mod parameter_required_added;
 mod parameter_type_changed;
 mod return_type_changed;
 mod struct_exhaustive_added;
+mod struct_field_added;
 mod trait_constant_added;
 mod trait_deprecation_added;
 mod trait_dyn_removed;

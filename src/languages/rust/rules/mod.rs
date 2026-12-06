@@ -30,6 +30,7 @@ mod parameter_type_changed;
 mod repr_transparent_removed;
 mod return_type_changed;
 mod struct_exhaustive_added;
+mod struct_field_added;
 mod struct_kind_changed;
 mod struct_opaque_added;
 mod target_feature_added;
@@ -79,6 +80,7 @@ use parameter_type_changed::ParameterTypeChanged;
 use repr_transparent_removed::ReprTransparentRemoved;
 use return_type_changed::ReturnTypeChanged;
 use struct_exhaustive_added::StructExhaustiveAdded;
+use struct_field_added::StructFieldAdded;
 use struct_kind_changed::StructKindChanged;
 use struct_opaque_added::StructOpaqueAdded;
 use target_feature_added::TargetFeatureAdded;
@@ -124,6 +126,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(TypeDeriveRemoved),
         Box::new(TypeCopyAdded),
         Box::new(StructExhaustiveAdded),
+        Box::new(StructFieldAdded),
         Box::new(StructOpaqueAdded),
         Box::new(EnumExhaustiveAdded),
         Box::new(FunctionDeclarationAdded),
