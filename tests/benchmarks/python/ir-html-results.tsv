@@ -16,22 +16,22 @@ diff-14	BREAKING	BREAKING	TP		BREAKING	TP	Caught: the old kind is unknown and th
 diff-15	BREAKING	BREAKING	TP		NOT_BREAKING	IMPOSSIBLE_HTML	IMPOSSIBLE_HTML: with show_source off the old and new pages are byte-identical (modulo the build date) to the pages of the pair def a(*, x) -> def a(x), which the tool reads as NOT_BREAKING (scratch proof-15); the / marker is not on the page, so a catch here would flag that compatible pair.
 diff-16	BREAKING	BREAKING	TP		NOT_BREAKING	IMPOSSIBLE_HTML	IMPOSSIBLE_HTML: with show_source off the old and new pages are byte-identical (modulo the build date), both a(x), so the change is not on the page; they are the pages of the no-change pair def a(x) -> def a(x), which the tool reads as NOT_BREAKING (scratch proof-16).
 diff-17	BREAKING	BREAKING	TP		BREAKING	TP	Caught: the old kind is unknown and the new one is keyword-only, which breaks whichever kind the old one had.
-diff-18	COMPATIBLE	NOT_BREAKING	TN	show_source on: the source block keeps the / marker, so old is positional-only and new is var-positional, which is compatible.	NOT_BREAKING	TN	TN: old a(x) and new a(*x) read as a kind change, but the old kind is unknown without a source block and an unknown kind is not compared; no false alarm.
+diff-18	COMPATIBLE	NOT_BREAKING	TN	show_source on: the source block keeps the / marker, so old is positional-only and new is var-positional, which is compatible. The complete comparison (API_CHANGED) first reported the passing change as breaking; the Python coverage now judges it the way PARAMETER_KIND_CHANGED does, so it is safe here.	NOT_BREAKING	TN	TN: old a(x) and new a(*x) read as a kind change, but the old kind is unknown without a source block and an unknown kind is not compared; no false alarm.
 diff-19	BREAKING	BREAKING	TP		NOT_BREAKING	IMPOSSIBLE_HTML	IMPOSSIBLE_HTML: with show_source off the old and new pages are byte-identical (modulo the build date) to diff-18's, which is COMPATIBLE; a catch here would be a false alarm on diff-18.
 diff-20	BREAKING	BREAKING	TP		BREAKING	TP	
 diff-21	BREAKING	BREAKING	TP		BREAKING	TP	
-diff-22	COMPATIBLE	NOT_BREAKING	TN		NOT_BREAKING	TN	
-diff-23	COMPATIBLE	NOT_BREAKING	TN		NOT_BREAKING	TN	
+diff-22	COMPATIBLE	NOT_BREAKING	TN	The complete comparison (API_CHANGED) first reported the passing change as breaking. The Python coverage now judges a passing change the way PARAMETER_KIND_CHANGED does, so it is safe here.	NOT_BREAKING	TN	
+diff-23	COMPATIBLE	NOT_BREAKING	TN	The complete comparison (API_CHANGED) first reported the passing change as breaking. The Python coverage now judges a passing change the way PARAMETER_KIND_CHANGED does, so it is safe here.	NOT_BREAKING	TN	
 diff-24	BREAKING	BREAKING	TP		BREAKING	TP	Caught: the old kind is unknown and the new one is **kwargs with no *args, which breaks whichever kind the old one had.
 diff-25	BREAKING	BREAKING	TP		BREAKING	TP	Caught: the old kind is unknown and the new one is **kwargs with no *args, which breaks whichever kind the old one had.
-diff-26	COMPATIBLE	NOT_BREAKING	TN		NOT_BREAKING	TN	
+diff-26	COMPATIBLE	NOT_BREAKING	TN	The complete comparison (API_CHANGED) first reported the passing change as breaking. The Python coverage now judges a passing change the way PARAMETER_KIND_CHANGED does, so it is safe here.	NOT_BREAKING	TN	
 diff-27	BREAKING	BREAKING	TP		BREAKING	TP	
-diff-28	COMPATIBLE	NOT_BREAKING	TN		NOT_BREAKING	TN	
-diff-29	COMPATIBLE	NOT_BREAKING	TN		NOT_BREAKING	TN	
+diff-28	COMPATIBLE	NOT_BREAKING	TN	The complete comparison (API_CHANGED) first reported the passing change as breaking. The Python coverage now judges a passing change the way PARAMETER_KIND_CHANGED does, so it is safe here.	NOT_BREAKING	TN	
+diff-29	COMPATIBLE	NOT_BREAKING	TN	The complete comparison (API_CHANGED) first reported the passing change as breaking. The Python coverage now judges a passing change the way PARAMETER_KIND_CHANGED does, so it is safe here.	NOT_BREAKING	TN	
 diff-30	BREAKING	BREAKING	TP		BREAKING	TP	
 diff-31	BREAKING	BREAKING	TP		BREAKING	TP	
 diff-32	BREAKING	BREAKING	TP		BREAKING	TP	
-diff-33	BREAKING	NOT_BREAKING	FN	RELABELLED BREAKING (label was COMPATIBLE, from griffe, which never compares return annotations). Proof: with `def a() -> int` (old) and `def a() -> str` (new), a consumer `from pkg import a` / `value: int = a()` type-checks against old and fails against new with mypy 1.19.1: `use.py:3: error: Incompatible types in assignment (expression has type "str", variable has type "int")`. IMPOSSIBLE_HTML in the default render: the page shows `a()` without the return annotation (show_signature_annotations is off by default). With show_signature_annotations on the page shows `a() -> str: ...` and RETURN_TYPE_CHANGED catches it (see the annotation run in the notes).	NOT_BREAKING	FN	Same as the default render: no return annotation on the page.
+diff-33	BREAKING	BREAKING	TP	Relabelled BREAKING (label was COMPATIBLE, from griffe, which never compares return annotations). Proof: with `def a() -> int` (old) and `def a() -> str` (new), a consumer `from pkg import a` / `value: int = a()` type-checks against old and fails against new with mypy 1.19.1: `use.py:3: error: Incompatible types in assignment (expression has type "str", variable has type "int")`. The default render shows `a()` in the heading, but the source block shows `def a() -> str: ...`; the parser now reads the return type from the source block when the heading omits it, and RETURN_TYPE_CHANGED catches int -> str.	NOT_BREAKING	FN	Same as the default render: no return annotation on the page.
 removed-bases-individually	BREAKING	BREAKING	TP		BREAKING	TP	
 moving-members-parent	COMPATIBLE	NOT_BREAKING	TN		NOT_BREAKING	TN	
 override-base-first-override-changes	BREAKING	BREAKING	TP		BREAKING	TP	
