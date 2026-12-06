@@ -89,11 +89,82 @@ fn returns_is_safe(old: Symbol, new: Symbol) -> bool {
     Python::safe(&field, pair)
 }
 
+/// A public function `pkg.a` with one required positional parameter `x` of the type `ty`.
+fn typed(ty: &str) -> Symbol {
+    let mut s = function(&[("x", ParamKind::Positional, false)]);
+    s.signature.as_mut().unwrap().params[0].ty = Some(TypeRef::text(ty));
+    s
+}
+
+/// Whether the type of parameter 1 of `pkg.a` is safe, when it changes from `old` to `new`.
+fn param_type_is_safe(old: Symbol, new: Symbol) -> bool {
+    let change = change(vec![old], vec![new]);
+    let pair = SymbolPair {
+        old: named(change.old().symbols()),
+        new: named(change.new().symbols()),
+    };
+    let field = FieldChange::between(pair.old, pair.new)
+        .into_iter()
+        .find(|field| field.field() == &Field::ParamType(0))
+        .expect("the type of parameter 1 changed");
+    Python::safe(&field, pair)
+}
+
+/// A public field `pkg.a` with the given default value, if any.
+fn field_with(value: Option<&str>) -> Symbol {
+    let mut s = Symbol::new("pkg.a", Kind::Field, "a");
+    s.visibility = Visibility::Public;
+    s.value = value.map(String::from);
+    s
+}
+
+/// Whether the value of the field `pkg.a` is safe, when it changes from `old` to `new`.
+fn value_is_safe(old: Option<&str>, new: Option<&str>) -> bool {
+    let change = change(vec![field_with(old)], vec![field_with(new)]);
+    let pair = SymbolPair {
+        old: named(change.old().symbols()),
+        new: named(change.new().symbols()),
+    };
+    let field = FieldChange::between(pair.old, pair.new)
+        .into_iter()
+        .find(|field| field.field() == &Field::Value)
+        .expect("the value of the field changed");
+    Python::safe(&field, pair)
+}
+
 /// The loaded function `pkg.a`.
 fn named(
     symbols: &[crate::ir::rules::core::symbol::Symbol],
 ) -> &crate::ir::rules::core::symbol::Symbol {
     symbols.iter().find(|s| s.qualified() == "pkg.a").unwrap()
+}
+
+#[test]
+fn a_parameter_type_that_widens_to_a_union_of_the_old_type_is_safe() {
+    assert!(param_type_is_safe(typed("str"), typed("Union[str, bytes]")));
+}
+
+#[test]
+fn a_parameter_type_that_narrows_from_a_union_is_not_safe() {
+    assert!(!param_type_is_safe(
+        typed("Union[str, bytes]"),
+        typed("str")
+    ));
+}
+
+#[test]
+fn a_field_that_gains_a_default_is_safe() {
+    assert!(value_is_safe(None, Some("''")));
+}
+
+#[test]
+fn a_field_whose_default_changes_is_not_safe() {
+    assert!(!value_is_safe(Some("1"), Some("2")));
+}
+
+#[test]
+fn a_field_that_loses_its_default_is_not_safe() {
+    assert!(!value_is_safe(Some("''"), None));
 }
 
 #[test]

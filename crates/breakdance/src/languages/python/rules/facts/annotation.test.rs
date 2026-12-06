@@ -43,3 +43,40 @@ fn widening_to_none_does_not_narrow() {
     let change = Annotation::between("int", "int | None").unwrap();
     assert!(!change.narrows());
 }
+
+#[test]
+fn a_union_that_keeps_the_old_type_widens_as_a_union() {
+    let change = Annotation::between("str", "Union[str, bytes]").unwrap();
+    assert!(change.widens_union());
+    assert!(!change.widens());
+}
+
+#[test]
+fn a_pipe_union_that_keeps_the_old_type_widens_as_a_union() {
+    let change = Annotation::between("str", "str | bytes").unwrap();
+    assert!(change.widens_union());
+}
+
+#[test]
+fn a_union_that_keeps_every_old_member_widens_as_a_union() {
+    let change = Annotation::between("Union[int, str]", "Union[int, str, bytes]").unwrap();
+    assert!(change.widens_union());
+}
+
+#[test]
+fn a_union_that_drops_an_old_member_does_not_widen_as_a_union() {
+    let change = Annotation::between("Union[str, bytes]", "str").unwrap();
+    assert!(!change.widens_union());
+}
+
+#[test]
+fn a_different_type_does_not_widen_as_a_union() {
+    let change = Annotation::between("int", "Union[str, bytes]").unwrap();
+    assert!(!change.widens_union());
+}
+
+#[test]
+fn a_member_with_brackets_keeps_its_comma_inside_the_member() {
+    let change = Annotation::between("dict[str, int]", "Union[dict[str, int], None]").unwrap();
+    assert!(change.widens_union());
+}

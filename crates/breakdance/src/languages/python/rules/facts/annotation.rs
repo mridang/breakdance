@@ -1,6 +1,8 @@
 //! Whether an annotation change keeps every value the old annotation accepted. Griffe's diff never
 //! compares annotations, so the Python rules that do share this reading of a widened annotation.
 
+use crate::base::html::Brackets;
+
 /// An annotation's text before and after a change, when the two differ.
 pub(crate) struct Annotation<'a> {
     from: &'a str,
@@ -24,6 +26,31 @@ impl<'a> Annotation<'a> {
     pub(crate) fn narrows(&self) -> bool {
         self.from == format!("{} | None", self.to) || self.from == format!("Optional[{}]", self.to)
     }
+
+    /// Whether the new text is a union that keeps every member of the old text, such as `str` to
+    /// `Union[str, bytes]` or `str | bytes`. A parameter that accepts more types still takes every
+    /// argument the old one did.
+    pub(crate) fn widens_union(&self) -> bool {
+        let (old, new) = (members(self.from), members(self.to));
+        new.len() > old.len() && old.iter().all(|m| new.contains(m))
+    }
+}
+
+/// The members of a union written as `Union[A, B]` or `A | B`, each with its spaces removed. Any
+/// other text is a single member.
+fn members(text: &str) -> Vec<String> {
+    let inner = text
+        .trim()
+        .strip_prefix("Union[")
+        .and_then(|rest| rest.strip_suffix(']'));
+    let parts = match inner {
+        Some(inner) => Brackets::default().split_top(inner, ','),
+        None => Brackets::default().split_top(text, '|'),
+    };
+    parts
+        .into_iter()
+        .map(|part| part.split_whitespace().collect())
+        .collect()
 }
 
 #[cfg(test)]

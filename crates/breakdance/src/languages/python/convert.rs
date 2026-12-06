@@ -738,10 +738,16 @@ impl<'a> Converter<'a> {
         } else {
             (declared, value.map(String::from))
         };
-        let class_level = cx.in_class() && !cx.in_enum() && node.has_label("class-attribute");
+        // A dataclass field with a default is in the class body (class-attribute) and is also set
+        // per instance, so it stays an instance field unless only the class holds it.
+        let class_level = cx.in_class()
+            && !cx.in_enum()
+            && node.has_label("class-attribute")
+            && !node.has_label("instance-attribute");
         let modifiers = modifiers
             .into_iter()
             .chain(class_level.then(|| "static".to_string()))
+            .chain(node.has_label("frozen").then(|| "readonly".to_string()))
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect();
@@ -791,6 +797,7 @@ impl Object {
     /// The modifier words the labels name, sorted and without repeats. A property with no
     /// `writable` label has no setter, so it is read-only.
     fn modifiers(&self) -> Vec<String> {
+        // A property with no setter is read-only.
         let readonly = (self.has_label("property") && !self.has_label("writable"))
             .then(|| "readonly".to_string());
         [

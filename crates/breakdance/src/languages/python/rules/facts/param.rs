@@ -133,13 +133,15 @@ impl<'a> ParamChange<'a> {
         })
     }
 
-    /// Annotated in both with different annotation text. Widening to `| None` or
-    /// `Optional[...]` keeps every value the old annotation accepted, so it is not reported.
+    /// Annotated in both with different annotation text. Widening to `| None`, `Optional[...]` or
+    /// a union that keeps the old members keeps every argument the old annotation accepted, so it
+    /// is not reported.
     pub(crate) fn type_changed(&self) -> Vec<String> {
         self.details(|o, n| {
             let (from, to) = (o.type_text()?, n.type_text()?);
             let change = Annotation::between(from, to)?;
-            (!change.widens()).then(|| format!("{}: {from} -> {to}", o.name()))
+            let widened = change.widens() || change.widens_union();
+            (!widened).then(|| format!("{}: {from} -> {to}", o.name()))
         })
     }
 

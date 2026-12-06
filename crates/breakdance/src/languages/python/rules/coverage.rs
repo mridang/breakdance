@@ -6,6 +6,7 @@ use super::facts::{Annotation, ParamChange};
 use crate::ir::rules::core::change::SymbolPair;
 use crate::ir::rules::core::field::{Field, FieldChange};
 use crate::ir::rules::core::unexplained::{Coverage, Generic};
+use crate::ir::vocab::SymbolKind;
 
 /// The Python coverage of the complete comparison. It pairs symbols by qualified name, as every
 /// language does, and leaves the other changes to the generic safe rules.
@@ -15,19 +16,37 @@ impl Coverage for Python {
     /// A change in how a parameter is passed is safe when the kind rules of PARAMETER_KIND_CHANGED
     /// allow it and an optional parameter does not become required (PARAMETER_REQUIRED_CHANGED).
     /// Positional-only to `*args` is always safe, and positional or keyword-only to `*args` is safe
-    /// once a `**kwargs` sits beside it, so those are not reported here.
+    /// once a `**kwargs` sits beside it, so those are not reported here. A field that gains a
+    /// default value where it had none is safe: the default makes the field optional to set.
     fn safe(field: &FieldChange, pair: SymbolPair<'_>) -> bool {
         match field.field() {
             Field::ParamPassing(at) => {
                 ParamChange::new(pair.old.params(), pair.new.params()).passing_safe_at(*at)
             }
             Field::Returns => Self::returns_safe(pair),
+            Field::Value => field.before().is_empty() && pair.new.is_kind(SymbolKind::Field),
+            Field::ParamType(at) => Self::param_widened(pair, *at),
             _ => Generic::safe(field, pair),
         }
     }
 }
 
 impl Python {
+    /// A parameter whose annotation widens to a union keeping the old members, or to `| None`, is
+    /// safe, as PARAMETER_TYPE_CHANGED reads it.
+    fn param_widened(pair: SymbolPair<'_>, at: i64) -> bool {
+        let at = usize::try_from(at).unwrap_or(usize::MAX);
+        match (
+            pair.old.params().get(at).and_then(|p| p.type_text()),
+            pair.new.params().get(at).and_then(|p| p.type_text()),
+        ) {
+            (Some(from), Some(to)) => {
+                Annotation::between(from, to).is_none_or(|c| c.widens() || c.widens_union())
+            }
+            _ => false,
+        }
+    }
+
     /// A return annotation that appears where there was none is safe, and so is one that narrows,
     /// as RETURN_TYPE_CHANGED reads them. Only a disappearing or widening annotation is not.
     fn returns_safe(pair: SymbolPair<'_>) -> bool {
