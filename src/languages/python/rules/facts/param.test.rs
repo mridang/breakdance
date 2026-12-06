@@ -78,3 +78,26 @@ fn an_unknown_parameter_that_moves_position_is_still_reported() {
         ]
     );
 }
+
+#[test]
+fn a_positional_only_parameter_that_becomes_variadic_keeps_calls_working() {
+    let old = [param(0, "x", "positional_only")];
+    let new = [param(0, "x", "variadic")];
+    assert!(ParamChange::new(&old, &new).passing_safe_at(0));
+}
+
+#[test]
+fn a_keyword_only_parameter_that_becomes_variadic_is_safe_only_beside_var_keyword() {
+    let old = [param(0, "x", "keyword_only")];
+    let alone = [param(0, "x", "variadic")];
+    assert!(!ParamChange::new(&old, &alone).passing_safe_at(0));
+    let beside = [param(0, "x", "variadic"), param(1, "y", "keyword_variadic")];
+    assert!(ParamChange::new(&old, &beside).passing_safe_at(0));
+}
+
+#[test]
+fn a_parameter_with_no_new_counterpart_by_name_is_not_judged_by_passing() {
+    let old = [param(0, "x", "positional")];
+    let new = [param(0, "y", "keyword_only")];
+    assert!(ParamChange::new(&old, &new).passing_safe_at(0));
+}

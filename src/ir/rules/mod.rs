@@ -72,6 +72,11 @@ pub fn unexplained(
         "ruby" => core::unexplained::findings::<crate::languages::ruby::rules::coverage::Ruby>(
             conn, pair, reported,
         ),
+        "python" => {
+            core::unexplained::findings::<crate::languages::python::rules::coverage::Python>(
+                conn, pair, reported,
+            )
+        }
         _ => core::unexplained::findings::<core::unexplained::Generic>(conn, pair, reported),
     }
 }

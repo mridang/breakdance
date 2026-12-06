@@ -11,6 +11,7 @@ mod prelude;
 pub mod attribute_final_added;
 pub mod attribute_type_changed;
 pub mod class_final_added;
+pub(crate) mod coverage;
 pub mod enum_member_value_changed;
 pub mod interface_member_added;
 pub mod member_static_added;

@@ -60,12 +60,32 @@ impl<'a> ParamChange<'a> {
     pub(crate) fn kind_changed(&self) -> Vec<String> {
         self.details(|o, n| {
             let (from, to) = (Self::kind(o), Self::kind(n));
-            let incompatible = match (from, to) {
+            self.kind_breaks(o, n)
+                .then(|| format!("{}: {from} -> {to}", o.name()))
+        })
+    }
+
+    /// Whether the kind of the old parameter `o` changing to the kind of the new one `n` is one of
+    /// Griffe's incompatible directions. A kind that did not change is never incompatible.
+    fn kind_breaks(&self, o: &Param, n: &Param) -> bool {
+        let (from, to) = (Self::kind(o), Self::kind(n));
+        from != to
+            && match (from, to) {
                 (_, "unknown") => false,
                 ("unknown", _) => self.breaks_unknown(to),
                 _ => self.breaks(from, to),
-            };
-            (from != to && incompatible).then(|| format!("{}: {from} -> {to}", o.name()))
+            }
+    }
+
+    /// Whether the way the old parameter at position `at` is passed changes in a way that leaves
+    /// calls working, judged by name as the named rules judge it. Its kind must not change in an
+    /// incompatible direction, and an optional parameter must not become required. An old
+    /// parameter with no new one of its name is absorbed or removed, which the named declaration
+    /// rule reports, so it is not judged here.
+    pub(crate) fn passing_safe_at(&self, at: i64) -> bool {
+        self.old.iter().filter(|o| o.position() == at).all(|o| {
+            Self::named(self.new, o.name())
+                .all(|n| !self.kind_breaks(o, n) && !(o.is_optional() && !n.is_optional()))
         })
     }
 

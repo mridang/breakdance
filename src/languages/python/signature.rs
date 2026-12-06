@@ -30,13 +30,15 @@ impl Callable<'_> {
 struct Returns<'a>(&'a str);
 
 impl Returns<'_> {
-    /// The return type, or none when the text gives none.
+    /// The return type, or none when the text gives none. A definition's text runs on past the
+    /// type into the colon that opens its body, which ends the type.
     fn text(self) -> Option<String> {
-        self.0
-            .trim()
-            .strip_prefix("->")
-            .map(|r| r.trim().to_string())
-            .filter(|r| !r.is_empty())
+        let rest = self.0.trim().strip_prefix("->")?;
+        let end = Brackets::default()
+            .find_top(rest, ":")
+            .unwrap_or(rest.len());
+        let text = rest[..end].trim();
+        (!text.is_empty()).then(|| text.to_string())
     }
 }
 

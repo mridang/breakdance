@@ -1,0 +1,166 @@
+//! Unit tests for `coverage`, kept beside the code they check.
+
+use super::*;
+use crate::ir::load::load;
+use crate::ir::rule::SnapshotPair;
+use crate::ir::rules::core::change::Change;
+use crate::model::{
+    Kind, Param, ParamKind, Signature, Snapshot, SourceInfo, Symbol, TypeRef, Visibility,
+};
+use rusqlite::Connection;
+
+fn snapshot(symbols: Vec<Symbol>) -> Snapshot {
+    Snapshot {
+        schema_version: crate::model::SCHEMA_VERSION,
+        language: "python".into(),
+        package: "pkg".into(),
+        source: SourceInfo {
+            tool: "mkdocstrings-python (html)".into(),
+            tool_version: None,
+            format_version: None,
+        },
+        symbols,
+        unresolved: vec![],
+    }
+}
+
+/// A public function with the given parameters, each `(name, kind, optional)`.
+fn function(params: &[(&str, ParamKind, bool)]) -> Symbol {
+    let mut s = Symbol::new("pkg.a", Kind::Function, "a");
+    s.visibility = Visibility::Public;
+    s.signature = Some(Signature {
+        params: params
+            .iter()
+            .map(|(name, kind, optional)| Param {
+                name: name.to_string(),
+                kind: *kind,
+                ty: Some(TypeRef::text("int")),
+                optional: *optional,
+                default: None,
+            })
+            .collect(),
+        returns: Some(TypeRef::text("None")),
+        throws: vec![],
+    });
+    s
+}
+
+/// The change between the two snapshots, as the rules read it.
+fn change(old: Vec<Symbol>, new: Vec<Symbol>) -> Change {
+    let mut conn = Connection::open_in_memory().unwrap();
+    let old = load(&mut conn, &snapshot(old)).unwrap();
+    let new = load(&mut conn, &snapshot(new)).unwrap();
+    Change::load(&conn, SnapshotPair { old, new }).unwrap()
+}
+
+/// Whether the passing of the parameter at position 0 is safe, when the function `a` changes from
+/// `old` to `new`.
+fn passing_is_safe(old: Symbol, new: Symbol) -> bool {
+    let change = change(vec![old], vec![new]);
+    let pair = SymbolPair {
+        old: named(change.old().symbols()),
+        new: named(change.new().symbols()),
+    };
+    let field = FieldChange::between(pair.old, pair.new)
+        .into_iter()
+        .find(|field| field.field() == &Field::ParamPassing(0))
+        .expect("the passing of parameter 1 changed");
+    Python::safe(&field, pair)
+}
+
+/// A public function `pkg.a` that takes one required positional parameter and returns `returns`.
+fn returning(returns: Option<&str>) -> Symbol {
+    let mut s = function(&[("x", ParamKind::Positional, false)]);
+    s.signature.as_mut().unwrap().returns = returns.map(TypeRef::text);
+    s
+}
+
+/// Whether the return type of `pkg.a` is safe, when it changes from `old` to `new`.
+fn returns_is_safe(old: Symbol, new: Symbol) -> bool {
+    let change = change(vec![old], vec![new]);
+    let pair = SymbolPair {
+        old: named(change.old().symbols()),
+        new: named(change.new().symbols()),
+    };
+    let field = FieldChange::between(pair.old, pair.new)
+        .into_iter()
+        .find(|field| field.field() == &Field::Returns)
+        .expect("the return type changed");
+    Python::safe(&field, pair)
+}
+
+/// The loaded function `pkg.a`.
+fn named(
+    symbols: &[crate::ir::rules::core::symbol::Symbol],
+) -> &crate::ir::rules::core::symbol::Symbol {
+    symbols.iter().find(|s| s.qualified() == "pkg.a").unwrap()
+}
+
+#[test]
+fn a_positional_only_parameter_that_becomes_var_positional_is_safe() {
+    let old = function(&[("x", ParamKind::PositionalOnly, false)]);
+    let new = function(&[("x", ParamKind::Variadic, true)]);
+    assert!(passing_is_safe(old, new));
+}
+
+#[test]
+fn a_positional_parameter_that_becomes_var_positional_is_safe_only_beside_var_keyword() {
+    let old = function(&[("x", ParamKind::Positional, false)]);
+    let alone = function(&[("x", ParamKind::Variadic, true)]);
+    assert!(!passing_is_safe(old.clone(), alone));
+    let beside = function(&[
+        ("x", ParamKind::Variadic, true),
+        ("y", ParamKind::KeywordVariadic, true),
+    ]);
+    assert!(passing_is_safe(old, beside));
+}
+
+#[test]
+fn a_keyword_only_parameter_that_becomes_var_keyword_is_safe() {
+    let old = function(&[("x", ParamKind::KeywordOnly, false)]);
+    let new = function(&[("x", ParamKind::KeywordVariadic, true)]);
+    assert!(passing_is_safe(old, new));
+}
+
+#[test]
+fn a_positional_only_parameter_that_becomes_keyword_only_is_not_safe() {
+    let old = function(&[("x", ParamKind::PositionalOnly, false)]);
+    let new = function(&[("x", ParamKind::KeywordOnly, false)]);
+    assert!(!passing_is_safe(old, new));
+}
+
+#[test]
+fn an_optional_parameter_that_becomes_required_is_not_safe() {
+    let old = function(&[("x", ParamKind::Positional, true)]);
+    let new = function(&[("x", ParamKind::Positional, false)]);
+    assert!(!passing_is_safe(old, new));
+}
+
+#[test]
+fn a_required_parameter_that_becomes_optional_is_safe() {
+    let old = function(&[("x", ParamKind::Positional, false)]);
+    let new = function(&[("x", ParamKind::Positional, true)]);
+    assert!(passing_is_safe(old, new));
+}
+
+#[test]
+fn a_return_annotation_that_appears_where_there_was_none_is_safe() {
+    assert!(returns_is_safe(returning(None), returning(Some("int"))));
+}
+
+#[test]
+fn a_return_annotation_that_narrows_is_safe() {
+    let old = returning(Some("int | None"));
+    assert!(returns_is_safe(old, returning(Some("int"))));
+}
+
+#[test]
+fn a_return_annotation_that_disappears_is_not_safe() {
+    assert!(!returns_is_safe(returning(Some("int")), returning(None)));
+}
+
+#[test]
+fn a_return_annotation_that_changes_to_another_type_is_not_safe() {
+    let old = returning(Some("int"));
+    assert!(!returns_is_safe(old, returning(Some("str"))));
+}

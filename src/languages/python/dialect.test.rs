@@ -188,3 +188,29 @@ fn source_blocks_give_the_decorators_above_each_definition() {
         ]
     );
 }
+
+#[test]
+fn a_source_block_settles_the_return_annotation_the_heading_omits() {
+    let page = function_page("a()", Some("def a() -> int: ..."));
+    assert_eq!(returns_of(&page), Some("int".to_string()));
+}
+
+#[test]
+fn a_return_annotation_read_from_a_source_block_ends_at_the_colon_that_opens_the_body() {
+    let page = function_page("a()", Some("def a() -> dict[str, int]:\n    return {}"));
+    assert_eq!(returns_of(&page), Some("dict[str, int]".to_string()));
+}
+
+#[test]
+fn a_heading_that_shows_a_return_annotation_keeps_it() {
+    let page = function_page("a() -> str", Some("def a() -> int: ..."));
+    assert_eq!(returns_of(&page), Some("str".to_string()));
+}
+
+/// The return type of the one function a page holds.
+fn returns_of(page: &str) -> Option<String> {
+    PyDialect::read_page(page).unwrap()[0].members[0]
+        .sig
+        .returns
+        .clone()
+}

@@ -207,8 +207,9 @@ struct Definitions {
 }
 
 impl Definitions {
-    /// The entry with its members, and its parameters restored from its definition when the
-    /// heading lost the positional-only marker.
+    /// The entry with its members, its parameters restored from its definition when the heading
+    /// lost the positional-only marker, and its return type read from its definition when the
+    /// heading omits the annotation.
     fn apply(&self, e: Entry<PySig>) -> Entry<PySig> {
         let members = e.members.into_iter().map(|m| self.apply(m)).collect();
         let definition = self.definitions.iter().find(|(path, _)| *path == e.path);
@@ -216,6 +217,12 @@ impl Definitions {
             ("function", Some((_, def))) => Self::restored(e.sig.params, def),
             ("function", None) => Self::unsettled(e.sig.params),
             _ => e.sig.params,
+        };
+        let returns = match (e.kind, definition) {
+            ("function", Some((_, def))) => {
+                e.sig.returns.clone().or_else(|| Callable(def).split().1)
+            }
+            _ => e.sig.returns.clone(),
         };
         let finals = self.decorators.iter().any(|(path, names)| {
             *path == e.path && names.iter().any(|n| n.rsplit('.').next() == Some("final"))
@@ -227,7 +234,11 @@ impl Definitions {
             .chain(finals.then(|| "final".to_string()))
             .collect();
         Entry {
-            sig: PySig { params, ..e.sig },
+            sig: PySig {
+                params,
+                returns,
+                ..e.sig
+            },
             members,
             labels,
             ..e

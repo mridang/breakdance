@@ -1,6 +1,7 @@
 //! Unit tests for `signature`, kept beside the private code they check. The expected values are
 //! the scanner's behaviour before it moved to the shared base scanner, and must not change.
 
+use super::Callable;
 use crate::base::html::Brackets;
 
 #[test]
@@ -36,4 +37,17 @@ fn matching_close_follows_nested_brackets_and_quotes() {
     let escaped = "g('it\\'s )', b)";
     assert_eq!(Brackets::default().matching_close(escaped, 1), Some(14));
     assert_eq!(Brackets::default().matching_close("f(a", 1), None);
+}
+
+#[test]
+fn a_return_type_ends_at_the_colon_that_opens_a_definitions_body() {
+    assert_eq!(
+        Callable("a(x) -> int: ...").split().1,
+        Some("int".to_string())
+    );
+    assert_eq!(
+        Callable("a() -> dict[str, int]:\n    return {}").split().1,
+        Some("dict[str, int]".to_string())
+    );
+    assert_eq!(Callable("a()").split().1, None);
 }
