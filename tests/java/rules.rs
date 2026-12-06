@@ -6,6 +6,7 @@ mod members_inherited;
 mod members_interface;
 mod members_modifiers;
 mod members_removed;
+mod members_signature;
 mod members_values;
 mod registry;
 mod support;

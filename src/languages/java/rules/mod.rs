@@ -57,6 +57,8 @@ pub mod method_now_abstract;
 pub mod method_static_added;
 /// The METHOD_STATIC_REMOVED breakage rule.
 pub mod method_static_removed;
+/// The METHOD_THROWS_ADDED breakage rule.
+pub mod method_throws_added;
 /// The RETURN_TYPE_CHANGED breakage rule.
 pub mod return_type_changed;
 /// The SUPERCLASS_FIELD_REMOVED breakage rule.
@@ -103,6 +105,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(interface_method_added::InterfaceMethodAdded),
         Box::new(class_requirement_added::ClassRequirementAdded),
         Box::new(method_now_abstract::MethodNowAbstract),
+        Box::new(method_throws_added::MethodThrowsAdded),
         Box::new(field_static_overrides_static::FieldStaticOverridesStatic),
     ]
 }
