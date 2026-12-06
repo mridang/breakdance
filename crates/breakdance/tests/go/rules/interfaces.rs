@@ -132,3 +132,43 @@ href="/builtin#int">int</a>, <a href="/builtin#error">error</a>)
         "{findings:?}"
     );
 }
+
+/// The page of `example.com/apidiff_embed`: the interface `Namer` with `Name`, and `Sizer` with
+/// `Weight`, which embeds `Namer` when `embeds` is set.
+fn embed_page(embeds: bool) -> String {
+    let embedded = if embeds {
+        "\t<a href=\"#Namer\">Namer</a>\n"
+    } else {
+        ""
+    };
+    package_page(
+        "example.com/apidiff_embed",
+        &format!(
+            r##"<div class="Documentation-type">
+<h4 tabindex="-1" id="Namer" data-kind="type"><span>type Namer</span></h4>
+<div class="Documentation-declaration"><pre>type Namer interface {{
+<span id="Namer.Name" data-kind="method">	Name() <a href="/builtin#string">string</a>
+</span>}}</pre></div>
+</div>
+<div class="Documentation-type">
+<h4 tabindex="-1" id="Sizer" data-kind="type"><span>type Sizer</span></h4>
+<div class="Documentation-declaration"><pre>type Sizer interface {{
+{embedded}<span id="Sizer.Weight" data-kind="method">	Weight() <a href="/builtin#int">int</a>
+</span>}}</pre></div>
+</div>"##
+        ),
+    )
+}
+
+/// An interface that starts embedding another interface gains that interface's methods, which
+/// every implementer must now have. It is breaking, and the method is named.
+#[test]
+fn an_interface_that_embeds_an_interface_gains_its_methods() {
+    let findings = html_findings(&[&embed_page(false)], &[&embed_page(true)]);
+    assert!(
+        findings.iter().any(|f| f.rule == "INTERFACE_METHOD_ADDED"
+            && f.severity == Severity::Breaking
+            && f.message == "public example.com/apidiff_embed.Sizer gained method Name"),
+        "{findings:?}"
+    );
+}
