@@ -2,10 +2,10 @@
 
 use super::builders::*;
 use super::support::*;
-use super_ast::languages::java::rules::field_static_overrides_static::FieldStaticOverridesStatic;
-use super_ast::languages::java::rules::method_declaration_removed::MethodDeclarationRemoved;
-use super_ast::languages::java::rules::superclass_field_removed::SuperclassFieldRemoved;
-use super_ast::languages::java::rules::superclass_method_removed::SuperclassMethodRemoved;
+use breakdance::languages::java::rules::field_static_overrides_static::FieldStaticOverridesStatic;
+use breakdance::languages::java::rules::method_declaration_removed::MethodDeclarationRemoved;
+use breakdance::languages::java::rules::superclass_field_removed::SuperclassFieldRemoved;
+use breakdance::languages::java::rules::superclass_method_removed::SuperclassMethodRemoved;
 
 #[test]
 fn an_inherited_method_lost_is_reported_on_the_container() {

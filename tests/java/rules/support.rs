@@ -2,9 +2,9 @@
 
 use rusqlite::Connection;
 use serde_json::{Value, json};
-use super_ast::ir::load::load;
-use super_ast::ir::rule::{Finding, Rule, SnapshotPair};
-use super_ast::model::Snapshot;
+use breakdance::ir::load::load;
+use breakdance::ir::rule::{Finding, Rule, SnapshotPair};
+use breakdance::model::Snapshot;
 
 /// One symbol. `parent` is the container's id, `mods` the modifier words.
 pub fn sym(id: &str, kind: &str, vis: &str, parent: Option<&str>, mods: &[&str]) -> Value {

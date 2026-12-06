@@ -1,9 +1,9 @@
 //! RETURN_TYPE_CHANGED: a return annotation disappears.
 
 use super::testing::{function, package, run};
-use super_ast::languages::python::parser::adapt_html;
-use super_ast::languages::python::rules::return_type_changed::*;
-use super_ast::model::Kind;
+use breakdance::languages::python::parser::adapt_html;
+use breakdance::languages::python::rules::return_type_changed::*;
+use breakdance::model::Kind;
 
 #[test]
 fn a_removed_return_annotation_is_one_finding() {

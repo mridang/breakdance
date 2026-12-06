@@ -1,6 +1,6 @@
 {
   "name": "example/leakdemo",
-  "description": "Planted leaks for the super-ast PHP pilot.",
+  "description": "Planted leaks for the breakdance PHP pilot.",
   "type": "project",
   "config": {
     "audit": {

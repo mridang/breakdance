@@ -2,7 +2,7 @@
 //! checks its findings.
 
 use crate::common::*;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 #[test]
 fn dropping_non_exhaustive_from_an_enum_is_reported_for_review() {

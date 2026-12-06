@@ -1,24 +1,24 @@
 pub const USAGE: &str = "usage:
-  super-ast import <language> <input>... [--format html] [-o out.json] [--db store.db]
+  breakdance import <language> <input>... [--format html] [-o out.json] [--db store.db]
     (an <input> may be a directory: every .html/.htm file below it is read;
      with --db the raw input and every fact are stored as a new revision, and without -o the
      revision id is printed instead of the snapshot)
-  super-ast check [<snapshot.json>...] [--db store.db [--revision <id|latest>]]
+  breakdance check [<snapshot.json>...] [--db store.db [--revision <id|latest>]]
       [--policy policy.toml] [--reporter <name>[:<path>]]... [--source-root <dir>] [--all-reaching]
     (--reporter is repeatable or takes a comma-separated list; names: console, sarif, github,
      json; --format text|json is a deprecated alias for console and json; --source-root puts
      <dir> in front of every reported path)
-  super-ast verify <input>... <language> [--format html] [--examples N]
-  super-ast verify --db store.db [--revision <id|latest>] [--examples N]
+  breakdance verify <input>... <language> [--format html] [--examples N]
+  breakdance verify --db store.db [--revision <id|latest>] [--examples N]
     (re-reads the stored raw input and lists every HTML text node that no stored
      row represents)
-  super-ast ir import <language> <input>... [--format html] --db <file.db>
+  breakdance ir import <language> <input>... [--format html] --db <file.db>
     (writes the snapshot of the inputs into the normalised IR tables and prints its id)
-  super-ast ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> \
+  breakdance ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> \
   [--reporter <name>[:<path>]]... [--source-root <dir>]
     (runs every rule registered for the language and reports the findings with the
      selected reporters; exit 1 when a finding is breaking)
-  super-ast ir rules --language <language>
+  breakdance ir rules --language <language>
     (lists the rules registered for the language)
 
 exit codes (check, verify, ir check): 0 clean, 1 findings or unrepresented values, 2 usage or I/O \

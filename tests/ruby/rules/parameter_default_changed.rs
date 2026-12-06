@@ -1,7 +1,7 @@
 //! The Ruby default rule tests: a parameter default that changes, as a review finding.
 
 use super::fixtures::*;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 #[test]
 fn a_parameter_default_changing_is_a_review_finding_not_a_breaking_one() {

@@ -2,14 +2,14 @@
 
 use super::parameter_fixtures::{f, two_positional};
 use super::testing::{package, param, run, without};
-use super_ast::languages::python::rules::{
+use breakdance::languages::python::rules::{
     parameter_declaration_removed::*, parameter_type_changed::*,
 };
-use super_ast::model::ParamKind as Model;
+use breakdance::model::ParamKind as Model;
 
-fn annotated(name: &str, ty: &str) -> super_ast::model::Param {
+fn annotated(name: &str, ty: &str) -> breakdance::model::Param {
     let mut p = param(name, Model::Positional, false, None);
-    p.ty = Some(super_ast::model::TypeRef::text(ty));
+    p.ty = Some(breakdance::model::TypeRef::text(ty));
     p
 }
 

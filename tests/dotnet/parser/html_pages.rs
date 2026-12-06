@@ -1,7 +1,7 @@
 //! Parser tests for the .NET adapter.
 
 use crate::common::parser::*;
-use super_ast::languages::dotnet::parser::adapt_html;
+use breakdance::languages::dotnet::parser::adapt_html;
 
 #[test]
 fn html_skips_namespace_pages_and_fails_without_a_type() {

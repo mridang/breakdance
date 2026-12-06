@@ -2,7 +2,7 @@
 //! snapshots and checks its findings.
 
 use crate::common::*;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 #[test]
 fn a_trait_losing_a_crate_supertrait_is_reported_for_review() {

@@ -1,11 +1,11 @@
 //! PROPERTY_READONLY_ADDED: a property loses its setter and becomes read-only.
 
 use super::testing::{class, member, package, run};
-use super_ast::languages::python::rules::property_readonly_added::*;
-use super_ast::model::Kind;
+use breakdance::languages::python::rules::property_readonly_added::*;
+use breakdance::model::Kind;
 
 /// The class `pkg.C` holding the property `pkg.C.p`, read-only or not.
-fn with(readonly: bool) -> super_ast::model::Snapshot {
+fn with(readonly: bool) -> breakdance::model::Snapshot {
     let mut p = member("pkg.C.p", Kind::Property, "pkg.C");
     if readonly {
         p.modifiers.push("readonly".into());

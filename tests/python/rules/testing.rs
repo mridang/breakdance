@@ -3,9 +3,9 @@
 
 use rusqlite::Connection;
 /// Builders for the snapshots the rule tests compare.
-use super_ast::ir::load::load;
-use super_ast::ir::rule::{Finding, Rule, SnapshotPair};
-use super_ast::model::{
+use breakdance::ir::load::load;
+use breakdance::ir::rule::{Finding, Rule, SnapshotPair};
+use breakdance::model::{
     Kind, Param, ParamKind, Signature, Snapshot, SourceInfo, Symbol, TypeRef, Visibility,
 };
 

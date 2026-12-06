@@ -1,7 +1,7 @@
 //! Shared fixtures and snapshot helpers for the TypeScript integration tests.
 
-use super_ast::languages::typescript::parser::adapt_html;
-use super_ast::model::*;
+use breakdance::languages::typescript::parser::adapt_html;
+use breakdance::model::*;
 
 pub fn sym<'a>(s: &'a Snapshot, id: &str) -> &'a Symbol {
     s.symbols

@@ -2,8 +2,8 @@
 
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
-use super_ast::languages::typescript::rules::*;
-use super_ast::model::*;
+use breakdance::languages::typescript::rules::*;
+use breakdance::model::*;
 
 #[test]
 fn interface_member_added_reports_a_new_required_member() {

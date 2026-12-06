@@ -2,8 +2,8 @@
 //! checks its findings.
 
 use crate::common::*;
-use super_ast::ir::rule::Severity;
-use super_ast::model::TypeParam;
+use breakdance::ir::rule::Severity;
+use breakdance::model::TypeParam;
 
 /// A lifetime parameter named `name`, with no bounds and no default.
 fn lifetime(name: &str) -> TypeParam {

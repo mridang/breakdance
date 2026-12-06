@@ -1,9 +1,9 @@
 //! Runs one rule over two loaded snapshots for the TypeScript rule tests.
 
 use rusqlite::Connection;
-use super_ast::ir::load::load;
-use super_ast::ir::rule::{Finding, Rule, SnapshotPair};
-use super_ast::model::*;
+use breakdance::ir::load::load;
+use breakdance::ir::rule::{Finding, Rule, SnapshotPair};
+use breakdance::model::*;
 
 pub fn run(rule: &dyn Rule, old: &Snapshot, new: &Snapshot) -> Vec<Finding> {
     let mut conn = Connection::open_in_memory().unwrap();

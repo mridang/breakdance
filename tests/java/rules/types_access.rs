@@ -2,9 +2,9 @@
 
 use super::builders::*;
 use super::support::*;
-use super_ast::languages::java::rules::class_visibility_narrowed::ClassVisibilityNarrowed;
-use super_ast::languages::java::rules::top_level_type_removed::TopLevelTypeRemoved;
-use super_ast::languages::java::rules::type_supertype_removed::TypeSupertypeRemoved;
+use breakdance::languages::java::rules::class_visibility_narrowed::ClassVisibilityNarrowed;
+use breakdance::languages::java::rules::top_level_type_removed::TopLevelTypeRemoved;
+use breakdance::languages::java::rules::type_supertype_removed::TypeSupertypeRemoved;
 
 #[test]
 fn a_public_class_that_becomes_package_private_is_reported() {

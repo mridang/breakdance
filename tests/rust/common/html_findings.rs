@@ -1,10 +1,10 @@
 //! Helpers for the Rust tests that read two rustdoc HTML sides and run the whole check on them.
 
 use rusqlite::Connection;
-use super_ast::ir::load::load;
-use super_ast::ir::rule::{Finding, SnapshotPair};
-use super_ast::ir::rules;
-use super_ast::languages::rust::adapt_html;
+use breakdance::ir::load::load;
+use breakdance::ir::rule::{Finding, SnapshotPair};
+use breakdance::ir::rules;
+use breakdance::languages::rust::adapt_html;
 
 /// Every finding of the Rust rules and of the complete comparison, with each side read from its
 /// rustdoc pages: the path `ir import --format html` and `ir check` take.
@@ -34,5 +34,5 @@ pub fn crate_root(name: &str) -> String {
 pub fn any_breaking(findings: &[Finding]) -> bool {
     findings
         .iter()
-        .any(|f| f.severity == super_ast::ir::rule::Severity::Breaking)
+        .any(|f| f.severity == breakdance::ir::rule::Severity::Breaking)
 }

@@ -23,7 +23,7 @@ fn leakdemo(lang: &str) -> String {
 }
 
 fn run(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_super-ast"))
+    Command::new(env!("CARGO_BIN_EXE_breakdance"))
         .args(args)
         .output()
         .unwrap()
@@ -38,7 +38,7 @@ fn stderr(o: &Output) -> String {
 }
 
 fn scratch(name: &str, content: &str) -> String {
-    let dir = std::env::temp_dir().join(format!("super-ast-check-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("breakdance-check-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join(name);
     std::fs::write(&path, content).unwrap();

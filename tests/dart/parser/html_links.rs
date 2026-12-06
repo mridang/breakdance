@@ -2,7 +2,7 @@
 
 use crate::common::*;
 use serde_json::json;
-use super_ast::model::*;
+use breakdance::model::*;
 
 #[test]
 fn html_bare_links_to_this_library_resolve_to_its_declarations() {

@@ -1,8 +1,8 @@
 //! Breaking-change rule tests for the .NET adapter.
 
 use crate::common::rules::*;
-use super_ast::ir::rule::Severity;
-use super_ast::model::TypeParam;
+use breakdance::ir::rule::Severity;
+use breakdance::model::TypeParam;
 
 #[test]
 fn adding_a_constraint_to_a_type_parameter_is_breaking() {

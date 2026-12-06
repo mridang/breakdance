@@ -2,7 +2,7 @@
 //! private.
 
 use super::*;
-use super_ast::model::{Kind, Visibility};
+use breakdance::model::{Kind, Visibility};
 
 #[test]
 fn a_public_symbol_that_becomes_private_is_narrowed() {

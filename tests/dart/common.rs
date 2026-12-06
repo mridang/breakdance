@@ -1,7 +1,7 @@
 //! Shared fixtures and helpers for the Dart parser tests.
 
-use super_ast::languages::dart::parser::adapt_html;
-use super_ast::model::*;
+use breakdance::languages::dart::parser::adapt_html;
+use breakdance::model::*;
 
 pub const LIB: &str = "package:demo_lib/demo_lib.dart";
 

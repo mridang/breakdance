@@ -2,7 +2,7 @@
 
 use super::*;
 use rusqlite::Connection;
-use super_ast::ir::rule::{Finding, SnapshotPair};
+use breakdance::ir::rule::{Finding, SnapshotPair};
 
 /// Builds the package symbol that every test snapshot starts with.
 pub fn make_package() -> ModelSymbol {

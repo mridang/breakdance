@@ -1,7 +1,7 @@
 //! HTML parameters: named, optional and typedef names, and single-library directives.
 
 use crate::common::*;
-use super_ast::model::*;
+use breakdance::model::*;
 
 #[test]
 fn html_named_and_optional_parameters_and_typedef_names() {

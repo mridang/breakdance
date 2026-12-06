@@ -1,8 +1,8 @@
 //! Parser tests for the .NET adapter.
 
 use crate::common::parser::*;
-use super_ast::languages::dotnet::parser::adapt_html;
-use super_ast::model::*;
+use breakdance::languages::dotnet::parser::adapt_html;
+use breakdance::model::*;
 
 #[test]
 fn errors_and_empty_inputs() {

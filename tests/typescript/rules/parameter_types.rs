@@ -2,7 +2,7 @@
 
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
-use super_ast::languages::typescript::rules::*;
+use breakdance::languages::typescript::rules::*;
 
 #[test]
 fn parameter_changed_type_reports_the_old_and_new_text() {

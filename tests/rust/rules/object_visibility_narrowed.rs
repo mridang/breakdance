@@ -2,13 +2,13 @@
 //! findings.
 
 use crate::common::*;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 #[test]
 fn a_public_function_made_crate_only_is_breaking() {
     let old = sample();
     let mut new = old.clone();
-    symbol_mut(&mut new, "sample_api::leaks").visibility = super_ast::model::Visibility::Internal;
+    symbol_mut(&mut new, "sample_api::leaks").visibility = breakdance::model::Visibility::Internal;
     let found = run("OBJECT_VISIBILITY_NARROWED", &old, &new);
     assert_one(
         &found,

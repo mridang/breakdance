@@ -3,9 +3,9 @@
 use helpers::*;
 use runner::*;
 use std::collections::HashSet;
-use super_ast::ir::rule::Severity;
-use super_ast::languages::typescript::rules::rules;
-use super_ast::model::*;
+use breakdance::ir::rule::Severity;
+use breakdance::languages::typescript::rules::rules;
+use breakdance::model::*;
 mod abstracts;
 mod bases;
 mod enums;

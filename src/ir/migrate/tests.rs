@@ -41,7 +41,7 @@ fn migrations_are_numbered_consecutively_from_one() {
 
 #[test]
 fn open_existing_refuses_a_missing_file_instead_of_creating_it() {
-    let dir = std::env::temp_dir().join(format!("super-ast-migrate-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("breakdance-migrate-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("missing.db");
     let _ = std::fs::remove_file(&path);

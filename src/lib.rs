@@ -1,4 +1,4 @@
-//! Library surface of super-ast: the shared base layer, the per-language adapters under
+//! Library surface of breakdance: the shared base layer, the per-language adapters under
 //! `languages`, the IR and the commands the binary runs.
 
 mod adapters;

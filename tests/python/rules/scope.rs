@@ -1,18 +1,18 @@
 //! MEMBER_STATIC_ADDED and MEMBER_STATIC_REMOVED: a method stops or starts taking its receiver.
 
 use super::testing::{class, member, package, run};
-use super_ast::languages::python::rules::member_static_added::*;
-use super_ast::languages::python::rules::member_static_removed::*;
-use super_ast::model::Kind;
+use breakdance::languages::python::rules::member_static_added::*;
+use breakdance::languages::python::rules::member_static_removed::*;
+use breakdance::model::Kind;
 
 /// A method `pkg.C.m` with the given modifier words, inside the class `pkg.C`.
-fn method(modifiers: &[&str]) -> super_ast::model::Symbol {
+fn method(modifiers: &[&str]) -> breakdance::model::Symbol {
     let mut s = member("pkg.C.m", Kind::Method, "pkg.C");
     s.modifiers = modifiers.iter().map(|m| m.to_string()).collect();
     s
 }
 
-fn with(m: super_ast::model::Symbol) -> super_ast::model::Snapshot {
+fn with(m: breakdance::model::Symbol) -> breakdance::model::Snapshot {
     package(vec![class("pkg.C", "pkg"), m])
 }
 
@@ -56,7 +56,7 @@ fn an_unchanged_scope_gives_no_finding() {
 }
 
 /// A class attribute `pkg.C.a` with the given modifier words, inside the class `pkg.C`.
-fn attribute(modifiers: &[&str]) -> super_ast::model::Symbol {
+fn attribute(modifiers: &[&str]) -> breakdance::model::Symbol {
     let mut s = member("pkg.C.a", Kind::Field, "pkg.C");
     s.modifiers = modifiers.iter().map(|m| m.to_string()).collect();
     s

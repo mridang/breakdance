@@ -1,6 +1,6 @@
 # TypeScript breakage detection: original tool vs IR rules
 
-The 20 cases in `cases/` have labels in `labels.tsv`, hand-written before this run and not changed for it. The split (10 tuning, 10 held-out) is the one in `research/heldout-split.tsv`. Positive means breaking. Original tool: API Extractor 7.60.2, verdict is breaking when the new API report removes or changes any line of the old one. IR: super-ast built from master at deafc80, with TypeDoc 0.28.20 output read as HTML (JSON input was removed), verdict from `ir check` exit code 1. Per-case verdicts are in `comparison.tsv`.
+The 20 cases in `cases/` have labels in `labels.tsv`, hand-written before this run and not changed for it. The split (10 tuning, 10 held-out) is the one in `research/heldout-split.tsv`. Positive means breaking. Original tool: API Extractor 7.60.2, verdict is breaking when the new API report removes or changes any line of the old one. IR: breakdance built from master at deafc80, with TypeDoc 0.28.20 output read as HTML (JSON input was removed), verdict from `ir check` exit code 1. Per-case verdicts are in `comparison.tsv`.
 
 | Column | TP | FN | FP | TN |
 |---|---|---|---|---|

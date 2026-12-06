@@ -1,6 +1,6 @@
 //! Shared fixtures and snapshot helpers for the Python integration tests.
 
-use super_ast::model::*;
+use breakdance::model::*;
 
 pub const HTML_PAGE: &str = r##"<html><body>
 <div class="doc doc-object doc-module">

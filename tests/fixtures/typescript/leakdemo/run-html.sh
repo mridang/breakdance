@@ -5,7 +5,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../../.." && pwd)"
 OUT="${1:-$ROOT/languages/typescript/fixtures/samples/leakdemo-html.json}"
-SUPER_AST="${SUPER_AST:-$ROOT/target/debug/super-ast}"
+SUPER_AST="${SUPER_AST:-$ROOT/target/debug/breakdance}"
 W="$(mktemp -d)"
 trap 'rm -rf "$W"' EXIT
 cp -R "$HERE/dep" "$HERE/lib" "$W/"

@@ -2,11 +2,11 @@
 
 use super::builders::*;
 use super::support::*;
-use super_ast::languages::java::rules::constructor_declaration_removed::ConstructorDeclarationRemoved;
-use super_ast::languages::java::rules::enum_constant_removed::EnumConstantRemoved;
-use super_ast::languages::java::rules::field_declaration_removed::FieldDeclarationRemoved;
-use super_ast::languages::java::rules::method_declaration_removed::MethodDeclarationRemoved;
-use super_ast::languages::java::rules::type_nested_removed::TypeNestedRemoved;
+use breakdance::languages::java::rules::constructor_declaration_removed::ConstructorDeclarationRemoved;
+use breakdance::languages::java::rules::enum_constant_removed::EnumConstantRemoved;
+use breakdance::languages::java::rules::field_declaration_removed::FieldDeclarationRemoved;
+use breakdance::languages::java::rules::method_declaration_removed::MethodDeclarationRemoved;
+use breakdance::languages::java::rules::type_nested_removed::TypeNestedRemoved;
 
 #[test]
 fn a_public_method_removed_from_a_public_class_is_reported() {

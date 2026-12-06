@@ -2,7 +2,7 @@
 //! checks its findings.
 
 use crate::common::*;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 #[test]
 fn an_associated_constant_without_default_added_to_a_trait_is_breaking() {

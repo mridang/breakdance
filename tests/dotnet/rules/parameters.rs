@@ -1,7 +1,7 @@
 //! Breaking-change rule tests for the .NET adapter.
 
 use crate::common::rules::*;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 #[test]
 fn adding_a_required_parameter_is_breaking() {

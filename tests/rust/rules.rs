@@ -42,8 +42,8 @@ mod variant_deprecation_added;
 
 use crate::common::*;
 use serde_json::json;
-use super_ast::ir::rule::Severity;
-use super_ast::languages::rust::rules::rules;
+use breakdance::ir::rule::Severity;
+use breakdance::languages::rust::rules::rules;
 
 #[test]
 fn identical_rust_snapshots_give_no_findings_from_any_rule() {

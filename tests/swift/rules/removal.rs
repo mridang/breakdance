@@ -2,7 +2,7 @@
 //! declares is not a breaking change for any consumer.
 
 use crate::common::html_findings;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 /// A DocC page of the target `Qux`: one breadcrumb per `hrefs` entry, the eyebrow, the title and
 /// the declaration `body`.

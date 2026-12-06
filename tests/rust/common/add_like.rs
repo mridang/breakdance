@@ -1,10 +1,10 @@
 //! Shared fixtures and helpers for the Rust adapter and rule tests.
 
 use rusqlite::Connection;
-use super_ast::ir::load::load;
-use super_ast::ir::rule::{Finding, Severity, SnapshotPair};
-use super_ast::languages::rust::rules::rules;
-use super_ast::model::{Deprecation, Snapshot, Supertype, TypeRef};
+use breakdance::ir::load::load;
+use breakdance::ir::rule::{Finding, Severity, SnapshotPair};
+use breakdance::languages::rust::rules::rules;
+use breakdance::model::{Deprecation, Snapshot, Supertype, TypeRef};
 
 use super::*;
 

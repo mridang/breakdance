@@ -10,7 +10,7 @@ use std::io::Write;
 #[path = "mod.test.rs"]
 mod tests;
 
-/// Prints `super-ast check` as one block per snapshot, and `super-ast ir check` as one
+/// Prints `breakdance check` as one block per snapshot, and `breakdance ir check` as one
 /// tab-separated line per finding.
 pub struct Console;
 

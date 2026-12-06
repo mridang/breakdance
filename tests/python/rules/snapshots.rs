@@ -2,7 +2,7 @@
 //! with one symbol removed.
 
 use super::testing::public;
-use super_ast::model::*;
+use breakdance::model::*;
 
 /// An import alias `parent.name` whose resolved target is `target`, as the adapter emits it.
 pub fn alias(name: &str, parent: &str, target: &str) -> Symbol {

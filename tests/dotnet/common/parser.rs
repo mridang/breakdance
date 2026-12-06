@@ -1,7 +1,7 @@
 //! Shared fixtures and helpers for the .NET parser tests.
 
-use super_ast::languages::dotnet::parser::adapt_html;
-use super_ast::model::*;
+use breakdance::languages::dotnet::parser::adapt_html;
+use breakdance::model::*;
 
 pub fn get<'a>(s: &'a Snapshot, id: &str) -> &'a Symbol {
     s.symbols

@@ -2,7 +2,7 @@
 //! findings.
 
 use crate::common::*;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 #[test]
 fn a_trait_gaining_a_supertrait_is_breaking() {

@@ -2,12 +2,12 @@
 
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
-use super_ast::languages::typescript::rules::*;
-use super_ast::model::Kind;
+use breakdance::languages::typescript::rules::*;
+use breakdance::model::Kind;
 
-fn alias(name: &str, text: &str) -> super_ast::model::Symbol {
+fn alias(name: &str, text: &str) -> breakdance::model::Symbol {
     let mut s = member(None, name, Kind::TypeAlias);
-    s.ty = Some(super_ast::model::TypeRef::text(text));
+    s.ty = Some(breakdance::model::TypeRef::text(text));
     s
 }
 

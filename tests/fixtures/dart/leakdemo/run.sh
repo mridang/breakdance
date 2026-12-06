@@ -6,7 +6,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../../.." && pwd)"
 OUT="${1:-$ROOT/languages/dart/fixtures/samples/leakdemo-html.json}"
-SUPER_AST="${SUPER_AST:-$ROOT/target/debug/super-ast}"
+SUPER_AST="${SUPER_AST:-$ROOT/target/debug/breakdance}"
 TOOLS="$ROOT/languages/dart/code/extractor"
 DOCS="$(mktemp -d)"
 trap 'rm -rf "$DOCS"' EXIT

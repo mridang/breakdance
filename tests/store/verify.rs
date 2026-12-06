@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn verify_names_the_unrepresented_html_text_of_a_sample() {
     let extra = std::env::temp_dir().join(format!(
-        "super-ast-verify-unmapped-{}.html",
+        "breakdance-verify-unmapped-{}.html",
         std::process::id()
     ));
     std::fs::write(&extra, "<html><body><p>zz_unmapped_text</p></body></html>").unwrap();

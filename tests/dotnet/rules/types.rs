@@ -1,8 +1,8 @@
 //! Breaking-change rule tests for the .NET adapter.
 
 use crate::common::rules::*;
-use super_ast::ir::rule::Severity;
-use super_ast::model::{Signature, Supertype};
+use breakdance::ir::rule::Severity;
+use breakdance::model::{Signature, Supertype};
 
 #[test]
 fn changing_a_type_is_review() {

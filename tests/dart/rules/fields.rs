@@ -1,7 +1,7 @@
 //! Field and property rules: type changes, becoming final, and becoming a read-only property.
 
 use super::*;
-use super_ast::model::Kind;
+use breakdance::model::Kind;
 
 #[test]
 fn a_writable_field_whose_type_changes_is_changed_type_in_both_directions() {

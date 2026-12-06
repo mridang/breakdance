@@ -1,7 +1,7 @@
 //! Breaking-change rule tests for the .NET adapter.
 
 use crate::common::rules::*;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 #[test]
 fn sealing_a_public_class_is_breaking() {

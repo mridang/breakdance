@@ -3,7 +3,7 @@
 
 use super::*;
 use std::collections::BTreeSet;
-use super_ast::model::Kind;
+use breakdance::model::Kind;
 
 #[test]
 fn the_registry_lists_every_dart_rule_once() {

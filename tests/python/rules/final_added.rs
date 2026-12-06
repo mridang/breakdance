@@ -1,9 +1,9 @@
 //! CLASS_FINAL_ADDED and METHOD_FINAL_ADDED: a class or a method gains `@final`.
 
 use super::testing::{class, member, package, run};
-use super_ast::languages::python::rules::class_final_added::*;
-use super_ast::languages::python::rules::method_final_added::*;
-use super_ast::model::{Kind, Snapshot};
+use breakdance::languages::python::rules::class_final_added::*;
+use breakdance::languages::python::rules::method_final_added::*;
+use breakdance::model::{Kind, Snapshot};
 
 /// The class `pkg.C` with the given modifier words, holding the method `pkg.C.m`, which takes
 /// `method_modifiers`.

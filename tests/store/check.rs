@@ -18,7 +18,7 @@ fn check_from_the_store_gives_the_same_findings_as_file_mode() {
         &path("tests/fixtures/rust/samples/leakdemo-html"),
     ]);
     let file_path =
-        std::env::temp_dir().join(format!("super-ast-store-{}-check.json", std::process::id()));
+        std::env::temp_dir().join(format!("breakdance-store-{}-check.json", std::process::id()));
     std::fs::write(&file_path, &imported_json.stdout).unwrap();
     let file = run(&["check", file_path.to_str().unwrap(), "--format", "json"]);
     let strip = |o: &Output| {

@@ -2,10 +2,10 @@
 //! findings.
 
 use crate::common::*;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 /// The sample's `Point` with every field public: its private field is taken out of the page.
-fn all_public_point() -> super_ast::model::Snapshot {
+fn all_public_point() -> breakdance::model::Snapshot {
     let mut old = sample();
     symbol_mut(&mut old, "sample_api::shapes::Point")
         .ext

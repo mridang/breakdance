@@ -2,7 +2,7 @@
 //! findings.
 
 use crate::common::*;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 #[test]
 fn a_return_type_changing_is_breaking() {

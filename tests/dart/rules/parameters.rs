@@ -2,7 +2,7 @@
 //! parameters.
 
 use super::*;
-use super_ast::model::ParamKind;
+use breakdance::model::ParamKind;
 
 #[test]
 fn removing_a_parameter_is_parameter_removed() {
@@ -88,7 +88,7 @@ fn swapping_positional_parameters_is_reordered() {
 }
 
 /// A method `C.m` whose only parameter is named `name` and passed by name.
-fn named_method(name: &str) -> super_ast::model::Symbol {
+fn named_method(name: &str) -> breakdance::model::Symbol {
     let mut m = method("C", "m", &[], None);
     m.signature.as_mut().unwrap().params = vec![param(name, "int", true, ParamKind::KeywordOnly)];
     m

@@ -2,8 +2,8 @@
 
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
-use super_ast::languages::typescript::rules::*;
-use super_ast::model::ParamKind as ModelParamKind;
+use breakdance::languages::typescript::rules::*;
+use breakdance::model::ParamKind as ModelParamKind;
 
 #[test]
 fn parameter_changed_default_reports_the_old_and_new_default() {

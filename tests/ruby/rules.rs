@@ -21,7 +21,7 @@ mod property_type_changed;
 mod return_type_changed;
 mod run;
 
-use super_ast::languages::ruby::rules::rules;
+use breakdance::languages::ruby::rules::rules;
 
 #[test]
 fn ruby_runs_each_rule_once_with_a_unique_id() {

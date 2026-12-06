@@ -2,7 +2,7 @@
 //! its findings.
 
 use crate::common::*;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 #[test]
 fn marking_an_enum_non_exhaustive_is_breaking() {

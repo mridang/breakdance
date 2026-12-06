@@ -1,7 +1,7 @@
 //! Checks the origins and visibility that the pkg.go.dev HTML reading assigns to types.
 
 use crate::common::*;
-use super_ast::model::*;
+use breakdance::model::*;
 
 #[test]
 fn real_pkgsite_origins_and_visibility() {

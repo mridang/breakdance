@@ -1,8 +1,8 @@
 //! Breaking-change rule tests for the .NET adapter.
 
 use crate::common::rules::*;
-use super_ast::ir::rule::Severity;
-use super_ast::model::Visibility as ModelVisibility;
+use breakdance::ir::rule::Severity;
+use breakdance::model::Visibility as ModelVisibility;
 
 #[test]
 fn removing_a_public_method_gives_one_breaking_object_declaration_removed() {

@@ -1,7 +1,7 @@
 //! Rule tests for `union_added`: each case runs the rule on two snapshots and checks its findings.
 
 use crate::common::*;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 #[test]
 fn a_new_union_is_reported_for_review() {

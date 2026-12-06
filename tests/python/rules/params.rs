@@ -2,12 +2,12 @@
 
 use super::parameter_fixtures::{f, two_positional};
 use super::testing::{package, param, run};
-use super_ast::languages::python::parser::adapt_html;
-use super_ast::languages::python::rules::{
+use breakdance::languages::python::parser::adapt_html;
+use breakdance::languages::python::rules::{
     parameter_declaration_removed::*, parameter_kind_changed::*, parameter_order_changed::*,
     parameter_required_changed::*,
 };
-use super_ast::model::ParamKind as Model;
+use breakdance::model::ParamKind as Model;
 
 #[test]
 fn removing_a_parameter_is_one_finding_named_by_it() {

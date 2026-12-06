@@ -1,10 +1,10 @@
 //! Shared fixtures and snapshot helpers for the Swift integration tests.
 
-use super_ast::ir::load::load;
-use super_ast::ir::rule::{Finding, SnapshotPair};
-use super_ast::ir::rules;
-use super_ast::languages::swift::parser::adapt_html;
-use super_ast::model::*;
+use breakdance::ir::load::load;
+use breakdance::ir::rule::{Finding, SnapshotPair};
+use breakdance::ir::rules;
+use breakdance::languages::swift::parser::adapt_html;
+use breakdance::model::*;
 
 /// A rendered DocC page: breadcrumb `crumbs`, eyebrow, title, the badge after the title, and
 /// `body` (the content of `<main>` after the title block).

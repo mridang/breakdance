@@ -3,8 +3,8 @@
 use crate::common::*;
 use crate::html_pages::{JAVA_LANG, page};
 use serde_json::json;
-use super_ast::languages::java::parser::adapt_html;
-use super_ast::model::*;
+use breakdance::languages::java::parser::adapt_html;
+use breakdance::model::*;
 
 #[test]
 fn record_page_has_components_and_final_modifier() {

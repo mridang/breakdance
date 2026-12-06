@@ -1,8 +1,8 @@
 //! Methods, properties and bases read from rendered HTML pages.
 
 use crate::common::*;
-use super_ast::languages::python::parser::adapt_html;
-use super_ast::model::*;
+use breakdance::languages::python::parser::adapt_html;
+use breakdance::model::*;
 
 #[test]
 fn html_method_drops_self_and_static_method_keeps_its_parameter() {

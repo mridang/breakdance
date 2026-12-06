@@ -2,7 +2,7 @@
 //! findings.
 
 use crate::common::*;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 #[test]
 fn removing_an_extern_abi_from_a_function_is_breaking() {

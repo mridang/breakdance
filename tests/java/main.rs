@@ -1,4 +1,4 @@
-//! Integration tests for the Java parser and rules, run against the public super_ast API.
+//! Integration tests for the Java parser and rules, run against the public breakdance API.
 
 mod common;
 mod html_pages;

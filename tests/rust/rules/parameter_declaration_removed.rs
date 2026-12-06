@@ -2,7 +2,7 @@
 //! findings.
 
 use crate::common::*;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 #[test]
 fn a_parameter_removed_from_a_function_is_breaking() {

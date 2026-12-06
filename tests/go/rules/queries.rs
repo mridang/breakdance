@@ -1,7 +1,7 @@
 //! Checks that the rule queries read one snapshot through the schema indexes.
 
 use rusqlite::Connection;
-use super_ast::languages::go::rules::query::{
+use breakdance::languages::go::rules::query::{
     params::ParamQuery, signatures::SignatureQuery, symbols::SymbolQuery,
 };
 
@@ -9,7 +9,7 @@ use super_ast::languages::go::rules::query::{
 fn the_queries_read_one_snapshot_through_indexes() {
     use sea_query::{ExplainStatement, SqliteQueryBuilder};
     let conn = Connection::open_in_memory().unwrap();
-    super_ast::ir::schema::create(&conn).unwrap();
+    breakdance::ir::schema::create(&conn).unwrap();
     for (name, query) in [
         ("symbol", SymbolQuery::new(1).statement()),
         ("signature", SignatureQuery::new(1).statement()),

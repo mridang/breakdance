@@ -1,11 +1,11 @@
 //! Snapshot builders shared by the TypeScript rule tests.
 
-use super_ast::model::*;
-use super_ast::model::{ParamKind as ModelParamKind, Visibility as ModelVisibility};
+use breakdance::model::*;
+use breakdance::model::{ParamKind as ModelParamKind, Visibility as ModelVisibility};
 
 pub fn snapshot(symbols: Vec<Symbol>) -> Snapshot {
     Snapshot {
-        schema_version: super_ast::model::SCHEMA_VERSION,
+        schema_version: breakdance::model::SCHEMA_VERSION,
         language: "typescript".into(),
         package: "demo".into(),
         source: SourceInfo {

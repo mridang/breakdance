@@ -1,6 +1,6 @@
 //! The registry: Python rule ids are unique, and every rule is breaking and names its symbol.
 
-use super_ast::languages::python::rules::rules;
+use breakdance::languages::python::rules::rules;
 
 #[test]
 fn registry_ids_are_unique() {

@@ -2,9 +2,9 @@
 
 use super::builders::*;
 use super::support::*;
-use super_ast::languages::java::rules::class_abstract_added::ClassAbstractAdded;
-use super_ast::languages::java::rules::class_final_added::ClassFinalAdded;
-use super_ast::languages::java::rules::class_kind_changed::ClassKindChanged;
+use breakdance::languages::java::rules::class_abstract_added::ClassAbstractAdded;
+use breakdance::languages::java::rules::class_final_added::ClassFinalAdded;
+use breakdance::languages::java::rules::class_kind_changed::ClassKindChanged;
 
 #[test]
 fn a_type_that_changes_kind_is_reported_once() {

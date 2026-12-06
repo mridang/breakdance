@@ -1,7 +1,7 @@
 //! Parser tests for the .NET adapter.
 
 use crate::common::parser::*;
-use super_ast::model::*;
+use breakdance::model::*;
 
 #[test]
 fn html_generic_type_members_come_from_the_page() {

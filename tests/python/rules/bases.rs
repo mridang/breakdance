@@ -1,9 +1,9 @@
 //! TYPE_SUPERTYPE_REMOVED: a class no longer inherits from a base it had before.
 
 use super::testing::{alias, base, class, package, run};
-use super_ast::languages::python::rules::type_supertype_removed::*;
+use breakdance::languages::python::rules::type_supertype_removed::*;
 
-fn with_base(text: &str) -> super_ast::model::Symbol {
+fn with_base(text: &str) -> breakdance::model::Symbol {
     let mut c = class("pkg.C", "pkg");
     c.supertypes.push(base(text));
     c

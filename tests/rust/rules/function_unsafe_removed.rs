@@ -2,7 +2,7 @@
 //! its findings.
 
 use crate::common::*;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 #[test]
 fn a_function_losing_unsafe_is_reported_for_review() {

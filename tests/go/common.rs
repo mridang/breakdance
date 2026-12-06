@@ -1,11 +1,11 @@
 //! Shared fixtures and snapshot helpers for the Go integration tests.
 
 use rusqlite::Connection;
-use super_ast::ir::load::load;
-use super_ast::ir::rule::{Finding, SnapshotPair};
-use super_ast::ir::rules;
-use super_ast::languages::go::parser::adapt_html;
-use super_ast::model::*;
+use breakdance::ir::load::load;
+use breakdance::ir::rule::{Finding, SnapshotPair};
+use breakdance::ir::rules;
+use breakdance::languages::go::parser::adapt_html;
+use breakdance::model::*;
 
 pub const HTML_LIB: &str = include_str!("../fixtures/go/samples/leakdemo-html-real/lib.html");
 pub const HTML_STORE: &str = include_str!("../fixtures/go/samples/leakdemo-html-real/store.html");

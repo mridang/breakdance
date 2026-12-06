@@ -2,8 +2,8 @@
 
 use crate::common::*;
 use crate::html_pages::{consts, shapes};
-use super_ast::languages::java::parser::adapt_html;
-use super_ast::model::*;
+use breakdance::languages::java::parser::adapt_html;
+use breakdance::model::*;
 
 #[test]
 fn deprecation_message_and_qualified_parameter_types() {

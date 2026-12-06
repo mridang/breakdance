@@ -2,8 +2,8 @@
 
 use crate::common::*;
 use crate::html_pages::shapes;
-use super_ast::languages::java::parser::adapt_html;
-use super_ast::model::*;
+use breakdance::languages::java::parser::adapt_html;
+use breakdance::model::*;
 
 #[test]
 fn interface_page_reads_members_signatures_and_docs() {

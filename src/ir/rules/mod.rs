@@ -69,6 +69,11 @@ pub fn unexplained(
         "typescript" => core::unexplained::findings::<
             crate::languages::typescript::rules::coverage::TypeScriptCoverage,
         >(conn, pair, reported),
+        "python" => {
+            core::unexplained::findings::<crate::languages::python::rules::coverage::Python>(
+                conn, pair, reported,
+            )
+        }
         "swift" => core::unexplained::findings::<crate::languages::swift::rules::coverage::Swift>(
             conn, pair, reported,
         ),
@@ -81,11 +86,6 @@ pub fn unexplained(
         "rust" => core::unexplained::findings::<crate::languages::rust::rules::coverage::Rust>(
             conn, pair, reported,
         ),
-        "python" => {
-            core::unexplained::findings::<crate::languages::python::rules::coverage::Python>(
-                conn, pair, reported,
-            )
-        }
         _ => core::unexplained::findings::<core::unexplained::Generic>(conn, pair, reported),
     }
 }

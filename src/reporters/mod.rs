@@ -1,4 +1,4 @@
-//! Reporters: how `super-ast check` and `super-ast ir check` present their findings.
+//! Reporters: how `breakdance check` and `breakdance ir check` present their findings.
 //!
 //! A command turns its findings into one [`Report`] of tool-neutral [`Issue`]s and hands it to the
 //! [`Reporters`] that the user selected with `--reporter <name>[:<path>]`. The console and json
@@ -77,14 +77,14 @@ pub struct Report {
 /// A command's own findings, as its text and json output has always rendered them.
 #[derive(Debug)]
 pub enum Native {
-    /// `super-ast check`: each snapshot with its findings, including snapshots without any.
+    /// `breakdance check`: each snapshot with its findings, including snapshots without any.
     Check(Vec<(String, Vec<LeakFinding>)>),
-    /// `super-ast ir check`: the breaking-change findings, in the order the rules found them.
+    /// `breakdance ir check`: the breaking-change findings, in the order the rules found them.
     Ir(Vec<IrFinding>),
 }
 
 impl Report {
-    /// The report of `super-ast check`, built from the findings of each snapshot.
+    /// The report of `breakdance check`, built from the findings of each snapshot.
     pub fn check(results: Vec<(String, Vec<LeakFinding>)>) -> Self {
         let issues = results
             .iter()
@@ -96,7 +96,7 @@ impl Report {
         }
     }
 
-    /// The report of `super-ast ir check`, built from its findings.
+    /// The report of `breakdance ir check`, built from its findings.
     pub fn ir(findings: Vec<IrFinding>) -> Self {
         let issues = findings.iter().map(Issue::from).collect();
         Self {

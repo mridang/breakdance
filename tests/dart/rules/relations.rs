@@ -1,6 +1,6 @@
 //! The type relations: the simple name of a written type and whether it admits null.
 
-use super_ast::languages::dart::rules::TypeText;
+use breakdance::languages::dart::rules::TypeText;
 
 #[test]
 fn a_generic_type_is_named_by_its_simple_name() {

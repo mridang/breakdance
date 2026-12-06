@@ -1,7 +1,7 @@
 //! Class rules: becoming abstract or final, and changing into another kind.
 
 use super::*;
-use super_ast::model::Kind;
+use breakdance::model::Kind;
 
 #[test]
 fn a_class_that_becomes_abstract_is_became_abstract() {

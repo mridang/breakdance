@@ -10,7 +10,7 @@ use std::io::Write;
 #[path = "mod.test.rs"]
 mod tests;
 
-/// Prints `super-ast check` as one array of tagged findings, and `super-ast ir check` as one
+/// Prints `breakdance check` as one array of tagged findings, and `breakdance ir check` as one
 /// array of findings, both pretty-printed.
 pub struct Json;
 

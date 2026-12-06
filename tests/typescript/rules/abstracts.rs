@@ -2,8 +2,8 @@
 
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
-use super_ast::languages::typescript::rules::*;
-use super_ast::model::Kind;
+use breakdance::languages::typescript::rules::*;
+use breakdance::model::Kind;
 
 #[test]
 fn class_became_abstract_reports_the_class() {

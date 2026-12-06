@@ -2,9 +2,9 @@
 
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
-use super_ast::languages::typescript::rules::*;
-use super_ast::model::Visibility as ModelVisibility;
-use super_ast::model::*;
+use breakdance::languages::typescript::rules::*;
+use breakdance::model::Visibility as ModelVisibility;
+use breakdance::model::*;
 
 /// A protected member of `parent`.
 fn protected(parent: &str, name: &str, kind: Kind) -> Symbol {

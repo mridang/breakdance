@@ -1,10 +1,10 @@
 //! Breaking-change rule tests for the PHP adapter, through the public rules and IR APIs.
 
 use rusqlite::Connection;
-use super_ast::ir::load::load;
-use super_ast::ir::rule::{Finding, SnapshotPair};
-use super_ast::languages::php::rules::rules;
-use super_ast::model::{
+use breakdance::ir::load::load;
+use breakdance::ir::rule::{Finding, SnapshotPair};
+use breakdance::languages::php::rules::rules;
+use breakdance::model::{
     Kind, Param as ModelParam, ParamKind, SCHEMA_VERSION, Signature as ModelSignature, Snapshot,
     SourceInfo, Supertype, Symbol, TypeRef, Visibility as Vis,
 };

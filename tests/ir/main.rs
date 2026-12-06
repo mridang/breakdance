@@ -25,7 +25,7 @@ fn fixture(lang: &str) -> PathBuf {
 }
 
 fn run(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_super-ast"))
+    Command::new(env!("CARGO_BIN_EXE_breakdance"))
         .args(args)
         .output()
         .unwrap()
@@ -45,7 +45,7 @@ fn code(o: &Output) -> i32 {
 
 /// A fresh, empty directory for one test.
 fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("super-ast-ir-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("breakdance-ir-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir

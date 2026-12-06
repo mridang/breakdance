@@ -4,8 +4,8 @@
 use super::builders::*;
 use super::support::*;
 use serde_json::json;
-use super_ast::ir::rule::Severity;
-use super_ast::languages::java::rules::method_throws_added::MethodThrowsAdded;
+use breakdance::ir::rule::Severity;
+use breakdance::languages::java::rules::method_throws_added::MethodThrowsAdded;
 
 /// A public method of `C` that declares the given exception types.
 fn throwing(id: &str, throws: &[&str]) -> serde_json::Value {

@@ -2,9 +2,9 @@
 
 use super::builders::*;
 use super::support::*;
-use super_ast::ir::rule::Severity;
-use super_ast::languages::java::rules::class_requirement_added::ClassRequirementAdded;
-use super_ast::languages::java::rules::interface_method_added::InterfaceMethodAdded;
+use breakdance::ir::rule::Severity;
+use breakdance::languages::java::rules::class_requirement_added::ClassRequirementAdded;
+use breakdance::languages::java::rules::interface_method_added::InterfaceMethodAdded;
 
 #[test]
 fn an_abstract_method_added_to_a_public_interface_is_reported_on_the_interface() {

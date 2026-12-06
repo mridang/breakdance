@@ -1,11 +1,11 @@
 //! Parser tests for the phpDocumentor reader: the HTML class and file pages.
 
 use rusqlite::Connection;
-use super_ast::ir::load::load;
-use super_ast::ir::rule::{Finding, Severity, SnapshotPair};
-use super_ast::ir::rules;
-use super_ast::languages::php::parser::adapt_html;
-use super_ast::model::*;
+use breakdance::ir::load::load;
+use breakdance::ir::rule::{Finding, Severity, SnapshotPair};
+use breakdance::ir::rules;
+use breakdance::languages::php::parser::adapt_html;
+use breakdance::model::*;
 
 mod html {
     mod functions;

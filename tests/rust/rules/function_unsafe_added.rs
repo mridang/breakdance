@@ -2,7 +2,7 @@
 //! findings.
 
 use crate::common::*;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 #[test]
 fn a_function_becoming_unsafe_is_breaking() {
@@ -25,7 +25,7 @@ fn a_non_public_function_changing_gives_no_findings() {
     let old = sample();
     let mut new = old.clone();
     let leaks = symbol_mut(&mut new, "sample_api::leaks");
-    leaks.visibility = super_ast::model::Visibility::Private;
+    leaks.visibility = breakdance::model::Visibility::Private;
     leaks.modifiers.push("unsafe".into());
     assert!(run("FUNCTION_UNSAFE_ADDED", &old, &new).is_empty());
 }

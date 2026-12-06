@@ -4,7 +4,7 @@ This file records the numbers from the benchmark runs so they do not have to be 
 only repeated when the code under test changes. Each row names where the result came from.
 
 Counts are TP (breaking change caught), FN (breaking change missed), FP (false alarm) and TN
-(non-breaking case left alone). "IR" is the typed rules over the IR (`super-ast ir check`).
+(non-breaking case left alone). "IR" is the typed rules over the IR (`breakdance ir check`).
 
 ## Run of 2026-12-05: PHP and rule parity
 
@@ -118,8 +118,8 @@ The sections below are historical: their JSON inputs no longer exist, so they ca
 
 Every language now has an original-tool result and ours in both modes, except where a row says otherwise.
 Counts are caught / missed / false alarms over the cases that produced a verdict; ERR cases are left out
-and named in the last column with the reason. Ours is `super-ast ir import` then `ir check`, run with the
-debug build (`target/debug/super-ast`). The release binary does not start (it links a nix libiconv that is
+and named in the last column with the reason. Ours is `breakdance ir import` then `ir check`, run with the
+debug build (`target/debug/breakdance`). The release binary does not start (it links a nix libiconv that is
 missing here). Per-case rows are in each language's `benchmarks/` folder (`ir-html-results.tsv`,
 `ir-json-results.tsv`, and the original tool's own file).
 

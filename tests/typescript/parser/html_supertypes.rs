@@ -1,7 +1,7 @@
 //! TypeScript parser tests: html supertypes.
 
 use crate::common::*;
-use super_ast::model::*;
+use breakdance::model::*;
 
 #[test]
 fn html_hierarchy_and_implements_give_supertypes_and_inherited_members() {

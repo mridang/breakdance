@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::common::html_findings;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 #[test]
 fn a_type_that_drops_an_interface_method_is_flagged() {

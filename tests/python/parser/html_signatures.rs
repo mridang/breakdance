@@ -1,8 +1,8 @@
 //! Signatures, methods, properties and bases read from rendered HTML pages.
 
 use crate::common::*;
-use super_ast::languages::python::parser::adapt_html;
-use super_ast::model::*;
+use breakdance::languages::python::parser::adapt_html;
+use breakdance::model::*;
 
 const HTML_MARKER_PAGE: &str = r##"<html><body>
 <div class="doc doc-object doc-module"><a id="pkg"></a><h1 id="pkg_1">pkg</h1>

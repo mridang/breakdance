@@ -1,6 +1,6 @@
 //! Shared lookups for the Java parser tests.
 
-use super_ast::model::*;
+use breakdance::model::*;
 
 /// Returns the symbol with the given id, panicking when it is missing.
 pub fn get<'a>(s: &'a Snapshot, id: &str) -> &'a Symbol {

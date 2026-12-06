@@ -1,7 +1,7 @@
 //! Checks the leaked and hidden types that the pkg.go.dev HTML reading keeps visible.
 
 use crate::common::*;
-use super_ast::model::*;
+use breakdance::model::*;
 
 #[test]
 fn html_leaks_survive() {

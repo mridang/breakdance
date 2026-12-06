@@ -1,6 +1,6 @@
 //! The Java rule registry: every rule id appears once.
 
-use super_ast::languages::java::rules::rules;
+use breakdance::languages::java::rules::rules;
 
 #[test]
 fn the_java_registry_has_each_rule_id_once() {

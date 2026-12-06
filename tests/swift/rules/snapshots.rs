@@ -2,10 +2,10 @@
 
 use rusqlite::Connection;
 use serde_json::json;
-use super_ast::ir::load::load;
-use super_ast::ir::rule::{Finding, SnapshotPair};
-use super_ast::languages::swift::rules::rules;
-use super_ast::model::{Param, ParamKind, Snapshot, Symbol, TypeRef};
+use breakdance::ir::load::load;
+use breakdance::ir::rule::{Finding, SnapshotPair};
+use breakdance::languages::swift::rules::rules;
+use breakdance::model::{Param, ParamKind, Snapshot, Symbol, TypeRef};
 
 pub const SWIFT: &str = include_str!("../../fixtures/swift/snapshots/leakdemo-swift.json");
 

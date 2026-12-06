@@ -4,11 +4,11 @@
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
 use serde_json::json;
-use super_ast::languages::typescript::rules::*;
+use breakdance::languages::typescript::rules::*;
 
 /// The exported variable `default` typed by an object literal, with the given members.
-fn object(members: Vec<super_ast::model::Symbol>) -> super_ast::model::Snapshot {
-    let mut owner = member(None, "default", super_ast::model::Kind::Variable);
+fn object(members: Vec<breakdance::model::Symbol>) -> breakdance::model::Snapshot {
+    let mut owner = member(None, "default", breakdance::model::Kind::Variable);
     owner.ext.insert("object_literal".into(), json!(true));
     let mut symbols = vec![owner];
     symbols.extend(members);

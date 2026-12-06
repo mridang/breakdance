@@ -1,7 +1,7 @@
 //! TypeScript parser tests: html members.
 
 use crate::common::*;
-use super_ast::model::*;
+use breakdance::model::*;
 
 #[test]
 fn html_namespace_members_use_their_namespace_as_owner() {

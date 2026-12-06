@@ -2,9 +2,9 @@
 //! visibility and alias entries.
 
 use crate::common::{INNER, html_snap, sym};
+use breakdance::languages::ruby::parser::adapt_html;
+use breakdance::model::*;
 use serde_json::json;
-use super_ast::languages::ruby::parser::adapt_html;
-use super_ast::model::*;
 
 #[test]
 fn html_method_signature_comes_from_heading_and_tags() {

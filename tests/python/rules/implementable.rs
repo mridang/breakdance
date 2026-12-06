@@ -1,8 +1,8 @@
 //! INTERFACE_MEMBER_ADDED: a member is added to a Protocol or an abstract base class.
 
 use super::testing::{base, class, member, package, run};
-use super_ast::languages::python::rules::interface_member_added::*;
-use super_ast::model::{Kind, Symbol};
+use breakdance::languages::python::rules::interface_member_added::*;
+use breakdance::model::{Kind, Symbol};
 
 fn protocol() -> Symbol {
     member("pkg.P", Kind::Protocol, "pkg")

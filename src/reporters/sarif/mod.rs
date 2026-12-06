@@ -10,7 +10,7 @@ use std::{collections::BTreeSet, io::Write};
 mod tests;
 
 /// The file a SARIF reporter writes when the user gives no path.
-pub const DEFAULT_FILE: &str = "super-ast.sarif";
+pub const DEFAULT_FILE: &str = "breakdance.sarif";
 
 const SCHEMA: &str = "https://json.schemastore.org/sarif-2.1.0.json";
 
@@ -36,7 +36,7 @@ struct Log<'a> {
 }
 
 impl<'a> Log<'a> {
-    /// The log of one report: one run of `super-ast`.
+    /// The log of one report: one run of `breakdance`.
     fn new(report: &'a Report) -> Self {
         Self {
             schema: SCHEMA,
@@ -60,7 +60,7 @@ impl<'a> Run<'a> {
         Self {
             tool: Tool {
                 driver: Driver {
-                    name: "super-ast",
+                    name: "breakdance",
                     version: env!("CARGO_PKG_VERSION"),
                     rules: ids.into_iter().map(|id| RuleEntry { id }).collect(),
                 },

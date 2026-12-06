@@ -2,7 +2,7 @@
 //! checks its findings.
 
 use crate::common::*;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 #[test]
 fn a_fieldless_enum_that_gains_a_drop_impl_loses_defined_discriminants() {

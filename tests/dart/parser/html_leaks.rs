@@ -2,7 +2,7 @@
 
 use crate::common::*;
 use serde_json::json;
-use super_ast::model::*;
+use breakdance::model::*;
 
 #[test]
 fn html_leaks_survive() {

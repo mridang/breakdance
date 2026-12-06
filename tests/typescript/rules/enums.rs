@@ -2,10 +2,10 @@
 
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
-use super_ast::languages::typescript::rules::*;
-use super_ast::model::Kind;
+use breakdance::languages::typescript::rules::*;
+use breakdance::model::Kind;
 
-fn region(members: &[&str]) -> super_ast::model::Snapshot {
+fn region(members: &[&str]) -> breakdance::model::Snapshot {
     let mut symbols = vec![member(None, "Region", Kind::Enum)];
     symbols.extend(
         members

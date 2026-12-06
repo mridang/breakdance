@@ -21,8 +21,8 @@ compatible (private members, which the whole chain does not report).
 
 ## Running
 
-For each case, phpDocumentor 3.10.0 writes HTML for each side, `super-ast ir import php <out>/classes
-<out>/files --format html` reads it, and `super-ast ir check --language php --reporter json:-` compares the
+For each case, phpDocumentor 3.10.0 writes HTML for each side, `breakdance ir import php <out>/classes
+<out>/files --format html` reads it, and `breakdance ir check --language php --reporter json:-` compares the
 two. A case is predicted breaking when a breaking finding names its target or a member of a class target.
 `ir-html-results.tsv` holds the outcome per case. phpDocumentor takes about one second and 100 MB per side;
 the import and check take under 0.1 seconds each.

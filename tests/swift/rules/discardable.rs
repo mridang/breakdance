@@ -5,7 +5,7 @@ use serde_json::json;
 
 const FETCH: &str = "DemoLib.Client.fetch()";
 
-fn discardable(mut snap: super_ast::model::Snapshot) -> super_ast::model::Snapshot {
+fn discardable(mut snap: breakdance::model::Snapshot) -> breakdance::model::Snapshot {
     sym(&mut snap, FETCH)
         .ext
         .insert("discardable_result".into(), json!(true));

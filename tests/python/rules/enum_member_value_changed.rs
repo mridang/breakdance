@@ -1,11 +1,11 @@
 //! ENUM_MEMBER_VALUE_CHANGED: a public enum member changes its literal value.
 
 use super::testing::{class, member, package, run};
-use super_ast::languages::python::rules::enum_member_value_changed::*;
-use super_ast::model::Kind;
+use breakdance::languages::python::rules::enum_member_value_changed::*;
+use breakdance::model::Kind;
 
 /// The enum `pkg.Color` with the member `pkg.Color.RED` holding `value`.
-fn with(value: &str) -> super_ast::model::Snapshot {
+fn with(value: &str) -> breakdance::model::Snapshot {
     let mut red = member("pkg.Color.RED", Kind::EnumCase, "pkg.Color");
     red.value = Some(value.into());
     package(vec![class("pkg.Color", "pkg"), red])

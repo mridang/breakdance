@@ -2,14 +2,14 @@
 
 use crate::common::rules::*;
 use serde_json::Value;
-use super_ast::model::Visibility as ModelVisibility;
-use super_ast::model::*;
+use breakdance::model::Visibility as ModelVisibility;
+use breakdance::model::*;
 
 pub fn with_property(mut snap: Snapshot, setter: Value) -> Snapshot {
     let mut prop = copy_of(&snap, FETCH);
     prop.id = "Demo.Lib.Client#Name".into();
     prop.name = "Name".into();
-    prop.kind = super_ast::model::Kind::Property;
+    prop.kind = breakdance::model::Kind::Property;
     prop.signature = None;
     prop.ext.insert("setter".into(), setter);
     snap.symbols.push(prop);

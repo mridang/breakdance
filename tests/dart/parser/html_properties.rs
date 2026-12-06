@@ -1,7 +1,7 @@
 //! HTML property kinds, which follow the member page.
 
 use crate::common::*;
-use super_ast::model::*;
+use breakdance::model::*;
 
 #[test]
 fn html_property_kinds_follow_the_member_page() {

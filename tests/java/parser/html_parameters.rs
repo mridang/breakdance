@@ -3,8 +3,8 @@
 use crate::common::*;
 use crate::html_pages::page;
 use serde_json::json;
-use super_ast::languages::java::parser::adapt_html;
-use super_ast::model::*;
+use breakdance::languages::java::parser::adapt_html;
+use breakdance::model::*;
 
 fn method_page() -> String {
     page(

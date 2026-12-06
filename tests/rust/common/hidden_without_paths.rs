@@ -1,6 +1,6 @@
 //! Shared fixtures and helpers for the Rust adapter and rule tests.
 
-use super_ast::model::Snapshot;
+use breakdance::model::Snapshot;
 
 /// One rustdoc page: the skeleton `cargo doc` writes around `body`.
 pub fn rd_page(kind: &str, title: &str, body: &str) -> String {
@@ -48,7 +48,7 @@ href="https://doc.rust-lang.org/1.96.0/core/clone/trait.Clone.html"
 title="trait core::clone::Clone">Clone</a> for <a class="struct" href="struct.Pt.html"
 title="struct demo::inner::Pt">Pt</a>&lt;T&gt;</h3></section></summary></details></div>"##;
 
-pub fn symbol_mut<'a>(snap: &'a mut Snapshot, id: &str) -> &'a mut super_ast::model::Symbol {
+pub fn symbol_mut<'a>(snap: &'a mut Snapshot, id: &str) -> &'a mut breakdance::model::Symbol {
     snap.symbols
         .iter_mut()
         .find(|s| s.id == id)

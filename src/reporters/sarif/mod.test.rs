@@ -3,8 +3,8 @@ use crate::reporters::tests::{Capture, Fixture};
 use serde_json::{Value, json};
 
 #[test]
-fn the_default_file_is_super_ast_sarif() {
-    assert_eq!(DEFAULT_FILE, "super-ast.sarif");
+fn the_default_file_is_breakdance_sarif() {
+    assert_eq!(DEFAULT_FILE, "breakdance.sarif");
 }
 
 #[test]
@@ -23,7 +23,7 @@ fn a_log_has_one_run_with_distinct_rules_and_located_results() {
             "version": "2.1.0",
             "runs": [{
                 "tool": {"driver": {
-                    "name": "super-ast",
+                    "name": "breakdance",
                     "version": version,
                     "rules": [
                         {"id": "OBJECT_DECLARATION_REMOVED"},

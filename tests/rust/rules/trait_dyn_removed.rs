@@ -3,7 +3,7 @@
 
 use crate::common::*;
 use serde_json::json;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 #[test]
 fn a_trait_losing_dyn_compatibility_is_breaking() {

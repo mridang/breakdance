@@ -24,6 +24,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "breakdance"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "quick-xml",
+ "rusqlite",
+ "scraper",
+ "sea-query",
+ "sea-query-rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
+ "toml",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -739,22 +755,6 @@ dependencies = [
  "phf_shared",
  "proc-macro2",
  "quote",
-]
-
-[[package]]
-name = "super-ast"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "quick-xml",
- "rusqlite",
- "scraper",
- "sea-query",
- "sea-query-rusqlite",
- "serde",
- "serde_json",
- "sha2",
- "toml",
 ]
 
 [[package]]

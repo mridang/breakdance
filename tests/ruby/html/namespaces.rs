@@ -1,8 +1,8 @@
 //! HTML tests for namespaces: fields, notes, constants and the list of what the pages lack.
 
 use crate::common::{html_snap, sym};
+use breakdance::model::*;
 use serde_json::json;
-use super_ast::model::*;
 
 #[test]
 fn html_reads_namespaces_with_their_fields_and_notes() {

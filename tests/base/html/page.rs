@@ -1,7 +1,7 @@
 //! Checks that Page::first_text collapses whitespace and reports a missing match as none.
 
 use crate::common::PAGE;
-use super_ast::base::html::Page;
+use breakdance::base::html::Page;
 
 #[test]
 fn first_text_collapses_whitespace_and_is_none_without_a_match() {

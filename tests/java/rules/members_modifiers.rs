@@ -2,13 +2,13 @@
 
 use super::builders::*;
 use super::support::*;
-use super_ast::languages::java::rules::class_static_changed::ClassStaticChanged;
-use super_ast::languages::java::rules::field_final_added::FieldFinalAdded;
-use super_ast::languages::java::rules::field_static_added::FieldStaticAdded;
-use super_ast::languages::java::rules::field_static_removed::FieldStaticRemoved;
-use super_ast::languages::java::rules::method_now_abstract::MethodNowAbstract;
-use super_ast::languages::java::rules::method_static_added::MethodStaticAdded;
-use super_ast::languages::java::rules::method_static_removed::MethodStaticRemoved;
+use breakdance::languages::java::rules::class_static_changed::ClassStaticChanged;
+use breakdance::languages::java::rules::field_final_added::FieldFinalAdded;
+use breakdance::languages::java::rules::field_static_added::FieldStaticAdded;
+use breakdance::languages::java::rules::field_static_removed::FieldStaticRemoved;
+use breakdance::languages::java::rules::method_now_abstract::MethodNowAbstract;
+use breakdance::languages::java::rules::method_static_added::MethodStaticAdded;
+use breakdance::languages::java::rules::method_static_removed::MethodStaticRemoved;
 
 #[test]
 fn a_method_that_becomes_abstract_is_reported() {

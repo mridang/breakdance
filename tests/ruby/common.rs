@@ -1,7 +1,7 @@
 //! Shared Ruby fixtures and the symbol lookup the integration tests use.
 
-use super_ast::languages::ruby::parser::adapt_html;
-use super_ast::model::{Snapshot, Symbol};
+use breakdance::languages::ruby::parser::adapt_html;
+use breakdance::model::{Snapshot, Symbol};
 
 pub const RICH: &str = include_str!("../fixtures/ruby/samples/yard-html/Rich.html");
 pub const UTIL: &str = include_str!("../fixtures/ruby/samples/yard-html/Util.html");

@@ -36,7 +36,7 @@ pub fn migrate(conn: &mut Connection) -> Result<()> {
     if current > latest {
         bail!(
             "database schema version {current} is newer than this binary supports ({latest}); \
-             use a newer super-ast"
+             use a newer breakdance"
         );
     }
     for migration in MIGRATIONS.iter().filter(|m| m.version > current) {

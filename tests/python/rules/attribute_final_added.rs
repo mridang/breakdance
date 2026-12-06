@@ -1,11 +1,11 @@
 //! ATTRIBUTE_FINAL_ADDED: a class attribute gains `Final`.
 
 use super::testing::{class, member, package, run};
-use super_ast::languages::python::rules::attribute_final_added::*;
-use super_ast::model::Kind;
+use breakdance::languages::python::rules::attribute_final_added::*;
+use breakdance::model::Kind;
 
 /// The class `pkg.C` holding the attribute `pkg.C.a`, with the given modifier words.
-fn with(modifiers: &[&str]) -> super_ast::model::Snapshot {
+fn with(modifiers: &[&str]) -> breakdance::model::Snapshot {
     let mut a = member("pkg.C.a", Kind::Field, "pkg.C");
     a.modifiers = modifiers.iter().map(|m| m.to_string()).collect();
     package(vec![class("pkg.C", "pkg"), a])

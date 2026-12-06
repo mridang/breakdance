@@ -2,7 +2,7 @@
 
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
-use super_ast::languages::typescript::rules::*;
+use breakdance::languages::typescript::rules::*;
 
 #[test]
 fn member_became_static_reports_the_property() {

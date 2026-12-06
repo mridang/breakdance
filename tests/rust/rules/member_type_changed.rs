@@ -1,8 +1,8 @@
 //! Rule tests for `type_changed`: each case runs the rule on two snapshots and checks its findings.
 
 use crate::common::*;
-use super_ast::ir::rule::Severity;
-use super_ast::model::TypeRef;
+use breakdance::ir::rule::Severity;
+use breakdance::model::TypeRef;
 
 #[test]
 fn a_constant_changing_its_type_is_breaking() {

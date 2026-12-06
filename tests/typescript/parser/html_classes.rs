@@ -1,7 +1,7 @@
 //! TypeScript parser tests: html classes.
 
 use crate::common::*;
-use super_ast::model::*;
+use breakdance::model::*;
 
 #[test]
 fn html_class_members_keep_modifiers_visibility_docs_and_location() {

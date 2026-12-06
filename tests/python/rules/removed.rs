@@ -1,10 +1,10 @@
 //! OBJECT_DECLARATION_REMOVED: a public member of a shared container disappears from the new snapshot.
 
 use super::testing::{class, member, package, run, without};
-use super_ast::languages::python::rules::object_declaration_removed::*;
-use super_ast::model::Kind;
+use breakdance::languages::python::rules::object_declaration_removed::*;
+use breakdance::model::Kind;
 
-fn method(parent: &str, name: &str) -> super_ast::model::Symbol {
+fn method(parent: &str, name: &str) -> breakdance::model::Symbol {
     member(&format!("{parent}.{name}"), Kind::Method, parent)
 }
 
@@ -28,7 +28,7 @@ fn removing_a_public_method_is_one_finding_with_the_kind_and_path() {
 #[test]
 fn removing_a_private_method_gives_no_finding() {
     let mut private = method("pkg.C", "_m");
-    private.visibility = super_ast::model::Visibility::Private;
+    private.visibility = breakdance::model::Visibility::Private;
     let old = package(vec![class("pkg.C", "pkg"), private]);
     let new = without(&old, "pkg.C._m");
     assert!(run(&ObjectDeclarationRemoved, &old, &new).is_empty());

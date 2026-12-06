@@ -2,8 +2,8 @@
 
 use super::builders::*;
 use super::support::*;
-use super_ast::languages::java::rules::member_visibility_narrowed::MemberVisibilityNarrowed;
-use super_ast::languages::java::rules::method_final_added::MethodFinalAdded;
+use breakdance::languages::java::rules::member_visibility_narrowed::MemberVisibilityNarrowed;
+use breakdance::languages::java::rules::method_final_added::MethodFinalAdded;
 
 #[test]
 fn a_method_that_becomes_final_is_reported_on_the_method() {

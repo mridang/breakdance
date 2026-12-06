@@ -1,6 +1,6 @@
 //! Symbol builders shared by the Dart rule tests.
 
-use super_ast::model::{Kind, Param, ParamKind, Signature, Supertype, Symbol, TypeRef, Visibility};
+use breakdance::model::{Kind, Param, ParamKind, Signature, Supertype, Symbol, TypeRef, Visibility};
 
 pub fn class(name: &str) -> Symbol {
     public(Symbol::new(format!("pkg.{name}"), Kind::Class, name))

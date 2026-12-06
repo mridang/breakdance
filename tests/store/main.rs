@@ -33,7 +33,7 @@ fn path(rel: &str) -> String {
 }
 
 fn run(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_super-ast"))
+    Command::new(env!("CARGO_BIN_EXE_breakdance"))
         .args(args)
         .output()
         .unwrap()
@@ -44,7 +44,7 @@ fn stdout(o: &Output) -> String {
 }
 
 fn scratch_db(name: &str) -> String {
-    let dir = std::env::temp_dir().join(format!("super-ast-store-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("breakdance-store-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let p = dir.join(name);
     let _ = std::fs::remove_file(&p);

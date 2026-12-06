@@ -2,11 +2,11 @@
 
 use super::snapshots::base;
 use super::testing::{class, member, package, run};
-use super_ast::languages::python::rules::method_abstract_added::*;
-use super_ast::model::{Kind, Symbol};
+use breakdance::languages::python::rules::method_abstract_added::*;
+use breakdance::model::{Kind, Symbol};
 
 /// The class `pkg.C` with the given bases, holding the method `pkg.C.m` with the given modifiers.
-fn with(bases: &[&str], modifiers: &[&str]) -> super_ast::model::Snapshot {
+fn with(bases: &[&str], modifiers: &[&str]) -> breakdance::model::Snapshot {
     let mut c = class("pkg.C", "pkg");
     c.supertypes = bases.iter().map(|b| base(b)).collect();
     let mut m: Symbol = member("pkg.C.m", Kind::Method, "pkg.C");

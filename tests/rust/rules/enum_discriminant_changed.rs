@@ -2,7 +2,7 @@
 //! its findings.
 
 use crate::common::*;
-use super_ast::ir::rule::Severity;
+use breakdance::ir::rule::Severity;
 
 #[test]
 fn a_variant_whose_explicit_discriminant_changes_value_is_breaking() {

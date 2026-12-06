@@ -1,4 +1,4 @@
-//! `super-ast ir`: import snapshots into IR databases, check two snapshots with the rules of their
+//! `breakdance ir`: import snapshots into IR databases, check two snapshots with the rules of their
 //! language, and list those rules. `run` returns true when a breaking finding was reported (exit
 //! 1); usage and I/O errors are `Err` (exit 2). Both sides of a check are read back from their
 //! databases and loaded into one scratch database, so the rules always see one pair.
@@ -17,14 +17,14 @@ use import::import;
 use rules::rules_command;
 
 const USAGE: &str = "usage:
-  super-ast ir import <language> <input>... [--format html] --db <file.db>
+  breakdance ir import <language> <input>... [--format html] --db <file.db>
     (reads the inputs as `import` does, or a single snapshot JSON as `import -o` writes it, and
      writes the snapshot into the IR tables of <file.db>; prints the snapshot id)
-  super-ast ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> \
+  breakdance ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> \
   [--reporter <name>[:<path>]]... [--source-root <dir>]
     (runs every rule registered for the language and reports the findings with the
      selected reporters; names: console, sarif, github, json; exit 1 when a finding is breaking)
-  super-ast ir rules --language <language>
+  breakdance ir rules --language <language>
     (lists the rules registered for the language)";
 
 /// Runs one `ir` subcommand. True when `check` found a breaking change.

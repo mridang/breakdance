@@ -1,7 +1,7 @@
 //! Visibility rules: an open member that loses `open`, or leaves the public API.
 
 use super::snapshots::*;
-use super_ast::model::Visibility;
+use breakdance::model::Visibility;
 
 const FETCH: &str = "DemoLib.Client.fetch()";
 

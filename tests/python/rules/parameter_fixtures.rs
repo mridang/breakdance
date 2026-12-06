@@ -2,14 +2,14 @@
 //! and one with a parameter list given by the test.
 
 use super::testing::{function, param};
-use super_ast::model::ParamKind as Model;
-use super_ast::model::*;
+use breakdance::model::ParamKind as Model;
+use breakdance::model::*;
 
-pub fn f(params: Vec<super_ast::model::Param>) -> super_ast::model::Symbol {
+pub fn f(params: Vec<breakdance::model::Param>) -> breakdance::model::Symbol {
     function("pkg.f", Kind::Function, "pkg", params, None)
 }
 
-pub fn two_positional() -> super_ast::model::Symbol {
+pub fn two_positional() -> breakdance::model::Symbol {
     f(vec![
         param("a", Model::Positional, false, None),
         param("b", Model::Positional, false, None),

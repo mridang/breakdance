@@ -1,8 +1,8 @@
 //! Module pages read as HTML: the members, their dotted paths and the pages that are skipped.
 
 use crate::common::*;
-use super_ast::languages::python::parser::adapt_html;
-use super_ast::model::*;
+use breakdance::languages::python::parser::adapt_html;
+use breakdance::model::*;
 
 #[test]
 fn html_pages_give_every_module_member_with_its_dotted_path() {

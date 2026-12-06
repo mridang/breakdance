@@ -1,7 +1,7 @@
 //! TypeScript parser tests: html routing.
 
 use crate::common::*;
-use super_ast::languages::typescript::parser::adapt_html;
+use breakdance::languages::typescript::parser::adapt_html;
 
 #[test]
 fn html_internal_tag_and_function_location() {

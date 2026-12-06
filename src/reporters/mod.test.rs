@@ -125,7 +125,7 @@ fn each_bare_name_takes_its_default_destination() {
         defaults,
         vec![
             vec![stdout(Kind::Console)],
-            vec![file(Kind::Sarif, "super-ast.sarif")],
+            vec![file(Kind::Sarif, "breakdance.sarif")],
             vec![stdout(Kind::Github)],
             vec![stdout(Kind::Json)],
         ]
@@ -357,7 +357,7 @@ fn a_report_without_a_root_is_unchanged() {
 
 #[test]
 fn a_destination_creates_missing_parent_directories() {
-    let root = std::env::temp_dir().join(format!("super-ast-reporters-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("breakdance-reporters-{}", std::process::id()));
     let target = root.join("nested").join("out.txt");
     let report = Report::ir(vec![Fixture::breaking(None, None)]);
     let destination = Destination::File(target.clone());

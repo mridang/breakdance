@@ -2,9 +2,9 @@
 
 use crate::rules::helpers::*;
 use crate::rules::runner::*;
-use super_ast::ir::rule::Severity;
-use super_ast::languages::typescript::rules::*;
-use super_ast::model::*;
+use breakdance::ir::rule::Severity;
+use breakdance::languages::typescript::rules::*;
+use breakdance::model::*;
 
 /// A public method of `Store` that is marked `@internal` when `internal` is set.
 fn get(internal: bool) -> Symbol {
@@ -51,7 +51,7 @@ fn internal_marked_class_is_reported() {
 #[test]
 fn internal_marked_private_method_is_not_api() {
     let private = |internal| Symbol {
-        visibility: super_ast::model::Visibility::Private,
+        visibility: breakdance::model::Visibility::Private,
         internal,
         ..member(Some("Store"), "get", Kind::Method)
     };

@@ -2,7 +2,7 @@
 //! APIs.
 
 pub use serde_json::json;
-pub use super_ast::model::{
+pub use breakdance::model::{
     Kind, Param, ParamKind as ModelParam, Signature, Snapshot, Supertype, Symbol, TypeRef,
     Visibility as ModelVisibility,
 };
