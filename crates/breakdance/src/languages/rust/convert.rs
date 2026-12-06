@@ -230,8 +230,18 @@ impl<'a> Conversion<'a> {
         let listed = after
             .strip_prefix(':')
             .map(|b| Text(b.split('{').next().unwrap_or("")));
-        let selves = Text(page.decl("where")).predicates().into_iter();
-        let bounds = selves.filter(|(lhs, _)| lhs == "Self").flat_map(|(_, b)| b);
+        let mut selves = Text(page.decl("where")).predicates();
+        for item in page.of("method") {
+            for predicate in Text(item.text("where")).predicates() {
+                if let Some(at) = selves.iter().position(|p| *p == predicate) {
+                    selves.remove(at);
+                }
+            }
+        }
+        let bounds = selves
+            .into_iter()
+            .filter(|(lhs, _)| lhs == "Self")
+            .flat_map(|(_, b)| b);
         let supers = listed
             .map(|l| l.split('+'))
             .unwrap_or_default()
@@ -244,8 +254,7 @@ impl<'a> Conversion<'a> {
         let markers = markers.filter(|(spelled, _)| text.contains(spelled));
         let note = page.own("dyn").unwrap_or("");
         let says = |words: [&str; 2]| words.iter().any(|w| note.contains(w));
-        let dyn_compatible = says(["dyn compatible", "object safe"])
-            .then(|| !says(["not dyn compatible", "not object safe"]));
+        let dyn_compatible = Some(!says(["not dyn compatible", "not object safe"]));
         let items = page.of("method").into_iter().filter_map(|m| {
             let provided = m.text("id").starts_with("method.");
             Self::assoc(types, &s.id, &Ext::new(), m, provided)

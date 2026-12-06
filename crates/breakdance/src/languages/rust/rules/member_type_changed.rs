@@ -1,6 +1,6 @@
 //! Breakage rule `MEMBER_TYPE_CHANGED`.
 
-use super::facts::Transition;
+use super::facts::{Transition, same_under_defaults};
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 
@@ -26,8 +26,12 @@ impl Compare for MemberTypeChanged {
             .pairs(&["field", "constant", "variable"])
             .into_iter()
             .filter_map(|p| {
-                Transition::between(None, p.old.type_text(), p.new.type_text())
-                    .map(|t| Hit::about(p.new, t.describe()))
+                let container = p.new.parent().and_then(|name| change.new().get(name));
+                let (before, after) = (p.old.type_text(), p.new.type_text());
+                if same_under_defaults(container, before.unwrap_or(""), after.unwrap_or("")) {
+                    return None;
+                }
+                Transition::between(None, before, after).map(|t| Hit::about(p.new, t.describe()))
             })
             .collect()
     }

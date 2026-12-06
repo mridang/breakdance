@@ -202,9 +202,11 @@ impl Generic {
     /// One parameter: `const N: usize`, a lifetime whose bounds are dropped, or `T: Bound = D`.
     fn of(p: &str) -> Self {
         if let Some(rest) = p.strip_prefix("const ") {
-            let (name, ty) = Text(rest).colon().unwrap_or((rest.trim(), ""));
-            let ty = ty.split(" = ").next().unwrap_or("");
-            return Self::named(name, vec![], None, Some(ty.to_string()));
+            let (head, default) = Text(rest)
+                .around(" = ")
+                .map_or((rest, None), |(h, d)| (h, Some(d.to_string())));
+            let (name, ty) = Text(head).colon().unwrap_or((head.trim(), ""));
+            return Self::named(name, vec![], default, Some(ty.to_string()));
         }
         if p.starts_with('\'') {
             let name = p.split(|c: char| c == ':' || c.is_whitespace()).next();

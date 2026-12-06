@@ -106,3 +106,20 @@ fn a_constant_gives_type_and_value() {
     assert_eq!(Text(": u8 = 3;").typed(), ("u8", Some("3")));
     assert_eq!(Text(": u8;").typed(), ("u8", None));
 }
+
+/// A const parameter keeps its default after the type, so a caller may leave it out.
+#[test]
+fn a_const_parameter_keeps_its_default() {
+    let generics = Generic::list("const N: usize = 4");
+    assert_eq!(generics[0].name, "N");
+    assert_eq!(generics[0].konst.as_deref(), Some("usize"));
+    assert_eq!(generics[0].default.as_deref(), Some("4"));
+}
+
+/// A const parameter with no default has none.
+#[test]
+fn a_const_parameter_without_a_default_has_none() {
+    let generics = Generic::list("const N: usize");
+    assert_eq!(generics[0].konst.as_deref(), Some("usize"));
+    assert!(generics[0].default.is_none());
+}

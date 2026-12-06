@@ -3,6 +3,7 @@
 //! one reference of a plain function the same meaning as the written one, or when an `impl Trait`
 //! argument became a named type parameter with the same bounds.
 
+use super::type_params::const_names;
 use crate::ir::rules::core::symbol::Symbol;
 use std::collections::BTreeSet;
 
@@ -105,6 +106,33 @@ fn elided(text: &str, named: &[&str]) -> String {
     named.iter().fold(text.to_string(), |text, lifetime| {
         text.replace(&format!("&{lifetime} "), "&")
     })
+}
+
+/// Whether a member's type is the same in both versions. A member of a generic type may name a const
+/// parameter that takes a default, so the bare name stands for the default: `[u8; N]` with `N = 4`
+/// is `[u8; 4]`.
+pub(crate) fn same_under_defaults(
+    container: Option<&Symbol>,
+    old_text: &str,
+    new_text: &str,
+) -> bool {
+    if old_text == new_text {
+        return true;
+    }
+    container.is_some_and(|c| with_const_defaults(c, new_text) == old_text)
+}
+
+/// The text with each const parameter of the container that has a default replaced by the default.
+fn with_const_defaults(container: &Symbol, text: &str) -> String {
+    let consts = const_names(container);
+    let pairs: Vec<(&str, &str)> = container
+        .shape()
+        .type_params()
+        .iter()
+        .filter(|p| consts.contains(p.name()))
+        .filter_map(|p| Some((p.name(), p.default()?)))
+        .collect();
+    replace_words(text, &pairs)
 }
 
 /// Whether `before` is an `impl Trait` argument and `after` names a type parameter of the new

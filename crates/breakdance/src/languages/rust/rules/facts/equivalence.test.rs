@@ -44,6 +44,34 @@ fn of_kind(
     Symbol::new(row, Some(returns.map(String::from)), false, params).with_shape(shape)
 }
 
+/// A public struct `Buf` with one const parameter `name` of type `usize`, with the given default.
+fn konst_container(name: &str, default: Option<&str>) -> Symbol {
+    let row = SymbolRow {
+        id: 1,
+        qualified: "pkg.Buf".into(),
+        name: "Buf".into(),
+        kind: None,
+        source_kind: "struct".into(),
+        visibility: Some("public".into()),
+        internal: false,
+        deprecated: false,
+        parent_id: None,
+        parent_name: None,
+        value: None,
+        type_text: None,
+        file: None,
+        line: None,
+    };
+    let consts = format!("{{\"{name}\":\"usize\"}}");
+    let attributes = BTreeMap::from([("ext.const_params".to_string(), consts)]);
+    let mut param = TypeParam::new(name.into(), vec![]);
+    if let Some(default) = default {
+        param = param.with_default(Some(default.into()));
+    }
+    let shape = Shape::new(BTreeSet::new(), Vec::new(), vec![param], attributes);
+    Symbol::new(row, None, false, Vec::new()).with_shape(shape)
+}
+
 /// A type parameter named `name` with the given bounds.
 fn generic(name: &str, bounds: &[&str]) -> TypeParam {
     TypeParam::new(name.into(), bounds.iter().map(|b| b.to_string()).collect())
@@ -160,4 +188,26 @@ fn a_named_argument_made_an_impl_argument_is_not_the_same() {
         "I",
         "impl IntoIterator<Item = u32>"
     ));
+}
+
+/// A member type that names a const parameter with a default is the same type as the one that
+/// spells the default, because the bare name means the default.
+#[test]
+fn a_member_type_naming_a_defaulted_const_is_the_same_as_its_default() {
+    let container = konst_container("N", Some("4"));
+    assert!(same_under_defaults(Some(&container), "[u8; 4]", "[u8; N]"));
+}
+
+/// A member type that names a const parameter with no default is a different type.
+#[test]
+fn a_member_type_naming_an_undefaulted_const_is_not_the_same() {
+    let container = konst_container("N", None);
+    assert!(!same_under_defaults(Some(&container), "[u8; 4]", "[u8; N]"));
+}
+
+/// Without a container, two member types are the same only when they are spelled the same.
+#[test]
+fn a_member_type_without_a_container_must_match_exactly() {
+    assert!(!same_under_defaults(None, "[u8; 4]", "[u8; N]"));
+    assert!(same_under_defaults(None, "[u8; 4]", "[u8; 4]"));
 }

@@ -103,7 +103,7 @@ fn lifetimes(symbol: &Symbol) -> Vec<&str> {
 }
 
 /// The names of the const parameters of a symbol.
-fn const_names(symbol: &Symbol) -> BTreeSet<String> {
+pub(crate) fn const_names(symbol: &Symbol) -> BTreeSet<String> {
     symbol
         .shape()
         .attribute("ext.const_params")

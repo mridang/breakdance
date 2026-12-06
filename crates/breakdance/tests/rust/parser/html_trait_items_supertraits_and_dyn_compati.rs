@@ -88,3 +88,45 @@ fn html_where_self_bound_reads_as_a_supertrait() {
     );
     assert_eq!(rels("demo::Wh"), rels("demo::Co"));
 }
+
+/// A provided method's `where Self: Sized` is a clause of the method, not a supertrait of the trait,
+/// and a trait with no dyn-compatibility note is dyn compatible.
+#[test]
+fn html_method_where_self_sized_is_not_a_supertrait_and_a_plain_trait_is_dyn_compatible() {
+    let tr = rd_page(
+        "trait",
+        "Sh in demo - Rust",
+        r##"<pre class="rust item-decl"><code>pub trait Sh {
+    // Provided method
+    fn scaled(&amp;self) <div class="where">where Self: Sized</div>;
+}</code></pre>
+<div class="methods"><section id="method.scaled" class="method"><h4
+class="code-header">fn scaled(&amp;self)<div class="where">where Self: Sized</div></h4></section></div>"##,
+    );
+    let root = rd_page("mod crate", "demo - Rust", "");
+    let s = adapt_html(&[&root, &tr]).unwrap();
+    let t = get(&s, "demo::Sh");
+    assert!(t.supertypes.is_empty());
+    assert_eq!(t.ext["dyn_compatible"], true);
+}
+
+/// A trait-level `where Self: Sized` is a supertrait of the trait, as before.
+#[test]
+fn html_trait_level_where_self_sized_is_a_supertrait() {
+    let tr = rd_page(
+        "trait",
+        "Sh in demo - Rust",
+        r##"<pre class="rust item-decl"><code>pub trait Sh <div class="where">where Self: Sized</div>{
+    fn area(&amp;self) -&gt; f64;
+}</code></pre>"##,
+    );
+    let root = rd_page("mod crate", "demo - Rust", "");
+    let s = adapt_html(&[&root, &tr]).unwrap();
+    let t = get(&s, "demo::Sh");
+    let rels: Vec<_> = t
+        .supertypes
+        .iter()
+        .map(|x| (x.relation.as_str(), x.ty.text.as_str()))
+        .collect();
+    assert_eq!(rels, [("extends", "Sized")]);
+}

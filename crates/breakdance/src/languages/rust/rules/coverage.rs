@@ -1,9 +1,9 @@
 //! The Rust reading of the complete comparison: a result change and an `async` change are judged
 //! the way RETURN_TYPE_CHANGED judges them, so the two never disagree about a change.
 
-use super::facts::{Transition, added_for_impl_args, loosened, same_written};
+use super::facts::{Transition, added_for_impl_args, loosened, same_under_defaults, same_written};
 use super::return_type_changed::ReturnTypeChanged;
-use crate::ir::rules::core::change::SymbolPair;
+use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::field::{Field, FieldChange};
 use crate::ir::rules::core::unexplained::{Coverage, Generic};
 
@@ -12,6 +12,13 @@ use crate::ir::rules::core::unexplained::{Coverage, Generic};
 pub(crate) struct Rust;
 
 impl Coverage for Rust {
+    fn safe_in(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
+        match field.field() {
+            Field::Type => Self::type_safe(field, pair, change),
+            _ => Self::safe(field, pair),
+        }
+    }
+
     /// A result change, or an `async` change that moves the result into or out of a future, is
     /// safe whenever RETURN_TYPE_CHANGED has nothing to report for the pair. That includes a bare
     /// `impl Future`, whose output the page does not write, so there is nothing to compare.
@@ -34,6 +41,12 @@ impl Coverage for Rust {
 }
 
 impl Rust {
+    /// A member type that names a defaulted const parameter of its container is the same type as
+    /// the one that spells the default, so it is safe; every other change is judged by `safe`.
+    fn type_safe(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
+        let container = pair.new.parent().and_then(|name| change.new().get(name));
+        same_under_defaults(container, field.before(), field.after())
+    }
     /// Whether RETURN_TYPE_CHANGED would stay silent about the pair: either nothing is compared,
     /// or the compared results are equal.
     fn result_safe(pair: SymbolPair<'_>) -> bool {
