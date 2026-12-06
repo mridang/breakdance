@@ -1,5 +1,5 @@
 id	label	pred	outcome	note
-dynamic_to_object	COMPATIBLE	NOT_BREAKING	TN	entry file name made the same on both sides (the test package renames it, which the tool reads as a removed library)
+dynamic_to_object	BREAKING	BREAKING	TP	relabelled from none: a dynamic field, getter or method return read as Object? breaks callers; proof in the complete comparison: proof/dynamic_to_object (old consumer compiles, new fails with return_of_invalid_type and unchecked_use_of_nullable_value). 4 findings, all reads
 dynamic_from_object	BREAKING	BREAKING	TP	entry file name made the same on both sides
 experimental_removed	BREAKING	BREAKING	TP	relabelled from COMPATIBLE: the dart_apitool pair also removes ClassD.newMethod; a consumer calling ClassD.instance.newMethod() compiles against the side that has it and fails with undefined_method (dart analyze) against the side without it; duplicate library removed (dartdoc wrote the same index.html twice)
 experimental_added	BREAKING	BREAKING	TP	the dart_apitool pair adds ClassD.newMethod to an implementable abstract class; duplicate library removed
@@ -10,22 +10,22 @@ field_to_property	BREAKING	BREAKING	TP
 library_rename	COMPATIBLE	NOT_BREAKING	TN	
 operators_self	COMPATIBLE	NOT_BREAKING	TN	
 records_changed	BREAKING	BREAKING	TP	
-return_narrowing	COMPATIBLE	NOT_BREAKING	TN	
-return_widening	BREAKING	BREAKING	TP	
+return_narrowing	BREAKING	BREAKING	TP	relabelled from none: ApiClass.returnSomething changes from dynamic to int; a caller assigning the result to String compiles against dynamic and fails against int (return_of_invalid_type, dart analyze, proof in the complete comparison). Narrowing returns and getters are not reported
+return_widening	BREAKING	BREAKING	TP	8 findings (was 15): getter return widenings are reported once, by RETURN_TYPE_CHANGED, not again by the complete comparison
 static_add	COMPATIBLE	ERR	ERR	dart_apitool test package whose new side is not valid Dart: `const int thisIsANewConst = 42;` is an instance field, which dart analyze rejects (const_instance_field), and dartdoc 9.0.6 aborts on it. The case keeps the upstream source. A scratch copy with `static const` documents and gives 0 findings (NOT_BREAKING), so no false alarm is hidden; the row stays ERR until the case source is repaired
-widening_params	COMPATIBLE	NOT_BREAKING	TN	entry file name made the same on both sides
+widening_params	COMPATIBLE	NOT_BREAKING	TN	parameter widenings (String to String?, SomeSubType to SomeSuperType) are safe: the complete comparison pairs the parameters by name, so grades them by the named rule
 narrowing_params	BREAKING	BREAKING	TP	was FN; the entry file name was the confound, and with it made the same the tool catches String? to String and SomeSuperType to SomeSubType through PARAMETER_TYPE_CHANGED
 enum_add_ctor_tostring	COMPATIBLE	ERR	ERR	dartdoc 9.0.6 (Dart 3.13.3) aborts: Enum EnumA val1 does not have a constant value; the latest dartdoc on pub (9.0.11) aborts the same way on the side with the private constructor and field val
 enum_remove_ctor_tostring	COMPATIBLE	ERR	ERR	same abort as enum_add_ctor_tostring on the side with the private constructor and field val
 enum_add_ctor_tostring_recon	COMPATIBLE	NOT_BREAKING	TN	reconstruction: enum gains a public const constructor and no field; ClassA gains toString; kind.dart identical
-enum_remove_ctor_tostring_recon	COMPATIBLE	NOT_BREAKING	TN	reconstruction, reversed direction
-sentry_5_0_to_5_1	COMPATIBLE	NOT_BREAKING	TN	
-sentry_5_1_to_6_0	BREAKING	BREAKING	TP	10 findings (was 6 before NAMED_PARAMETER_RENAMED): four NAMED_PARAMETER_RENAMED findings, for the named parameters exception and stackTrace of SentryEvent.new and SentryEvent.copyWith, whose fields are removed in 6.0 (the callers that pass them break); the dropped one (was 7) was an INTERFACE_MEMBER_ADDED on EventProcessor, a class new in 6.0 that the 5.1 pages show only as an undocumented stub, so its members are not added to an existing type
+enum_remove_ctor_tostring_recon	COMPATIBLE	NOT_BREAKING	TN	reconstruction, reversed direction: ClassA loses an explicit toString, which every Dart class inherits from Object, so it is not a removal
+sentry_5_0_to_5_1	COMPATIBLE	NOT_BREAKING	TN	was 17 false alarms: named parameters moved position (copyWith gained parameters in the middle) and were compared by position; the complete comparison pairs named parameters by name. SentryOptions.debug became a getter and setter of the same type: safe. 0 findings
+sentry_5_1_to_6_0	BREAKING	BREAKING	TP	15 findings (was 16): the complete comparison no longer repeats a return type change the named rule already reports
 sqflite_common_2_3_to_2_4_required	BREAKING	BREAKING	TP	rawQueryCursor and queryCursor added to the abstract DatabaseExecutor in library sqlite_api. Now caught: every public library is read, so sqlite_api is held under package:sqflite_common/sqlite_api.dart; the two findings are the INTERFACE_MEMBER_ADDED for those members and nothing else. Was FN
 sqflite_common_2_3_to_2_4_ignore_required	BREAKING	BREAKING	TP	relabelled from COMPATIBLE: same pair as the required case, so the same break; now caught for the same reason (sqlite_api is read)
-xterm_2_5pre_to_2_6	BREAKING	BREAKING	TP	81 findings (was 13): every public library is read now, so the classes of the other libraries are in the IR; the extra findings are real (same kind of change as xterm_1_3_to_2_0)
-xterm_1_3_to_2_0	BREAKING	BREAKING	TP	78 findings (was 3): every public library is read now; checked by hand in the sources: CellSize.new in lib/frontend/char_size.dart had optional named parameters in 1.3 and required ones in 2.0
+xterm_2_5pre_to_2_6	BREAKING	BREAKING	TP	82 findings, all caught (was 84): every public library is read; the complete comparison reports each change no named rule covers
+xterm_1_3_to_2_0	BREAKING	BREAKING	TP	209 findings, all caught (was 337): every public library is read
 cloud_firestore_4_3_1_to_4_3_2	COMPATIBLE	NOT_BREAKING	TN	TN; needs FLUTTER_ROOT set for dart doc
-http2_2_3_0_to_git	COMPATIBLE	NOT_BREAKING	TN	
+http2_2_3_0_to_git	COMPATIBLE	NOT_BREAKING	TN	was a false alarm: MultiProtocolHttpServer.bind parameter dynamic to Object? is safe for callers (dynamic is never graded for parameters, as PARAMETER_TYPE_CHANGED grades it)
 native_data_assets	COMPATIBLE	ERR	ERR	dartdoc 9.0.6 aborts on the old side (and on the new side) while rendering: ParallelWaitError with RangeError (end): Invalid value: Not in inclusive range 969..1022: 1023; not run with the latest dartdoc either
 device_info_plus_platform_interface_2_2_to_2_4	BREAKING	BREAKING	TP	22 findings (was 23): the dropped one was INTERFACE_MEMBER_ADDED for BaseDeviceInfo.toMap, and BaseDeviceInfo does not exist in the 2.2 source, so its members are new, not added; needs FLUTTER_ROOT set for dart doc

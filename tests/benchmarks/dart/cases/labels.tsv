@@ -1,5 +1,5 @@
 case	label	note
-dynamic_to_object	none	dart_apitool test package; entry file name normalised on both sides
+dynamic_to_object	breaking	relabelled from none: a dynamic field or return read as Object? breaks callers (proof: consumer in the complete comparison)
 dynamic_from_object	breaking	dart_apitool test package; entry file name normalised on both sides
 experimental_removed	breaking	relabelled from none: the dart_apitool pair also removes ClassD.newMethod; consumer proof in ir-html-results.tsv
 experimental_added	breaking	dart_apitool test package; the pair also adds ClassD.newMethod to an implementable class
@@ -10,7 +10,7 @@ field_to_property	breaking	dart_apitool test package
 library_rename	none	dart_apitool test package; a library rename without an entry point change
 operators_self	none	dart_apitool test package
 records_changed	breaking	dart_apitool test package
-return_narrowing	none	dart_apitool test package
+return_narrowing	breaking	relabelled from none: returnSomething dynamic to int breaks a caller that assigns the result to String (dart analyze proof)
 return_widening	breaking	dart_apitool test package
 static_add	none	dart_apitool test package
 widening_params	none	dart_apitool test package; entry file name normalised on both sides
