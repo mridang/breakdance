@@ -33,7 +33,7 @@ jobs:
         with:
           node-version: 'lts/*'
 
-      # breakdance is a Rust crate: the semantic-release-cargo plugin runs
+      # breakdance is a Rust workspace: the semantic-release-cargo plugin runs
       # `cargo set-version` on the runner during its prepare step, so cargo
       # must be present. The image itself is built inside the Dockerfile via
       # cargo-zigbuild, which carries its own toolchain (no cross target or
@@ -57,5 +57,5 @@ jobs:
           DOCKER_REGISTRY_USER: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKER_REGISTRY_PASSWORD: ${{ secrets.DOCKERHUB_TOKEN }}
           # semantic-release-cargo's verifyConditions requires this token. With
-          # the crate `publish = false` it is verified but not used.
+          # every crate `publish = false` it is verified but not used.
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}

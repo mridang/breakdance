@@ -14,8 +14,13 @@ defaults:
 
 jobs:
   app-testing:
-    name: Build & test
+    name: Workspace tests
     runs-on: ubuntu-latest
+    # No feature matrix: the workspace no longer declares any `[features]`
+    # blocks, so `--all-features`,
+    # `--no-default-features`, and the default invocation all compile
+    # identical code. Re-introduce the matrix only if a crate gains a
+    # real, code-gating feature.
     steps:
       - name: Runner Common Setup
         uses: mridang/action-runner-common@v1
@@ -32,4 +37,5 @@ jobs:
           key: tests
 
       - name: Run Tests
-        run: cargo test --workspace --all-features --locked
+        run: cargo test --workspace --locked
+

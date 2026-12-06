@@ -10,14 +10,13 @@ assignees: ''
 A clear and concise description of what the bug is.
 
 **To Reproduce**
-Steps to reproduce the behavior, including the language, the documentation tool and its
-version, and the exact `breakdance` command run.
+Steps to reproduce the behavior, including the documentation used and options passed.
 
 **Expected behavior**
-What you expected breakdance to report for the change.
+What you expected the reported findings to be.
 
 **Actual behavior**
-What breakdance actually did — the findings it printed, a change it missed, or the error returned.
+What breakdance actually reported or returned.
 
 **Environment:**
 - OS:

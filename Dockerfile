@@ -24,10 +24,8 @@ RUN curl -fsSL "https://ziglang.org/download/${ZIG_VERSION}/zig-linux-x86_64-${Z
  && mv "/usr/local/zig-linux-x86_64-${ZIG_VERSION}" /usr/local/zig
 ENV PATH="/usr/local/zig:${PATH}"
 
-# cargo-zigbuild drives cargo with `zig cc` as the linker. Pinned by version so
-# the build tool itself never floats — a moving linker driver would defeat the
-# byte-identical guarantee.
-RUN cargo install cargo-zigbuild --locked --version 0.22.3
+# cargo-zigbuild drives cargo with `zig cc` as the linker.
+RUN cargo install cargo-zigbuild --locked
 
 # Resolve the Rust target triple from the Docker arch and install it. Both
 # targets are musl so the final binary is fully static and runs on scratch.
@@ -41,21 +39,13 @@ RUN case "$TARGETARCH" in \
 WORKDIR /app
 COPY . .
 
-# A fixed SOURCE_DATE_EPOCH (2010-01-01 UTC) removes wall-clock time from any
-# build step that honours it, so repeated builds of the same commit are
-# bit-for-bit identical. Rust embeds no timestamp, but this also covers UPX and
-# any C the musl toolchain compiles.
-ENV SOURCE_DATE_EPOCH=1262304000
-
 # Cross-compile, then compress. Symbol stripping is handled by
 # `strip = "symbols"` in [profile.release], which the linker applies for the
 # correct target arch — a host `strip` would refuse a foreign-arch ELF.
-# `upx --no-time` keeps the compressed wrapper free of a build timestamp; with
-# the input binary already deterministic, the UPX output is reproducible too.
 RUN RUST_TARGET="$(cat /rust-target)" \
  && cargo zigbuild --release --bin breakdance --locked --target "$RUST_TARGET" \
  && cp "target/${RUST_TARGET}/release/breakdance" /breakdance \
- && (upx --lzma --best --no-time /breakdance \
+ && (upx --lzma --best /breakdance \
        || echo "WARNING: upx compression failed, shipping uncompressed binary")
 
 # Export stage: nothing but the binary. The bake `binaries` target builds this
@@ -69,7 +59,7 @@ COPY --from=builder /breakdance /breakdance
 FROM scratch AS runtime
 # OCI image-spec labels so registries (and downstream scanners) can link the
 # image back to its source, license, and project metadata. Keep these in sync
-# with the package metadata in Cargo.toml.
+# with `[workspace.package]` in the root Cargo.toml.
 LABEL org.opencontainers.image.source="https://github.com/mridang/breakdance"
 LABEL org.opencontainers.image.url="https://github.com/mridang/breakdance"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
