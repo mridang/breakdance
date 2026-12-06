@@ -2,6 +2,7 @@
 
 use super::parameter_fixtures::{f, two_positional};
 use super::testing::{package, param, run};
+use super_ast::languages::python::parser::adapt_html;
 use super_ast::languages::python::rules::{
     parameter_declaration_removed::*, parameter_kind_changed::*, parameter_order_changed::*,
     parameter_required_changed::*,
@@ -97,4 +98,54 @@ fn an_optional_parameter_that_becomes_required_is_one_finding() {
 fn a_required_parameter_that_stays_required_gives_no_finding() {
     let old = package(vec![f(vec![param("a", Model::Positional, false, None)])]);
     assert!(run(&ParameterRequiredChanged, &old, &old).is_empty());
+}
+
+/// One mkdocstrings module page `pkg` with the function `a` whose heading shows `signature`, as
+/// the benchmark renders it with `show_source` off.
+fn function_page(signature: &str) -> String {
+    format!(
+        r#"<html><body>
+<div class="doc doc-object doc-module">
+<a id="pkg"></a>
+<h1 id="pkg_1">pkg</h1>
+<div class="doc doc-contents first"><div class="doc doc-children">
+<div class="doc doc-object doc-function">
+<h2 id="pkg.a" class="doc doc-heading"><code
+class="highlight language-python">{signature}</code></h2>
+<div class="doc doc-contents "></div></div>
+</div></div></div>
+</body></html>"#
+    )
+}
+
+/// Benchmark case diff-15: `def a(*, x)` becomes `def a(x, /)`, which is breaking for a caller that
+/// passes `x` by name. The page shows `a(x)` on the new side, the page of the compatible pair
+/// `def a(*, x)` to `def a(x)`, so the HTML cannot show the `/` marker.
+#[test]
+#[ignore = "IMPOSSIBLE_HTML with show_source off: the / marker is not on the page"]
+fn a_keyword_only_parameter_made_positional_only_is_breaking() {
+    let old = adapt_html(&[&function_page("a(*, x)")]).unwrap();
+    let new = adapt_html(&[&function_page("a(x)")]).unwrap();
+    assert!(!run(&ParameterKindChanged, &old, &new).is_empty());
+}
+
+/// Benchmark case diff-16: `def a(x)` becomes `def a(x, /)`, which breaks a caller that passes `x`
+/// by name. The page renders `a(x)` on both sides, so the change is not on the page.
+#[test]
+#[ignore = "IMPOSSIBLE_HTML with show_source off: the / marker is not on the page"]
+fn a_parameter_made_positional_only_is_breaking() {
+    let old = adapt_html(&[&function_page("a(x)")]).unwrap();
+    let new = adapt_html(&[&function_page("a(x)")]).unwrap();
+    assert!(!run(&ParameterKindChanged, &old, &new).is_empty());
+}
+
+/// Benchmark case diff-19: `def a(x)` becomes `def a(*x)`, which breaks a caller that passes `x`
+/// by name. The page of `def a(x, /)` to `def a(*x)` (compatible) reads the same, so no HTML run
+/// can tell the two pairs apart without a false alarm on the compatible one.
+#[test]
+#[ignore = "IMPOSSIBLE_HTML with show_source off: the same pages as a compatible pair"]
+fn a_positional_parameter_made_variadic_is_breaking() {
+    let old = adapt_html(&[&function_page("a(x)")]).unwrap();
+    let new = adapt_html(&[&function_page("a(*x)")]).unwrap();
+    assert!(!run(&ParameterKindChanged, &old, &new).is_empty());
 }
