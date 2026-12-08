@@ -7,7 +7,7 @@
 //! `ext` what the page shows beyond the model.
 
 use super::doc::Doc;
-use super::page::{Argument, Article, Page};
+use super::parsers::phpdocumentor::page::{Argument, Article, Page};
 use super::types::Types;
 use crate::base::convert::{Ext, Scope, SnapshotBuilder};
 use crate::model::{
