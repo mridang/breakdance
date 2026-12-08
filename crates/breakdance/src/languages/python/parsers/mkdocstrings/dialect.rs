@@ -3,10 +3,10 @@
 //! and a method gets an implicit `self`). The source blocks the layout does not read are declared
 //! as a page spec of their own, read into the place each object is defined in.
 
-use super::model::{ArgKind, Parameter, Place, PySig};
-use super::signature::{Attribute, Callable};
 use crate::base::html::spec::{Field, PageSpec, Read, Record, Section};
 use crate::base::html::{Entry, Layout, LayoutDialect, Node, Page, Reader};
+use crate::languages::python::model::{ArgKind, Parameter, Place, PySig};
+use crate::languages::python::signature::{Attribute, Callable};
 use crate::model::Location;
 use anyhow::Result;
 

@@ -1,43 +1,24 @@
-//! The module pages and the tree they form. Every module entry is placed under its dotted path,
-//! with module stubs for the ancestors no page holds. The tree is built by folding the placements,
-//! so no step changes a value it was given.
+//! The module tree the module pages of any docs generator form. Every module entry is placed under
+//! its dotted path, with module stubs for the ancestors no page holds, and the typed objects are
+//! built from the tree. The tree is built by folding the placements, so no step changes a value it
+//! was given.
 
-use super::dialect::PyDialect;
 use super::model::{Object, Place, PySig};
 use crate::base::html::Entry;
-use anyhow::{Result, ensure};
+use anyhow::Result;
 use std::collections::BTreeMap;
 
-/// The module pages the inputs hold, read into the objects they name.
-pub(super) struct ModulePages<'a>(pub(super) &'a [&'a str]);
-
-impl ModulePages<'_> {
-    /// The module objects of the pages, keyed by their top-level name, each object placed where
-    /// the pages' source blocks say. Pages that hold no module object are skipped by the
-    /// placement, so the pages may hold anything else as well.
-    pub(super) fn read(self) -> Result<BTreeMap<String, Object>> {
-        ensure!(!self.0.is_empty(), "no python HTML pages given");
-        let places: BTreeMap<String, Place> = self
-            .0
-            .iter()
-            .flat_map(|text| PyDialect::read_places(text))
-            .collect();
-        let entries = self
-            .0
-            .iter()
-            .map(|text| PyDialect::read_page(text))
-            .collect::<Result<Vec<_>>>()?;
-        let roots = entries
-            .into_iter()
-            .flatten()
-            .filter(|e| e.kind == "module")
-            .fold(Tree(vec![]), |tree, item| tree.place(item));
-        ensure!(
-            !roots.0.is_empty(),
-            "no mkdocstrings-python module pages among the inputs (div.doc-object.doc-module)"
-        );
-        roots.objects(&places)
-    }
+/// The typed objects of the module entries a set of pages read, keyed by their top-level name, each
+/// placed by `places`. A module that is a submodule of another is placed under it. A name held
+/// twice keeps the later entry.
+pub(super) fn objects(
+    modules: Vec<Entry<PySig>>,
+    places: &BTreeMap<String, Place>,
+) -> Result<BTreeMap<String, Object>> {
+    modules
+        .into_iter()
+        .fold(Tree(vec![]), |tree, item| tree.place(item))
+        .objects(places)
 }
 
 /// The module entries placed in a tree, one level of it at a time.
