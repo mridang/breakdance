@@ -107,7 +107,7 @@ below assume this repository is checked out at `$SUPER_AST`. Sample outputs are 
 | Java | javadoc `-d` (HTML) | sources + dependency jars | HTML |
 | .NET | DocFX `build` (`docfx`) | built DLLs (`dotnet build`) | HTML |
 | PHP | phpDocumentor default HTML template | sources | HTML |
-| Python | mkdocstrings-python pages | a mkdocs site with the Python handler | HTML |
+| Python | mkdocstrings-python pages, or pdoc 15 pages (`pdoc <package> -o <dir>`) | a mkdocs site with the Python handler, or an importable package | HTML |
 | Ruby | YARD `doc` or RDoc 8 Aliki theme (`rdoc`) | sources | HTML |
 | TypeScript | TypeDoc `--html` | sources + tsconfig | HTML |
 | Go | pkgsite HTML (`golang.org/x/pkgsite` v0.7.0, pkg.go.dev layout) | module served locally | HTML |
@@ -154,9 +154,12 @@ describe no code and are skipped, so passing the whole `out` directory works too
 # upstream command, not run in this repo: build a mkdocs site that uses the mkdocstrings Python handler
 mkdocs build
 breakdance import python site
+
+# pdoc 15, with the package installed or on PYTHONPATH
+pdoc <package> -o <dir>
+breakdance import python <dir>
 ```
-The input is the HTML page that mkdocstrings-python renders for each module (see `crates/breakdance/src/languages/python/mod.rs`). Pages
-that hold no module object, such as the site index, are skipped. The repo has no HTML sample for Python yet.
+Each input is an HTML page that mkdocstrings-python or pdoc 15 renders for each module. The generator is read from the page: pdoc's pages carry its `<meta name="generator" content="pdoc ...">` tag, and any other page is read as mkdocstrings-python's (see `crates/breakdance/src/languages/python/parser.rs`). Pages that hold no module object, such as the site index or pdoc's redirect at the root, are skipped. pdoc names no source file, so its symbols carry no line numbers. The repo has no HTML sample for Python yet.
 
 ### Ruby
 ```bash
