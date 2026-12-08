@@ -1,13 +1,29 @@
 //! Entry points that read TypeScript input, TypeDoc's HTML pages, into a snapshot.
 
 use super::convert::Conversion;
-use super::page::TsPage;
-use super::reference::Reference;
+use super::parsers::typedoc::page::TsPage;
+use super::parsers::typedoc::reference::Reference;
 use crate::adapters::InputFormat;
 use crate::base::parser::LanguageParser;
 use crate::model::Snapshot;
 use anyhow::{Result, ensure};
 use std::collections::HashSet;
+
+/// The generator that wrote an HTML page, which decides how the page is read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Generator {
+    /// `typedoc --html`, which writes a page per declaration with `tsd-` classes.
+    Typedoc,
+}
+
+impl Generator {
+    /// The generator a page's markers name. TypeDoc's pages carry `tsd-` classes, a `tsd-icons`
+    /// script and a TypeDoc footer. TypeDoc is the only generator TypeScript reads, so every page
+    /// is read as its.
+    pub(crate) fn of(_page: &str) -> Self {
+        Self::Typedoc
+    }
+}
 
 /// The TypeScript implementation of the language parser contract, accepting TypeDoc HTML input.
 pub struct TypescriptParser;
@@ -31,7 +47,12 @@ impl LanguageParser for TypescriptParser {
 /// Parses one or more TypeDoc HTML pages into a snapshot, failing when no declaration page is among
 /// them.
 pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
-    let read: Vec<TsPage> = pages.iter().filter_map(|text| TsPage::read(text)).collect();
+    let read: Vec<TsPage> = pages
+        .iter()
+        .filter_map(|text| match Generator::of(text) {
+            Generator::Typedoc => TsPage::read(text),
+        })
+        .collect();
     ensure!(
         !read.is_empty(),
         "no TypeDoc declaration page found; give the directory written by `typedoc --html`"

@@ -6,8 +6,8 @@
 
 use super::attribute::Attribute;
 use super::decl::{Callable, Generic, Text};
-use super::page::{Element, RustPage};
-use super::source_page::SourcePage;
+use super::parsers::rustdoc::page::{Element, RustPage};
+use super::parsers::rustdoc::source_page::SourcePage;
 use super::types::Types;
 use crate::base::convert::{Ext, SnapshotBuilder};
 use crate::base::html::collapse_whitespace;
