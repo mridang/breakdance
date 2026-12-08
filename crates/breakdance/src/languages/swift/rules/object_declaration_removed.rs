@@ -11,7 +11,8 @@ use super::prelude::*;
 /// It breaks users because every reference from outside the module fails to resolve. Narrowing
 /// access to `internal` or lower counts as a removal, since the public API loses the symbol.
 /// Exceptions: a symbol inside a type that is not public API was never public API, so it is never
-/// reported.
+/// reported. A method whose argument list only grew by defaulted parameters is not a removal, since
+/// `stop(down:)` becomes `stop(down:removeOrphans:)` and every call still compiles.
 pub struct ObjectDeclarationRemoved;
 
 impl Compare for ObjectDeclarationRemoved {
@@ -24,9 +25,13 @@ impl Compare for ObjectDeclarationRemoved {
 
     fn hits(change: &Change) -> Vec<Hit> {
         change
-            .unpublished_by_name()
+            .unpublished_without_successors()
             .into_iter()
             .map(Hit::at)
             .collect()
     }
 }
+
+#[cfg(test)]
+#[path = "object_declaration_removed.test.rs"]
+mod tests;
