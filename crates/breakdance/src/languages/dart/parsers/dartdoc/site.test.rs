@@ -4,9 +4,15 @@ use super::*;
 
 /// A dartdoc page of the `demo` package.
 fn page(desc: &str, sidebar: &str, body: &str) -> String {
+    page_in("demo", desc, sidebar, body)
+}
+
+/// A dartdoc page of the package `package`, whose breadcrumb names its entry file.
+fn page_in(package: &str, desc: &str, sidebar: &str, body: &str) -> String {
     format!(
         "<html><head><meta name=\"description\" content=\"{desc}\"></head><body>\
-         <div class=\"package-name\">demo</div><ol><li class=\"self-crumb\">demo.dart</li></ol>\
+         <div class=\"package-name\">{package}</div>\
+         <ol><li class=\"self-crumb\">{package}.dart</li></ol>\
          <div id=\"dartdoc-main-content\" data-below-sidebar=\"{sidebar}\">{body}</div>\
          </body></html>"
     )
@@ -162,4 +168,39 @@ fn a_library_without_a_link_is_located_by_its_file() {
     let located = site.map(|s| s.library_location());
     let located = located.map(|(l, derived)| (l.file, l.line, derived));
     assert_eq!(located, Some(("lib/demo.dart".into(), None, true)));
+}
+
+/// The library page of `name` in the package `package`, in a directory named after it.
+fn library_in(package: &str, name: &str) -> String {
+    page_in(
+        package,
+        &format!("API docs for the {name} library."),
+        &format!("{name}/"),
+        &format!("<h1><span class=\"kind-library\">{name}</span> library</h1>"),
+    )
+}
+
+#[test]
+fn a_library_takes_the_prefix_of_the_package_its_page_names() {
+    let core = library_in("core", "core");
+    let compose = library_in("compose", "compose");
+    let site = Site::read(&[&compose, &core]).ok();
+    let prefix = site.map(|s| s.prefix_of("core"));
+    assert_eq!(prefix, Some("package:core/core.dart".into()));
+}
+
+#[test]
+fn a_declaration_takes_the_package_of_its_library() {
+    let core = library_in("core", "core");
+    let compose = library_in("compose", "compose");
+    let api = page_in(
+        "core",
+        "API docs for the Api class from the core library.",
+        "core/Api-class-sidebar.html",
+        "<h1><span class=\"kind-class\">Api</span> class</h1>",
+    );
+    let ids = Site::read(&[&compose, &core, &api])
+        .ok()
+        .map(|s| s.declared_ids());
+    assert_eq!(ids, Some(vec!["package:core/core.dart#Api".into()]));
 }

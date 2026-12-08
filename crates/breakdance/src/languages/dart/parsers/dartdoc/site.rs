@@ -66,14 +66,7 @@ impl Site {
         let file = entry
             .entry_file()
             .map_or_else(|| format!("{}.dart", entry.name()), String::from);
-        let prefixes = libraries.iter().map(|page| {
-            let prefix = match page.dir() == entry.dir() {
-                true => format!("package:{package}/{file}"),
-                false => format!("package:{package}/{}.dart", page.name()),
-            };
-            (page.dir().to_string(), prefix)
-        });
-        let prefixes = prefixes.collect();
+        let prefixes = Self::prefixes_of(&libraries, &package);
         let located = entry.location();
         let members = pages.iter().filter(|page| page.kind() == PageKind::Member);
         let owned = pages
@@ -121,6 +114,45 @@ impl Site {
         let libraries = pages.iter().filter(|page| page.kind() == PageKind::Library);
         let (named, others): (Vec<_>, Vec<_>) = libraries.partition(|page| page.name() == package);
         named.into_iter().chain(others).collect()
+    }
+
+    /// The id prefix of each library directory. A library belongs to the package its page names,
+    /// falling back to `package` when the page names none. The first library of each package is
+    /// that package's entry library: its declarations take the entry file as their prefix, and
+    /// every other library takes its own name.
+    fn prefixes_of(libraries: &[&DartPage], package: &str) -> BTreeMap<String, String> {
+        let owned: Vec<(String, &DartPage)> = libraries
+            .iter()
+            .map(|page| {
+                let owner = page.package().filter(|p| !p.is_empty()).unwrap_or(package);
+                (owner.to_string(), *page)
+            })
+            .collect();
+        // Collected in reverse so that the first library of each package is the one kept.
+        let entries: BTreeMap<&str, (&str, String)> = owned
+            .iter()
+            .rev()
+            .map(|(owner, page)| (owner.as_str(), Self::entry_of(page)))
+            .collect();
+        owned
+            .iter()
+            .map(|(owner, page)| {
+                let prefix = match entries.get(owner.as_str()) {
+                    Some((dir, file)) if *dir == page.dir() => format!("package:{owner}/{file}"),
+                    _ => format!("package:{owner}/{}.dart", page.name()),
+                };
+                (page.dir().to_string(), prefix)
+            })
+            .collect()
+    }
+
+    /// The directory of a library and the file its declarations' prefix names: its entry file, or
+    /// its own name as a Dart file.
+    fn entry_of(page: &DartPage) -> (&str, String) {
+        let file = page
+            .entry_file()
+            .map_or_else(|| format!("{}.dart", page.name()), String::from);
+        (page.dir(), file)
     }
 
     /// Every library page, the entry library first.
