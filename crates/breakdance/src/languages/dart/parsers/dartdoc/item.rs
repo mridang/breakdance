@@ -100,10 +100,16 @@ impl<'a> Item<'a> {
         }
     }
 
-    /// The member's name: a constructor's from the term's id, any other without `operator`.
+    /// The member's name: a constructor's from the term's id, where an unnamed one is `new` in
+    /// both the `Class.new` and the bare `Class` anchor that dartdoc versions write; any other is
+    /// the name without `operator`.
     pub(crate) fn name(&self) -> &'a str {
         match self.role {
-            Role::Constructor => self.row.id().rsplit('.').next().unwrap_or("new"),
+            Role::Constructor => self
+                .row
+                .id()
+                .rsplit_once('.')
+                .map_or("new", |(_, name)| name),
             _ => self.row.shown().trim_start_matches("operator ").trim(),
         }
     }
