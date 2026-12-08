@@ -1,5 +1,5 @@
 use super::format::InputFormat;
-use super::{HTML_LANGUAGES, LANGUAGES};
+use super::{HTML_LANGUAGES, JSON_LANGUAGES, LANGUAGES};
 use crate::base::parser::LanguageParser;
 use crate::languages::dart;
 use crate::languages::dotnet;
@@ -20,6 +20,14 @@ pub fn adapt_with(language: &str, format: InputFormat, inputs: &[&str]) -> Resul
     }
     match format {
         InputFormat::Html => adapt_html(language, inputs),
+        InputFormat::Json => adapt_json(language, inputs),
+    }
+}
+
+fn adapt_json(language: &str, inputs: &[&str]) -> Result<Snapshot> {
+    match language {
+        "swift" => swift::parser::adapt_json(inputs),
+        other => bail!("{other} has no JSON input; JSON is supported for {JSON_LANGUAGES:?}"),
     }
 }
 

@@ -1,5 +1,6 @@
 //! Unit tests for `convert`, kept beside the private code they check.
 
+use super::super::parsers::docc_html;
 use super::*;
 
 /// A page of kind `eyebrow` titled `title` under `ancestors`, at `url`, with `extra` in its body.
@@ -8,7 +9,7 @@ fn page(url: &str, eyebrow: &str, ancestors: &[&str], title: &str, extra: &str) 
         .iter()
         .map(|a| format!("<div class='hierarchy-item'><a class='parent'>{a}</a></div>"))
         .collect();
-    DocPage::read(&format!(
+    docc_html::page::read(&format!(
         "<html><head><meta property='og:url' content='https://x/documentation/{url}'></head>\
         <body>{crumbs}<div class='topictitle'><span class='eyebrow'>{eyebrow}</span>\
         <h1 class='title'>{title}</h1></div>{extra}</body></html>"
@@ -47,7 +48,7 @@ fn supertypes_sort_and_resolve_their_links() {
         ),
         page("m/p", "Protocol", &["M"], "P", ""),
     ];
-    let conversion = Conversion::new(&pages);
+    let conversion = Conversion::new(&pages, Generator::DoccHtml);
     let got: Vec<(String, Origin, Option<String>)> = conversion
         .supertypes(&pages[0])
         .into_iter()
@@ -72,7 +73,7 @@ fn members_take_their_parent_and_requirement() {
         page("m/p/f()", "Instance Method", &["M", "P"], "f()", badge),
         page("m/q/g()", "Instance Method", &["M", "Q"], "g()", badge),
     ];
-    let snapshot = Conversion::new(&pages).snapshot(&[]);
+    let snapshot = Conversion::new(&pages, Generator::DoccHtml).snapshot(&[]);
     let f = &snapshot.symbols[1];
     assert_eq!(f.parent.as_deref(), Some("M.P"));
     assert_eq!(f.modifiers, ["optional"]);
@@ -91,7 +92,7 @@ fn the_first_page_of_a_key_wins() {
         page("m/s", "Structure", &["M"], "S", ""),
         page("m/s2", "Class", &["M"], "S", ""),
     ];
-    let snapshot = Conversion::new(&pages).snapshot(&["gap"]);
+    let snapshot = Conversion::new(&pages, Generator::DoccHtml).snapshot(&["gap"]);
     assert_eq!(snapshot.package, "M");
     assert_eq!(snapshot.symbols.len(), 1);
     assert_eq!(snapshot.symbols[0].kind, Kind::Struct);
@@ -130,7 +131,7 @@ fn a_member_without_a_source_link_takes_its_containers_file() {
         page("m/t", "Structure", &["M"], "T", ""),
         page("m/t/c", "Instance Property", &["M", "T"], "c", ""),
     ];
-    let conversion = Conversion::new(&pages);
+    let conversion = Conversion::new(&pages, Generator::DoccHtml);
     let at = |i: usize| conversion.location(&pages[i]).map(|l| (l.file, l.line));
     let file = |line| Some(("Sources/M/S.swift".to_string(), line));
     assert_eq!(at(0), file(Some(4)));
@@ -150,7 +151,7 @@ fn discardable_result_is_recorded_as_a_flag() {
         page("m/f()", "Function", &["M"], "f()", decl),
         page("m/g()", "Function", &["M"], "g()", ""),
     ];
-    let snapshot = Conversion::new(&pages).snapshot(&[]);
+    let snapshot = Conversion::new(&pages, Generator::DoccHtml).snapshot(&[]);
     assert_eq!(snapshot.symbols[0].ext["discardable_result"], json!(true));
     assert!(!snapshot.symbols[1].ext.contains_key("discardable_result"));
 }

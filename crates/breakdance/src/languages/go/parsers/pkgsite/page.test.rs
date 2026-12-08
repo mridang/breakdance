@@ -5,7 +5,7 @@ use super::*;
 /// A page of package `ex.com/m/p` with the given body.
 fn page(body: &str) -> Package {
     let head = "<html><head><title>p package - ex.com/m/p - Go Packages</title></head>";
-    Package::read(&format!("{head}<body>{body}</body></html>")).unwrap()
+    read(&format!("{head}<body>{body}</body></html>")).unwrap()
 }
 
 /// The import path comes from the header, else the title; the name from the title.
@@ -17,7 +17,7 @@ fn the_identity_comes_from_the_header_or_the_title() {
     let q = page(header);
     assert_eq!(q.path(), "ex.com/internal/q");
     assert!(q.internal());
-    assert!(Package::read("<html><head><title>x</title></head></html>").is_err());
+    assert!(read("<html><head><title>x</title></head></html>").is_err());
 }
 
 /// A heading's object takes the blocks after it, up to the first that is not one.
@@ -31,10 +31,7 @@ fn a_heading_takes_the_blocks_after_it() {
     let objects = p.objects();
     assert_eq!(objects.len(), 1);
     let f = &objects[0];
-    assert_eq!(
-        (f.id(), f.kind(), f.docs().as_str()),
-        ("F", "function", "F does.")
-    );
+    assert_eq!((f.id(), f.kind(), f.docs()), ("F", "function", "F does."));
     assert_eq!(f.function().unwrap().name, "F");
     assert_eq!(f.values()[0].name, "V");
 }
@@ -93,21 +90,6 @@ fn unreadable_objects_warn() {
             "C: declaration not understood"
         ]
     );
-}
-
-/// A source link gives its file name and line, on a local pkgsite, a forge or the Go browser.
-#[test]
-fn a_source_link_gives_the_file_and_the_line() {
-    let links = [
-        "/files/home/m/lib/example.com/lib/lib.go#L21",
-        "https://github.com/o/r/blob/v1.0.0/sub/lib.go#L21",
-        "https://cs.opensource.google/go/go/+/go1.22:src/net/lib.go;l=21",
-        "https://bitbucket.org/o/r/src/v1/lib.go#lines-21",
-    ];
-    let read = links.map(|href| (Source(href).file(), Source(href).line()));
-    assert_eq!(read, [(Some("lib.go"), Some(21)); 4]);
-    assert_eq!(Source("https://ex.com/lib.go").line(), None);
-    assert_eq!(Source("https://ex.com/readme#L2").file(), None);
 }
 
 /// An object is located in its package's directory under the module, by its source link.

@@ -1,11 +1,12 @@
 //! Unit tests for `convert`, kept beside the code they check.
 
 use super::*;
+use crate::languages::go::parsers::pkgsite::page::read;
 
 /// The page of package `path` with the given body.
 fn page(path: &str, body: &str) -> Package {
     let head = format!("<html><head><title>x package - {path} - Go Packages</title></head>");
-    Package::read(&format!("{head}<body>{body}</body></html>")).unwrap()
+    read(&format!("{head}<body>{body}</body></html>")).unwrap()
 }
 
 /// The module is the common path, cut to the root after a domain, with its major version.
