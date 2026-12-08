@@ -1,9 +1,11 @@
-//! Python adapter: converts the mkdocstrings-python HTML page rendered for each module into a
-//! [`Snapshot`] ([`parser::adapt_html`]). The pages are read into typed objects (`model`) through
-//! the declarative layout in `dialect`, one page kind at a time (`module_page`, `class_page`,
-//! `function_page`, `attribute_page`), and `convert` turns them into symbols.
+//! Python adapter: converts the HTML page each docs generator renders for each module into a
+//! [`Snapshot`] ([`parser::adapt_html`]). The generator is read from the page (`parser::Generator`)
+//! and its reader in `parsers/` fills the typed objects (`model`). `module_tree` places the modules
+//! under their dotted paths, and `convert` turns the objects into symbols, whichever generator
+//! wrote them.
 //!
-//! HTML input: what the page gives and what it does not.
+//! mkdocstrings-python (`parsers/mkdocstrings`), the reader's input: the layout in `dialect`, one
+//! page kind at a time (`module_page`), and what the page gives and what it does not.
 //! - Read: module, class, function, method, property and attribute objects, their dotted paths
 //!   (heading ids), signatures (names, kinds from the `/` and `*` markers, annotations, defaults,
 //!   return types), class bases (the names as written, aliases already resolved by the renderer),
@@ -45,6 +47,8 @@ mod convert;
 mod ext;
 /// The typed page model the readers and the conversion share.
 mod model;
+/// The module tree the module entries of any generator form, placed under their dotted paths.
+mod module_tree;
 /// The parser entry points: the Python language parser, the generator that wrote a page, and the
 /// dispatch to that generator's reader.
 pub mod parser;

@@ -3,3 +3,5 @@
 
 /// The mkdocstrings-python reader: the module pages mkdocstrings renders for each module.
 pub(super) mod mkdocstrings;
+/// The pdoc 15 reader: the module pages pdoc renders for each module.
+pub(super) mod pdoc;
