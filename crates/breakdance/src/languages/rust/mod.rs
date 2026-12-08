@@ -1,6 +1,7 @@
 //! The Rust language adapter: turns the HTML pages stable `cargo doc --no-deps --lib` writes for
-//! one crate (`target/doc/<crate>/`) into a snapshot, and exposes the Rust rules. `page`
-//! describes a rustdoc page as a spec and reads it through views, `decl` reads declaration text,
+//! one crate (`target/doc/<crate>/`) into a snapshot, and exposes the Rust rules. `parsers` holds
+//! the rustdoc reader: `parsers::rustdoc::page` describes a rustdoc page as a spec and reads it
+//! through views. `decl` reads declaration text,
 //! `types` reads type text, and `convert` builds the snapshot from the pages.
 //!
 //! Pages are recognised by rustdoc's `generator` meta tag, so `all.html` and `help.html` give
@@ -27,13 +28,12 @@ mod attribute;
 mod convert;
 /// Declaration text: generics, where-clauses, headings, impl headers and badges.
 mod decl;
-/// The page spec of a rustdoc page, and the views over what it reads.
-mod page;
 /// The entry point: the HTML pages that stable `cargo doc` writes.
 pub mod parser;
+/// The readers of each documentation generator's HTML, one folder per generator.
+mod parsers;
 /// The Rust breaking-change rules.
 pub mod rules;
-mod source_page;
 mod types;
 
 pub use parser::adapt_html;
