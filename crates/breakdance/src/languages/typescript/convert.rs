@@ -25,6 +25,9 @@ pub(crate) struct Conversion<'a> {
     known: BTreeSet<String>,
     /// The type text of every type alias page, by the alias's name.
     aliases: BTreeMap<String, String>,
+    /// The written default of each type parameter of every type alias page that has a default,
+    /// by the alias's name, in position order. A parameter without a default is `None`.
+    alias_defaults: BTreeMap<String, Vec<Option<String>>>,
     /// The re-exports and renamed exports the pages list.
     references: &'a [Reference],
 }
@@ -38,10 +41,26 @@ impl<'a> Conversion<'a> {
             let ty = SigText::parse(page.signature()?).ty?;
             Some((page.name().to_string(), ty))
         });
+        let alias_defaults = pages
+            .iter()
+            .filter(|p| p.kind() == Kind::TypeAlias)
+            .filter_map(|page| {
+                let params = page.generics().type_params();
+                let defaults: Vec<Option<String>> = params
+                    .iter()
+                    .map(|p| p.default.as_ref().map(|d| d.text.clone()))
+                    .collect();
+                defaults
+                    .iter()
+                    .any(Option::is_some)
+                    .then(|| (page.name().to_string(), defaults))
+            })
+            .collect();
         Self {
             pages,
             known,
             aliases: aliases.collect(),
+            alias_defaults,
             references,
         }
     }
@@ -99,6 +118,13 @@ impl<'a> Conversion<'a> {
         let ext = found.iter().fold(Ext::new(), |ext, (name, definition)| {
             ext.text(&format!("type_alias.{name}"), definition.clone())
         });
+        let ext = found
+            .keys()
+            .filter_map(|name| Some((name, self.alias_defaults.get(name)?)))
+            .fold(ext, |ext, (name, defaults)| {
+                let text = serde_json::to_string(defaults).unwrap_or_default();
+                ext.text(&format!("type_alias_defaults.{name}"), text)
+            });
         ext.apply(symbol)
     }
 

@@ -6,7 +6,9 @@ use super::prelude::*;
 ///
 /// Example: old `count: number;`, new `count: string;`.
 /// Why: reads and writes that used the old type stop compiling.
-/// Exceptions: a property that declares no type on one side is not compared.
+/// Exceptions: a property that declares no type on one side is not compared, and a generic
+/// reference that gains the default argument its alias declares, `Matcher` to `Matcher<string>`
+/// for `Matcher<T = string>`, names the same type.
 pub struct PropertyTypeChanged;
 
 impl Compare for PropertyTypeChanged {

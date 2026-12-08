@@ -73,6 +73,12 @@ impl Aliases for Lookup<'_> {
             .alias_text(name)
             .or_else(|| self.new.alias_text(name))
     }
+
+    fn defaults(&self, name: &str) -> Option<Vec<Option<String>>> {
+        self.new
+            .alias_defaults(name)
+            .or_else(|| self.old.alias_defaults(name))
+    }
 }
 
 impl<'a> TypeScriptPair<'a> for SymbolPair<'a> {

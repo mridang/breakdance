@@ -7,7 +7,8 @@ use super::prelude::*;
 /// Example: old `greet(name: string)`, new `greet(name: number)`.
 /// Why: arguments that were valid for the old type stop compiling.
 /// Exceptions: a widening, where the old type is assignable to the new one (for example
-/// `"a" | "b"` to `string`), breaks no caller and is not reported.
+/// `"a" | "b"` to `string`), breaks no caller and is not reported. A generic reference that
+/// gains the default argument its alias declares names the same type, so it is not reported.
 pub struct ParameterTypeChanged;
 
 impl Compare for ParameterTypeChanged {

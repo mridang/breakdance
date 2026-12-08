@@ -24,7 +24,7 @@ impl Aliases for Declared {
     }
 }
 
-fn fits_with(src: &str, dst: &str, aliases: &Declared) -> bool {
+fn fits_with(src: &str, dst: &str, aliases: &dyn Aliases) -> bool {
     TypeText::new(src).assignable_with(&TypeText::new(dst), aliases)
 }
 
@@ -72,4 +72,63 @@ fn a_name_without_a_definition_is_compared_as_written() {
 fn an_alias_that_refers_to_itself_gives_up_instead_of_looping() {
     let cycle = Declared(vec![("A", "A")]);
     assert!(!fits_with("A", "string", &cycle));
+}
+
+/// Aliases that declare only generic defaults, from a list of `(name, defaults)` pairs.
+struct Defaults(Vec<(&'static str, Vec<Option<&'static str>>)>);
+
+impl Aliases for Defaults {
+    fn definition(&self, _name: &str) -> Option<String> {
+        None
+    }
+
+    fn defaults(&self, name: &str) -> Option<Vec<Option<String>>> {
+        let found = self.0.iter().find(|(alias, _)| *alias == name);
+        found.map(|(_, defaults)| defaults.iter().map(|d| d.map(String::from)).collect())
+    }
+}
+
+/// Whether each text fits the other, so the two name the same type.
+fn same_type(a: &str, b: &str, aliases: &dyn Aliases) -> bool {
+    fits_with(a, b, aliases) && fits_with(b, a, aliases)
+}
+
+#[test]
+fn a_reference_with_its_declared_default_argument_is_the_bare_name() {
+    let matcher = Defaults(vec![("Matcher", vec![Some("string")])]);
+    assert!(same_type("Matcher<string>", "Matcher", &matcher));
+    assert!(same_type(
+        "readonly Matcher<string>[]",
+        "readonly Matcher[]",
+        &matcher
+    ));
+}
+
+#[test]
+fn a_default_argument_is_dropped_only_from_the_end_of_the_list() {
+    let pair = Defaults(vec![("Pair", vec![Some("string"), Some("number")])]);
+    assert!(same_type("Pair<string, number>", "Pair<string>", &pair));
+    assert!(!same_type("Pair<number, string>", "Pair<number>", &pair));
+}
+
+#[test]
+fn an_argument_that_differs_from_its_default_is_kept() {
+    let matcher = Defaults(vec![("Matcher", vec![Some("string")])]);
+    assert!(!same_type("Matcher<number>", "Matcher", &matcher));
+}
+
+#[test]
+fn a_type_parameter_named_in_place_of_the_default_is_kept() {
+    let matcher = Defaults(vec![("Matcher", vec![Some("string")])]);
+    assert!(!same_type(
+        "readonly Matcher<T>[]",
+        "readonly Matcher[]",
+        &matcher
+    ));
+}
+
+#[test]
+fn a_parameter_without_a_default_keeps_its_argument() {
+    let matcher = Defaults(vec![("Matcher", vec![None])]);
+    assert!(!same_type("Matcher<string>", "Matcher", &matcher));
 }

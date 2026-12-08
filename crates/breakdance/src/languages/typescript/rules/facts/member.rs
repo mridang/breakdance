@@ -47,6 +47,10 @@ pub(crate) trait Member {
     /// The definition of the type alias `name` that the importer recorded on this symbol, for the
     /// names its declared types use. None when the symbol does not record it.
     fn alias_text(&self, name: &str) -> Option<String>;
+
+    /// The written default of each type parameter of the generic type alias `name`, by position,
+    /// that the importer recorded on this symbol. None when the symbol does not record one.
+    fn alias_defaults(&self, name: &str) -> Option<Vec<Option<String>>>;
 }
 
 impl Member for Symbol {
@@ -97,6 +101,13 @@ impl Member for Symbol {
 
     fn alias_text(&self, name: &str) -> Option<String> {
         let text = self.shape().attribute(&format!("ext.type_alias.{name}"))?;
+        serde_json::from_str(text).ok()
+    }
+
+    fn alias_defaults(&self, name: &str) -> Option<Vec<Option<String>>> {
+        let text = self
+            .shape()
+            .attribute(&format!("ext.type_alias_defaults.{name}"))?;
         serde_json::from_str(text).ok()
     }
 }
