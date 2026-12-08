@@ -6,7 +6,7 @@
 //! and the first symbol carries the graph headers and what the pages cannot say.
 
 use super::decl::Callable;
-use super::page::DocPage;
+use super::parsers::docc_html::page::DocPage;
 use super::types::Types;
 use crate::base::convert::{Ext, SnapshotBuilder};
 use crate::base::html::collapse_whitespace;

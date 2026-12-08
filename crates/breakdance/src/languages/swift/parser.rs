@@ -1,7 +1,7 @@
 //! Entry points that read Swift input, DocC's rendered HTML pages, into a snapshot.
 
 use super::convert::Conversion;
-use super::page::DocPage;
+use super::parsers::docc_html::page::DocPage;
 use crate::adapters::InputFormat;
 use crate::base::parser::LanguageParser;
 use crate::model::Snapshot;
@@ -19,6 +19,21 @@ const GAPS: [&str; 8] = [
     "deprecation message: not read; the badge alone marks a symbol unconditionally deprecated",
     "requirement-of: the Required badge only; the protocol is the parent page",
 ];
+
+/// The generator that wrote an input, which decides how the input is read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Generator {
+    /// DocC's rendered HTML pages: the static site's shell, rendered by a browser.
+    DoccHtml,
+}
+
+impl Generator {
+    /// The generator an input was written by. DocC's HTML is the only generator, so every page is
+    /// read as its rendered HTML.
+    pub(crate) fn of(_page: &str) -> Self {
+        Self::DoccHtml
+    }
+}
 
 /// The Swift implementation of the language parser contract, accepting DocC HTML pages.
 pub struct SwiftParser;
@@ -51,7 +66,9 @@ impl LanguageParser for SwiftParser {
 pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
     let read: Vec<DocPage> = pages
         .iter()
-        .filter_map(|text| DocPage::read(text))
+        .filter_map(|text| match Generator::of(text) {
+            Generator::DoccHtml => DocPage::read(text),
+        })
         .collect();
     ensure!(
         !read.is_empty(),

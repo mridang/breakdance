@@ -4,9 +4,9 @@
 //! declaration's code, and the relationship sections with their entries. `DocPage` and `Token` are
 //! views that give those values their Swift meaning.
 
-use super::decl::Decl;
 use crate::base::html::spec::{Field, Member, PageSpec, PageValues, Read, Record, Section};
 use crate::base::html::{Child, Node, Page};
+use crate::languages::swift::decl::Decl;
 use crate::model::Location;
 use serde_json::{Value, json};
 use std::iter::once;
