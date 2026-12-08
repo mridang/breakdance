@@ -4,9 +4,9 @@
 //! declaration of the constants and variables sections, with the paragraphs after it. `Package`,
 //! `Object` and `Block` give those values their Go meaning.
 
-use super::decl::{Func, TypeDecl, ValueDecl};
 use crate::base::html::spec::{Field, Member, PageSpec, PageValues, Read, Record, Section};
 use crate::base::html::{Child, Node, Page};
+use crate::languages::go::decl::{Func, TypeDecl, ValueDecl};
 use crate::model::Location;
 use anyhow::{Result, anyhow};
 use std::collections::BTreeMap;

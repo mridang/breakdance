@@ -4,7 +4,7 @@
 //! package: objects that do not read, and methods whose receiver type is not on the page.
 
 use super::decl::{Code, Func, Named, Shape, TypeDecl, ValueDecl};
-use super::page::{Object, Package};
+use super::parsers::pkgsite::page::{Object, Package};
 use super::types::Types;
 use crate::base::convert::names::OwnMatch;
 use crate::base::convert::{Ext, Names, SnapshotBuilder};
