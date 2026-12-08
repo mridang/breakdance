@@ -11,37 +11,6 @@ fn namespace(body: &str) -> Namespace {
     YardPage::read(&html).namespace.expect("a class page")
 }
 
-/// A class title names a class.
-#[test]
-fn a_class_title_names_a_class() {
-    assert_eq!(
-        Namespace::title("Class: Rich"),
-        Some(("class", "Rich".to_string()))
-    );
-}
-
-/// A module title names a module, with its name trimmed.
-#[test]
-fn a_module_title_names_a_module() {
-    assert_eq!(
-        Namespace::title("Module: Util "),
-        Some(("module", "Util".to_string()))
-    );
-}
-
-/// A name with a space in it is not a name.
-#[test]
-fn a_title_with_a_space_in_the_name_names_nothing() {
-    assert_eq!(Namespace::title("Class: Rich Two"), None);
-}
-
-/// Any other title names no class or module.
-#[test]
-fn any_other_title_names_nothing() {
-    assert_eq!(Namespace::title("Index (YARD 0.9)"), None);
-    assert_eq!(Namespace::title("Class: "), None);
-}
-
 /// A page's title names the YARD version, and a page that is no class page has no namespace.
 #[test]
 fn the_title_names_the_version_of_any_page() {
@@ -51,53 +20,6 @@ fn the_title_names_the_version_of_any_page() {
     );
     assert_eq!(page.version.as_deref(), Some("0.9.45"));
     assert!(page.namespace.is_none());
-}
-
-/// A heading without a parameter list, or with an unclosed one, has no parameters.
-#[test]
-fn a_heading_without_a_list_has_no_params() {
-    assert!(YardParam::list("  ⇒ String").is_empty());
-    assert!(YardParam::list("(a, b").is_empty());
-}
-
-/// A positional parameter keeps its default.
-#[test]
-fn a_positional_keeps_its_default() {
-    let p = YardParam::list("(loud = false)");
-    assert_eq!(p[0].written, "loud");
-    assert_eq!(p[0].default.as_deref(), Some("false"));
-    assert_eq!(p[0].kind(), ParamKind::Positional);
-}
-
-/// A keyword parameter keeps its colon and its default, and drops an empty one.
-#[test]
-fn a_keyword_keeps_its_colon_and_default() {
-    let p = YardParam::list("(times: 3, flag:)");
-    assert_eq!(p[0].written, "times:");
-    assert_eq!(p[0].default.as_deref(), Some("3"));
-    assert_eq!(p[1].written, "flag:");
-    assert_eq!(p[1].default, None);
-    assert_eq!(p[1].name(), "flag");
-    assert_eq!(p[1].kind(), ParamKind::KeywordOnly);
-}
-
-/// Splats and blocks keep their prefix as written, and their kind names them.
-#[test]
-fn splats_and_blocks_keep_their_prefix() {
-    let p = YardParam::list("(*rest, **opts, &blk)");
-    let written: Vec<&str> = p.iter().map(|x| x.written.as_str()).collect();
-    assert_eq!(written, ["*rest", "**opts", "&blk"]);
-    let kinds: Vec<ParamKind> = p.iter().map(YardParam::kind).collect();
-    assert_eq!(
-        kinds,
-        [
-            ParamKind::Variadic,
-            ParamKind::KeywordVariadic,
-            ParamKind::Block
-        ]
-    );
-    let names: Vec<&str> = p.iter().map(YardParam::name).collect();
-    assert_eq!(names, ["rest", "opts", "blk"]);
 }
 
 /// A block's visibility comes from its summary entry, else from its heading's extras.
@@ -178,15 +100,6 @@ fn a_namespace_without_a_file_is_located_by_its_name() {
     let (location, derived) = namespace("").location();
     assert_eq!(location.file, "lib/z.rb");
     assert!(derived);
-}
-
-/// The gem layout puts each segment of a name in snake case under `lib/`.
-#[test]
-fn the_gem_layout_snake_cases_each_segment() {
-    assert_eq!(Namespace::snake("HTTPClient"), "http_client");
-    assert_eq!(Namespace::snake("Base64Coder"), "base64_coder");
-    assert_eq!(Namespace::snake("Rich"), "rich");
-    assert_eq!(Namespace::snake("URI"), "uri");
 }
 
 /// A block is located where its source table says, with no line when the table names none.

@@ -5,9 +5,9 @@
 //! Each symbol is located where its page's source link points; a member without one takes its
 //! owner's file, and the package, without one, the file its library's import names.
 
-use super::item::{Item, Role};
-use super::page::{DartPage, PageKind, Row};
-use super::site::Site;
+use super::parsers::dartdoc::item::{Item, Role};
+use super::parsers::dartdoc::page::{DartPage, PageKind, Row};
+use super::parsers::dartdoc::site::Site;
 use super::types::Types;
 use crate::base::convert::{Ext, Scope, SnapshotBuilder};
 use crate::model::{

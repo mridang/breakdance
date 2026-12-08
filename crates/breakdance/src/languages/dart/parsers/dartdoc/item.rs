@@ -4,8 +4,8 @@
 
 use super::page::{Row, TypeText};
 use super::site::Site;
-use super::types::Types;
 use crate::base::html::Brackets;
+use crate::languages::dart::types::Types;
 use crate::model::{Location, Param, ParamKind};
 use std::iter::once;
 
