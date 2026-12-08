@@ -4,7 +4,7 @@
 //! the nullable context, and a later symbol with an id already taken is dropped.
 
 use super::decl::{Decl, Param as CParam};
-use super::page::{Entry, TypePage};
+use super::parsers::docfx::page::{Entry, TypePage};
 use super::types::Types;
 use crate::base::convert::{Ext, Scope, SnapshotBuilder};
 use crate::model::{
