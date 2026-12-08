@@ -132,6 +132,21 @@ fn a_symbol_records_the_definition_of_each_alias_its_types_name() {
 }
 
 #[test]
+fn a_symbol_records_the_defaults_of_each_generic_alias_its_types_name() {
+    let alias = r#"<div class="tsd-signature">Matcher&lt;T = string&gt;: string | RegExp</div>"#;
+    let run = concat!(
+        r#"<ul class="tsd-signatures"><li><div class="tsd-signature">"#,
+        "run(): readonly Matcher[]</div></li></ul>"
+    );
+    let s = snapshot(&[
+        ("Matcher", "Type Alias Matcher", alias),
+        ("run", "Function run", run),
+    ]);
+    let run = s.symbols.iter().find(|s| s.id == "run()").unwrap();
+    assert_eq!(run.ext["type_alias_defaults.Matcher"], r#"["string"]"#);
+}
+
+#[test]
 fn a_reference_is_a_symbol_under_its_exported_name_with_its_targets_kind() {
     let reference = Reference {
         name: "default".into(),

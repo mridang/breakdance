@@ -98,6 +98,26 @@ fn a_property_typed_with_an_alias_of_its_old_type_did_not_change() {
 }
 
 #[test]
+fn a_property_gaining_the_default_argument_of_its_alias_did_not_change() {
+    let mut new = property("readonly Matcher<string>[]");
+    new[1]
+        .ext
+        .insert("type_alias_defaults.Matcher".into(), json!(["string"]));
+    let old = property("readonly Matcher[]");
+    assert!(!retyped(old, new));
+}
+
+#[test]
+fn a_property_gaining_an_argument_for_a_parameter_without_a_default_did_change() {
+    let mut new = property("readonly Matcher<string>[]");
+    new[1]
+        .ext
+        .insert("type_alias_defaults.Matcher".into(), json!([null]));
+    let old = property("readonly Matcher[]");
+    assert!(retyped(old, new));
+}
+
+#[test]
 fn a_property_widened_to_a_wider_type_did_change() {
     let old = property("\"copy\" | \"move\"");
     let new = property("string");

@@ -6,6 +6,13 @@
 pub(crate) trait Aliases {
     /// The text an alias of this name stands for, when the snapshot declares one.
     fn definition(&self, name: &str) -> Option<String>;
+
+    /// The written default of each type parameter of the generic alias `name`, by position, when
+    /// the snapshot records one. A parameter without a default is `None`. A name with no recorded
+    /// defaults is `None`.
+    fn defaults(&self, _name: &str) -> Option<Vec<Option<String>>> {
+        None
+    }
 }
 
 /// The source text of a declared type, such as `string`, `"a" | "b"` or `Map<string, number>`.
@@ -30,7 +37,57 @@ impl TypeText {
     /// text expanded to the alias definitions `aliases` gives. Anything not provably assignable is
     /// not, so the caller keeps the finding.
     pub(crate) fn assignable_with(&self, dst: &TypeText, aliases: &dyn Aliases) -> bool {
-        Self::fits(self.as_str(), dst.as_str(), aliases, Self::DEPTH)
+        let src = Self::drop_default_args(self.as_str(), aliases);
+        let dst = Self::drop_default_args(dst.as_str(), aliases);
+        Self::fits(&src, &dst, aliases, Self::DEPTH)
+    }
+
+    /// The text with each generic reference's trailing arguments removed when they equal the
+    /// defaults the alias declares for those parameters, so `Matcher<string>` reads as `Matcher`
+    /// when `Matcher<T = string>` declares that default. An argument that differs from its default,
+    /// or a parameter with no default, stays. References nested in the text are read the same way.
+    fn drop_default_args(text: &str, aliases: &dyn Aliases) -> String {
+        let Some(open) = text.find('<') else {
+            return text.to_string();
+        };
+        let before = &text[..open];
+        let head_start = before
+            .char_indices()
+            .rev()
+            .find(|&(_, c)| !Self::is_word_char(c))
+            .map_or(0, |(i, c)| i + c.len_utf8());
+        let head = &before[head_start..];
+        let depth = Self::nesting(before).0;
+        let close = text[open + 1..]
+            .char_indices()
+            .find(|&(i, c)| c == '>' && Self::nesting(&text[..open + 1 + i]).0 == depth + 1)
+            .map(|(i, _)| open + 1 + i);
+        let Some(close) = close.filter(|_| Self::is_name(head)) else {
+            return text.to_string();
+        };
+        let args: Vec<String> = Self::split_top(&text[open + 1..close], ',')
+            .into_iter()
+            .map(|arg| Self::drop_default_args(arg, aliases))
+            .collect();
+        let defaults = aliases.defaults(head).unwrap_or_default();
+        let is_default =
+            |i: usize| defaults.get(i).and_then(|d| d.as_deref()) == Some(args[i].as_str());
+        let kept = (0..args.len())
+            .rev()
+            .find(|&i| !is_default(i))
+            .map_or(0, |i| i + 1);
+        let reference = if kept == 0 {
+            head.to_string()
+        } else {
+            format!("{head}<{}>", args[..kept].join(", "))
+        };
+        let rest = Self::drop_default_args(&text[close + 1..], aliases);
+        format!("{}{reference}{rest}", &text[..head_start])
+    }
+
+    /// Whether the character can appear in a name.
+    fn is_word_char(c: char) -> bool {
+        c.is_alphanumeric() || c == '_' || c == '$'
     }
 
     /// The text-level check behind `assignable_to`: equal text, `any` or `unknown`, an alias
