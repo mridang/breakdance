@@ -1,7 +1,7 @@
 //! The .NET language adapter: turns DocFX HTML pages (`docfx build`, one `api/*.html` page per
-//! type) into snapshots, and exposes the .NET rules. `page` describes a type page as a spec and
-//! reads it through views, `decl` reads C# declaration text, `types` reads type names, and
-//! `convert` builds the snapshot.
+//! type) into snapshots, and exposes the .NET rules. `parsers::docfx::page` describes a type page
+//! as a spec and reads it through views, `decl` reads C# declaration text, `types` reads type
+//! names, and `convert` builds the snapshot.
 //!
 //! Decisions:
 //! - Ids are built from the CLR names in each `data-uid`. Types use their uid (generic arity as
@@ -27,10 +27,10 @@
 mod convert;
 /// C# declaration text: keywords, attributes, parameters and what the rest of the text says.
 mod decl;
-/// The page spec of a DocFX type page, and the views over what it reads.
-mod page;
 /// The parser entry points: the .NET language parser and the HTML adapter.
 pub mod parser;
+/// The readers of each documentation generator's HTML, one folder per generator.
+mod parsers;
 /// The .NET breakage rules, one module per rule family.
 pub mod rules;
 /// .NET type names as shown, as uids and as CLR text.

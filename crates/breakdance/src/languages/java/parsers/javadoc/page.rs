@@ -3,9 +3,9 @@
 //! the signature's spans and the docs after it. `ClassPage`, `Item` and `Doc` are views that give
 //! those values their Java meaning, and `Constants` reads `constant-values.html`.
 
-use super::types::{Parameter, Types};
 use crate::base::html::spec::{Field, Member, PageSpec, Read, Record, Section, Value};
 use crate::base::html::{Links, Node, collapse_whitespace};
+use crate::languages::java::types::{Parameter, Types};
 use crate::model::Location;
 use std::collections::BTreeMap;
 
