@@ -3,10 +3,10 @@
 //! call signatures after it. Members that claim an id more than once get `~2`, `~3`... in page
 //! order; the pages' own symbols keep theirs.
 
-use super::doc::Doc;
 use super::object::{MemberType, ObjectLiteral, ObjectMember};
-use super::page::{MemberSection, Slot, TsPage};
-use super::reference::Reference;
+use super::parsers::typedoc::doc::Doc;
+use super::parsers::typedoc::page::{MemberSection, Slot, TsPage};
+use super::parsers::typedoc::reference::Reference;
 use super::signature::SigText;
 use crate::base::convert::{Ext, Scope, SnapshotBuilder};
 use crate::model::{
