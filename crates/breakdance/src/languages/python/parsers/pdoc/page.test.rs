@@ -1,0 +1,155 @@
+use super::*;
+use crate::languages::python::model::ArgKind;
+
+/// pdoc 15.0.4's page for a module with a class, a method of each kind, a property, a frozen
+/// dataclass, a function with every parameter kind and a module attribute.
+const RICH: &str = include_str!("../../../../../tests/fixtures/python/samples/pdoc/richpkg.html");
+
+/// The module the rich page documents.
+fn module() -> Entry<PySig> {
+    read(RICH).expect("a pdoc module page")
+}
+
+/// The entry at `path` in `entries` or any of their members, which must be there.
+fn find<'a>(entries: &'a [Entry<PySig>], path: &str) -> &'a Entry<PySig> {
+    entries
+        .iter()
+        .find_map(|e| {
+            if e.path == path {
+                Some(e)
+            } else {
+                find_in(&e.members, path)
+            }
+        })
+        .expect("the object is on the page")
+}
+
+/// The entry at `path` in `entries` or any of their members, if there is one.
+fn find_in<'a>(entries: &'a [Entry<PySig>], path: &str) -> Option<&'a Entry<PySig>> {
+    entries.iter().find_map(|e| {
+        if e.path == path {
+            Some(e)
+        } else {
+            find_in(&e.members, path)
+        }
+    })
+}
+
+/// The parameter names of an entry, in order.
+fn names(e: &Entry<PySig>) -> Vec<&str> {
+    e.sig.params.iter().map(|p| p.name.as_str()).collect()
+}
+
+#[test]
+fn module_reads_its_dotted_path_and_docstring() {
+    let module = module();
+    assert_eq!(module.path, "richpkg");
+    assert_eq!(module.kind, "module");
+    assert_eq!(
+        module.docs.as_deref(),
+        Some("Rich fixture module for the pdoc reader.")
+    );
+}
+
+#[test]
+fn page_that_names_no_pdoc_is_not_read() {
+    let page = "<html><body><section class=\"module-info\"><h1 class=\"modulename\">m</h1>\
+        </section></body></html>";
+    assert!(read(page).is_none());
+}
+
+#[test]
+fn class_reads_its_bases_in_declaration_order() {
+    let module = module();
+    assert_eq!(find(&module.members, "richpkg.Child").bases, ["Base", "Mixin"]);
+}
+
+#[test]
+fn classmethod_keeps_its_receiver_and_is_labelled() {
+    let module = module();
+    let make = find(&module.members, "richpkg.Base.make");
+    assert_eq!(names(make), ["cls", "n"]);
+    assert_eq!(make.labels, ["classmethod"]);
+}
+
+#[test]
+fn staticmethod_has_no_receiver_and_is_labelled() {
+    let module = module();
+    let stat = find(&module.members, "richpkg.Base.stat");
+    assert_eq!(names(stat), ["v"]);
+    assert_eq!(stat.labels, ["staticmethod"]);
+}
+
+#[test]
+fn property_is_a_function_that_returns_its_annotation() {
+    let module = module();
+    let size = find(&module.members, "richpkg.Base.size");
+    assert_eq!(size.kind, "function");
+    assert_eq!(size.labels, ["property"]);
+    assert_eq!(size.sig.returns.as_deref(), Some("int"));
+    assert!(size.sig.params.is_empty());
+}
+
+#[test]
+fn method_reads_every_parameter_kind_with_defaults_and_return() {
+    let module = module();
+    let run = find(&module.members, "richpkg.Base.run");
+    let kinds: Vec<ArgKind> = run.sig.params.iter().map(|p| p.kind).collect();
+    assert_eq!(
+        kinds,
+        [
+            ArgKind::PositionalOnly,
+            ArgKind::PositionalOnly,
+            ArgKind::PositionalOrKeyword,
+            ArgKind::VariadicPositional,
+            ArgKind::KeywordOnly,
+            ArgKind::VariadicKeyword,
+        ]
+    );
+    assert_eq!(run.sig.params[2].default.as_deref(), Some("'x'"));
+    assert_eq!(run.sig.params[4].default.as_deref(), Some("False"));
+    assert_eq!(run.sig.returns.as_deref(), Some("Optional[int]"));
+}
+
+#[test]
+fn constructor_gets_the_receiver_pdoc_leaves_out() {
+    let module = module();
+    let init = find(&module.members, "richpkg.Point.__init__");
+    assert_eq!(names(init), ["self", "x", "y"]);
+}
+
+#[test]
+fn frozen_dataclass_field_is_labelled_frozen() {
+    let module = module();
+    let x = find(&module.members, "richpkg.Point.x");
+    assert_eq!(x.kind, "attribute");
+    assert_eq!(x.labels, ["frozen"]);
+    assert_eq!(x.sig.annotation.as_deref(), Some("int"));
+}
+
+#[test]
+fn attribute_reads_its_default_value() {
+    let module = module();
+    let y = find(&module.members, "richpkg.Point.y");
+    assert_eq!(y.sig.value.as_deref(), Some("0"));
+}
+
+#[test]
+fn module_attribute_reads_annotation_and_value() {
+    let module = module();
+    let limit = find(&module.members, "richpkg.LIMIT");
+    assert_eq!(limit.kind, "attribute");
+    assert_eq!(limit.sig.annotation.as_deref(), Some("int"));
+    assert_eq!(limit.sig.value.as_deref(), Some("10"));
+}
+
+#[test]
+fn module_function_reads_parameters_and_return() {
+    let module = module();
+    let helper = find(&module.members, "richpkg.helper");
+    assert_eq!(helper.kind, "function");
+    assert_eq!(names(helper), ["value", "count"]);
+    assert_eq!(helper.sig.params[0].annotation.as_deref(), Some("str"));
+    assert_eq!(helper.sig.params[1].default.as_deref(), Some("3"));
+    assert_eq!(helper.sig.returns.as_deref(), Some("list"));
+}

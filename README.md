@@ -17,14 +17,14 @@ tool output is a normal step in the project's own toolchain (the commands below)
 ```bash
 breakdance import <language> <input>... [-o snapshot.json]
 breakdance check <snapshot.json>... [--policy policy.toml] [--reporter <name>[:<path>]]... [--all-reaching]
-breakdance verify <input>... <language> [--format html] [--examples N]
-breakdance ir import <language> <input>... [--format html] --db <file.db>
+breakdance verify <input>... <language> [--format html|json] [--examples N]
+breakdance ir import <language> <input>... [--format html|json] --db <file.db>
 breakdance ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> [--reporter <name>[:<path>]]...
 breakdance ir rules --language <language>
 ```
 
 `<language>` is one of: `java dotnet php python ruby typescript go rust swift dart`. `import` takes one
-or more inputs. A directory contributes every `.html` or `.htm` file under it. `php` takes the HTML
+or more inputs. A directory contributes every `.html` or `.htm` file under it, and for Swift every `.json` file too, since DocC's archive keeps its pages as render JSON. `php` takes the HTML
 pages of phpDocumentor (`out/classes` and `out/files`), and `rust` takes the HTML pages of `cargo doc`, as a directory or as files. Without `-o` the snapshot
 goes to stdout. Snapshots follow `crates/breakdance/src/model/` (`schema_version` 1).
 
@@ -33,7 +33,7 @@ goes to stdout. Snapshots follow `crates/breakdance/src/model/` (`schema_version
 `--reporter json` prints one array of objects (`snapshot`, `rule`, `symbol`, `exposed`, `origin`, `path`,
 `hint`). `--all-reaching` is the raw view, see below.
 
-`verify` re-reads the raw HTML input and lists every HTML text node that no stored row represents.
+`verify` re-reads the raw HTML input and lists every HTML text node that no stored row represents. JSON inputs (Swift's archive) are not audited yet.
 
 `ir import` writes a snapshot into the normalised IR tables of a SQLite file and prints its id. `ir check`
 runs the breakage rules registered for the language over two stored snapshots, and exits `1` when a finding
@@ -107,12 +107,12 @@ below assume this repository is checked out at `$SUPER_AST`. Sample outputs are 
 | Java | javadoc `-d` (HTML) | sources + dependency jars | HTML |
 | .NET | DocFX `build` (`docfx`) | built DLLs (`dotnet build`) | HTML |
 | PHP | phpDocumentor default HTML template | sources | HTML |
-| Python | mkdocstrings-python pages | a mkdocs site with the Python handler | HTML |
+| Python | mkdocstrings-python pages, or pdoc 15 pages (`pdoc <package> -o <dir>`) | a mkdocs site with the Python handler, or an importable package | HTML |
 | Ruby | YARD `doc` or RDoc 8 Aliki theme (`rdoc`) | sources | HTML |
 | TypeScript | TypeDoc `--html` | sources + tsconfig | HTML |
-| Go | pkgsite HTML (`golang.org/x/pkgsite` v0.7.0, pkg.go.dev layout) | module served locally | HTML |
+| Go | pkgsite HTML (`golang.org/x/pkgsite` v0.7.0, pkg.go.dev layout), or gopages HTML (`github.com/johnstarich/go/gopages` v0.1.29) | module served locally, or a gopages output directory | HTML |
 | Rust | HTML of stable `cargo doc` | a lib crate | HTML |
-| Swift | DocC HTML pages | a buildable SwiftPM package | HTML |
+| Swift | DocC HTML pages, or the render JSON of a `.doccarchive` | a buildable SwiftPM package | HTML or JSON |
 | Dart | `dart doc` | `dart pub get` done | HTML |
 
 ### Java
@@ -154,9 +154,12 @@ describe no code and are skipped, so passing the whole `out` directory works too
 # upstream command, not run in this repo: build a mkdocs site that uses the mkdocstrings Python handler
 mkdocs build
 breakdance import python site
+
+# pdoc 15, with the package installed or on PYTHONPATH
+pdoc <package> -o <dir>
+breakdance import python <dir>
 ```
-The input is the HTML page that mkdocstrings-python renders for each module (see `crates/breakdance/src/languages/python/mod.rs`). Pages
-that hold no module object, such as the site index, are skipped. The repo has no HTML sample for Python yet.
+Each input is an HTML page that mkdocstrings-python or pdoc 15 renders for each module. The generator is read from the page: pdoc's pages carry its `<meta name="generator" content="pdoc ...">` tag, and any other page is read as mkdocstrings-python's (see `crates/breakdance/src/languages/python/parser.rs`). Pages that hold no module object, such as the site index or pdoc's redirect at the root, are skipped. pdoc names no source file, so its symbols carry no line numbers. The repo has no HTML sample for Python yet.
 
 ### Ruby
 ```bash
@@ -189,6 +192,8 @@ curl "http://localhost:8087/<module path>" > pkg.html    # one page per package;
 breakdance import go pkg.html
 ```
 Pages are the only input. pkgsite shows only exported API, so unexported types are not seen (see `crates/breakdance/src/languages/go/mod.rs`).
+
+gopages writes the old godoc templates as static files. Point `breakdance import go` at its output directory and it reads each `pkg/<import path>/index.html` package page; directory listings, source pages and template assets are skipped. A command (`Command <binary>`) links none of its files, so its import path is not on the page and it is skipped.
 The host GOOS/GOARCH decides what pkgsite sees; run once per target platform if the API differs.
 
 ### Rust
@@ -201,12 +206,10 @@ Binary-only crates have no API, so there is nothing to document. Pass the direct
 The HTML is read as stable `cargo doc` writes it; no nightly toolchain is needed.
 
 ### Swift
-The input is the DocC HTML pages of the package, read from one directory (see `crates/breakdance/src/languages/swift/parser.rs`). Symbol
-pages are the ones with a `.topictitle` and an eyebrow such as `Instance Method`. The repo has no DocC HTML
-sample; the leak-demo snapshot is `crates/breakdance/tests/fixtures/swift/snapshots/leakdemo-swift.json`. The command that writes
-the pages is upstream's Swift-DocC tooling and is not run in this repo, so it is not given here.
+The input is DocC's output, read from one directory or from files (see `crates/breakdance/src/languages/swift/parser.rs`). Each input is read by the generator it names, and two forms are read. The rendered HTML pages: symbol pages are the ones with a `.topictitle` and an eyebrow such as `Instance Method`. The render JSON of a `.doccarchive`: each `data/documentation/**/*.json` file is one page, read from its metadata, declaration tokens and relationships; a directory input reads those `.json` files with the `.html` pages. A snapshot takes one form, so the two cannot be mixed. On the leak demo the archive and the rendered pages give the same symbols, and only the gap notes differ. The repo has no DocC HTML sample; the leak-demo snapshot is `crates/breakdance/tests/fixtures/swift/snapshots/leakdemo-swift.json`, and three render JSON pages are in `crates/breakdance/tests/fixtures/swift/samples/docc_archive`. The command that writes the pages is upstream's Swift-DocC tooling and is not run in this repo, so it is not given here.
 ```bash
 breakdance import swift <docc-html-dir> -o swift.snapshot.json
+breakdance import swift <Module>.doccarchive -o swift.snapshot.json
 ```
 
 ### Dart

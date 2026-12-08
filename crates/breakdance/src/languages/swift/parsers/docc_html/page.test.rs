@@ -1,6 +1,7 @@
 //! Unit tests for `page`, kept beside the private code they check.
 
 use super::*;
+use serde_json::json;
 
 /// A page of the structure `S` in the module `M`, with `extra` in its body.
 fn page(extra: &str) -> String {
@@ -15,7 +16,7 @@ fn page(extra: &str) -> String {
 #[test]
 /// A symbol page reads as one page with its kind and its path.
 fn a_symbol_page_reads_as_one_page() {
-    let read = DocPage::read(&page("")).expect("a symbol page");
+    let read = read(&page("")).expect("a symbol page");
     assert_eq!(read.kind(), "swift.struct");
     assert_eq!(read.id(), "M.S");
     assert_eq!(read.key(), "M/S");
@@ -25,40 +26,13 @@ fn a_symbol_page_reads_as_one_page() {
 #[test]
 /// A page that documents neither a symbol nor a module reads as nothing.
 fn a_page_without_a_symbol_reads_as_nothing() {
-    assert!(DocPage::read("<p>x</p>").is_none());
-}
-
-#[test]
-/// A member's title loses the container prefix it carries, and the name stays whole.
-fn a_member_title_drops_its_container_prefix() {
-    let ancestors = ["Lib".to_string(), "Mode".to_string()];
-    assert_eq!(
-        DocPage::canonical(&ancestors, "Mode.fast"),
-        ["Lib", "Mode", "fast"]
-    );
-    assert_eq!(DocPage::canonical(&ancestors[..1], "...<"), ["Lib", "...<"]);
-    assert_eq!(DocPage::canonical(&[], "Lib"), ["Lib"]);
-}
-
-#[test]
-/// A URL key is the lowercase, percent-decoded path below `documentation/`.
-fn a_url_key_is_the_decoded_lowercase_path_below_documentation() {
-    let key = DocPage::url_key("https://x/documentation/Lib/Mode%28%29/?x=1#y");
-    assert_eq!(key.as_deref(), Some("lib/mode()"));
-    assert!(DocPage::url_key("https://x/elsewhere").is_none());
-}
-
-#[test]
-/// A malformed escape is kept as written.
-fn a_malformed_escape_is_kept_as_written() {
-    let key = DocPage::url_key("/documentation/a%zz%2");
-    assert_eq!(key.as_deref(), Some("a%zz%2"));
+    assert!(read("<p>x</p>").is_none());
 }
 
 #[test]
 /// A platform reads its domain and version, and one without a numeric version is skipped.
 fn platforms_read_their_domain_and_version() {
-    let read = DocPage::read(&page(
+    let read = read(&page(
         "<div class='availability'><span class='platform'>macOS 12.5+</span>\
         <span class='platform'>macOS beta</span></div>",
     ))
@@ -72,7 +46,7 @@ fn platforms_read_their_domain_and_version() {
 #[test]
 /// The prose is the abstract and the body paragraphs, leaving out those in a list or an aside.
 fn the_prose_leaves_out_lists_and_asides() {
-    let read = DocPage::read(&page(
+    let read = read(&page(
         "<div class='abstract'>Lead.</div><div class='primary-content'><div class='content'>\
         <p>One.</p><p></p><dl><dd><p>No.</p></dd></dl><aside><p>No.</p></aside></div></div>",
     ))
@@ -83,7 +57,7 @@ fn the_prose_leaves_out_lists_and_asides() {
 #[test]
 /// The declaration reads as tokens, with untagged text as plain text.
 fn the_declaration_reads_as_tokens() {
-    let read = DocPage::read(&page(
+    let read = read(&page(
         "<section class='declaration'><pre class='source'><code>\
         <span class='token-keyword'>struct</span> <span class='token-identifier'>S</span>\
         </code></pre></section>",
@@ -97,7 +71,7 @@ fn the_declaration_reads_as_tokens() {
 #[test]
 /// Only the two relationship sections give supertypes, each entry with its link.
 fn supertypes_come_from_the_two_relationship_sections() {
-    let read = DocPage::read(&page(
+    let read = read(&page(
         "<section class='contenttable-section'><h3 class='contenttable-title'>Conforms To</h3>\
         <ul><li class='relationships-item'><a href='/documentation/m/p'>P</a></li></ul></section>\
         <section class='contenttable-section'><h3 class='contenttable-title'>Topics</h3>\
@@ -113,15 +87,15 @@ fn supertypes_come_from_the_two_relationship_sections() {
 #[test]
 /// An unknown token class is plain text, and an element with no token class is walked through.
 fn token_classes_name_the_kind() {
-    assert_eq!(Token::class("token-keyword x"), Some("keyword"));
-    assert_eq!(Token::class("token-other"), Some("text"));
-    assert_eq!(Token::class("wrapper"), None);
+    assert_eq!(class("token-keyword x"), Some("keyword"));
+    assert_eq!(class("token-other"), Some("text"));
+    assert_eq!(class("wrapper"), None);
 }
 
 /// The location the source link `href` of a page gives.
 fn located(href: &str) -> Option<(String, Option<u32>)> {
     let link = format!("<a class='declaration-source-link' href='{href}'>S.swift</a>");
-    let read = DocPage::read(&page(&link)).expect("a symbol page");
+    let read = read(&page(&link)).expect("a symbol page");
     read.location().map(|l| (l.file, l.line))
 }
 
@@ -148,6 +122,6 @@ fn a_source_link_gives_the_file_and_line() {
 fn a_page_without_a_usable_link_has_no_location() {
     assert_eq!(located("https://h/o/r/blob/main/Tests/M/S.swift#L2"), None);
     assert_eq!(located("https://h/o/r/blob/main/Sources/M/README.md"), None);
-    let read = DocPage::read(&page("")).expect("a symbol page");
+    let read = read(&page("")).expect("a symbol page");
     assert_eq!(read.location(), None);
 }
