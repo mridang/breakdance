@@ -127,3 +127,43 @@ fn leading_annotations_are_read_with_their_arguments() {
         )
     );
 }
+
+/// A library of `demo` and the class `Api`, whose constructors are the given rows.
+fn constructors_site(rows: &str) -> Site {
+    let library = page(
+        "API docs for the demo library.",
+        "demo/",
+        "<h1><span class=\"kind-library\">demo</span> library</h1>",
+    );
+    let class = page(
+        "API docs for the Api class from the demo library.",
+        "demo/Api-class-sidebar.html",
+        &format!(
+            "<h1><span class=\"kind-class\">Api</span> class</h1>\
+             <section class=\"summary\" id=\"constructors\"><dl>{rows}</dl></section>"
+        ),
+    );
+    Site::read(&[&library, &class]).expect("the pages name a library")
+}
+
+#[test]
+fn an_unnamed_constructor_is_new_whether_its_anchor_is_the_class_or_class_new() {
+    let rows = "<dt id=\"Api\" class=\"callable\"><span class=\"name\">Api</span>\
+        <span class=\"signature\">Api()</span></dt><dd>Doc.</dd>\
+        <dt id=\"Api.new\" class=\"callable\"><span class=\"name\">Api</span>\
+        <span class=\"signature\">Api()</span></dt><dd>Doc.</dd>";
+    let site = constructors_site(rows);
+    let pages = site.declarations();
+    let names: Vec<&str> = site.members(pages[0]).iter().map(Item::name).collect();
+    assert_eq!(names, vec!["new", "new"]);
+}
+
+#[test]
+fn a_named_constructor_keeps_its_name_in_either_anchor_form() {
+    let rows = "<dt id=\"Api.fromJson\" class=\"callable\"><span class=\"name\">Api.fromJson</span>\
+        <span class=\"signature\">Api.fromJson()</span></dt><dd>Doc.</dd>";
+    let site = constructors_site(rows);
+    let pages = site.declarations();
+    let names: Vec<&str> = site.members(pages[0]).iter().map(Item::name).collect();
+    assert_eq!(names, vec!["fromJson"]);
+}
