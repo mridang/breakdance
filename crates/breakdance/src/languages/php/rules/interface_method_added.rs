@@ -8,7 +8,9 @@ use super::prelude::*;
 ///
 /// Breaks every class that implements the interface without the new method.
 ///
-/// Exceptions: only methods of interfaces are checked; class methods are not.
+/// Exceptions: only methods of interfaces are checked; class methods are not, and so are the
+/// methods of an interface the old snapshot does not declare as an interface, since a new
+/// interface breaks no implementer.
 pub struct InterfaceMethodAdded;
 
 impl Compare for InterfaceMethodAdded {
@@ -21,10 +23,13 @@ impl Compare for InterfaceMethodAdded {
 
     fn hits(change: &Change) -> Vec<Hit> {
         let in_interface = |symbol: &Symbol| {
-            change
-                .new()
-                .parent_of(symbol)
-                .is_some_and(|owner| owner.is_kind(SymbolKind::Interface))
+            change.new().parent_of(symbol).is_some_and(|owner| {
+                owner.is_kind(SymbolKind::Interface)
+                    && change
+                        .old()
+                        .get(owner.qualified())
+                        .is_some_and(|old| old.is_kind(SymbolKind::Interface))
+            })
         };
         change
             .added_by_name()
@@ -34,3 +39,8 @@ impl Compare for InterfaceMethodAdded {
             .collect()
     }
 }
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "interface_method_added.test.rs"]
+mod tests;
