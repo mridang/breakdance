@@ -19,6 +19,9 @@ pub const LANGUAGES: &[&str] = &[
     "dart",
 ];
 
+/// The languages whose documentation tool writes JSON the adapters read.
+pub const JSON_LANGUAGES: &[&str] = &["swift"];
+
 pub const HTML_LANGUAGES: &[&str] = &[
     "go",
     "dart",

@@ -30,6 +30,7 @@ impl Report {
     pub fn text(&self, examples: usize) -> String {
         let unit = match self.format {
             InputFormat::Html => "HTML text nodes",
+            InputFormat::Json => "JSON values",
         };
         let mut out = String::new();
         let _ = writeln!(

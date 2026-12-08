@@ -6,7 +6,8 @@
 //! and the first symbol carries the graph headers and what the pages cannot say.
 
 use super::decl::Callable;
-use super::page::DocPage;
+use super::model::DocPage;
+use super::parser::Generator;
 use super::types::Types;
 use crate::base::convert::{Ext, SnapshotBuilder};
 use crate::base::html::collapse_whitespace;
@@ -26,11 +27,13 @@ pub(crate) struct Conversion<'a> {
     urls: BTreeMap<&'a str, String>,
     /// The modules of every module page and of every symbol page kept, in name order.
     modules: BTreeSet<String>,
+    /// The generator that read the pages.
+    generator: Generator,
 }
 
 impl<'a> Conversion<'a> {
     /// The conversion of the pages read from the input, in input order.
-    pub(crate) fn new(pages: &'a [DocPage]) -> Self {
+    pub(crate) fn new(pages: &'a [DocPage], generator: Generator) -> Self {
         let kept: BTreeMap<String, &DocPage> = pages.iter().rev().map(|p| (p.key(), p)).collect();
         let symbols = kept.values().filter(|p| !p.is_module());
         let modules = pages
@@ -41,6 +44,7 @@ impl<'a> Conversion<'a> {
             urls: pages.iter().rev().map(|p| (p.url(), p.key())).collect(),
             modules: modules.map(|p| p.module().to_string()).collect(),
             pages: kept,
+            generator,
         }
     }
 
@@ -52,10 +56,11 @@ impl<'a> Conversion<'a> {
             .filter(|p| !p.is_module())
             .map(|p| (p.id(), self.symbol(p)))
             .collect();
+        let tool = self.generator.tool();
         let graphs = self.modules.iter().map(|module| {
             let version = json!({"major": 0, "minor": 6, "patch": 0});
             json!({
-                "metadata": {"formatVersion": version, "generator": "docc-html"},
+                "metadata": {"formatVersion": version, "generator": tool},
                 "module": {"name": module, "platform": {}},
             })
         });
@@ -66,7 +71,7 @@ impl<'a> Conversion<'a> {
         let package = self.modules.first().map_or("", String::as_str);
         SnapshotBuilder::new("swift", package)
             .source(SourceInfo {
-                tool: "docc-html".into(),
+                tool: self.generator.tool().into(),
                 tool_version: None,
                 format_version: None,
             })
@@ -249,8 +254,9 @@ impl<'a> Conversion<'a> {
                         ..TypeRef::text(target.path().join("."))
                     },
                     unresolved => {
-                        let text =
-                            unresolved.map_or(text.to_string(), |(key, _)| format!("html:{key}"));
+                        let text = unresolved.map_or(text.to_string(), |(key, _)| {
+                            format!("{}:{key}", self.generator.scheme())
+                        });
                         let builtin = text.starts_with("Swift.");
                         TypeRef {
                             origin: if builtin {
@@ -283,8 +289,9 @@ impl<'a> Conversion<'a> {
     /// a page targets that page, and any other keeps its text as the fallback.
     fn records(&self, page: &DocPage) -> Vec<Value> {
         let record = |kind: &str, target: &str, fallback: Option<&str>| {
-            let source = format!("html:{}", page.key());
-            let target = format!("html:{target}");
+            let scheme = self.generator.scheme();
+            let source = format!("{scheme}:{}", page.key());
+            let target = format!("{scheme}:{target}");
             match fallback {
                 Some(text) => json!({"kind": kind, "source": source, "target": target,
                     "targetFallback": text}),
