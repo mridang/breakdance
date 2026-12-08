@@ -6,10 +6,15 @@ use crate::ir::rules::core::query::symbol_row::SymbolRow;
 use crate::ir::rules::core::shape::Shape;
 use crate::ir::rules::core::side::Side;
 use crate::ir::rules::core::symbol::Symbol;
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// A public `stop` method of `Compose.DockerCompose` whose parameters are `(label, default)`.
 fn stop(qualified: &str, params: &[(&str, Option<&str>)]) -> Symbol {
+    stop_with(&[], qualified, params)
+}
+
+/// Like [`stop`], with the given modifier keywords such as `open`.
+fn stop_with(modifiers: &[&str], qualified: &str, params: &[(&str, Option<&str>)]) -> Symbol {
     let row = SymbolRow {
         id: 1,
         qualified: qualified.into(),
@@ -42,7 +47,8 @@ fn stop(qualified: &str, params: &[(&str, Option<&str>)]) -> Symbol {
             )
         })
         .collect();
-    let shape = Shape::new(BTreeSet::new(), Vec::new(), Vec::new(), attributes);
+    let modifiers = modifiers.iter().map(|word| word.to_string()).collect();
+    let shape = Shape::new(modifiers, Vec::new(), Vec::new(), attributes);
     Symbol::new(row, Some(None), false, params).with_shape(shape)
 }
 
@@ -65,6 +71,19 @@ fn a_defaulted_addition_is_not_a_removal() {
         )]),
     );
     assert!(ObjectDeclarationRemoved::hits(&change).is_empty());
+}
+
+#[test]
+fn an_open_method_gaining_a_defaulted_parameter_is_still_a_removal() {
+    let change = Change::of(
+        side(vec![stop_with(&["open"], OLD, &[("down", Some("true"))])]),
+        side(vec![stop_with(
+            &["open"],
+            NEW,
+            &[("down", Some("true")), ("removeOrphans", Some("false"))],
+        )]),
+    );
+    assert_eq!(ObjectDeclarationRemoved::hits(&change).len(), 1);
 }
 
 #[test]

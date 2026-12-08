@@ -4,10 +4,21 @@ use super::*;
 use crate::ir::rules::core::query::symbol_row::SymbolRow;
 use crate::ir::rules::core::shape::Shape;
 use crate::ir::rules::core::side::Side;
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// A public method `qualified` named `name` in `parent`, whose parameters are `(label, default)`.
 fn method(qualified: &str, name: &str, parent: &str, params: &[(&str, Option<&str>)]) -> Symbol {
+    method_with(&[], qualified, name, parent, params)
+}
+
+/// Like [`method`], with the given modifier keywords such as `open`.
+fn method_with(
+    modifiers: &[&str],
+    qualified: &str,
+    name: &str,
+    parent: &str,
+    params: &[(&str, Option<&str>)],
+) -> Symbol {
     let row = SymbolRow {
         id: 1,
         qualified: qualified.into(),
@@ -40,12 +51,18 @@ fn method(qualified: &str, name: &str, parent: &str, params: &[(&str, Option<&st
             )
         })
         .collect();
-    let shape = Shape::new(BTreeSet::new(), Vec::new(), Vec::new(), attributes);
+    let modifiers = modifiers.iter().map(|word| word.to_string()).collect();
+    let shape = Shape::new(modifiers, Vec::new(), Vec::new(), attributes);
     Symbol::new(row, Some(None), false, params).with_shape(shape)
 }
 
 /// A public container `qualified` of the given source kind.
 fn container(qualified: &str, source_kind: &str) -> Symbol {
+    container_with(&[], qualified, source_kind)
+}
+
+/// Like [`container`], with the given modifier keywords such as `open`.
+fn container_with(modifiers: &[&str], qualified: &str, source_kind: &str) -> Symbol {
     let row = SymbolRow {
         id: 2,
         qualified: qualified.into(),
@@ -62,7 +79,9 @@ fn container(qualified: &str, source_kind: &str) -> Symbol {
         file: None,
         line: None,
     };
-    Symbol::new(row, None, false, Vec::new())
+    let modifiers = modifiers.iter().map(|word| word.to_string()).collect();
+    let shape = Shape::new(modifiers, Vec::new(), Vec::new(), BTreeMap::new());
+    Symbol::new(row, None, false, Vec::new()).with_shape(shape)
 }
 
 /// A side holding the symbols, all of them public.
@@ -152,6 +171,45 @@ fn a_protocol_requirement_is_no_successor() {
     ];
     let new = vec![
         container(CONTAINER, "interface"),
+        method(
+            NEW,
+            "stop",
+            CONTAINER,
+            &[("down", Some("true")), ("removeOrphans", Some("false"))],
+        ),
+    ];
+    let change = Change::of(side(old), side(new));
+    assert_eq!(change.unpublished_without_successors().len(), 1);
+}
+
+#[test]
+fn an_open_method_gaining_a_defaulted_parameter_is_no_successor() {
+    let old = vec![
+        container(CONTAINER, "struct"),
+        method_with(&["open"], OLD, "stop", CONTAINER, &[("down", Some("true"))]),
+    ];
+    let new = vec![
+        container(CONTAINER, "struct"),
+        method_with(
+            &["open"],
+            NEW,
+            "stop",
+            CONTAINER,
+            &[("down", Some("true")), ("removeOrphans", Some("false"))],
+        ),
+    ];
+    let change = Change::of(side(old), side(new));
+    assert_eq!(change.unpublished_without_successors().len(), 1);
+}
+
+#[test]
+fn a_method_of_an_open_class_gaining_a_defaulted_parameter_is_no_successor() {
+    let old = vec![
+        container_with(&["open"], CONTAINER, "struct"),
+        method(OLD, "stop", CONTAINER, &[("down", Some("true"))]),
+    ];
+    let new = vec![
+        container_with(&["open"], CONTAINER, "struct"),
         method(
             NEW,
             "stop",

@@ -136,14 +136,16 @@ impl SwiftChange for Change {
 /// parameter with a default is added: every existing call still compiles. The successor is the one
 /// callable of the same container and base name whose labels are the old labels followed by more,
 /// with every extra parameter defaulted. A protocol requirement is never taken over, because its
-/// conformers must change. When several callables match, none is taken, so the removal stays.
+/// conformers must change. An `open` member, or a member of an `open` class, is never taken over,
+/// because a subclass may override the old signature. When several callables match, none is taken,
+/// so the removal stays.
 fn successor_of<'a>(change: &'a Change, old: &Symbol) -> Option<&'a Symbol> {
-    let is_protocol_member = old
-        .parent()
-        .and_then(|parent| change.old().get(parent))
-        .is_some_and(Symbol::is_interface);
+    let container = old.parent().and_then(|parent| change.old().get(parent));
+    let is_protocol_member = container.is_some_and(Symbol::is_interface);
+    let is_overridable = old.is_open() || container.is_some_and(Symbol::is_open);
     if !old.is_callable()
         || is_protocol_member
+        || is_overridable
         || change.new().declares(old.qualified())
         || !change.old().is_public(old.qualified())
     {
