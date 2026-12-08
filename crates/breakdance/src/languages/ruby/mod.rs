@@ -8,6 +8,8 @@
 mod convert;
 /// The documentation of an object: its docstring as text and its tags.
 mod doc;
+/// The model every generator's reader fills: namespaces, constants, blocks and parameters.
+mod model;
 /// The parser entry points: the Ruby language parser and the HTML adapter.
 pub mod parser;
 /// The readers of each documentation generator's HTML, one folder per generator.

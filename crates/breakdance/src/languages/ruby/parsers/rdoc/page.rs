@@ -10,7 +10,7 @@
 use crate::base::html::spec::{Field, PageSpec, PageValues, Read, Record, Section};
 use crate::base::html::{Node, Page};
 use crate::languages::ruby::doc::Docstring;
-use crate::languages::ruby::parsers::yard::page::Namespace;
+use crate::languages::ruby::model::Namespace;
 
 /// The description of a class or module: the text of its `section.description`.
 const DESCRIPTION: Section = Section::new(
