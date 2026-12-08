@@ -41,41 +41,17 @@
 
 /// Builds the snapshot from the typed objects the page readers produce.
 mod convert;
-/// The mkdocstrings-python layout the page objects are read through.
-mod dialect;
 /// The `ext` JSON of a symbol: the single place that builds it.
 mod ext;
 /// The typed page model the readers and the conversion share.
 mod model;
-/// The module page kind and the module tree the pages form.
-mod module_page;
-/// The mkdocstrings HTML reader that builds snapshots.
+/// The parser entry points: the Python language parser, the generator that wrote a page, and the
+/// dispatch to that generator's reader.
 pub mod parser;
+/// One reader per docs generator, each in its own folder.
+mod parsers;
+pub use parser::PythonParser;
 /// The Python breaking-change rules.
 pub mod rules;
 /// Signature text parsing: callables, attributes and parameters.
 mod signature;
-
-use crate::adapters::InputFormat;
-use crate::base::parser::LanguageParser;
-use crate::model::Snapshot;
-use anyhow::{Result, ensure};
-
-/// The Python implementation of the language parser contract, accepting mkdocstrings-python HTML.
-pub struct PythonParser;
-
-impl LanguageParser for PythonParser {
-    /// Python accepts mkdocstrings-python HTML pages only.
-    fn formats(&self) -> &'static [InputFormat] {
-        &[InputFormat::Html]
-    }
-
-    /// Parses one or more HTML pages into a Python snapshot.
-    fn parse(&self, format: InputFormat, inputs: &[&str]) -> Result<Snapshot> {
-        ensure!(
-            self.formats().contains(&format),
-            "python has no {format:?} input"
-        );
-        parser::adapt_html(inputs)
-    }
-}

@@ -3,8 +3,8 @@
 //! so no step changes a value it was given.
 
 use super::dialect::PyDialect;
-use super::model::{Object, Place, PySig};
 use crate::base::html::Entry;
+use crate::languages::python::model::{Object, Place, PySig};
 use anyhow::{Result, ensure};
 use std::collections::BTreeMap;
 
