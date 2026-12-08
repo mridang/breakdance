@@ -89,7 +89,7 @@ impl Block {
         if name.is_empty() || name.contains('.') {
             return None;
         }
-        let segments = path.trim_start_matches('/').split('/');
+        let segments = path.trim_matches('/').split('/');
         let path: Vec<&str> = segments.map(|s| s.split('@').next().unwrap_or(s)).collect();
         let path = match path.join("/") {
             path if path.is_empty() => own.to_string(),
@@ -101,3 +101,8 @@ impl Block {
         })
     }
 }
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "blocks.test.rs"]
+mod tests;

@@ -2,8 +2,9 @@
 //! that wrote it, and the page is read by that generator's folder under `parsers`.
 
 use super::convert::Conversion;
-use super::parsers::pkgsite;
+use super::parsers::{gopages, pkgsite};
 use crate::adapters::InputFormat;
+use crate::base::html::Page;
 use crate::base::parser::LanguageParser;
 use crate::model::Snapshot;
 use anyhow::{Result, ensure};
@@ -13,13 +14,23 @@ use anyhow::{Result, ensure};
 pub(crate) enum Generator {
     /// pkgsite, which serves the pkg.go.dev layout of package docs.
     Pkgsite,
+    /// gopages, which renders the old godoc templates as static files.
+    Gopages,
 }
 
 impl Generator {
-    /// The generator a page's markers name. pkgsite is the only generator read so far, so every
-    /// page is read as its layout.
-    pub(crate) fn of(_page: &str) -> Self {
-        Self::Pkgsite
+    /// The generator a page's title names: gopages titles every page `<name> - GoPages`, and
+    /// pkgsite titles its pages `<name> package - <path> - Go Packages`. Any other page, such as a
+    /// template of gopages' `lib/godoc` or of the godoc server, names no generator, so it is none.
+    pub(crate) fn of(page: &str) -> Option<Self> {
+        let title = Page::parse(page).first_text("title").ok().flatten()?;
+        if title.ends_with(" - GoPages") {
+            Some(Self::Gopages)
+        } else if title.ends_with(" - Go Packages") {
+            Some(Self::Pkgsite)
+        } else {
+            None
+        }
     }
 }
 
@@ -42,14 +53,27 @@ impl LanguageParser for GoParser {
     }
 }
 
-/// Parses one or more pkg.go.dev HTML pages into a snapshot, noting what could not be read.
+/// Parses one or more HTML pages of pkgsite or gopages into a snapshot. Each page is read by the
+/// generator it names. A page that names no generator is skipped, as is a gopages page that is not
+/// a package page, so a directory of gopages output reads as its packages only.
 pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
     ensure!(!pages.is_empty(), "no go HTML pages given");
-    let pages = pages
-        .iter()
-        .map(|text| match Generator::of(text) {
-            Generator::Pkgsite => pkgsite::page::read(text),
-        })
-        .collect::<Result<Vec<_>>>()?;
-    Ok(Conversion::new(&pages).snapshot())
+    let mut packages = Vec::new();
+    for text in pages {
+        match Generator::of(text) {
+            Some(Generator::Pkgsite) => packages.push(pkgsite::page::read(text)?),
+            Some(Generator::Gopages) => packages.extend(gopages::page::read(text)?),
+            None => {}
+        }
+    }
+    ensure!(
+        !packages.is_empty(),
+        "no go package pages among the HTML pages"
+    );
+    Ok(Conversion::new(&packages).snapshot())
 }
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "parser.test.rs"]
+mod tests;
