@@ -52,7 +52,7 @@ fn spec_and_vendor_code_is_not_kept() {
             "<html><body><div id=\"content\"><h1>Class: Z</h1><dl><dt>Defined in:</dt>\
              <dd>{file}</dd></dl></div></body></html>"
         );
-        super::super::page::YardPage::read(&html)
+        super::super::parsers::yard::page::YardPage::read(&html)
             .namespace
             .expect("a class page")
     };

@@ -3,7 +3,7 @@
 //! visibility is the first of the modifiers, implicit supertypes are left out and an external one
 //! is noted, and every symbol lists in `ext["html_omits"]` what the HTML cannot give for it.
 
-use super::page::{ClassPage, Constants, Item};
+use super::parsers::javadoc::page::{ClassPage, Constants, Item};
 use super::types::{Parameter, Types};
 use crate::base::convert::{Ext, Scope, SnapshotBuilder};
 use crate::model::{

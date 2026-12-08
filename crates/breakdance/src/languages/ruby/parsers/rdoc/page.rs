@@ -7,10 +7,10 @@
 //! badge gives its readers and writers, a `[W]` writer is named with its `=`, and a member's scope
 //! comes from its id. Darkfish pages (RDoc 6 and 7, and RDoc 9 which removes it) are not read.
 
-use super::doc::Docstring;
-use super::page::Namespace;
 use crate::base::html::spec::{Field, PageSpec, PageValues, Read, Record, Section};
 use crate::base::html::{Node, Page};
+use crate::languages::ruby::doc::Docstring;
+use crate::languages::ruby::model::Namespace;
 
 /// The description of a class or module: the text of its `section.description`.
 const DESCRIPTION: Section = Section::new(
@@ -235,5 +235,5 @@ impl RdocPage {
 
 /// The unit tests of this module.
 #[cfg(test)]
-#[path = "rdoc.test.rs"]
+#[path = "page.test.rs"]
 mod tests;

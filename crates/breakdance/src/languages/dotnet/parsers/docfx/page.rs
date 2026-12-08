@@ -5,10 +5,10 @@
 //! type's own "View Source" link sits in the page's side bar, outside the article. `TypePage` and
 //! `Entry` are the views that give those values their .NET meaning.
 
-use super::types::Types;
 use crate::base::convert::Scope;
 use crate::base::html::spec::{Field, Member, PageSpec, PageValues, Read, Record, Section, Values};
 use crate::base::html::{Node, Page};
+use crate::languages::dotnet::types::Types;
 use crate::model::Location;
 use scraper::ElementRef;
 use std::collections::BTreeMap;

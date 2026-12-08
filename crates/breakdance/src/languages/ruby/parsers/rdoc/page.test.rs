@@ -1,4 +1,4 @@
-//! Unit tests for `rdoc`, kept beside the code they check.
+//! Unit tests for `page`, kept beside the code they check.
 
 use super::*;
 

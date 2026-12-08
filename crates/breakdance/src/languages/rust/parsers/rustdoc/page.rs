@@ -4,9 +4,9 @@
 //! re-exports, fields, variants, trait items and impl blocks with the items each one holds.
 //! `RustPage` and `Element` are views that give those values their Rust meaning.
 
-use super::decl::Text;
 use crate::base::html::spec::{Field, Member, PageSpec, PageValues, Read, Record, Section};
 use crate::base::html::{Child, Node, Page};
+use crate::languages::rust::decl::Text;
 use crate::model::{Deprecation, Kind, Location};
 use std::collections::BTreeMap;
 
