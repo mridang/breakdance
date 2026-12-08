@@ -4,10 +4,10 @@
 //! blocks, each block with its own docstring and tags. `Namespace`, `Constant` and `Block` are
 //! views that give those values their Ruby meaning.
 
-use super::doc::{Doc, Docstring};
-use super::types::Types;
 use crate::base::html::spec::{Field, Member, PageSpec, PageValues, Read, Record, Section};
 use crate::base::html::{Node, Page};
+use crate::languages::ruby::doc::{Doc, Docstring};
+use crate::languages::ruby::types::Types;
 use crate::model::{Location, ParamKind};
 use serde_json::{Value, json};
 

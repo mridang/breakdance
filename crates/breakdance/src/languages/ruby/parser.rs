@@ -3,8 +3,8 @@
 //! matching reader.
 
 use super::convert::Conversion;
-use super::page::{Namespace, YardPage};
-use super::rdoc::RdocPage;
+use super::parsers::rdoc::page::RdocPage;
+use super::parsers::yard::page::{Namespace, YardPage};
 use crate::adapters::InputFormat;
 use crate::base::parser::LanguageParser;
 use crate::model::{Snapshot, SourceInfo, Unresolved};

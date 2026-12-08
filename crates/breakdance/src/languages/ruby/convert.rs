@@ -6,8 +6,8 @@
 //! its namespace's file, and each symbol lists what HTML lacks for it.
 
 use super::doc::Doc;
-use super::page::{Block, Constant, Namespace};
 use super::parser::Generator;
+use super::parsers::yard::page::{Block, Constant, Namespace};
 use super::types::Types;
 use crate::base::convert::{Ext, SnapshotBuilder};
 use crate::model::{
