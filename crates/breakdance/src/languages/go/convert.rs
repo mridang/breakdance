@@ -4,7 +4,7 @@
 //! package: objects that do not read, and methods whose receiver type is not on the page.
 
 use super::decl::{Code, Func, Named, Shape, TypeDecl, ValueDecl};
-use super::parsers::pkgsite::page::{Object, Package};
+use super::model::{Object, Package};
 use super::types::Types;
 use crate::base::convert::names::OwnMatch;
 use crate::base::convert::{Ext, Names, SnapshotBuilder};
@@ -70,7 +70,7 @@ impl<'a> Conversion<'a> {
             reason: format!("module path not in input; inferred `{module}` from import paths"),
         });
         let (symbols, notes): (Vec<_>, Vec<_>) = self.pages.iter().map(|p| self.page(p)).unzip();
-        let tool = "godoc-html (pkg.go.dev layout)".to_string();
+        let tool = self.pages.first().map_or("", Package::tool).to_string();
         let source = SourceInfo {
             tool,
             tool_version: None,
@@ -100,13 +100,14 @@ impl<'a> Conversion<'a> {
             let own = methods
                 .iter()
                 .filter(move |(m, _)| first(m.owner()) == Some(at));
-            let own = own.map(|(m, f)| self.function(m, f, Some(&t.name)));
-            self.named(o, t).into_iter().chain(own)
+            let own = own.map(|(m, f)| self.function(page, m, f, Some(&t.name)));
+            self.named(page, o, t).into_iter().chain(own)
         });
         let functions = objects.iter().filter(|o| o.kind() == "function");
-        let functions = functions.filter_map(|o| Some(self.function(o, &o.function()?, None)));
+        let functions =
+            functions.filter_map(|o| Some(self.function(page, o, &o.function()?, None)));
         let values = objects.iter().flat_map(|o| {
-            let values: Vec<Symbol> = o.values().iter().map(|v| self.value(o, v)).collect();
+            let values: Vec<Symbol> = o.values().iter().map(|v| self.value(page, o, v)).collect();
             values
         });
         let symbols = once(Self::package(page))
@@ -125,8 +126,8 @@ impl<'a> Conversion<'a> {
     }
 
     /// The type reader of an object.
-    fn types<'b>(&'b self, object: &'b Object<'_>) -> Types<'b> {
-        Types::new(&self.names, object.page.path(), object.links())
+    fn types<'b>(&'b self, object: &'b Object) -> Types<'b> {
+        Types::new(&self.names, object.page_path(), object.links())
     }
 
     /// A symbol of a page's package under `parent`, with the visibility the package has, the
@@ -159,15 +160,15 @@ impl<'a> Conversion<'a> {
         let symbol = Symbol {
             name: page.name().to_string(),
             parent: None,
-            ..Self::symbol(page, page.path(), Kind::Package, page.path(), &page.doc())
+            ..Self::symbol(page, page.path(), Kind::Package, page.path(), page.doc())
         };
         let ext = Ext::new().text("goos", "").text("goarch", "");
         ext.text("tags", "").apply(symbol)
     }
 
     /// A named type, then its fields and its interface methods.
-    fn named(&self, object: &Object<'_>, t: &TypeDecl) -> Vec<Symbol> {
-        let (types, scope, page) = (self.types(object), t.scope(), object.page);
+    fn named(&self, page: &Package, object: &Object, t: &TypeDecl) -> Vec<Symbol> {
+        let (types, scope) = (self.types(object), t.scope());
         let location = object.location(self.names.package());
         let id = format!("{}.{}", page.path(), t.name);
         let (kind, word, ty) = match &t.shape {
@@ -191,7 +192,7 @@ impl<'a> Conversion<'a> {
             supertypes: embeds.collect(),
             type_params: Self::type_params(&types, &t.tparams, &scope),
             location: location.clone(),
-            ..Self::symbol(page, &id, kind, page.path(), &object.docs())
+            ..Self::symbol(page, &id, kind, page.path(), object.docs())
         };
         let member = |name: &str, kind| {
             let symbol = Self::symbol(page, &format!("{id}.{name}"), kind, &id, "");
@@ -224,8 +225,8 @@ impl<'a> Conversion<'a> {
     }
 
     /// A function, or a method of the type `owner` with its receiver.
-    fn function(&self, object: &Object<'_>, f: &Func, owner: Option<&str>) -> Symbol {
-        let (types, scope, path) = (self.types(object), f.scope(), object.page.path());
+    fn function(&self, page: &Package, object: &Object, f: &Func, owner: Option<&str>) -> Symbol {
+        let (types, scope, path) = (self.types(object), f.scope(), object.page_path());
         let parent = owner.map_or(path.to_string(), |owner| format!("{path}.{owner}"));
         let kind = owner.map_or(Kind::Function, |_| Kind::Method);
         let (signature, ext) = Self::signature(&types, f, &scope);
@@ -233,7 +234,7 @@ impl<'a> Conversion<'a> {
         let symbol = Symbol {
             signature: Some(signature),
             location: object.location(self.names.package()),
-            ..Self::symbol(object.page, &id, kind, &parent, &object.docs())
+            ..Self::symbol(page, &id, kind, &parent, object.docs())
         };
         let Some(_) = owner else {
             let type_params = Self::type_params(&types, &f.tparams, &scope);
@@ -259,15 +260,15 @@ impl<'a> Conversion<'a> {
     /// A constant or variable. Without a type, its type is the untyped kind of its literal. A
     /// variable whose value is a function literal has that function's signature instead, and its
     /// body is not kept, so editing the body is not an API change.
-    fn value(&self, object: &Object<'_>, v: &ValueDecl) -> Symbol {
-        let (types, path) = (self.types(object), object.page.path());
+    fn value(&self, page: &Package, object: &Object, v: &ValueDecl) -> Symbol {
+        let (types, path) = (self.types(object), object.page_path());
         let kind = if v.kind == "const" {
             Kind::Constant
         } else {
             Kind::Variable
         };
         let id = format!("{path}.{}", v.name);
-        let base = Self::symbol(object.page, &id, kind, path, &object.value_docs());
+        let base = Self::symbol(page, &id, kind, path, object.value_docs());
         let value = match Func::literal(&v.value) {
             Some(func) => {
                 let (signature, ext) = Self::signature(&types, &func, &[]);

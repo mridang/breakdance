@@ -2,7 +2,7 @@
 //! that wrote it, and the page is read by that generator's folder under `parsers`.
 
 use super::convert::Conversion;
-use super::parsers::pkgsite::page::Package;
+use super::parsers::pkgsite;
 use crate::adapters::InputFormat;
 use crate::base::parser::LanguageParser;
 use crate::model::Snapshot;
@@ -48,7 +48,7 @@ pub fn adapt_html(pages: &[&str]) -> Result<Snapshot> {
     let pages = pages
         .iter()
         .map(|text| match Generator::of(text) {
-            Generator::Pkgsite => Package::read(text),
+            Generator::Pkgsite => pkgsite::page::read(text),
         })
         .collect::<Result<Vec<_>>>()?;
     Ok(Conversion::new(&pages).snapshot())
