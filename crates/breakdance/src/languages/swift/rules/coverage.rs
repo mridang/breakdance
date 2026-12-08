@@ -1,9 +1,11 @@
 //! The Swift reading of the complete comparison: the field changes that the named Swift rules
 //! allow are safe here too, so the two never disagree about a change.
 
+use super::facts::api::SwiftChange;
 use super::facts::member::Member;
-use crate::ir::rules::core::change::SymbolPair;
+use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::field::{Field, FieldChange};
+use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::rules::core::unexplained::{Coverage, Generic};
 
 /// The Swift coverage of the complete comparison. It pairs symbols by qualified name, the way the
@@ -12,6 +14,16 @@ use crate::ir::rules::core::unexplained::{Coverage, Generic};
 pub(crate) struct Swift;
 
 impl Coverage for Swift {
+    /// The same pairs the named rules compare, so a defaulted addition is compared, not removed.
+    fn pairs(change: &Change) -> Vec<SymbolPair<'_>> {
+        change.pairs_with_successors()
+    }
+
+    /// The removals OBJECT_DECLARATION_REMOVED reports, so a symbol it leaves out is left out here.
+    fn removed(change: &Change) -> Vec<&Symbol> {
+        change.unpublished_without_successors()
+    }
+
     /// Only an `open` symbol can be subclassed or overridden outside its module, so gaining
     /// `final` breaks nothing when the old symbol was not `open`. Every other difference is judged
     /// by the generic rules.

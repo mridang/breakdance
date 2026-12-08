@@ -6,12 +6,21 @@ use super::pair::SwiftPair;
 use super::param::ParamPair;
 use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::param::Param;
 use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::vocab::SymbolKind;
 
 /// The Swift reading of a change. A symbol is public API when it is public and every ancestor is
 /// public too, which is what SwiftPM's diagnose counts.
 pub(crate) trait SwiftChange {
+    /// The public pairs by qualified name, plus each old callable that a defaulted addition renamed
+    /// paired with its successor (see [`successor_of`]), in qualified-name order.
+    fn pairs_with_successors(&self) -> Vec<SymbolPair<'_>>;
+
+    /// The public symbols of the old snapshot that are gone, leaving out each old callable that a
+    /// successor takes over.
+    fn unpublished_without_successors(&self) -> Vec<&Symbol>;
+
     /// The hits `found` gives for each symbol that is public API on both sides.
     fn pair_hits<'a, H: IntoIterator<Item = Hit>>(
         &'a self,
@@ -39,11 +48,39 @@ pub(crate) trait SwiftChange {
 }
 
 impl SwiftChange for Change {
+    fn pairs_with_successors(&self) -> Vec<SymbolPair<'_>> {
+        let successors = self
+            .old()
+            .symbols_by_name()
+            .into_iter()
+            .filter(|old| self.old().is_public(old.qualified()))
+            .filter_map(|old| {
+                Some(SymbolPair {
+                    old,
+                    new: successor_of(self, old)?,
+                })
+            });
+        let mut pairs: Vec<SymbolPair<'_>> = self
+            .public_pairs_by_name()
+            .into_iter()
+            .chain(successors)
+            .collect();
+        pairs.sort_by(|a, b| a.old.qualified().cmp(b.old.qualified()));
+        pairs
+    }
+
+    fn unpublished_without_successors(&self) -> Vec<&Symbol> {
+        self.unpublished_by_name()
+            .into_iter()
+            .filter(|old| successor_of(self, old).is_none())
+            .collect()
+    }
+
     fn pair_hits<'a, H: IntoIterator<Item = Hit>>(
         &'a self,
         found: impl Fn(SymbolPair<'a>) -> H,
     ) -> Vec<Hit> {
-        self.public_pairs_by_name()
+        self.pairs_with_successors()
             .into_iter()
             .flat_map(found)
             .collect()
@@ -93,3 +130,52 @@ impl SwiftChange for Change {
         })
     }
 }
+
+/// The new callable that takes over a public old callable whose qualified name is gone. Swift names
+/// a method by its argument labels, so `stop(down:)` becomes `stop(down:removeOrphans:)` when a
+/// parameter with a default is added: every existing call still compiles. The successor is the one
+/// callable of the same container and base name whose labels are the old labels followed by more,
+/// with every extra parameter defaulted. A protocol requirement is never taken over, because its
+/// conformers must change. An `open` member, or a member of an `open` class, is never taken over,
+/// because a subclass may override the old signature. When several callables match, none is taken,
+/// so the removal stays.
+fn successor_of<'a>(change: &'a Change, old: &Symbol) -> Option<&'a Symbol> {
+    let container = old.parent().and_then(|parent| change.old().get(parent));
+    let is_protocol_member = container.is_some_and(Symbol::is_interface);
+    let is_overridable = old.is_open() || container.is_some_and(Symbol::is_open);
+    if !old.is_callable()
+        || is_protocol_member
+        || is_overridable
+        || change.new().declares(old.qualified())
+        || !change.old().is_public(old.qualified())
+    {
+        return None;
+    }
+    let labels = old.labels()?;
+    let mut takers = change.new().symbols().iter().filter(|new| {
+        new.is_callable()
+            && new.name() == old.name()
+            && new.parent() == old.parent()
+            && !change.old().declares(new.qualified())
+            && change.new().is_public(new.qualified())
+            && extends_with_defaults(&labels, new)
+    });
+    let taker = takers.next()?;
+    takers.next().is_none().then_some(taker)
+}
+
+/// Whether the callable has the labels `old` followed by more, and every parameter after them has a
+/// default value, so a caller written for `old` still compiles.
+fn extends_with_defaults(old: &[String], new: &Symbol) -> bool {
+    new.labels()
+        .is_some_and(|labels| labels.len() > old.len() && labels.starts_with(old))
+        && new
+            .params()
+            .iter()
+            .skip(old.len())
+            .all(|param: &Param| param.is_optional())
+}
+
+#[cfg(test)]
+#[path = "api.test.rs"]
+mod tests;
