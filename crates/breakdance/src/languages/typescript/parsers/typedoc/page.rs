@@ -5,9 +5,9 @@
 //! and `Super` are views that give those values their TypeScript meaning.
 
 use super::doc::{Doc, Labels};
-use super::signature::SigText;
 use crate::base::html::spec::{Field, Member, PageSpec, PageValues, Read, Record, Section, Values};
 use crate::base::html::{Node, Page};
+use crate::languages::typescript::signature::SigText;
 use crate::model::{Kind, Visibility};
 
 /// Containers whose content belongs to a member of the page, not to the page itself.

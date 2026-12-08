@@ -7,7 +7,8 @@
 
 use super::item::{Item, Place};
 use super::page::{DartPage, PageKind, Row, TypeText};
-use super::types::Types;
+use crate::languages::dart::parser::Generator;
+use crate::languages::dart::types::Types;
 use crate::model::{Location, Unresolved};
 use anyhow::{Result, anyhow, bail};
 use std::collections::{BTreeMap, BTreeSet};
@@ -45,7 +46,12 @@ impl Site {
         if texts.is_empty() {
             bail!("no dart HTML pages given");
         }
-        let pages: Vec<DartPage> = texts.iter().map(|text| DartPage::read(text)).collect();
+        let pages: Vec<DartPage> = texts
+            .iter()
+            .map(|text| match Generator::of(text) {
+                Generator::Dartdoc => DartPage::read(text),
+            })
+            .collect();
         let package = pages
             .iter()
             .find_map(DartPage::package)
