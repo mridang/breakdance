@@ -1,10 +1,10 @@
 use super::*;
 
 #[test]
-fn the_only_input_format_is_html() {
+fn the_input_formats_are_html_and_json() {
     assert_eq!(InputFormat::parse("html").unwrap(), InputFormat::Html);
+    assert_eq!(InputFormat::parse("json").unwrap(), InputFormat::Json);
     assert!(InputFormat::parse("xml").is_err());
-    assert!(InputFormat::parse("json").is_err());
 }
 
 #[test]

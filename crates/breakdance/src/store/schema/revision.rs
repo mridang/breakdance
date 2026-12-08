@@ -21,7 +21,7 @@ pub(super) fn revision_table() -> TableCreateStatement {
             ColumnDef::new(Revision::SourceFormat)
                 .text()
                 .not_null()
-                .check(Expr::col(Revision::SourceFormat).is_in(["html", "xml"])),
+                .check(Expr::col(Revision::SourceFormat).is_in(["html", "json", "xml"])),
         )
         .col(text(Revision::Tool))
         .col(text(Revision::CreatedAt))

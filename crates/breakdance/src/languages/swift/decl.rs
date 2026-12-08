@@ -2,7 +2,7 @@
 //! modifiers before it, the attributes, the generic parameters and the `where` clause, a
 //! callable's parameters and tail, and the type or value a property, alias or case writes.
 
-use super::parsers::docc_html::page::Token;
+use super::model::Token;
 use super::types::Types;
 use crate::base::html::collapse_whitespace;
 use crate::model::{Param, ParamKind, TypeParam, TypeRef};
