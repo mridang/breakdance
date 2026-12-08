@@ -110,7 +110,7 @@ below assume this repository is checked out at `$SUPER_AST`. Sample outputs are 
 | Python | mkdocstrings-python pages | a mkdocs site with the Python handler | HTML |
 | Ruby | YARD `doc` or RDoc 8 Aliki theme (`rdoc`) | sources | HTML |
 | TypeScript | TypeDoc `--html` | sources + tsconfig | HTML |
-| Go | pkgsite HTML (`golang.org/x/pkgsite` v0.7.0, pkg.go.dev layout) | module served locally | HTML |
+| Go | pkgsite HTML (`golang.org/x/pkgsite` v0.7.0, pkg.go.dev layout), or gopages HTML (`github.com/johnstarich/go/gopages` v0.1.29) | module served locally, or a gopages output directory | HTML |
 | Rust | HTML of stable `cargo doc` | a lib crate | HTML |
 | Swift | DocC HTML pages, or the render JSON of a `.doccarchive` | a buildable SwiftPM package | HTML or JSON |
 | Dart | `dart doc` | `dart pub get` done | HTML |
@@ -189,6 +189,8 @@ curl "http://localhost:8087/<module path>" > pkg.html    # one page per package;
 breakdance import go pkg.html
 ```
 Pages are the only input. pkgsite shows only exported API, so unexported types are not seen (see `crates/breakdance/src/languages/go/mod.rs`).
+
+gopages writes the old godoc templates as static files. Point `breakdance import go` at its output directory and it reads each `pkg/<import path>/index.html` package page; directory listings, source pages and template assets are skipped. A command (`Command <binary>`) links none of its files, so its import path is not on the page and it is skipped.
 The host GOOS/GOARCH decides what pkgsite sees; run once per target platform if the API differs.
 
 ### Rust
