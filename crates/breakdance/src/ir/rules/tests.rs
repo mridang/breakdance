@@ -32,10 +32,10 @@ fn every_language_has_unique_rule_ids_and_the_shared_removal_rule_unless_it_opts
 }
 
 #[test]
-fn go_runs_its_own_thirteen_rules_with_unique_ids() {
+fn go_runs_its_own_fourteen_rules_with_unique_ids() {
     let rules = for_language("go").unwrap();
     let ids: Vec<&str> = rules.iter().map(|r| r.id()).collect();
-    assert_eq!(ids.len(), 13);
+    assert_eq!(ids.len(), 14);
     let mut unique = ids.clone();
     unique.sort();
     unique.dedup();
