@@ -13,6 +13,7 @@ mod promoted_field_ambiguous;
 mod return_type_changed;
 mod struct_field_added;
 mod struct_not_comparable;
+mod struct_tag_name_changed;
 pub use crate::ir::rules::core::query;
 mod type_interface_removed;
 
@@ -29,6 +30,7 @@ use promoted_field_ambiguous::PromotedFieldAmbiguous;
 use return_type_changed::ReturnTypeChanged;
 use struct_field_added::StructFieldAdded;
 use struct_not_comparable::StructNotComparable;
+use struct_tag_name_changed::StructTagNameChanged;
 use type_interface_removed::TypeInterfaceRemoved;
 
 /// Returns the Go breaking-change rules, in the order they are checked.
@@ -46,6 +48,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(InterfaceMethodAdded),
         Box::new(StructFieldAdded),
         Box::new(StructNotComparable),
+        Box::new(StructTagNameChanged),
         Box::new(PromotedFieldAmbiguous),
     ]
 }

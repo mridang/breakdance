@@ -24,6 +24,7 @@ fn the_rules_are_the_apidiff_breakages_in_order() {
             "INTERFACE_METHOD_ADDED",
             "STRUCT_FIELD_ADDED",
             "STRUCT_NOT_COMPARABLE",
+            "STRUCT_TAG_NAME_CHANGED",
             "PROMOTED_FIELD_AMBIGUOUS",
         ]
     );
@@ -274,6 +275,46 @@ fn a_promoted_field_that_two_embedded_types_share_is_flagged_as_ambiguous() {
             && f.severity == Severity::Breaking
             && f.message
                 == "public example.com/apidiff_promoted.Tag has an ambiguous promoted field Name"),
+        "{findings:?}"
+    );
+}
+
+/// A field whose `json` name changes is read and written under a different key, so a document that
+/// uses the old key is ignored. It is breaking.
+#[test]
+fn a_renamed_json_tag_on_a_public_field_is_flagged() {
+    let old = struct_page(
+        r##"<span id="Item.FrameOptions" data-kind="field">	FrameOptions <a href="/builtin#string">string</a> `json:"x-frame-options,omitempty"`
+</span>"##,
+    );
+    let new = struct_page(
+        r##"<span id="Item.FrameOptions" data-kind="field">	FrameOptions <a href="/builtin#string">string</a> `json:"frame-options,omitempty"`
+</span>"##,
+    );
+    let findings = html_findings(&[&old], &[&new]);
+    assert!(
+        findings.iter().any(|f| f.rule == "STRUCT_TAG_NAME_CHANGED"
+            && f.severity == Severity::Breaking
+            && f.message
+                == "public example.com/apidiff_struct.Item.FrameOptions changed its json name x-frame-options -> frame-options"),
+        "{findings:?}"
+    );
+}
+
+/// Changing only the options of a tag keeps the name, so nothing that reads the field breaks.
+#[test]
+fn a_tag_option_change_alone_is_not_flagged() {
+    let old = struct_page(
+        r##"<span id="Item.Title" data-kind="field">	Title <a href="/builtin#string">string</a> `json:"title"`
+</span>"##,
+    );
+    let new = struct_page(
+        r##"<span id="Item.Title" data-kind="field">	Title <a href="/builtin#string">string</a> `json:"title,omitempty"`
+</span>"##,
+    );
+    let findings = html_findings(&[&old], &[&new]);
+    assert!(
+        findings.iter().all(|f| f.rule != "STRUCT_TAG_NAME_CHANGED"),
         "{findings:?}"
     );
 }
