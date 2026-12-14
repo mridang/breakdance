@@ -7,7 +7,7 @@ id	label
 06-public-to-private	BREAKING
 07-removed-class	BREAKING
 08-added-public-method	COMPATIBLE
-09-default-value-changed	COMPATIBLE
+09-default-value-changed	BREAKING
 10-removed-constant	BREAKING
 11-superclass-changed	BREAKING
 12-added-private-method	COMPATIBLE

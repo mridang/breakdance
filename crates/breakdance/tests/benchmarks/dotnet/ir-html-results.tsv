@@ -16,5 +16,5 @@ id	label	pred	outcome	note
 15-class-made-sealed	BREAKING	BREAKING	TP	
 16-parameter-type-changed	BREAKING	BREAKING	TP	
 17-internal-type-changed	COMPATIBLE	NOT_BREAKING	TN	
-18-return-type-changed	COMPATIBLE	NOT_BREAKING	TN	re-measured 2026-12-05: review-severity finding only, not breaking
+18-return-type-changed	BREAKING	BREAKING	TP	RELABELLED BREAKING (label was review): int to long changes the method signature, so an assembly built against the old version throws MissingMethodException
 19-generic-constraint-added	BREAKING	BREAKING	TP	

@@ -15,5 +15,5 @@
 15-class-made-sealed	breaking	Lib.Widget
 16-parameter-type-changed	breaking	Lib.Widget#Run(System.Int32)
 17-internal-type-changed	none	-
-18-return-type-changed	review	Lib.Widget#Count()
+18-return-type-changed	breaking	Lib.Widget#Count()
 19-generic-constraint-added	breaking	Lib.Box`1

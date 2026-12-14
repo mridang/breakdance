@@ -6,6 +6,21 @@ only repeated when the code under test changes. Each row names where the result 
 Counts are TP (breaking change caught), FN (breaking change missed), FP (false alarm) and TN
 (non-breaking case left alone). "IR" is the typed rules over the IR (`breakdance ir check`).
 
+## Relabels of 2026-12-14: one severity per rule
+
+Every rule now has one severity in all languages. Two cases changed with it, so their labels changed.
+Only the .NET and Ruby cases were run again.
+
+| Language | Cases | Caught | Missed | False alarms | Clean |
+| --- | --- | --- | --- | --- | --- |
+| .NET | 19 | 15 | 0 | 0 | 4 |
+| Ruby | 22 | 13 | 1 | 0 | 8 |
+
+- **.NET, `18-return-type-changed`:** now breaking. An assembly built against `int Count()` throws
+  `MissingMethodException` against `long Count()`.
+- **Ruby, `09-default-value-changed`:** now breaking. A caller that omits the argument gets another
+  value. The call does not fail, so the change is one of behavior.
+
 ## Run of 2026-12-05: PHP and rule parity
 
 PHP is scored on the 394 Roave cases in `tests/benchmarks/php/` (see `roave-metrics.md`). Each case is
