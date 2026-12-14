@@ -92,7 +92,7 @@ fn reordering_type_parameters_is_breaking() {
 }
 
 #[test]
-fn a_constraint_only_change_shows_the_bound_on_the_new_side_only() {
+fn a_constraint_only_change_is_left_to_the_constraint_rules() {
     let param = |bounds: Vec<_>| TypeParam {
         name: "T".into(),
         bounds,
@@ -103,10 +103,5 @@ fn a_constraint_only_change_shows_the_bound_on_the_new_side_only() {
     let mut new = fixture();
     sym(&mut old, RESPONSE).type_params = vec![param(vec![])];
     sym(&mut new, RESPONSE).type_params = vec![param(vec![ty(TRANSPORT)])];
-    let finding = only_one(&of("GENERIC_PARAMETERS_CHANGED", &old, &new)).clone();
-    assert_eq!(finding.facts.before.as_deref(), Some("T"));
-    assert_eq!(
-        finding.facts.after.as_deref(),
-        Some("T: Demo.Lib.ITransport")
-    );
+    assert!(of("GENERIC_PARAMETERS_CHANGED", &old, &new).is_empty());
 }
