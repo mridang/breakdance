@@ -66,3 +66,25 @@ fn a_new_optional_parameter_gives_no_finding() {
     ])]);
     assert!(run(&ParameterRequiredAdded, &old, &new).is_empty());
 }
+
+#[test]
+fn a_changed_default_names_the_parameter_and_both_defaults() {
+    use breakdance::ir::taxonomy::Code;
+    let old = package(vec![f(vec![param(
+        "a",
+        Model::Positional,
+        true,
+        Some("1"),
+    )])]);
+    let new = package(vec![f(vec![param(
+        "a",
+        Model::Positional,
+        true,
+        Some("2"),
+    )])]);
+    let findings = run(&ParameterDefaultChanged, &old, &new);
+    assert_eq!(findings[0].facts.code, Code::DefaultChanged);
+    assert_eq!(findings[0].facts.parameter.as_deref(), Some("a"));
+    assert_eq!(findings[0].facts.before.as_deref(), Some("1"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("2"));
+}

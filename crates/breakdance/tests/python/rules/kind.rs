@@ -36,3 +36,14 @@ fn an_unchanged_parameter_list_gives_no_finding() {
     )]);
     assert!(run(&ObjectKindChanged, &old, &old).is_empty());
 }
+
+#[test]
+fn a_kind_change_carries_the_griffe_kinds_before_and_after() {
+    use breakdance::ir::taxonomy::Code;
+    let old = package(vec![function("pkg.f", Kind::Function, "pkg", vec![], None)]);
+    let new = package(vec![member("pkg.f", Kind::Field, "pkg")]);
+    let findings = run(&ObjectKindChanged, &old, &new);
+    assert_eq!(findings[0].facts.code, Code::DeclarationKindChanged);
+    assert_eq!(findings[0].facts.before.as_deref(), Some("function"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("attribute"));
+}

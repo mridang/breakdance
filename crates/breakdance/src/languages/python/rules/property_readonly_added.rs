@@ -30,7 +30,7 @@ impl Compare for PropertyReadonlyAdded {
                     || pair.is_attribute()
             })
             .filter(|pair| !pair.old.has_modifier("readonly") && pair.new.has_modifier("readonly"))
-            .map(|pair| Hit::named(pair.new))
+            .map(|pair| Hit::named(pair.new).modifier("read-only"))
             .collect()
     }
 }

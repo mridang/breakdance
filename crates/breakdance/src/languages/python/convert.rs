@@ -267,7 +267,7 @@ impl<'a> Converter<'a> {
                 )
                 .apply(s)
         });
-        SnapshotBuilder::new("python", &self.roots.join(","))
+        SnapshotBuilder::new("python", self.package())
             .source(SourceInfo {
                 tool: tool.into(),
                 tool_version: None,
@@ -306,6 +306,15 @@ impl<'a> Converter<'a> {
             Some(rest) => format!("{scope}.{first}.{rest}"),
             None => format!("{scope}.{first}"),
         })
+    }
+
+    /// The name of the analysed package: its root module when there is one root. Several roots
+    /// name no single package, so the snapshot leaves the package empty.
+    fn package(&self) -> &str {
+        match self.roots.as_slice() {
+            [only] => only,
+            _ => "",
+        }
     }
 
     /// Whether `root` is the root of an analysed module.

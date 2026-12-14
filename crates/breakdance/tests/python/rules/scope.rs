@@ -80,3 +80,60 @@ fn an_instance_attribute_that_becomes_a_class_attribute_gives_no_finding() {
     let new = package(vec![class("pkg.C", "pkg"), attribute(&["static"])]);
     assert!(run(&MemberStaticRemoved, &old, &new).is_empty());
 }
+
+#[test]
+fn each_scope_direction_names_the_modifier_and_the_scope_words() {
+    use breakdance::ir::taxonomy::Code;
+    let findings = run(
+        &MemberStaticAdded,
+        &with(method(&[])),
+        &with(method(&["static"])),
+    );
+    assert_eq!(findings[0].facts.code, Code::ModifierAdded);
+    assert_eq!(findings[0].facts.modifier.as_deref(), Some("static"));
+    assert_eq!(findings[0].facts.before.as_deref(), Some("instance"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("static"));
+
+    let findings = run(
+        &MemberStaticAdded,
+        &with(method(&[])),
+        &with(method(&["classmethod"])),
+    );
+    assert_eq!(findings[0].facts.code, Code::ModifierAdded);
+    assert_eq!(findings[0].facts.modifier.as_deref(), Some("classmethod"));
+
+    let findings = run(
+        &MemberStaticAdded,
+        &with(method(&["static"])),
+        &with(method(&["classmethod"])),
+    );
+    assert_eq!(findings[0].facts.code, Code::ModifierRemoved);
+    assert_eq!(findings[0].facts.modifier.as_deref(), Some("static"));
+    assert_eq!(findings[0].facts.before.as_deref(), Some("static"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("classmethod"));
+
+    let findings = run(
+        &MemberStaticAdded,
+        &with(method(&["classmethod"])),
+        &with(method(&["static"])),
+    );
+    assert_eq!(findings[0].facts.code, Code::ModifierAdded);
+    assert_eq!(findings[0].facts.modifier.as_deref(), Some("static"));
+
+    let findings = run(
+        &MemberStaticRemoved,
+        &with(method(&["static"])),
+        &with(method(&[])),
+    );
+    assert_eq!(findings[0].facts.code, Code::ModifierRemoved);
+    assert_eq!(findings[0].facts.modifier.as_deref(), Some("static"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("instance"));
+
+    let findings = run(
+        &MemberStaticRemoved,
+        &with(method(&["classmethod"])),
+        &with(method(&[])),
+    );
+    assert_eq!(findings[0].facts.code, Code::ModifierRemoved);
+    assert_eq!(findings[0].facts.modifier.as_deref(), Some("classmethod"));
+}

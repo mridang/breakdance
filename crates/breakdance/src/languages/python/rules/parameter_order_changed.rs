@@ -20,6 +20,6 @@ impl Compare for ParameterOrderChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        PyChange::of(change).param_hits(ParamChange::moved)
+        PyChange::of(change).param_hits(Code::ParameterMoved, ParamChange::moved)
     }
 }

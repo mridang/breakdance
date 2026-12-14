@@ -1,11 +1,12 @@
 //! A change as Griffe's diff reads it: the containers it recurses into, the public members it
 //! compares, and the canonical names of the bases of a class.
 
-use super::param::ParamChange;
+use super::param::{ParamChange, ParamDetail};
 use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::side::Side;
 use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::taxonomy::Code;
 use crate::ir::vocab::SymbolKind;
 use std::collections::HashSet;
 
@@ -50,27 +51,31 @@ impl<'a> PyChange<'a> {
             .collect()
     }
 
-    /// One hit at the new member for each detail that `grade` finds on a pair `keep` accepts.
-    pub(crate) fn hits<D: IntoIterator<Item = String>>(
+    /// The hits each pair `keep` accepts gives, built by `grade` from the pair.
+    pub(crate) fn hits(
         &self,
         keep: fn(&MemberPair<'a>) -> bool,
-        grade: impl Fn(&MemberPair<'a>) -> D,
+        grade: impl Fn(&MemberPair<'a>) -> Vec<Hit>,
     ) -> Vec<Hit> {
         self.pairs()
             .into_iter()
             .filter(keep)
-            .flat_map(|pair| {
-                grade(&pair)
-                    .into_iter()
-                    .map(move |detail| Hit::about(pair.new, detail))
-            })
+            .flat_map(|pair| grade(&pair))
             .collect()
     }
 
-    /// One hit at the new function for each parameter detail `detail` reports on a function pair.
-    pub(crate) fn param_hits(&self, detail: fn(&ParamChange<'a>) -> Vec<String>) -> Vec<Hit> {
+    /// One hit at the new function for each parameter `detail` reports on a function pair, with
+    /// the parameter and the change `code` names.
+    pub(crate) fn param_hits(
+        &self,
+        code: Code,
+        detail: fn(&ParamChange<'a>) -> Vec<ParamDetail>,
+    ) -> Vec<Hit> {
         self.hits(MemberPair::is_function, |pair| {
             detail(&ParamChange::new(pair.old.params(), pair.new.params()))
+                .into_iter()
+                .map(|found| found.hit(pair.new, code))
+                .collect()
         })
     }
 
@@ -217,9 +222,9 @@ impl<'a> MemberPair<'a> {
         self.kinds.0 != self.kinds.1
     }
 
-    /// The change of kind as `old -> new`, in Griffe's words.
-    pub(crate) fn kind_transition(&self) -> String {
-        format!("{} -> {}", self.kinds.0, self.kinds.1)
+    /// The Griffe kinds of the old and the new member, in Griffe's words.
+    pub(crate) fn kinds(&self) -> (&'static str, &'static str) {
+        self.kinds
     }
 
     /// Whether both sides are functions.

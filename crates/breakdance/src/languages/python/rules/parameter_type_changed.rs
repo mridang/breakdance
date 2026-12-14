@@ -21,6 +21,6 @@ impl Compare for ParameterTypeChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        PyChange::of(change).param_hits(ParamChange::type_changed)
+        PyChange::of(change).param_hits(Code::ParameterTypeChanged, ParamChange::type_changed)
     }
 }

@@ -48,3 +48,15 @@ fn a_function_missing_from_the_new_snapshot_is_not_a_pair() {
     let new = without(&old, "pkg.f");
     assert!(run(&ParameterDeclarationRemoved, &old, &new).is_empty());
 }
+
+#[test]
+fn a_changed_parameter_type_names_the_parameter_and_both_types() {
+    use breakdance::ir::taxonomy::Code;
+    let old = package(vec![f(vec![annotated("a", "int")])]);
+    let new = package(vec![f(vec![annotated("a", "str")])]);
+    let findings = run(&ParameterTypeChanged, &old, &new);
+    assert_eq!(findings[0].facts.code, Code::ParameterTypeChanged);
+    assert_eq!(findings[0].facts.parameter.as_deref(), Some("a"));
+    assert_eq!(findings[0].facts.before.as_deref(), Some("int"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("str"));
+}

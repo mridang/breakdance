@@ -23,7 +23,7 @@ impl Compare for ClassFinalAdded {
             .into_iter()
             .filter(|pair| pair.is_class())
             .filter(|pair| !pair.old.has_modifier("final") && pair.new.has_modifier("final"))
-            .map(|pair| Hit::named(pair.new))
+            .map(|pair| Hit::named(pair.new).modifier("final"))
             .collect()
     }
 }

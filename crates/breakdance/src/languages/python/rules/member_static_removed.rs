@@ -22,9 +22,13 @@ impl Compare for MemberStaticRemoved {
         let py = PyChange::of(change);
         let methods = py.hits(MemberPair::is_function, |pair| {
             Scope::change(pair, |scope| scope == Scope::Instance)
+                .into_iter()
+                .collect()
         });
         let attributes = py.hits(MemberPair::is_attribute, |pair| {
             Scope::change(pair, |scope| scope == Scope::Instance)
+                .into_iter()
+                .collect()
         });
         methods.into_iter().chain(attributes).collect()
     }

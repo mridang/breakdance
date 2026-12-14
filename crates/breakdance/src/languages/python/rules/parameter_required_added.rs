@@ -19,6 +19,6 @@ impl Compare for ParameterRequiredAdded {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        PyChange::of(change).param_hits(ParamChange::added_required)
+        PyChange::of(change).param_hits(Code::ParameterAdded, ParamChange::added_required)
     }
 }

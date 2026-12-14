@@ -31,3 +31,12 @@ fn an_enum_member_with_the_same_number_written_another_way_gives_no_finding() {
 fn an_enum_member_whose_value_is_not_a_literal_gives_no_finding() {
     assert!(run(&EnumMemberValueChanged, &with("auto()"), &with("1")).is_empty());
 }
+
+#[test]
+fn a_changed_enum_value_carries_the_old_and_new_value() {
+    use breakdance::ir::taxonomy::Code;
+    let findings = run(&EnumMemberValueChanged, &with("1"), &with("2"));
+    assert_eq!(findings[0].facts.code, Code::ValueChanged);
+    assert_eq!(findings[0].facts.before.as_deref(), Some("1"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("2"));
+}

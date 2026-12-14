@@ -19,6 +19,6 @@ impl Compare for ParameterRequiredChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        PyChange::of(change).param_hits(ParamChange::became_required)
+        PyChange::of(change).param_hits(Code::ParameterMadeRequired, ParamChange::became_required)
     }
 }

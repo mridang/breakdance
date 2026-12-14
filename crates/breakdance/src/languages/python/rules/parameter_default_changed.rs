@@ -18,6 +18,6 @@ impl Compare for ParameterDefaultChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        PyChange::of(change).param_hits(ParamChange::default_changed)
+        PyChange::of(change).param_hits(Code::DefaultChanged, ParamChange::default_changed)
     }
 }

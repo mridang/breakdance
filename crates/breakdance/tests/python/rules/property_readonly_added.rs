@@ -52,3 +52,12 @@ fn a_field_that_becomes_read_only_is_one_finding() {
 fn a_field_already_read_only_gives_no_finding() {
     assert!(run(&PropertyReadonlyAdded, &field(true), &field(true)).is_empty());
 }
+
+#[test]
+fn a_read_only_property_names_the_read_only_modifier() {
+    use breakdance::ir::taxonomy::Code;
+    let findings = run(&PropertyReadonlyAdded, &with(false), &with(true));
+    assert_eq!(findings[0].facts.code, Code::ModifierAdded);
+    assert_eq!(findings[0].facts.modifier.as_deref(), Some("read-only"));
+    assert_eq!(findings[0].facts.name, "p");
+}

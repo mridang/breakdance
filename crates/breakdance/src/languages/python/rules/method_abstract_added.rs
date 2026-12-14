@@ -29,7 +29,7 @@ impl Compare for MethodAbstractAdded {
             .filter_map(|pair| {
                 let owner = change.old().parent_of(pair.old)?;
                 let container = Container::of(owner)?;
-                Some(Hit::about(pair.new, container.detail(owner.qualified())))
+                Some(Hit::about(pair.new, container.detail(owner.qualified())).modifier("abstract"))
             })
             .collect()
     }

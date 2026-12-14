@@ -13,13 +13,15 @@ impl Compare for MemberStaticAdded {
         id: "MEMBER_STATIC_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
-        codes: &[Code::ModifierAdded],
+        codes: &[Code::ModifierAdded, Code::ModifierRemoved],
         message: "member {symbol} changed scope: {detail}",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         PyChange::of(change).hits(MemberPair::is_function, |pair| {
             Scope::change(pair, |scope| scope != Scope::Instance)
+                .into_iter()
+                .collect()
         })
     }
 }

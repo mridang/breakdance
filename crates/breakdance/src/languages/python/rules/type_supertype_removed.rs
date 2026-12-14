@@ -21,6 +21,11 @@ impl Compare for TypeSupertypeRemoved {
 
     fn hits(change: &Change) -> Vec<Hit> {
         let py = PyChange::of(change);
-        py.hits(MemberPair::is_class, |pair| py.removed_bases(pair))
+        py.hits(MemberPair::is_class, |pair| {
+            py.removed_bases(pair)
+                .into_iter()
+                .map(|base| Hit::about(pair.new, base.clone()).before(base))
+                .collect()
+        })
     }
 }

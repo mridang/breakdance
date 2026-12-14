@@ -21,6 +21,9 @@ impl Compare for ObjectKindChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        PyChange::of(change).hits(MemberPair::kind_changed, |pair| [pair.kind_transition()])
+        PyChange::of(change).hits(MemberPair::kind_changed, |pair| {
+            let (before, after) = pair.kinds();
+            vec![Hit::about(pair.new, format!("{before} -> {after}")).change(before, after)]
+        })
     }
 }

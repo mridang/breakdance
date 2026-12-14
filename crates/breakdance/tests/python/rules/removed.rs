@@ -42,3 +42,20 @@ fn removing_a_class_reports_the_class_and_not_its_members() {
     let symbols: Vec<&str> = findings.iter().map(|f| f.symbol.as_str()).collect();
     assert_eq!(symbols, ["pkg.C"]);
 }
+
+#[test]
+fn a_removed_method_carries_its_code_name_kind_owner_and_package() {
+    let old = package(vec![class("pkg.C", "pkg"), method("pkg.C", "m")]);
+    let new = package(vec![class("pkg.C", "pkg")]);
+    let findings = run(&ObjectDeclarationRemoved, &old, &new);
+    let facts = &findings[0].facts;
+    assert_eq!(
+        facts.code,
+        breakdance::ir::taxonomy::Code::DeclarationRemoved
+    );
+    assert_eq!(facts.kind, "method");
+    assert_eq!(facts.name, "m");
+    assert_eq!(facts.owner.as_deref(), Some("pkg.C"));
+    assert_eq!(facts.package.as_deref(), Some("pkg"));
+    assert_eq!(facts.namespace.as_deref(), Some("pkg"));
+}

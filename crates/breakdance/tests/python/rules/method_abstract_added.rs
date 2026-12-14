@@ -48,3 +48,17 @@ fn a_method_already_abstract_gives_no_finding() {
     );
     assert!(findings.is_empty());
 }
+
+#[test]
+fn an_abstract_method_finding_names_the_abstract_modifier() {
+    use breakdance::ir::taxonomy::Code;
+    let findings = run(
+        &MethodAbstractAdded,
+        &with(&["ABC"], &[]),
+        &with(&["ABC"], &["abstract"]),
+    );
+    assert_eq!(findings[0].facts.code, Code::ModifierAdded);
+    assert_eq!(findings[0].facts.modifier.as_deref(), Some("abstract"));
+    assert_eq!(findings[0].facts.name, "m");
+    assert_eq!(findings[0].facts.kind, "method");
+}

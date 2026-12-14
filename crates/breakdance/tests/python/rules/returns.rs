@@ -118,3 +118,31 @@ fn a_return_annotation_changed_from_int_to_str_is_breaking() {
     let new = adapt_html(&[&page]).unwrap();
     assert!(!run(&ReturnTypeChanged, &old, &new).is_empty());
 }
+
+#[test]
+fn a_return_change_carries_the_old_and_new_text_and_none_for_a_removed_one() {
+    use breakdance::ir::taxonomy::Code;
+    let old = package(vec![function(
+        "pkg.f",
+        Kind::Function,
+        "pkg",
+        vec![],
+        Some("int"),
+    )]);
+    let removed = package(vec![function("pkg.f", Kind::Function, "pkg", vec![], None)]);
+    let findings = run(&ReturnTypeChanged, &old, &removed);
+    assert_eq!(findings[0].facts.code, Code::ReturnTypeChanged);
+    assert_eq!(findings[0].facts.before.as_deref(), Some("int"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("(none)"));
+
+    let changed = package(vec![function(
+        "pkg.f",
+        Kind::Function,
+        "pkg",
+        vec![],
+        Some("str"),
+    )]);
+    let findings = run(&ReturnTypeChanged, &old, &changed);
+    assert_eq!(findings[0].facts.before.as_deref(), Some("int"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("str"));
+}

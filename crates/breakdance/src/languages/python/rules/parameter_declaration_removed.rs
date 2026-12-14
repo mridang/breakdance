@@ -20,6 +20,6 @@ impl Compare for ParameterDeclarationRemoved {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        PyChange::of(change).param_hits(ParamChange::removed)
+        PyChange::of(change).param_hits(Code::ParameterRemoved, ParamChange::removed)
     }
 }

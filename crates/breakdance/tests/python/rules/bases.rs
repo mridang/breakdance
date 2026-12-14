@@ -61,3 +61,15 @@ fn an_added_base_gives_no_finding() {
     let new = package(vec![both]);
     assert!(run(&TypeSupertypeRemoved, &old, &new).is_empty());
 }
+
+#[test]
+fn a_removed_base_is_the_before_value_of_a_parent_removed_finding() {
+    let old = package(vec![with_base("ValueError")]);
+    let new = package(vec![class("pkg.C", "pkg")]);
+    let findings = run(&TypeSupertypeRemoved, &old, &new);
+    let facts = &findings[0].facts;
+    assert_eq!(facts.code, breakdance::ir::taxonomy::Code::ParentRemoved);
+    assert_eq!(facts.before.as_deref(), Some("ValueError"));
+    assert_eq!(facts.kind, "class");
+    assert_eq!(facts.name, "C");
+}

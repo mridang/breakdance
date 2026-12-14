@@ -49,3 +49,16 @@ fn an_unchanged_attribute_annotation_gives_no_finding() {
     );
     assert!(findings.is_empty());
 }
+
+#[test]
+fn a_changed_attribute_type_carries_the_old_and_new_text() {
+    use breakdance::ir::taxonomy::Code;
+    let findings = run(
+        &AttributeTypeChanged,
+        &with(attribute("int")),
+        &with(attribute("str")),
+    );
+    assert_eq!(findings[0].facts.code, Code::TypeChanged);
+    assert_eq!(findings[0].facts.before.as_deref(), Some("int"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("str"));
+}

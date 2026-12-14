@@ -50,3 +50,14 @@ fn a_method_already_final_gives_no_finding() {
     );
     assert!(findings.is_empty());
 }
+
+#[test]
+fn final_findings_name_the_final_modifier() {
+    use breakdance::ir::taxonomy::Code;
+    let class_findings = run(&ClassFinalAdded, &with(&[], &[]), &with(&["final"], &[]));
+    assert_eq!(class_findings[0].facts.code, Code::ModifierAdded);
+    assert_eq!(class_findings[0].facts.modifier.as_deref(), Some("final"));
+    let method_findings = run(&MethodFinalAdded, &with(&[], &[]), &with(&[], &["final"]));
+    assert_eq!(method_findings[0].facts.code, Code::ModifierAdded);
+    assert_eq!(method_findings[0].facts.modifier.as_deref(), Some("final"));
+}
