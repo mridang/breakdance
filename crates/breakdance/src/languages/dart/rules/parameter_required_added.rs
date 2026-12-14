@@ -24,7 +24,7 @@ impl Compare for ParameterRequiredAdded {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        DartChange::of(change).hits(|pair| {
+        DartChange::of(change).facts_of(|pair| {
             let same_arity = pair.old.params().len() == pair.new.params().len();
             pair.params_from_new()
                 .into_iter()
@@ -33,7 +33,7 @@ impl Compare for ParameterRequiredAdded {
                         && !new.is_optional()
                         && !(same_arity && renamed_in_place(pair, new))
                 })
-                .map(|(_, new)| new.name().to_string())
+                .map(|(_, new)| Hit::about(pair.new, new.name().to_string()).parameter(new.name()))
                 .collect::<Vec<_>>()
         })
     }

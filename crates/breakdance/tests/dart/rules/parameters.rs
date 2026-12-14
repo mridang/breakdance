@@ -17,6 +17,10 @@ fn removing_a_parameter_is_parameter_removed() {
     let findings = run("PARAMETER_DECLARATION_REMOVED", &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "pkg.C.m");
+    assert_eq!(findings[0].facts.code, Code::ParameterRemoved);
+    assert_eq!(findings[0].facts.kind, "method");
+    assert_eq!(findings[0].facts.name, "m");
+    assert_eq!(findings[0].facts.parameter.as_deref(), Some("b"));
 }
 
 #[test]
@@ -33,7 +37,11 @@ fn adding_a_required_parameter_is_added_required_and_an_optional_one_is_not() {
         class("C"),
         method("C", "m", &[("a", "int", false), ("b", "int", true)], None),
     ]);
-    assert_eq!(run("PARAMETER_REQUIRED_ADDED", &old, &required).len(), 1);
+    let findings = run("PARAMETER_REQUIRED_ADDED", &old, &required);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].facts.code, Code::ParameterAdded);
+    assert_eq!(findings[0].facts.name, "m");
+    assert_eq!(findings[0].facts.parameter.as_deref(), Some("b"));
     assert!(run("PARAMETER_REQUIRED_ADDED", &old, &optional).is_empty());
 }
 
@@ -53,6 +61,8 @@ fn an_optional_parameter_that_becomes_required_is_changed_required() {
         findings[0].message,
         "public pkg.C.m made the parameter a required"
     );
+    assert_eq!(findings[0].facts.code, Code::ParameterMadeRequired);
+    assert_eq!(findings[0].facts.parameter.as_deref(), Some("a"));
 }
 
 #[test]
@@ -71,6 +81,10 @@ fn a_positional_parameter_that_becomes_named_is_changed_kind() {
         findings[0].message,
         "public pkg.C.m changed the kind of parameter a: positional -> keyword_only"
     );
+    assert_eq!(findings[0].facts.code, Code::ParameterPassingChanged);
+    assert_eq!(findings[0].facts.parameter.as_deref(), Some("a"));
+    assert_eq!(findings[0].facts.before.as_deref(), Some("positional"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("keyword_only"));
 }
 
 #[test]
@@ -85,6 +99,13 @@ fn swapping_positional_parameters_is_reordered() {
     ]);
     let findings = run("PARAMETER_ORDER_CHANGED", &old, &new);
     assert_eq!(findings.len(), 2);
+    let a = findings
+        .iter()
+        .find(|f| f.facts.parameter.as_deref() == Some("a"));
+    let a = a.expect("a moved");
+    assert_eq!(a.facts.code, Code::ParameterMoved);
+    assert_eq!(a.facts.before.as_deref(), Some("0"));
+    assert_eq!(a.facts.after.as_deref(), Some("1"));
 }
 
 /// A method `C.m` whose only parameter is named `name` and passed by name.
@@ -102,6 +123,11 @@ fn a_named_parameter_renamed_in_place_is_named_parameter_renamed() {
     let findings = run("NAMED_PARAMETER_RENAMED", &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "pkg.C.m");
+    assert_eq!(findings[0].facts.code, Code::ParameterRenamed);
+    assert_eq!(findings[0].facts.kind, "method");
+    assert_eq!(findings[0].facts.name, "m");
+    assert_eq!(findings[0].facts.before.as_deref(), Some("a"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("b"));
 }
 
 #[test]

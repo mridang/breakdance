@@ -19,9 +19,10 @@ impl Compare for MemberStaticRemoved {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        DartChange::of(change).hits(|pair| {
+        DartChange::of(change).facts_of(|pair| {
             let dropped = pair.old.has_modifier("static") && !pair.new.has_modifier("static");
-            dropped.then(|| "static -> instance".to_string())
+            dropped
+                .then(|| Hit::about(pair.new, "static -> instance".to_string()).modifier("static"))
         })
     }
 }

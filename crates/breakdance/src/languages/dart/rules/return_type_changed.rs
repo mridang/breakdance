@@ -20,10 +20,11 @@ impl Compare for ReturnTypeChanged {
 
     fn hits(change: &Change) -> Vec<Hit> {
         let dart = DartChange::of(change);
-        dart.hits(|pair| {
+        dart.facts_of(|pair| {
             let (old, new) = (pair.old.returns()?, pair.new.returns()?);
             let breaks = TypeChange::new(old, new, dart.hierarchy()).breaks_readers();
-            (old != new && breaks).then(|| format!("{old} -> {new}"))
+            (old != new && breaks)
+                .then(|| Hit::about(pair.new, format!("{old} -> {new}")).change(old, new))
         })
     }
 }

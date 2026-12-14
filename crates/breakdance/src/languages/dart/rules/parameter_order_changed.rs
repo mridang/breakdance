@@ -18,10 +18,14 @@ impl Compare for ParameterOrderChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        DartChange::of(change).param_hits(|o, n| {
+        DartChange::of(change).param_facts(|pair, o, n| {
             let positional = o.is_positional() && n.is_positional();
             let moved = o.name() == n.name() && o.position() != n.position();
-            (positional && moved).then(|| o.name().to_string())
+            (positional && moved).then(|| {
+                Hit::about(pair.new, o.name().to_string())
+                    .parameter(o.name())
+                    .change(o.position().to_string(), n.position().to_string())
+            })
         })
     }
 }

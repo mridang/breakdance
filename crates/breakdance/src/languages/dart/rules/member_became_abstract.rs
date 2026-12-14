@@ -22,9 +22,10 @@ impl Compare for MemberBecameAbstract {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        DartChange::of(change).hits(|pair| {
+        DartChange::of(change).facts_of(|pair| {
             let member = pair.new.parent().is_some();
-            (member && pair.gained_modifier("abstract")).then(|| "abstract".to_string())
+            (member && pair.gained_modifier("abstract"))
+                .then(|| Hit::about(pair.new, "abstract".to_string()).modifier("abstract"))
         })
     }
 }

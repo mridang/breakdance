@@ -18,12 +18,15 @@ impl Compare for ParameterDefaultChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        DartChange::of(change).param_hits(|o, n| {
-            let changed = matches!(
-                (o.default_value(), n.default_value()),
-                (Some(before), Some(after)) if before != after
-            );
-            (o.name() == n.name() && changed).then(|| n.name().to_string())
+        DartChange::of(change).param_facts(|pair, o, n| {
+            match (o.default_value(), n.default_value()) {
+                (Some(before), Some(after)) if o.name() == n.name() && before != after => Some(
+                    Hit::about(pair.new, n.name().to_string())
+                        .parameter(n.name())
+                        .change(before, after),
+                ),
+                _ => None,
+            }
         })
     }
 }

@@ -28,10 +28,12 @@ impl Compare for ObjectKindChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        DartChange::of(change).hits(|pair| {
+        DartChange::of(change).facts_of(|pair| {
             let is_type = |s: &Symbol| Self::TYPES.iter().any(|&kind| s.is_kind(kind));
-            let changed = pair.old.display_kind() != pair.new.display_kind();
-            (is_type(pair.old) && is_type(pair.new) && changed).then(|| pair.new.display_kind())
+            let (before, after) = (pair.old.display_kind(), pair.new.display_kind());
+            let changed = before != after;
+            (is_type(pair.old) && is_type(pair.new) && changed)
+                .then(|| Hit::about(pair.new, after.clone()).change(before, after))
         })
     }
 }

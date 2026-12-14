@@ -22,10 +22,11 @@ impl Compare for UseResultAdded {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        DartChange::of(change).hits(|pair| {
+        DartChange::of(change).facts_of(|pair| {
             let flagged =
                 |symbol: &Symbol| symbol.shape().attribute("ext.use_result") == Some("true");
-            (!flagged(pair.old) && flagged(pair.new)).then(|| "use_result".to_string())
+            (!flagged(pair.old) && flagged(pair.new))
+                .then(|| Hit::about(pair.new, "use_result".to_string()).modifier("must-use"))
         })
     }
 }

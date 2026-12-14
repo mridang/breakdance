@@ -21,7 +21,7 @@ impl Compare for FieldTypeChanged {
 
     fn hits(change: &Change) -> Vec<Hit> {
         let dart = DartChange::of(change);
-        dart.hits(|pair| {
+        dart.facts_of(|pair| {
             let old = DartChange::attribute_type(pair.old)?;
             let new = DartChange::attribute_type(pair.new)?;
             let type_change = TypeChange::new(old, new, dart.hierarchy());
@@ -30,7 +30,15 @@ impl Compare for FieldTypeChanged {
             } else {
                 type_change.breaks_field()
             };
-            (old != new && breaks).then(|| format!("{old} -> {new}"))
+            (old != new && breaks).then(|| {
+                Hit::about(pair.new, format!("{old} -> {new}"))
+                    .change(none_if_empty(old), none_if_empty(new))
+            })
         })
     }
+}
+
+/// The written type of one side of a change, or `(none)` when the side records no type.
+fn none_if_empty(text: &str) -> &str {
+    if text.is_empty() { "(none)" } else { text }
 }

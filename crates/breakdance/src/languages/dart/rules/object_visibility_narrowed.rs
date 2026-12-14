@@ -23,7 +23,8 @@ impl Compare for ObjectVisibilityNarrowed {
         let narrowed = dart.old_public().into_iter().filter_map(|old| {
             let new = dart.new().get(old.qualified())?;
             let after = new.visibility().filter(|&v| v != Visibility::Public)?;
-            Some(Hit::about(new, after.as_str().to_string()))
+            let before = old.visibility_text().unwrap_or("(none)");
+            Some(Hit::about(new, after.as_str().to_string()).change(before, after.as_str()))
         });
         Hit::distinct(narrowed.collect())
     }

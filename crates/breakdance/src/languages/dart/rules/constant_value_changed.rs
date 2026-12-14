@@ -19,13 +19,14 @@ impl Compare for ConstantValueChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        DartChange::of(change).hits(|pair| {
+        DartChange::of(change).facts_of(|pair| {
             let constant = pair.new.has_modifier("const") || pair.new.is_kind(SymbolKind::Constant);
-            let changed = matches!(
-                (pair.old.value_text(), pair.new.value_text()),
-                (Some(o), Some(n)) if o != n
-            );
-            (constant && changed).then(|| "value".to_string())
+            match (pair.old.value_text(), pair.new.value_text()) {
+                (Some(o), Some(n)) if constant && o != n => {
+                    Some(Hit::about(pair.new, "value".to_string()).change(o, n))
+                }
+                _ => None,
+            }
         })
     }
 }

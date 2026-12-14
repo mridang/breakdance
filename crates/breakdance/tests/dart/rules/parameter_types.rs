@@ -5,10 +5,12 @@ use super::*;
 #[test]
 fn narrowing_a_parameter_is_changed_type_and_widening_is_not() {
     let wide = |t: &str| snapshot(vec![class("C"), method("C", "m", &[("a", t, false)], None)]);
-    assert_eq!(
-        run("PARAMETER_TYPE_CHANGED", &wide("String?"), &wide("String")).len(),
-        1
-    );
+    let findings = run("PARAMETER_TYPE_CHANGED", &wide("String?"), &wide("String"));
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].facts.code, Code::ParameterTypeChanged);
+    assert_eq!(findings[0].facts.parameter.as_deref(), Some("a"));
+    assert_eq!(findings[0].facts.before.as_deref(), Some("String?"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("String"));
     assert!(run("PARAMETER_TYPE_CHANGED", &wide("String"), &wide("String?")).is_empty());
 }
 
@@ -39,15 +41,16 @@ fn a_parameter_default_that_changes_is_changed_default() {
         m.signature.as_mut().unwrap().params[0].default = Some(d.into());
         snapshot(vec![class("C"), m])
     };
-    assert_eq!(
-        run(
-            "PARAMETER_DEFAULT_CHANGED",
-            &with_default("1"),
-            &with_default("2")
-        )
-        .len(),
-        1
+    let findings = run(
+        "PARAMETER_DEFAULT_CHANGED",
+        &with_default("1"),
+        &with_default("2"),
     );
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].facts.code, Code::DefaultChanged);
+    assert_eq!(findings[0].facts.parameter.as_deref(), Some("a"));
+    assert_eq!(findings[0].facts.before.as_deref(), Some("1"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("2"));
     assert!(
         run(
             "PARAMETER_DEFAULT_CHANGED",
