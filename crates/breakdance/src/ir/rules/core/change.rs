@@ -458,11 +458,6 @@ impl<'a> SymbolPair<'a> {
         self.old.shape().supertypes() != self.new.shape().supertypes()
     }
 
-    /// Whether the names or the number of the type parameters differ.
-    pub(crate) fn type_param_names_changed(self) -> bool {
-        self.old.shape().type_param_names() != self.new.shape().type_param_names()
-    }
-
     /// The new type parameters that gained a bound, each matched by position to an old one of the
     /// same name. Nothing is returned when the number of type parameters changed.
     pub(crate) fn added_bounds(self) -> Vec<&'a TypeParam> {

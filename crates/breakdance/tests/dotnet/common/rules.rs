@@ -1,7 +1,7 @@
 //! Shared fixtures and helpers for the .NET rule tests.
 
 use breakdance::ir::load::load as load_snapshot;
-use breakdance::ir::rule::{Finding, Rule, SnapshotPair};
+use breakdance::ir::rule::{Finding, SnapshotPair};
 use breakdance::languages::dotnet::rules::rules;
 use breakdance::model::*;
 use rusqlite::Connection;

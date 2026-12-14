@@ -74,3 +74,32 @@ fn dart_runs_its_own_rules_with_unique_ids() {
     assert_eq!(unique.len(), ids.len());
     assert!(ids.contains(&"OBJECT_DECLARATION_REMOVED"));
 }
+
+#[test]
+fn every_rule_declares_at_least_one_change_code() {
+    for language in LANGUAGES {
+        for rule in for_language(language).unwrap() {
+            assert!(!rule.codes().is_empty(), "{language} {}", rule.id());
+        }
+    }
+    assert!(!core::unexplained::SPEC.codes.is_empty());
+}
+
+#[test]
+fn a_rule_has_one_severity_in_every_language() {
+    let mut seen = std::collections::BTreeMap::new();
+    for language in LANGUAGES {
+        for rule in for_language(language).unwrap() {
+            let first = *seen
+                .entry(rule.id())
+                .or_insert((*language, rule.severity()));
+            assert_eq!(
+                rule.severity(),
+                first.1,
+                "{} differs between {} and {language}",
+                rule.id(),
+                first.0
+            );
+        }
+    }
+}

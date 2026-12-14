@@ -34,7 +34,15 @@ fn every_rule_is_silent_when_nothing_changed() {
 /// The change code and the fields each scenario's finding must carry, as `(rule, message, code,
 /// (field, value) pairs)`. The message names the scenario, so a rule with several directions has
 /// one row for each.
-const EXPECTED: &[(&str, &str, Code, &[(&str, &str)])] = &[
+/// A scenario: the rule id, the scenario name, the code and the fields it must report.
+type Expected = (
+    &'static str,
+    &'static str,
+    Code,
+    &'static [(&'static str, &'static str)],
+);
+
+const EXPECTED: &[Expected] = &[
     (
         "TYPE_SUPERTYPE_REMOVED",
         "B no longer has the ancestor A",

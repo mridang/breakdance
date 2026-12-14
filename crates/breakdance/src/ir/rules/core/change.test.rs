@@ -95,11 +95,6 @@ fn added_bounds_match_type_parameters_by_position_and_name() {
     assert_eq!(bounds(&bounded), 1);
     assert_eq!(bounds(&renamed), 0);
     assert_eq!(bounds(&more), 0);
-    let pair = SymbolPair {
-        old: &old,
-        new: &renamed,
-    };
-    assert!(pair.type_param_names_changed());
 }
 
 #[test]
