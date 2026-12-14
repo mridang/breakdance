@@ -25,12 +25,12 @@ fn changing_a_type_is_review() {
 }
 
 #[test]
-fn changing_a_return_type_is_review() {
+fn changing_a_return_type_is_breaking() {
     let old = fixture();
     let mut new = fixture();
     sym(&mut new, FETCH).signature.as_mut().unwrap().returns = Some(ty("Demo.Lib.Other"));
     let finding = only_one(&of("RETURN_TYPE_CHANGED", &old, &new)).clone();
-    assert_eq!(finding.severity, Severity::Review);
+    assert_eq!(finding.severity, Severity::Breaking);
     assert_eq!(finding.facts.code, Code::ReturnTypeChanged);
     assert_eq!(finding.facts.name, "Fetch");
     assert_eq!(finding.facts.before.as_deref(), Some("Demo.Lib.Response"));

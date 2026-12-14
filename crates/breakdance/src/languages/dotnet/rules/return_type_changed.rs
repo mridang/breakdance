@@ -1,4 +1,4 @@
-//! The review rule for a method whose return type changes.
+//! The breakage rule for a method whose return type changes.
 
 use super::facts::api::Api;
 use super::facts::{ABSENT, NONE};
@@ -13,8 +13,8 @@ use crate::ir::taxonomy::Code;
 ///
 /// Old: `public int Count()`. New: `public long Count()`.
 ///
-/// Why it needs review: callers that assign the result to the old type stop compiling, while
-/// callers that only pass it on may be unaffected.
+/// Why it breaks users: callers that assign the result to the old type stop compiling, even when
+/// they only pass it on to another method that accepts the old type.
 ///
 /// Exceptions: symbols whose signature is the same on both sides, and a symbol that gains a
 /// signature, which is not a return change.
@@ -23,7 +23,7 @@ pub struct ReturnTypeChanged;
 impl Compare for ReturnTypeChanged {
     const SPEC: RuleSpec = RuleSpec {
         id: "RETURN_TYPE_CHANGED",
-        severity: Severity::Review,
+        severity: Severity::Breaking,
         category: Category::Type,
         codes: &[Code::ReturnTypeChanged],
         message: "{kind} {symbol} changed return type from {old} to {new}",
