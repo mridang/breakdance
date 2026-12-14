@@ -5,11 +5,103 @@ use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::param::Param;
 use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::taxonomy::Code;
 use crate::ir::vocab::{Modifier, SymbolKind, Visibility};
 
 /// The kinds PHP calls class-like: classes, interfaces and traits.
 pub(crate) const CLASS_LIKE: [SymbolKind; 3] =
     [SymbolKind::Class, SymbolKind::Interface, SymbolKind::Trait];
+
+/// One change a PHP rule grades on a symbol: the detail text its message shows and the fields its
+/// finding carries. Only the fields the rule sets are filled; the rest stay empty.
+pub(crate) struct Graded {
+    detail: String,
+    code: Option<Code>,
+    parameter: Option<String>,
+    modifier: Option<String>,
+    before: Option<String>,
+    after: Option<String>,
+}
+
+impl Graded {
+    /// A change with the detail text the message shows and no fields yet.
+    pub(crate) fn new(detail: impl Into<String>) -> Self {
+        Self {
+            detail: detail.into(),
+            code: None,
+            parameter: None,
+            modifier: None,
+            before: None,
+            after: None,
+        }
+    }
+
+    /// The same change under `code`, for a rule that declares several codes.
+    pub(crate) fn code(self, code: Code) -> Self {
+        Self {
+            code: Some(code),
+            ..self
+        }
+    }
+
+    /// The same change about the parameter called `name`.
+    pub(crate) fn parameter(self, name: impl Into<String>) -> Self {
+        Self {
+            parameter: Some(name.into()),
+            ..self
+        }
+    }
+
+    /// The same change about the modifier `word`.
+    pub(crate) fn modifier(self, word: impl Into<String>) -> Self {
+        Self {
+            modifier: Some(word.into()),
+            ..self
+        }
+    }
+
+    /// The same change with the text before it.
+    pub(crate) fn before(self, text: impl Into<String>) -> Self {
+        Self {
+            before: Some(text.into()),
+            ..self
+        }
+    }
+
+    /// The same change with the text after it.
+    pub(crate) fn after(self, text: impl Into<String>) -> Self {
+        Self {
+            after: Some(text.into()),
+            ..self
+        }
+    }
+
+    /// The same change with the old and the new text.
+    pub(crate) fn change(self, before: impl Into<String>, after: impl Into<String>) -> Self {
+        self.before(before).after(after)
+    }
+
+    /// The hit about `symbol`, the old symbol the change is reported on, carrying these fields.
+    fn on(self, symbol: &Symbol) -> Hit {
+        let mut hit = Hit::about(symbol, self.detail);
+        if let Some(code) = self.code {
+            hit = hit.code(code);
+        }
+        if let Some(word) = self.modifier {
+            hit = hit.modifier(word);
+        }
+        if let Some(name) = self.parameter {
+            hit = hit.parameter(name);
+        }
+        if let Some(text) = self.before {
+            hit = hit.before(text);
+        }
+        if let Some(text) = self.after {
+            hit = hit.after(text);
+        }
+        hit
+    }
+}
 
 /// The kinds a PHP caller can call: methods, functions and constructors.
 const CALLABLE: [SymbolKind; 3] = [
@@ -31,26 +123,22 @@ impl<'a> PhpChange<'a> {
         Self { change }
     }
 
-    /// One hit for each detail that `grade` finds on an API symbol both snapshots declare, in
-    /// qualified-name order and located where the old symbol is declared. A symbol that is not
+    /// One hit for each graded change that `grade` finds on an API symbol both snapshots declare,
+    /// in qualified-name order and located where the old symbol is declared. A symbol that is not
     /// API is never graded: a private member is not reachable from outside its class.
-    pub(crate) fn hits<D: IntoIterator<Item = String>>(
+    pub(crate) fn hits<D: IntoIterator<Item = Graded>>(
         self,
         grade: impl Fn(SymbolPair<'a>) -> D,
     ) -> Vec<Hit> {
         self.change
             .pairs_by_name(|symbol| self.is_api(symbol))
             .into_iter()
-            .flat_map(|pair| {
-                grade(pair)
-                    .into_iter()
-                    .map(move |d| Hit::about(pair.old, d))
-            })
+            .flat_map(|pair| grade(pair).into_iter().map(move |g| g.on(pair.old)))
             .collect()
     }
 
     /// Like `hits`, for the callables whose two sides both have a signature.
-    pub(crate) fn callable_hits<D: IntoIterator<Item = String>>(
+    pub(crate) fn callable_hits<D: IntoIterator<Item = Graded>>(
         self,
         grade: impl Fn(SymbolPair<'a>) -> D,
     ) -> Vec<Hit> {
@@ -176,12 +264,17 @@ impl<'a> PhpChange<'a> {
         if text.is_empty() { "no type" } else { text }
     }
 
+    /// The type as a finding's field holds it: `(none)` when the type text is empty.
+    pub(crate) fn absent(text: &str) -> &str {
+        if text.is_empty() { "(none)" } else { text }
+    }
+
     /// Like `hits`, for the symbols that keep the kind and record a type or a value on both
     /// sides, graded on the pair and on the old and the new `(type, value)`.
     pub(crate) fn attribute_hits(
         self,
         kind: SymbolKind,
-        grade: impl Fn(SymbolPair<'a>, (&'a str, &'a str), (&'a str, &'a str)) -> Option<String>,
+        grade: impl Fn(SymbolPair<'a>, (&'a str, &'a str), (&'a str, &'a str)) -> Option<Graded>,
     ) -> Vec<Hit> {
         self.hits(
             |pair| match (Self::attribute(pair.old), Self::attribute(pair.new)) {
@@ -203,23 +296,30 @@ impl<'a> PhpChange<'a> {
     pub(crate) fn gained(self, kind: SymbolKind, modifier: Modifier) -> Vec<Hit> {
         self.hits(|pair| {
             (Self::stays(pair, kind) && pair.gained_modifier(modifier.as_str()))
-                .then(|| modifier.as_str().to_string())
+                .then(|| Graded::new(modifier.as_str()).modifier(modifier.as_str()))
         })
     }
 
     /// A symbol changes from one kind to another. The detail is the new kind word.
     pub(crate) fn became(self, from: SymbolKind, to: SymbolKind) -> Vec<Hit> {
         self.hits(|pair| {
-            (pair.old.is_kind(from) && pair.new.is_kind(to))
-                .then(|| to.as_str().to_ascii_lowercase())
+            (pair.old.is_kind(from) && pair.new.is_kind(to)).then(|| {
+                let before = from.as_str().to_ascii_lowercase();
+                let after = to.as_str().to_ascii_lowercase();
+                Graded::new(after.clone()).change(before, after)
+            })
         })
     }
 
-    /// A symbol that `applies` to is newly marked `@internal`.
+    /// A symbol that `applies` to is newly marked `@internal`. Its visibility before is the old
+    /// access and the new one is `@internal`.
     pub(crate) fn became_internal(self, applies: impl Fn(SymbolPair<'a>) -> bool) -> Vec<Hit> {
         self.hits(|pair| {
             let marked = !pair.old.is_internal() && pair.new.is_internal();
-            (applies(pair) && marked).then(|| "@internal".to_string())
+            (applies(pair) && marked).then(|| {
+                let before = pair.old.visibility().map_or("(none)", |v| v.as_str());
+                Graded::new("@internal").change(before, "@internal")
+            })
         })
     }
 
@@ -228,17 +328,18 @@ impl<'a> PhpChange<'a> {
     pub(crate) fn narrowed(self, kind: SymbolKind) -> Vec<Hit> {
         self.hits(|pair| match (Self::rank(pair.old), Self::rank(pair.new)) {
             (Some(old), Some(new)) if Self::stays(pair, kind) && new < old => match old {
-                2 => Some(format!(
-                    "public -> {}",
-                    pair.new.visibility().map_or("", |v| v.as_str())
-                )),
-                _ => Some("protected -> private".to_string()),
+                2 => {
+                    let after = pair.new.visibility().map_or("", |v| v.as_str());
+                    Some(Graded::new(format!("public -> {after}")).change("public", after))
+                }
+                _ => Some(Graded::new("protected -> private").change("protected", "private")),
             },
             _ => None,
         })
     }
 
-    /// A symbol of the kind switches between static and instance.
+    /// A symbol of the kind switches between static and instance. The modifier is `static`: its
+    /// removal is the switch to instance and its addition the switch to static.
     pub(crate) fn scope_changed(self, kind: SymbolKind) -> Vec<Hit> {
         self.hits(|pair| {
             let statics = (
@@ -246,11 +347,15 @@ impl<'a> PhpChange<'a> {
                 pair.new.has_modifier(Modifier::Static.as_str()),
             );
             match statics {
-                (true, false) if Self::stays(pair, kind) => Some("static -> instance"),
-                (false, true) if Self::stays(pair, kind) => Some("instance -> static"),
+                (true, false) if Self::stays(pair, kind) => {
+                    Some(Graded::new("static -> instance").code(Code::ModifierRemoved))
+                }
+                (false, true) if Self::stays(pair, kind) => {
+                    Some(Graded::new("instance -> static").code(Code::ModifierAdded))
+                }
                 _ => None,
             }
-            .map(String::from)
+            .map(|graded| graded.modifier(Modifier::Static.as_str()))
         })
     }
 

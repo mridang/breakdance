@@ -31,8 +31,11 @@ impl Compare for MethodParameterAdded {
             (old.len()..new.len())
                 .filter(|_| overridable)
                 .filter(|&at| !new.must_pass(at))
-                .map(|at| new[at].name().to_string())
-                .collect::<Vec<String>>()
+                .map(|at| Graded::new(new[at].name()).parameter(new[at].name()))
+                .collect::<Vec<Graded>>()
         })
+        .into_iter()
+        .map(|hit| hit.impact(Impact::Implementers))
+        .collect()
     }
 }

@@ -39,6 +39,7 @@ impl Compare for TypeSupertypeRemoved {
                 .ancestors(name)
                 .into_iter()
                 .filter(|ancestor| !kept.contains(change.old().key_of(ancestor).as_ref()))
+                .map(|ancestor| Graded::new(ancestor.clone()).before(ancestor))
                 .collect()
         })
     }

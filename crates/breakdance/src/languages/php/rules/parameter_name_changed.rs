@@ -28,7 +28,10 @@ impl Compare for ParameterNameChanged {
             (0..old.len().min(new.len()))
                 .filter(move |&at| named && !old[at].is_variadic())
                 .filter(|&at| old[at].name() != new[at].name())
-                .map(|at| format!("{} -> {}", old[at].name(), new[at].name()))
+                .map(|at| {
+                    Graded::new(format!("{} -> {}", old[at].name(), new[at].name()))
+                        .change(old[at].name(), new[at].name())
+                })
         })
     }
 }

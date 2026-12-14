@@ -23,6 +23,16 @@ pub(crate) fn scenarios_4() -> Vec<Scenario> {
             "property A::p changed scope: static -> instance",
         ),
         (
+            "PROPERTY_SCOPE_CHANGED",
+            vec![member("A", "p", Kind::Property, Vis::Public)],
+            vec![modified(
+                member("A", "p", Kind::Property, Vis::Public),
+                &["static"],
+            )],
+            "A::p",
+            "property A::p changed scope: instance -> static",
+        ),
+        (
             "PROPERTY_TYPE_CHANGED",
             vec![typed(member("A", "p", Kind::Property, Vis::Public), "int")],
             vec![typed(

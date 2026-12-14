@@ -1,6 +1,7 @@
 //! Parameter lists: a removed trailing parameter is not breaking, a removed leading one is.
 
 use super::*;
+use breakdance::ir::taxonomy::Impact;
 
 #[test]
 fn a_removed_trailing_parameter_is_not_breaking() {
@@ -328,6 +329,20 @@ fn an_optional_parameter_added_to_an_overridable_method_is_breaking() {
             "optional parameter added to A::m: options".to_string()
         )]
     );
+}
+
+#[test]
+fn an_optional_parameter_added_to_an_overridable_method_breaks_its_implementers() {
+    let old = vec![callable("A", "m", Vis::Public, vec![], None)];
+    let new = vec![callable(
+        "A",
+        "m",
+        Vis::Public,
+        vec![valued("options", "[]")],
+        None,
+    )];
+    let found = run("METHOD_PARAMETER_ADDED", old, new);
+    assert_eq!(found[0].facts.impact, Impact::Implementers);
 }
 
 #[test]

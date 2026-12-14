@@ -30,7 +30,7 @@ impl Compare for ParameterRequiredAdded {
             (0..new.len())
                 .filter(|&at| new.must_pass(at))
                 .filter(|&at| at >= old.len() || old[at].is_variadic())
-                .map(|at| new[at].name().to_string())
+                .map(|at| Graded::new(new[at].name()).parameter(new[at].name()))
         })
     }
 }

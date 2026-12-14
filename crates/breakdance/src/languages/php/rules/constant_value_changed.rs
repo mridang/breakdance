@@ -22,7 +22,7 @@ impl Compare for ConstantValueChanged {
 
     fn hits(change: &Change) -> Vec<Hit> {
         PhpChange::of(change).attribute_hits(SymbolKind::Constant, |_, (_, old), (_, new)| {
-            (old != new).then(|| format!("{old} -> {new}"))
+            (old != new).then(|| Graded::new(format!("{old} -> {new}")).change(old, new))
         })
     }
 }

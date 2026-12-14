@@ -17,6 +17,17 @@ pub(crate) fn scenarios_5() -> Vec<Scenario> {
             "method A::m changed scope: instance -> static",
         ),
         (
+            "METHOD_SCOPE_CHANGED",
+            vec![{
+                let mut s = callable("A", "m", Vis::Public, vec![], None);
+                s.modifiers.push("static".into());
+                s
+            }],
+            vec![callable("A", "m", Vis::Public, vec![], None)],
+            "A::m",
+            "method A::m changed scope: static -> instance",
+        ),
+        (
             "METHOD_VISIBILITY_NARROWED",
             vec![callable("A", "m", Vis::Public, vec![], None)],
             vec![callable("A", "m", Vis::Private, vec![], None)],

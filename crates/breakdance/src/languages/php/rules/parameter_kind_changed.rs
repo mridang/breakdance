@@ -26,12 +26,14 @@ impl Compare for ParameterKindChanged {
             pair.old.params().iter().filter_map(move |o| {
                 let n = pair.new.params().iter().find(|n| n.name() == o.name())?;
                 (o.is_variadic() != n.is_variadic()).then(|| {
-                    format!(
+                    Graded::new(format!(
                         "{}: {} -> {}",
                         o.name(),
                         word(o.is_variadic()),
                         word(n.is_variadic())
-                    )
+                    ))
+                    .parameter(o.name())
+                    .change(word(o.is_variadic()), word(n.is_variadic()))
                 })
             })
         })

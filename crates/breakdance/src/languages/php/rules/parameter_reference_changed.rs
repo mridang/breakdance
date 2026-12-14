@@ -28,8 +28,16 @@ impl Compare for ParameterReferenceChanged {
                 .iter()
                 .zip(pair.new.params())
                 .filter_map(|(o, n)| match (o.is_by_ref(), n.is_by_ref()) {
-                    (true, false) => Some(format!("{}: by-reference -> by-value", o.name())),
-                    (false, true) => Some(format!("{}: by-value -> by-reference", o.name())),
+                    (true, false) => Some(
+                        Graded::new(format!("{}: by-reference -> by-value", o.name()))
+                            .parameter(o.name())
+                            .change("by-reference", "by-value"),
+                    ),
+                    (false, true) => Some(
+                        Graded::new(format!("{}: by-value -> by-reference", o.name()))
+                            .parameter(o.name())
+                            .change("by-value", "by-reference"),
+                    ),
                     _ => None,
                 })
         })
