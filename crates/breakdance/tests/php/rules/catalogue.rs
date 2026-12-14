@@ -207,10 +207,7 @@ const EXPECTED: &[(&str, &str, Code, &[(&str, &str)])] = &[
         "NO_NAMED_ARGUMENTS_CHANGED",
         "A::m removed from the @no-named-arguments tag",
         Code::ParameterPassingChanged,
-        &[
-            ("before", "positional"),
-            ("after", "named"),
-        ],
+        &[("before", "positional"), ("after", "named")],
     ),
     (
         "PARAMETER_REFERENCE_CHANGED",

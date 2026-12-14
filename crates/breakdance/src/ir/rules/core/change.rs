@@ -7,8 +7,8 @@ use super::side::Side;
 use super::symbol::Symbol;
 use super::type_param::TypeParam;
 use crate::ir::rule::SnapshotPair;
-use crate::ir::taxonomy::namespace_of;
 use crate::ir::schema;
+use crate::ir::taxonomy::namespace_of;
 use crate::ir::vocab::SymbolKind;
 use anyhow::Result;
 use rusqlite::Connection;
@@ -19,7 +19,7 @@ pub(crate) struct Change {
     old: Side,
     new: Side,
     package: Option<String>,
-    roots_are_packages: bool,
+    language: String,
 }
 
 impl Change {
@@ -36,7 +36,7 @@ impl Change {
             old: Side::load(conn, pair.old, key)?,
             new: Side::load(conn, pair.new, key)?,
             package,
-            roots_are_packages: language == "python",
+            language,
         })
     }
 
@@ -47,7 +47,7 @@ impl Change {
             old,
             new,
             package: None,
-            roots_are_packages: false,
+            language: String::new(),
         }
     }
 
@@ -56,7 +56,7 @@ impl Change {
     pub(crate) fn package(&self, qualified: &str) -> Option<String> {
         self.package.clone().or_else(|| {
             let root = qualified.split('.').next().unwrap_or(qualified);
-            (self.roots_are_packages && !root.is_empty()).then(|| root.to_string())
+            (self.language == "python" && !root.is_empty()).then(|| root.to_string())
         })
     }
 
@@ -71,10 +71,24 @@ impl Change {
             .is_some_and(|symbol| symbol.is_kind(SymbolKind::Package))
     }
 
+    /// The nearest module that encloses a Ruby symbol.
+    fn enclosing_module(&self, symbol: &Symbol) -> Option<String> {
+        std::iter::successors(symbol.parent(), |name| self.either(name)?.parent())
+            .take(self.depth_limit())
+            .find(|name| {
+                self.either(name)
+                    .is_some_and(|found| found.source_kind() == "mixin")
+            })
+            .map(str::to_string)
+    }
+
     /// The namespace of the named symbol: the nearest enclosing package or module, or else what
     /// stands before the last separator of its outermost enclosing symbol's name.
     pub(crate) fn namespace(&self, qualified: &str) -> Option<String> {
         let mut current = self.either(qualified)?;
+        if self.language == "ruby" {
+            return self.enclosing_module(current);
+        }
         for _ in 0..self.depth_limit() {
             if current.is_kind(SymbolKind::Package) {
                 return Some(current.qualified().to_string());

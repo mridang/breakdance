@@ -59,3 +59,15 @@ fn a_removed_method_carries_its_code_name_kind_owner_and_package() {
     assert_eq!(facts.package.as_deref(), Some("pkg"));
     assert_eq!(facts.namespace.as_deref(), Some("pkg"));
 }
+
+#[test]
+fn a_snapshot_with_several_roots_names_the_symbols_own_root_as_package() {
+    let mut old = package(vec![class("pkg.Gone", "pkg")]);
+    old.package = String::new();
+    let mut new = without(&old, "pkg.Gone");
+    new.package = String::new();
+
+    let findings = run(&ObjectDeclarationRemoved, &old, &new);
+
+    assert_eq!(findings[0].facts.package.as_deref(), Some("pkg"));
+}

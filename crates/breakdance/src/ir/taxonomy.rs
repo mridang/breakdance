@@ -259,7 +259,9 @@ pub(crate) fn namespace_of(name: &str) -> Option<String> {
             .max()
             .map(|at| &bare[..at])
     };
-    namespace.filter(|found| !found.is_empty()).map(str::to_string)
+    namespace
+        .filter(|found| !found.is_empty())
+        .map(str::to_string)
 }
 
 /// The structured description of one finding.

@@ -27,14 +27,8 @@ impl Compare for NoNamedArgumentsChanged {
                 PhpChange::takes_no_names(pair.old),
                 PhpChange::takes_no_names(pair.new),
             ) {
-                (true, false) => Some(
-                    Graded::new("removed from")
-                        .change("positional", "named"),
-                ),
-                (false, true) => Some(
-                    Graded::new("added to")
-                        .change("named", "positional"),
-                ),
+                (true, false) => Some(Graded::new("removed from").change("positional", "named")),
+                (false, true) => Some(Graded::new("added to").change("named", "positional")),
                 _ => None,
             }
         })

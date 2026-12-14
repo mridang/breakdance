@@ -87,5 +87,9 @@ fn a_passing_change_without_a_parameter_speaks_of_them_all() {
     facts.after = Some("named".into());
 
     assert!(facts.missing().is_empty());
-    assert!(facts.sentence().starts_with("The parameters of the method run are now passed as named"));
+    assert!(
+        facts
+            .sentence()
+            .starts_with("The parameters of the method run are now passed as named")
+    );
 }
