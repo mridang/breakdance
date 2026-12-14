@@ -18,6 +18,15 @@ impl Compare for FieldTypeChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_members(&FIELDS, |pair| pair.type_changed())
+        change.changed_members(
+            &FIELDS,
+            |pair| pair.type_changed(),
+            |hit, pair| {
+                hit.change(
+                    pair.old.type_text().unwrap_or("(none)"),
+                    pair.new.type_text().unwrap_or("(none)"),
+                )
+            },
+        )
     }
 }

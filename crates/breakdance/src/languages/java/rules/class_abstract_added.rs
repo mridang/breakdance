@@ -19,6 +19,10 @@ impl Compare for ClassAbstractAdded {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_types(SymbolKind::Class, |pair| pair.gained_modifier("abstract"))
+        change.changed_types(
+            SymbolKind::Class,
+            |pair| pair.gained_modifier("abstract"),
+            |hit, _| hit.modifier("abstract"),
+        )
     }
 }

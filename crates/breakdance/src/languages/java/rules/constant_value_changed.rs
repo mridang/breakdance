@@ -19,8 +19,17 @@ impl Compare for ConstantValueChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_members(&[SymbolKind::Constant], |pair| {
-            matches!((pair.old.value_text(), pair.new.value_text()), (Some(a), Some(b)) if a != b)
-        })
+        change.changed_members(
+            &[SymbolKind::Constant],
+            |pair| {
+                matches!((pair.old.value_text(), pair.new.value_text()), (Some(a), Some(b)) if a != b)
+            },
+            |hit, pair| {
+                hit.change(
+                    pair.old.value_text().unwrap_or("(none)"),
+                    pair.new.value_text().unwrap_or("(none)"),
+                )
+            },
+        )
     }
 }

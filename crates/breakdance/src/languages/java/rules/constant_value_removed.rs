@@ -22,6 +22,6 @@ impl Compare for ConstantValueRemoved {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.lost_constants()
+        change.lost_constants(|hit, pair| hit.before(pair.old.value_text().unwrap_or("(none)")))
     }
 }

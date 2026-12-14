@@ -18,6 +18,10 @@ impl Compare for MethodStaticRemoved {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_members(&[SymbolKind::Method], |pair| pair.lost_modifier("static"))
+        change.changed_members(
+            &[SymbolKind::Method],
+            |pair| pair.lost_modifier("static"),
+            |hit, _| hit.modifier("static"),
+        )
     }
 }

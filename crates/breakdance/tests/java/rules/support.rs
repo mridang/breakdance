@@ -53,10 +53,15 @@ pub fn with_supers(mut symbol: Value, relation: &str, targets: &[&str]) -> Value
 }
 
 pub fn snapshot(symbols: Vec<Value>) -> Snapshot {
+    snapshot_in("p", symbols)
+}
+
+/// A snapshot whose package is `package`, for symbols that live in it.
+pub fn snapshot_in(package: &str, symbols: Vec<Value>) -> Snapshot {
     serde_json::from_value(json!({
         "schema_version": 1,
         "language": "java",
-        "package": "p",
+        "package": package,
         "source": {"tool": "test", "tool_version": null, "format_version": null},
         "symbols": symbols,
         "unresolved": [],
@@ -64,19 +69,31 @@ pub fn snapshot(symbols: Vec<Value>) -> Snapshot {
     .expect("test snapshot")
 }
 
-/// Loads both sides into one scratch database and runs the rule on them.
+/// Loads both sides into one scratch database and runs the rule on them. Every finding must fill
+/// the facts its code requires, and carry a code the rule declares.
 pub fn run(rule: &dyn Rule, old: &Snapshot, new: &Snapshot) -> Vec<Finding> {
     let mut conn = Connection::open_in_memory().unwrap();
     let old_id = load(&mut conn, old).unwrap();
     let new_id = load(&mut conn, new).unwrap();
-    rule.check(
-        &conn,
-        SnapshotPair {
-            old: old_id,
-            new: new_id,
-        },
-    )
-    .unwrap()
+    let findings = rule
+        .check(
+            &conn,
+            SnapshotPair {
+                old: old_id,
+                new: new_id,
+            },
+        )
+        .unwrap();
+    for finding in &findings {
+        assert!(
+            finding.facts.missing().is_empty(),
+            "{} leaves facts unfilled: {:?}",
+            rule.id(),
+            finding.facts.missing()
+        );
+        assert!(rule.codes().contains(&finding.facts.code));
+    }
+    findings
 }
 
 /// The symbols a run reported, in order.

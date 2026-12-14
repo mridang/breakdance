@@ -82,7 +82,7 @@ impl Rule for MethodThrowsAdded {
                     .into_iter()
                     .map(|exception| {
                         let detail = format!("now throws {exception}, which callers must catch");
-                        Hit::about(pair.old, detail)
+                        Hit::about(pair.old, detail).after(exception)
                     })
                     .collect::<Vec<_>>()
             })

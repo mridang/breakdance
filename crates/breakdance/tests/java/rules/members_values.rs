@@ -2,6 +2,7 @@
 
 use super::builders::*;
 use super::support::*;
+use breakdance::ir::taxonomy::Code;
 use breakdance::languages::java::rules::constant_value_changed::ConstantValueChanged;
 use breakdance::languages::java::rules::constant_value_removed::ConstantValueRemoved;
 use breakdance::languages::java::rules::field_type_changed::FieldTypeChanged;
@@ -102,4 +103,85 @@ fn a_method_whose_return_type_changes_is_reported() {
         with_returns(method("p.C#m()", "public", &[]), "long"),
     ]);
     assert_eq!(reported(&run(&ReturnTypeChanged, &old, &new)), ["p.C#m()"]);
+}
+
+#[test]
+fn a_constant_whose_value_changes_reports_the_old_and_new_value() {
+    let old = snapshot(vec![
+        container("public"),
+        with_value(
+            sym("p.C.f", "constant", "public", Some(C), &["static", "final"]),
+            "0",
+        ),
+    ]);
+    let new = snapshot(vec![
+        container("public"),
+        with_value(
+            sym("p.C.f", "constant", "public", Some(C), &["static", "final"]),
+            "1",
+        ),
+    ]);
+    let found = run(&ConstantValueChanged, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::ValueChanged);
+    assert_eq!(facts.before.as_deref(), Some("0"));
+    assert_eq!(facts.after.as_deref(), Some("1"));
+    assert_eq!(facts.name, "f");
+}
+
+#[test]
+fn a_constant_that_loses_its_constant_form_reports_the_old_value() {
+    let old = snapshot(vec![
+        container("public"),
+        with_value(
+            sym("p.C.f", "constant", "public", Some(C), &["static", "final"]),
+            "0",
+        ),
+    ]);
+    let new = snapshot(vec![
+        container("public"),
+        with_value(sym("p.C.f", "field", "public", Some(C), &["final"]), "0"),
+    ]);
+    let found = run(&ConstantValueRemoved, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::ValueRemoved);
+    assert_eq!(facts.before.as_deref(), Some("0"));
+    assert_eq!(facts.kind, "constant");
+    assert_eq!(facts.name, "f");
+}
+
+#[test]
+fn a_field_whose_type_changes_reports_the_old_and_new_type() {
+    let old = snapshot(vec![
+        container("public"),
+        with_type(sym("p.C.f", "field", "public", Some(C), &[]), "int"),
+    ]);
+    let new = snapshot(vec![
+        container("public"),
+        with_type(sym("p.C.f", "field", "public", Some(C), &[]), "long"),
+    ]);
+    let found = run(&FieldTypeChanged, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::TypeChanged);
+    assert_eq!(facts.before.as_deref(), Some("int"));
+    assert_eq!(facts.after.as_deref(), Some("long"));
+    assert_eq!(facts.name, "f");
+}
+
+#[test]
+fn a_method_whose_return_type_changes_reports_the_old_and_new_return() {
+    let old = snapshot(vec![
+        container("public"),
+        with_returns(method("p.C#m()", "public", &[]), "int"),
+    ]);
+    let new = snapshot(vec![
+        container("public"),
+        with_returns(method("p.C#m()", "public", &[]), "long"),
+    ]);
+    let found = run(&ReturnTypeChanged, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::ReturnTypeChanged);
+    assert_eq!(facts.before.as_deref(), Some("int"));
+    assert_eq!(facts.after.as_deref(), Some("long"));
+    assert_eq!(facts.name, "m");
 }

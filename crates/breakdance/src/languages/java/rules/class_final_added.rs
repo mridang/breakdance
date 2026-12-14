@@ -18,6 +18,10 @@ impl Compare for ClassFinalAdded {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_types(SymbolKind::Class, |pair| pair.gained_modifier("final"))
+        change.changed_types(
+            SymbolKind::Class,
+            |pair| pair.gained_modifier("final"),
+            |hit, _| hit.modifier("final"),
+        )
     }
 }

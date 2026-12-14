@@ -18,6 +18,10 @@ impl Compare for FieldStaticAdded {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_members(&[SymbolKind::Field], |pair| pair.gained_modifier("static"))
+        change.changed_members(
+            &[SymbolKind::Field],
+            |pair| pair.gained_modifier("static"),
+            |hit, _| hit.modifier("static"),
+        )
     }
 }

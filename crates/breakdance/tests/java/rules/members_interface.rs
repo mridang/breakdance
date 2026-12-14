@@ -4,6 +4,7 @@
 use super::builders::*;
 use super::support::*;
 use breakdance::ir::rule::Severity;
+use breakdance::ir::taxonomy::Code;
 use breakdance::languages::java::rules::annotation_element_added::AnnotationElementAdded;
 use breakdance::languages::java::rules::class_requirement_added::ClassRequirementAdded;
 use breakdance::languages::java::rules::interface_method_added::InterfaceMethodAdded;
@@ -111,4 +112,71 @@ fn an_element_with_a_default_added_to_an_annotation_is_not_reported() {
     let old = snapshot(annotation(false));
     let new = snapshot(annotation(true));
     assert!(run(&AnnotationElementAdded, &old, &new).is_empty());
+}
+
+#[test]
+fn an_abstract_method_added_to_an_interface_reports_the_method_as_the_member() {
+    let old = snapshot(vec![sym("p.I", "interface", "public", None, &[])]);
+    let new = snapshot(vec![
+        sym("p.I", "interface", "public", None, &[]),
+        sym("p.I#m()", "method", "public", Some("p.I"), &["abstract"]),
+    ]);
+    let found = run(&InterfaceMethodAdded, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::MemberRequirementAdded);
+    assert_eq!(facts.owner.as_deref(), Some("p.I"));
+    assert_eq!(facts.kind, "method");
+    assert_eq!(facts.name, "m");
+}
+
+#[test]
+fn an_abstract_method_added_to_an_abstract_class_reports_the_method_as_the_member() {
+    let old = snapshot(vec![class(C, "public", &["abstract"])]);
+    let new = snapshot(vec![
+        class(C, "public", &["abstract"]),
+        method("p.C#m()", "public", &["abstract"]),
+    ]);
+    let found = run(&ClassRequirementAdded, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::MemberRequirementAdded);
+    assert_eq!(facts.owner.as_deref(), Some(C));
+    assert_eq!(facts.kind, "method");
+    assert_eq!(facts.name, "m");
+}
+
+#[test]
+fn a_required_element_added_to_an_annotation_reports_the_element() {
+    let old = snapshot(vec![
+        sym("p.A", "annotation", "public", None, &[]),
+        with_value(
+            sym(
+                "p.A#priority()",
+                "method",
+                "public",
+                Some("p.A"),
+                &["abstract"],
+            ),
+            "0",
+        ),
+    ]);
+    let new = snapshot(vec![
+        sym("p.A", "annotation", "public", None, &[]),
+        with_value(
+            sym(
+                "p.A#priority()",
+                "method",
+                "public",
+                Some("p.A"),
+                &["abstract"],
+            ),
+            "0",
+        ),
+        sym("p.A#name()", "method", "public", Some("p.A"), &["abstract"]),
+    ]);
+    let found = run(&AnnotationElementAdded, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::MemberAdded);
+    assert_eq!(facts.owner.as_deref(), Some("p.A"));
+    assert_eq!(facts.kind, "method");
+    assert_eq!(facts.name, "name");
 }

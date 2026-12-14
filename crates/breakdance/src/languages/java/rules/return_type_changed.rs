@@ -22,6 +22,12 @@ impl Compare for ReturnTypeChanged {
         change.changed_members(
             &[SymbolKind::Method],
             |pair| matches!((pair.old.returns(), pair.new.returns()), (Some(a), Some(b)) if a != b),
+            |hit, pair| {
+                hit.change(
+                    pair.old.returns().unwrap_or("(none)"),
+                    pair.new.returns().unwrap_or("(none)"),
+                )
+            },
         )
     }
 }

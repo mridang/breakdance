@@ -8,6 +8,7 @@ use crate::ir::rules::core::side::Side;
 use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::rules::core::{Change, Hit};
 use crate::ir::vocab::SymbolKind;
+use std::collections::HashSet;
 
 /// The Java reading of a change. Symbols are matched by qualified name and visited in load order;
 /// each symbol is reported once, with the kind and location it has on the old side.
@@ -15,22 +16,29 @@ pub(crate) trait Api {
     /// A hit at each symbol, once per qualified name, where the old side declares it.
     fn report<'a>(&'a self, symbols: Vec<&'a Symbol>) -> Vec<Hit>;
 
-    /// A hit at each public type of `kind` on both sides for which `changed` holds.
-    fn changed_types(&self, kind: SymbolKind, changed: impl Fn(SymbolPair<'_>) -> bool)
-    -> Vec<Hit>;
+    /// A hit at each public type of `kind` on both sides for which `changed` holds, filled by
+    /// `fill` from the pair of old and new symbols.
+    fn changed_types(
+        &self,
+        kind: SymbolKind,
+        changed: impl Fn(SymbolPair<'_>) -> bool,
+        fill: impl Fn(Hit, SymbolPair<'_>) -> Hit,
+    ) -> Vec<Hit>;
 
     /// A hit at each public or protected member of a public container, of one of `kinds`, that
-    /// keeps its kind on the new side and for which `changed` holds.
+    /// keeps its kind on the new side and for which `changed` holds, filled by `fill`.
     fn changed_members(
         &self,
         kinds: &[SymbolKind],
         changed: impl Fn(SymbolPair<'_>) -> bool,
+        fill: impl Fn(Hit, SymbolPair<'_>) -> Hit,
     ) -> Vec<Hit>;
 
     /// A hit at each public or protected constant of a public container that the new side still
     /// declares, but no longer as a compile-time constant: it lost `static` or `final`, or its
-    /// initializer stopped being a constant. The new symbol may have any kind.
-    fn lost_constants(&self) -> Vec<Hit>;
+    /// initializer stopped being a constant. The new symbol may have any kind. `fill` supplies
+    /// the rest of the hit from the pair.
+    fn lost_constants(&self, fill: impl Fn(Hit, SymbolPair<'_>) -> Hit) -> Vec<Hit>;
 
     /// A hit at each member that a public container declares itself, that `keep` accepts, and
     /// that the container no longer has on the new side.
@@ -61,16 +69,18 @@ impl Api for Change {
         &self,
         kind: SymbolKind,
         changed: impl Fn(SymbolPair<'_>) -> bool,
+        fill: impl Fn(Hit, SymbolPair<'_>) -> Hit,
     ) -> Vec<Hit> {
         let pairs = self.public_pairs().into_iter();
         let found = pairs.filter(|pair| pair.old.shares_kind(pair.new, &[kind]) && changed(*pair));
-        self.report(found.map(|pair| pair.old).collect())
+        fill_pairs(found.collect(), fill)
     }
 
     fn changed_members(
         &self,
         kinds: &[SymbolKind],
         changed: impl Fn(SymbolPair<'_>) -> bool,
+        fill: impl Fn(Hit, SymbolPair<'_>) -> Hit,
     ) -> Vec<Hit> {
         let found = self.old().symbols().iter().filter(|old| {
             let container = old
@@ -80,23 +90,23 @@ impl Api for Change {
         });
         let pairs = found.filter_map(|old| self.new().get(old.qualified()).map(|new| (old, new)));
         let hits = pairs
-            .filter(|&(old, new)| old.shares_kind(new, kinds) && changed(SymbolPair { old, new }));
-        self.report(hits.map(|(old, _)| old).collect())
+            .map(|(old, new)| SymbolPair { old, new })
+            .filter(|pair| pair.old.shares_kind(pair.new, kinds) && changed(*pair));
+        fill_pairs(hits.collect(), fill)
     }
 
-    fn lost_constants(&self) -> Vec<Hit> {
+    fn lost_constants(&self, fill: impl Fn(Hit, SymbolPair<'_>) -> Hit) -> Vec<Hit> {
         let found = self.old().symbols().iter().filter(|old| {
             let container = old
                 .parent()
                 .is_some_and(|parent| self.old().is_public(parent));
             old.is_kind(SymbolKind::Constant) && old.is_exposed() && container
         });
-        let lost = found.filter(|old| {
-            self.new()
-                .get(old.qualified())
-                .is_some_and(|new| !new.is_kind(SymbolKind::Constant))
+        let lost = found.filter_map(|old| {
+            let new = self.new().get(old.qualified())?;
+            (!new.is_kind(SymbolKind::Constant)).then_some(SymbolPair { old, new })
         });
-        self.report(lost.collect())
+        fill_pairs(lost.collect(), fill)
     }
 
     fn removed_declared(&self, keep: impl Fn(&Symbol) -> bool) -> Vec<Hit> {
@@ -106,7 +116,11 @@ impl Api for Change {
 
     fn removed_inherited(&self, keep: impl Fn(&Symbol) -> bool) -> Vec<Hit> {
         let gone = self.removed(|member, own| !own && keep(member));
-        self.report(gone.into_iter().map(|(container, _)| container).collect())
+        let mut seen = HashSet::new();
+        gone.into_iter()
+            .filter(|(container, _)| seen.insert(container.qualified().to_string()))
+            .map(|(container, member)| Hit::at(container).member(member))
+            .collect()
     }
 
     fn removed(&self, keep: impl Fn(&Symbol, bool) -> bool) -> Vec<(&Symbol, &Symbol)> {
@@ -135,14 +149,35 @@ impl Api for Change {
                 && self.old().get(name).is_some_and(|old| old.is_kind(kind))
                 && (kind != SymbolKind::Class || new.has_modifier("abstract"))
         });
-        let found = containers.filter(|new| {
-            let before = self.old().signatures(new.qualified());
-            self.new().children(new.qualified()).iter().any(|member| {
-                member.is_kind(SymbolKind::Method)
-                    && member.has_modifier("abstract")
-                    && !before.contains(member.signature())
+        containers
+            .filter_map(|new| {
+                let before = self.old().signatures(new.qualified());
+                let added = self
+                    .new()
+                    .children(new.qualified())
+                    .into_iter()
+                    .find(|member| {
+                        member.is_kind(SymbolKind::Method)
+                            && member.has_modifier("abstract")
+                            && !before.contains(member.signature())
+                    })?;
+                let old = self.old().get(new.qualified()).unwrap_or(new);
+                Some(Hit::at(old).member(added))
             })
-        });
-        self.report(found.collect())
+            .collect()
     }
+}
+
+/// One hit per pair, at the old symbol, with `fill` adding the facts from the pair. A symbol that
+/// appears more than once keeps its first pair.
+pub(crate) fn fill_pairs<'a>(
+    pairs: Vec<SymbolPair<'a>>,
+    fill: impl Fn(Hit, SymbolPair<'a>) -> Hit,
+) -> Vec<Hit> {
+    let mut seen = HashSet::new();
+    pairs
+        .into_iter()
+        .filter(|pair| seen.insert(pair.old.qualified().to_string()))
+        .map(|pair| fill(Hit::at(pair.old), pair))
+        .collect()
 }

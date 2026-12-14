@@ -19,8 +19,10 @@ impl Compare for MethodNowAbstract {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_members(&[SymbolKind::Method], |pair| {
-            pair.gained_modifier("abstract")
-        })
+        change.changed_members(
+            &[SymbolKind::Method],
+            |pair| pair.gained_modifier("abstract"),
+            |hit, _| hit.modifier("abstract"),
+        )
     }
 }

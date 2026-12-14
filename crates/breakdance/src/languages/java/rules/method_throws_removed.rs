@@ -117,7 +117,7 @@ impl Rule for MethodThrowsRemoved {
                         let detail = format!(
                             "no longer throws {exception}, so a caller that catches it stops compiling"
                         );
-                        Hit::about(pair.old, detail)
+                        Hit::about(pair.old, detail).before(exception)
                     })
                     .collect::<Vec<_>>()
             })

@@ -4,6 +4,7 @@
 use super::builders::*;
 use super::support::*;
 use breakdance::ir::rule::Severity;
+use breakdance::ir::taxonomy::Code;
 use breakdance::languages::java::rules::method_throws_added::MethodThrowsAdded;
 use breakdance::languages::java::rules::method_throws_removed::MethodThrowsRemoved;
 use serde_json::json;
@@ -133,4 +134,34 @@ fn a_checked_exception_narrowed_to_a_subtype_is_not_reported() {
         &["java.io.FileNotFoundException"],
     )));
     assert!(run(&MethodThrowsRemoved, &old, &new).is_empty());
+}
+
+#[test]
+fn a_checked_exception_added_reports_the_exception() {
+    let old = snapshot(with_method(throwing("p.C#write()", &[])));
+    let new = snapshot(with_method(throwing(
+        "p.C#write()",
+        &["java.io.IOException"],
+    )));
+    let found = run(&MethodThrowsAdded, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::ErrorAdded);
+    assert_eq!(facts.after.as_deref(), Some("java.io.IOException"));
+    assert_eq!(facts.kind, "method");
+    assert_eq!(facts.name, "write");
+}
+
+#[test]
+fn a_checked_exception_removed_reports_the_exception() {
+    let old = snapshot(with_method(throwing(
+        "p.C#write()",
+        &["java.io.IOException"],
+    )));
+    let new = snapshot(with_method(throwing("p.C#write()", &[])));
+    let found = run(&MethodThrowsRemoved, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::ErrorRemoved);
+    assert_eq!(facts.before.as_deref(), Some("java.io.IOException"));
+    assert_eq!(facts.kind, "method");
+    assert_eq!(facts.name, "write");
 }

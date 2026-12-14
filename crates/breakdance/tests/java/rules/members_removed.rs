@@ -2,6 +2,7 @@
 
 use super::builders::*;
 use super::support::*;
+use breakdance::ir::taxonomy::Code;
 use breakdance::languages::java::rules::constructor_declaration_removed::ConstructorDeclarationRemoved;
 use breakdance::languages::java::rules::enum_constant_removed::EnumConstantRemoved;
 use breakdance::languages::java::rules::field_declaration_removed::FieldDeclarationRemoved;
@@ -86,4 +87,71 @@ fn a_nested_public_type_removed_is_reported() {
     ]);
     let new = snapshot(vec![container("public")]);
     assert_eq!(reported(&run(&TypeNestedRemoved, &old, &new)), ["p.C.N"]);
+}
+
+#[test]
+fn a_removed_method_reports_its_kind_and_name() {
+    let old = snapshot(vec![container("public"), method("p.C#m()", "public", &[])]);
+    let new = snapshot(vec![container("public")]);
+    let found = run(&MethodDeclarationRemoved, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::DeclarationRemoved);
+    assert_eq!(facts.kind, "method");
+    assert_eq!(facts.name, "m");
+}
+
+#[test]
+fn a_removed_field_reports_its_kind_and_name() {
+    let old = snapshot(vec![
+        container("public"),
+        sym("p.C.f", "field", "public", Some(C), &[]),
+    ]);
+    let new = snapshot(vec![container("public")]);
+    let found = run(&FieldDeclarationRemoved, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::DeclarationRemoved);
+    assert_eq!(facts.kind, "field");
+    assert_eq!(facts.name, "f");
+}
+
+#[test]
+fn a_removed_constructor_reports_its_kind_and_name() {
+    let old = snapshot(vec![
+        container("public"),
+        sym("p.C#<init>(int)", "constructor", "public", Some(C), &[]),
+    ]);
+    let new = snapshot(vec![container("public")]);
+    let found = run(&ConstructorDeclarationRemoved, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::DeclarationRemoved);
+    assert_eq!(facts.kind, "constructor");
+    assert_eq!(facts.name, "<init>");
+}
+
+#[test]
+fn a_removed_enum_constant_reports_its_kind_and_name() {
+    let old = snapshot(vec![
+        sym("p.E", "enum", "public", None, &[]),
+        sym("p.E.A", "enum_case", "public", Some("p.E"), &[]),
+    ]);
+    let new = snapshot(vec![sym("p.E", "enum", "public", None, &[])]);
+    let found = run(&EnumConstantRemoved, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::DeclarationRemoved);
+    assert_eq!(facts.kind, "enum_case");
+    assert_eq!(facts.name, "A");
+}
+
+#[test]
+fn a_removed_nested_type_reports_its_kind_and_name() {
+    let old = snapshot(vec![
+        container("public"),
+        sym("p.C.N", "class", "public", Some(C), &[]),
+    ]);
+    let new = snapshot(vec![container("public")]);
+    let found = run(&TypeNestedRemoved, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::DeclarationRemoved);
+    assert_eq!(facts.kind, "class");
+    assert_eq!(facts.name, "N");
 }
