@@ -25,7 +25,11 @@ impl Compare for ObjectInternalAdded {
     fn hits(change: &Change) -> Vec<Hit> {
         change.paired_hits(|pair| {
             let marked = !pair.old.is_internal() && pair.new.is_internal();
-            marked.then(|| pair.new.hit("@internal"))
+            marked.then(|| {
+                pair.new
+                    .hit("@internal")
+                    .change(pair.old.visibility_word(), "internal")
+            })
         })
     }
 }

@@ -19,6 +19,9 @@ impl Compare for ObjectKindChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.grouped_hits(|pair| pair.changed_group().map(|detail| pair.new.hit(detail)))
+        change.grouped_hits(|pair| {
+            pair.changed_group_texts()
+                .map(|(old, new)| pair.new.hit(format!("{old} -> {new}")).change(old, new))
+        })
     }
 }

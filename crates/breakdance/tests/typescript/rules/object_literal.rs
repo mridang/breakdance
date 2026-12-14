@@ -65,6 +65,13 @@ fn a_member_whose_boolean_parameter_narrows_to_true_is_reported() {
     )]);
     let findings = run(&ParameterTypeChanged, &old, &new);
     assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].facts.code, Code::ParameterTypeChanged);
+    assert_eq!(findings[0].facts.kind, "method");
+    assert_eq!(findings[0].facts.name, "analyze");
+    assert_eq!(findings[0].facts.owner.as_deref(), Some("default"));
+    assert_eq!(findings[0].facts.parameter.as_deref(), Some("dryRun"));
+    assert_eq!(findings[0].facts.before.as_deref(), Some("boolean"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("true"));
     assert_eq!(
         findings[0].message,
         "default.analyze parameter type changed: dryRun: boolean -> true"
@@ -98,4 +105,8 @@ fn a_member_dropped_from_the_object_is_reported_as_removed() {
     let findings = run(&ObjectDeclarationRemoved, &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "default.prepare");
+    assert_eq!(findings[0].facts.code, Code::DeclarationRemoved);
+    assert_eq!(findings[0].facts.kind, "method");
+    assert_eq!(findings[0].facts.name, "prepare");
+    assert_eq!(findings[0].facts.owner.as_deref(), Some("default"));
 }

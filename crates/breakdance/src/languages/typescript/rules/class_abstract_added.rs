@@ -21,7 +21,7 @@ impl Compare for ClassAbstractAdded {
     fn hits(change: &Change) -> Vec<Hit> {
         change.grouped_hits(|pair| {
             (pair.both_are(Group::Class) && pair.gained(Modifier::Abstract))
-                .then(|| pair.new.hit(""))
+                .then(|| pair.new.hit("").modifier("abstract"))
         })
     }
 }

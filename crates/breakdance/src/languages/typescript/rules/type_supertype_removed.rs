@@ -27,7 +27,9 @@ impl Compare for TypeSupertypeRemoved {
             } else {
                 Vec::new()
             };
-            bases.into_iter().map(move |base| pair.new.hit(base))
+            bases
+                .into_iter()
+                .map(move |base| pair.new.hit(base).before(base))
         })
     }
 }

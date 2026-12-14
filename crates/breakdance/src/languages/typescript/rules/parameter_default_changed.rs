@@ -24,7 +24,12 @@ impl Compare for ParameterDefaultChanged {
             let params = pair.same_position_params().into_iter();
             params.filter_map(move |(old, new)| {
                 let (from, to) = (old.default_text()?, new.default_text()?);
-                (from != to).then(|| pair.new.hit(format!("{}: {from} -> {to}", old.name())))
+                (from != to).then(|| {
+                    pair.new
+                        .hit(format!("{}: {from} -> {to}", old.name()))
+                        .parameter(old.name())
+                        .change(from, to)
+                })
             })
         })
     }

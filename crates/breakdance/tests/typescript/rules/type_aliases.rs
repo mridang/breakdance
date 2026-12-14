@@ -21,6 +21,13 @@ fn an_alias_that_widens_is_reported_with_the_old_and_new_text() {
         findings[0].message,
         "Phase aliased type changed: \"verify\" -> \"verify\" | \"publish\""
     );
+    assert_eq!(findings[0].facts.code, Code::TypeChanged);
+    assert_eq!(findings[0].facts.name, "Phase");
+    assert_eq!(findings[0].facts.before.as_deref(), Some("\"verify\""));
+    assert_eq!(
+        findings[0].facts.after.as_deref(),
+        Some("\"verify\" | \"publish\"")
+    );
 }
 
 #[test]

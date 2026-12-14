@@ -23,7 +23,7 @@ impl Compare for PropertyRequiredChanged {
         change.grouped_hits(|pair| {
             let on_interface = interfaces.contains(pair.new.container());
             (pair.old.is_optional() && !pair.new.is_optional() && on_interface)
-                .then(|| pair.new.hit("optional -> required"))
+                .then(|| pair.new.hit("optional -> required").modifier("required"))
         })
     }
 }

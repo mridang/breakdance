@@ -20,6 +20,13 @@ fn parameter_changed_type_reports_the_old_and_new_text() {
     ));
     let findings = run(&ParameterTypeChanged, &old, &new);
     assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].facts.code, Code::ParameterTypeChanged);
+    assert_eq!(findings[0].facts.kind, "method");
+    assert_eq!(findings[0].facts.name, "send");
+    assert_eq!(findings[0].facts.owner.as_deref(), Some("Client"));
+    assert_eq!(findings[0].facts.parameter.as_deref(), Some("payload"));
+    assert_eq!(findings[0].facts.before.as_deref(), Some("string"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("number"));
     assert_eq!(
         findings[0].message,
         "Client.send parameter type changed: payload: string -> number"

@@ -20,6 +20,9 @@ impl Compare for ReturnTypeChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.callable_hits(|pair| pair.changed_return().map(|detail| pair.new.hit(detail)))
+        change.callable_hits(|pair| {
+            pair.changed_return_texts()
+                .map(|(old, new)| pair.new.hit(format!("{old} -> {new}")).change(old, new))
+        })
     }
 }

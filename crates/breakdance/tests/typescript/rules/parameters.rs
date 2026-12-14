@@ -21,6 +21,11 @@ fn parameter_removed_reports_the_dropped_position() {
     let findings = run(&ParameterDeclarationRemoved, &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "Client.send");
+    assert_eq!(findings[0].facts.code, Code::ParameterRemoved);
+    assert_eq!(findings[0].facts.kind, "method");
+    assert_eq!(findings[0].facts.name, "send");
+    assert_eq!(findings[0].facts.owner.as_deref(), Some("Client"));
+    assert_eq!(findings[0].facts.parameter.as_deref(), Some("retries"));
     assert_eq!(
         findings[0].message,
         "Client.send parameter retries was removed"
@@ -43,6 +48,9 @@ fn parameter_added_required_reports_a_new_required_position() {
     ));
     let findings = run(&ParameterRequiredAdded, &old, &new);
     assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].facts.code, Code::ParameterAdded);
+    assert_eq!(findings[0].facts.name, "send");
+    assert_eq!(findings[0].facts.parameter.as_deref(), Some("retries"));
     assert_eq!(
         findings[0].message,
         "Client.send gained required parameter retries"
@@ -82,6 +90,10 @@ fn parameter_changed_required_reports_an_optional_one_made_required() {
     ));
     let findings = run(&ParameterRequiredChanged, &old, &new);
     assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].facts.code, Code::ParameterMadeRequired);
+    assert_eq!(findings[0].facts.kind, "method");
+    assert_eq!(findings[0].facts.name, "send");
+    assert_eq!(findings[0].facts.parameter.as_deref(), Some("retries"));
     assert_eq!(
         findings[0].message,
         "Client.send parameter retries became required"

@@ -23,7 +23,7 @@ impl Compare for ParameterRequiredAdded {
             let added = pair.added_params().into_iter();
             added
                 .filter(|param| param.is_required())
-                .map(move |param| pair.new.hit(param.name()))
+                .map(move |param| pair.new.hit(param.name()).parameter(param.name()))
         })
     }
 }

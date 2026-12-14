@@ -12,6 +12,11 @@ fn readonly_added_reports_a_property_that_gains_readonly() {
     let findings = run(&MemberReadonlyAdded, &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "Point.x");
+    assert_eq!(findings[0].facts.code, Code::ModifierAdded);
+    assert_eq!(findings[0].facts.kind, "property");
+    assert_eq!(findings[0].facts.name, "x");
+    assert_eq!(findings[0].facts.owner.as_deref(), Some("Point"));
+    assert_eq!(findings[0].facts.modifier.as_deref(), Some("read-only"));
     assert_eq!(findings[0].message, "Point.x became readonly");
 }
 
@@ -23,6 +28,11 @@ fn optional_to_required_reports_an_interface_member_made_required() {
     let findings = run(&PropertyRequiredChanged, &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "Opts.timeout");
+    assert_eq!(findings[0].facts.code, Code::ModifierAdded);
+    assert_eq!(findings[0].facts.kind, "property");
+    assert_eq!(findings[0].facts.name, "timeout");
+    assert_eq!(findings[0].facts.owner.as_deref(), Some("Opts"));
+    assert_eq!(findings[0].facts.modifier.as_deref(), Some("required"));
     assert_eq!(findings[0].message, "Opts.timeout became required");
 }
 
@@ -49,6 +59,12 @@ fn property_type_changed_reports_the_old_and_new_type() {
     let new = snapshot(vec![class("Point"), after]);
     let findings = run(&PropertyTypeChanged, &old, &new);
     assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].facts.code, Code::TypeChanged);
+    assert_eq!(findings[0].facts.kind, "property");
+    assert_eq!(findings[0].facts.name, "x");
+    assert_eq!(findings[0].facts.owner.as_deref(), Some("Point"));
+    assert_eq!(findings[0].facts.before.as_deref(), Some("number"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("string"));
     assert_eq!(
         findings[0].message,
         "Point.x property type changed: number -> string"
