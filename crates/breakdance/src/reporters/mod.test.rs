@@ -300,7 +300,7 @@ fn a_report_turns_leaks_into_errors_without_a_location() {
             symbol: "demo.lib.Client#headers()".into(),
             file: None,
             line: None,
-            facts: None,
+            facts: Some(Fixture::dependency_leak().facts),
         }]
     );
 }
