@@ -1,5 +1,6 @@
 //! The breakage rule for a parameter whose written default value changes.
 
+use super::facts::ABSENT;
 use super::facts::api::Api;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::change::Change;
@@ -29,6 +30,14 @@ impl Compare for ParameterDefaultChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_params(|old, new| old.default_differs_from(new))
+        change.changed_params(
+            |old, new| old.default_differs_from(new),
+            |hit, old, new| {
+                hit.change(
+                    old.default_text().unwrap_or(ABSENT),
+                    new.default_text().unwrap_or(ABSENT),
+                )
+            },
+        )
     }
 }

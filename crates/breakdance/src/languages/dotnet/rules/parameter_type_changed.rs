@@ -1,7 +1,7 @@
 //! The review rule for a parameter whose type changes.
 
-use super::facts::NONE;
 use super::facts::api::Api;
+use super::facts::{ABSENT, NONE};
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
@@ -25,7 +25,7 @@ impl Compare for ParameterTypeChanged {
         id: "PARAMETER_TYPE_CHANGED",
         severity: Severity::Review,
         category: Category::Type,
-        codes: &[Code::ParameterTypeChanged, Code::ParameterPassingChanged],
+        codes: &[Code::ParameterTypeChanged],
         message: "{kind} {symbol} changed the type of parameter {param} from {old} to {new}",
     };
 
@@ -42,7 +42,12 @@ impl Compare for ParameterTypeChanged {
                             Hit::at(pair.new)
                                 .with("param", old.name())
                                 .with("old", old.type_text().unwrap_or(NONE))
-                                .with("new", new.type_text().unwrap_or(NONE)),
+                                .with("new", new.type_text().unwrap_or(NONE))
+                                .parameter(old.name())
+                                .change(
+                                    old.type_text().unwrap_or(ABSENT),
+                                    new.type_text().unwrap_or(ABSENT),
+                                ),
                         )
                     })
             })

@@ -29,6 +29,9 @@ impl Compare for ParameterReferenceChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_params(|old, new| old.changed_passing(new))
+        change.changed_params(
+            |old, new| old.changed_passing(new),
+            |hit, old, new| hit.change(old.passing_word(), new.passing_word()),
+        )
     }
 }

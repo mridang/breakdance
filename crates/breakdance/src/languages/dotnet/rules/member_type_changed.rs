@@ -1,7 +1,7 @@
 //! The review rule for a field or property whose declared type changes.
 
-use super::facts::NONE;
 use super::facts::api::Api;
+use super::facts::{ABSENT, NONE};
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
@@ -37,6 +37,10 @@ impl Compare for MemberTypeChanged {
                 Hit::at(pair.new)
                     .with("old", pair.old.type_text().unwrap_or(NONE))
                     .with("new", pair.new.type_text().unwrap_or(NONE))
+                    .change(
+                        pair.old.type_text().unwrap_or(ABSENT),
+                        pair.new.type_text().unwrap_or(ABSENT),
+                    )
             })
             .collect()
     }

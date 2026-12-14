@@ -7,6 +7,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::taxonomy::Code;
 use crate::ir::vocab::SymbolKind;
 
@@ -36,9 +37,23 @@ impl Compare for ReturnReferenceChanged {
             SymbolKind::Property,
             SymbolKind::Subscript,
         ];
-        change.changed_pairs(|pair| {
-            let is_callable = callable.into_iter().any(|kind| pair.new.is_kind(kind));
-            is_callable && pair.old.has_modifier("ref") != pair.new.has_modifier("ref")
-        })
+        change
+            .api_pairs()
+            .into_iter()
+            .filter(|pair| {
+                let is_callable = callable.into_iter().any(|kind| pair.new.is_kind(kind));
+                is_callable && pair.old.has_modifier("ref") != pair.new.has_modifier("ref")
+            })
+            .map(|pair| {
+                let word = |symbol: &Symbol| {
+                    if symbol.has_modifier("ref") {
+                        "reference"
+                    } else {
+                        "value"
+                    }
+                };
+                Hit::at(pair.new).change(word(pair.old), word(pair.new))
+            })
+            .collect()
     }
 }

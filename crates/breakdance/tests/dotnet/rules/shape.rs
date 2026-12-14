@@ -2,6 +2,7 @@
 
 use crate::common::rules::*;
 use breakdance::ir::rule::Severity;
+use breakdance::ir::taxonomy::Code;
 use breakdance::model::Visibility as ModelVisibility;
 
 #[test]
@@ -15,6 +16,10 @@ fn narrowing_a_public_method_to_internal_is_visibility_narrowed() {
         finding.message,
         "Method Demo.Lib.Client#Fetch() was narrowed to internal"
     );
+    assert_eq!(finding.facts.code, Code::AccessReduced);
+    assert_eq!(finding.facts.name, "Fetch");
+    assert_eq!(finding.facts.before.as_deref(), Some("public"));
+    assert_eq!(finding.facts.after.as_deref(), Some("internal"));
 }
 
 #[test]
@@ -27,6 +32,10 @@ fn changing_a_class_to_an_interface_is_kind_changed() {
         finding.message,
         "Class Demo.Lib.Client changed kind to Interface"
     );
+    assert_eq!(finding.facts.code, Code::DeclarationKindChanged);
+    assert_eq!(finding.facts.name, "Client");
+    assert_eq!(finding.facts.before.as_deref(), Some("Class"));
+    assert_eq!(finding.facts.after.as_deref(), Some("Interface"));
 }
 
 #[test]

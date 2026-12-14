@@ -28,8 +28,11 @@ impl Compare for MemberReadonlyAdded {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_pairs(|pair| {
-            pair.new.is_kind(SymbolKind::Field) && pair.gained_modifier("readonly")
-        })
+        change
+            .api_pairs()
+            .into_iter()
+            .filter(|pair| pair.new.is_kind(SymbolKind::Field) && pair.gained_modifier("readonly"))
+            .map(|pair| Hit::at(pair.new).modifier("read-only"))
+            .collect()
     }
 }

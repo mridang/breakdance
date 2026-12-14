@@ -2,6 +2,7 @@
 
 use crate::common::builders::*;
 use crate::common::rules::*;
+use breakdance::ir::taxonomy::Code;
 use serde_json::json;
 
 #[test]
@@ -17,6 +18,10 @@ fn adding_an_abstract_member_to_an_interface_is_breaking() {
         finding.message,
         "Method Demo.Lib.ITransport#Close() was added to a type that others implement or inherit"
     );
+    assert_eq!(finding.facts.code, Code::MemberRequirementAdded);
+    assert_eq!(finding.facts.name, "Close");
+    assert_eq!(finding.facts.kind, "method");
+    assert_eq!(finding.facts.owner.as_deref(), Some(TRANSPORT));
 }
 
 #[test]
@@ -40,6 +45,11 @@ fn removing_a_public_setter_is_breaking() {
         finding.message,
         "Property Demo.Lib.Client#Name lost its setter"
     );
+    assert_eq!(finding.facts.code, Code::ModifierAdded);
+    assert_eq!(finding.facts.modifier.as_deref(), Some("read-only"));
+    assert_eq!(finding.facts.name, "Name");
+    assert_eq!(finding.facts.kind, "property");
+    assert_eq!(finding.facts.owner.as_deref(), Some(CLIENT));
 }
 
 #[test]

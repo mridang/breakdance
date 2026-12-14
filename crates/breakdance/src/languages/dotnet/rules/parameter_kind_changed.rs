@@ -30,6 +30,9 @@ impl Compare for ParameterKindChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_params(|old, new| old.changed_kind_by_value(new))
+        change.changed_params(
+            |old, new| old.changed_kind_by_value(new),
+            |hit, old, new| hit.change(old.passing_word(), new.passing_word()),
+        )
     }
 }

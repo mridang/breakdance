@@ -28,6 +28,18 @@ impl Compare for MemberStaticChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_pairs(|pair| pair.toggled_modifier("static"))
+        change
+            .api_pairs()
+            .into_iter()
+            .filter(|pair| pair.toggled_modifier("static"))
+            .map(|pair| {
+                let hit = Hit::at(pair.new).modifier("static");
+                if pair.gained_modifier("static") {
+                    hit.code(Code::ModifierAdded)
+                } else {
+                    hit.code(Code::ModifierRemoved)
+                }
+            })
+            .collect()
     }
 }

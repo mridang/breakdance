@@ -2,6 +2,7 @@
 
 use crate::common::rules::*;
 use breakdance::ir::rule::Severity;
+use breakdance::ir::taxonomy::Code;
 
 #[test]
 fn adding_a_required_parameter_is_breaking() {
@@ -22,6 +23,8 @@ fn adding_a_required_parameter_is_breaking() {
         finding.message,
         "Constructor Demo.Lib.Client#.ctor(Demo.Lib.ITransport) gained the required parameter extra"
     );
+    assert_eq!(finding.facts.code, Code::ParameterAdded);
+    assert_eq!(finding.facts.parameter.as_deref(), Some("extra"));
 }
 
 #[test]

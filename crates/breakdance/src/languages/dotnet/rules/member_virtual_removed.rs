@@ -29,10 +29,15 @@ impl Compare for MemberVirtualRemoved {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_pairs(|pair| {
-            pair.old.is_overridable()
-                && !pair.new.is_overridable()
-                && !pair.new.has_modifier("override")
-        })
+        change
+            .api_pairs()
+            .into_iter()
+            .filter(|pair| {
+                pair.old.is_overridable()
+                    && !pair.new.is_overridable()
+                    && !pair.new.has_modifier("override")
+            })
+            .map(|pair| Hit::at(pair.new).modifier("virtual"))
+            .collect()
     }
 }

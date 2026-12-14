@@ -33,9 +33,11 @@ impl Compare for ObjectVisibilityNarrowed {
             .into_iter()
             .filter_map(|pair| {
                 let (before, after) = (pair.old.reach()?, pair.new.reach()?);
-                after
-                    .is_narrower_than(before)
-                    .then(|| Hit::at(pair.new).with("visibility", after.word()))
+                after.is_narrower_than(before).then(|| {
+                    Hit::at(pair.new)
+                        .with("visibility", after.word())
+                        .change(before.word(), after.word())
+                })
             })
             .collect()
     }

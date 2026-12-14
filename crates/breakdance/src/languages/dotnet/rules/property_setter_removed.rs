@@ -29,6 +29,11 @@ impl Compare for PropertySetterRemoved {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_pairs(|pair| pair.old.has_api_setter() && !pair.new.has_api_setter())
+        change
+            .api_pairs()
+            .into_iter()
+            .filter(|pair| pair.old.has_api_setter() && !pair.new.has_api_setter())
+            .map(|pair| Hit::at(pair.new).modifier("read-only"))
+            .collect()
     }
 }

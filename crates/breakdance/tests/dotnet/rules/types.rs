@@ -2,6 +2,7 @@
 
 use crate::common::rules::*;
 use breakdance::ir::rule::Severity;
+use breakdance::ir::taxonomy::Code;
 use breakdance::model::{Signature, Supertype};
 
 #[test]
@@ -16,6 +17,11 @@ fn changing_a_type_is_review() {
         finding.message,
         "Method Demo.Lib.Client#Fetch() changed type from int to long"
     );
+    assert_eq!(finding.facts.code, Code::TypeChanged);
+    assert_eq!(finding.facts.name, "Fetch");
+    assert_eq!(finding.facts.kind, "method");
+    assert_eq!(finding.facts.before.as_deref(), Some("int"));
+    assert_eq!(finding.facts.after.as_deref(), Some("long"));
 }
 
 #[test]
@@ -25,6 +31,10 @@ fn changing_a_return_type_is_review() {
     sym(&mut new, FETCH).signature.as_mut().unwrap().returns = Some(ty("Demo.Lib.Other"));
     let finding = only_one(&of("RETURN_TYPE_CHANGED", &old, &new)).clone();
     assert_eq!(finding.severity, Severity::Review);
+    assert_eq!(finding.facts.code, Code::ReturnTypeChanged);
+    assert_eq!(finding.facts.name, "Fetch");
+    assert_eq!(finding.facts.before.as_deref(), Some("Demo.Lib.Response"));
+    assert_eq!(finding.facts.after.as_deref(), Some("Demo.Lib.Other"));
 }
 
 #[test]
@@ -35,7 +45,48 @@ fn changing_base_types_is_review() {
         relation: "implements".into(),
         ty: ty(TRANSPORT),
     });
-    only_one(&of("TYPE_SUPERTYPE_CHANGED", &old, &new));
+    let finding = only_one(&of("TYPE_SUPERTYPE_CHANGED", &old, &new)).clone();
+    assert_eq!(finding.facts.code, Code::ParentAdded);
+    assert_eq!(finding.facts.name, "Client");
+    assert_eq!(finding.facts.after.as_deref(), Some(TRANSPORT));
+}
+
+#[test]
+fn removing_a_base_type_is_parent_removed() {
+    let mut old = fixture();
+    sym(&mut old, CLIENT).supertypes.push(Supertype {
+        relation: "implements".into(),
+        ty: ty(TRANSPORT),
+    });
+    let new = fixture();
+    let finding = only_one(&of("TYPE_SUPERTYPE_CHANGED", &old, &new)).clone();
+    assert_eq!(finding.facts.code, Code::ParentRemoved);
+    assert_eq!(finding.facts.name, "Client");
+    assert_eq!(finding.facts.before.as_deref(), Some(TRANSPORT));
+}
+
+#[test]
+fn changing_the_relation_of_a_base_type_is_parent_changed() {
+    let mut old = fixture();
+    sym(&mut old, CLIENT).supertypes.push(Supertype {
+        relation: "extends".into(),
+        ty: ty(TRANSPORT),
+    });
+    let mut new = fixture();
+    sym(&mut new, CLIENT).supertypes.push(Supertype {
+        relation: "implements".into(),
+        ty: ty(TRANSPORT),
+    });
+    let finding = only_one(&of("TYPE_SUPERTYPE_CHANGED", &old, &new)).clone();
+    assert_eq!(finding.facts.code, Code::ParentChanged);
+    assert_eq!(
+        finding.facts.before.as_deref(),
+        Some(format!("extends {TRANSPORT}").as_str())
+    );
+    assert_eq!(
+        finding.facts.after.as_deref(),
+        Some(format!("implements {TRANSPORT}").as_str())
+    );
 }
 
 #[test]

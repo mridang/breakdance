@@ -2,6 +2,7 @@
 
 use crate::common::rules::*;
 use breakdance::ir::rule::Severity;
+use breakdance::ir::taxonomy::Code;
 use breakdance::model::ParamKind;
 
 #[test]
@@ -16,6 +17,10 @@ fn changing_a_parameter_type_is_review() {
         "Constructor Demo.Lib.Client#.ctor(Demo.Lib.ITransport) changed the type of parameter \
         transport from Demo.Lib.ITransport to Demo.Lib.Other"
     );
+    assert_eq!(finding.facts.code, Code::ParameterTypeChanged);
+    assert_eq!(finding.facts.parameter.as_deref(), Some("transport"));
+    assert_eq!(finding.facts.before.as_deref(), Some("Demo.Lib.ITransport"));
+    assert_eq!(finding.facts.after.as_deref(), Some("Demo.Lib.Other"));
 }
 
 #[test]
@@ -34,6 +39,8 @@ fn removing_a_parameter_is_review() {
         finding.message,
         "Constructor Demo.Lib.Client#.ctor(Demo.Lib.ITransport) removed parameter transport"
     );
+    assert_eq!(finding.facts.code, Code::ParameterRemoved);
+    assert_eq!(finding.facts.parameter.as_deref(), Some("transport"));
 }
 
 #[test]
@@ -45,7 +52,11 @@ fn a_parameter_default_that_changes_is_changed_default() {
         p.optional = true;
         p.default = Some(value.into());
     }
-    assert_eq!(of("PARAMETER_DEFAULT_CHANGED", &old, &new).len(), 1);
+    let finding = only_one(&of("PARAMETER_DEFAULT_CHANGED", &old, &new)).clone();
+    assert_eq!(finding.facts.code, Code::DefaultChanged);
+    assert_eq!(finding.facts.parameter.as_deref(), Some("transport"));
+    assert_eq!(finding.facts.before.as_deref(), Some("1"));
+    assert_eq!(finding.facts.after.as_deref(), Some("2"));
     assert!(of("PARAMETER_DEFAULT_CHANGED", &old, &old).is_empty());
 }
 
@@ -55,7 +66,9 @@ fn an_optional_parameter_that_becomes_required_is_became_required() {
     let p = &mut sym(&mut old, CTOR).signature.as_mut().unwrap().params[0];
     p.optional = true;
     let new = fixture();
-    assert_eq!(of("PARAMETER_REQUIRED_CHANGED", &old, &new).len(), 1);
+    let finding = only_one(&of("PARAMETER_REQUIRED_CHANGED", &old, &new)).clone();
+    assert_eq!(finding.facts.code, Code::ParameterMadeRequired);
+    assert_eq!(finding.facts.parameter.as_deref(), Some("transport"));
     assert!(of("PARAMETER_REQUIRED_CHANGED", &new, &old).is_empty());
 }
 
@@ -64,11 +77,19 @@ fn a_parameter_that_becomes_variadic_is_kind_changed_and_by_ref_is_by_reference_
     let old = fixture();
     let mut variadic = fixture();
     sym(&mut variadic, CTOR).signature.as_mut().unwrap().params[0].kind = ParamKind::Variadic;
-    assert_eq!(of("PARAMETER_KIND_CHANGED", &old, &variadic).len(), 1);
+    let finding = only_one(&of("PARAMETER_KIND_CHANGED", &old, &variadic)).clone();
+    assert_eq!(finding.facts.code, Code::ParameterPassingChanged);
+    assert_eq!(finding.facts.parameter.as_deref(), Some("transport"));
+    assert_eq!(finding.facts.before.as_deref(), Some("by value"));
+    assert_eq!(finding.facts.after.as_deref(), Some("params"));
     assert!(of("PARAMETER_REFERENCE_CHANGED", &old, &variadic).is_empty());
 
     let mut by_ref = fixture();
     sym(&mut by_ref, CTOR).signature.as_mut().unwrap().params[0].kind = ParamKind::ByRef;
-    assert_eq!(of("PARAMETER_REFERENCE_CHANGED", &old, &by_ref).len(), 1);
+    let finding = only_one(&of("PARAMETER_REFERENCE_CHANGED", &old, &by_ref)).clone();
+    assert_eq!(finding.facts.code, Code::ParameterPassingChanged);
+    assert_eq!(finding.facts.parameter.as_deref(), Some("transport"));
+    assert_eq!(finding.facts.before.as_deref(), Some("by value"));
+    assert_eq!(finding.facts.after.as_deref(), Some("by reference"));
     assert!(of("PARAMETER_KIND_CHANGED", &old, &by_ref).is_empty());
 }

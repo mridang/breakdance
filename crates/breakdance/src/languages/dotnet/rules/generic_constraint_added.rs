@@ -1,6 +1,7 @@
 //! The breakage rule for a new bound on an existing type parameter.
 
 use super::facts::api::Api;
+use super::facts::{ABSENT, describe_type_param};
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
@@ -32,9 +33,18 @@ impl Compare for GenericConstraintAdded {
             .api_pairs()
             .into_iter()
             .flat_map(|pair| {
-                pair.added_bounds()
-                    .into_iter()
-                    .map(move |param| Hit::at(pair.new).with("type_param", param.name()))
+                pair.added_bounds().into_iter().map(move |param| {
+                    let before = pair
+                        .old
+                        .shape()
+                        .type_params()
+                        .iter()
+                        .find(|old| old.name() == param.name())
+                        .map_or(ABSENT.to_string(), describe_type_param);
+                    Hit::at(pair.new)
+                        .with("type_param", param.name())
+                        .change(before, describe_type_param(param))
+                })
             })
             .collect()
     }

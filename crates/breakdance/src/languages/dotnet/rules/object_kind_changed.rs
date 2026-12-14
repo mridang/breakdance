@@ -36,6 +36,7 @@ impl Compare for ObjectKindChanged {
                 Hit::at(pair.new)
                     .with_kind(pair.old.display_kind())
                     .with("new_kind", pair.new.display_kind())
+                    .change(pair.old.display_kind(), pair.new.display_kind())
             })
             .collect()
     }

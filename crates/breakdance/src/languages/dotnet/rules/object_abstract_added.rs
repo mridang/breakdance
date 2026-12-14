@@ -28,6 +28,11 @@ impl Compare for ObjectAbstractAdded {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_pairs(|pair| pair.gained_modifier("abstract"))
+        change
+            .api_pairs()
+            .into_iter()
+            .filter(|pair| pair.gained_modifier("abstract"))
+            .map(|pair| Hit::at(pair.new).modifier("abstract"))
+            .collect()
     }
 }

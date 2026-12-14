@@ -35,7 +35,11 @@ impl Compare for ParameterRequiredAdded {
                 pair.params_from_new()
                     .into_iter()
                     .filter(|(old, new)| old.is_none() && !new.is_optional())
-                    .map(move |(_, new)| Hit::at(pair.new).with("param", new.name()))
+                    .map(move |(_, new)| {
+                        Hit::at(pair.new)
+                            .with("param", new.name())
+                            .parameter(new.name())
+                    })
             })
             .collect()
     }

@@ -35,7 +35,11 @@ impl Compare for ParameterDeclarationRemoved {
                 pair.params_from_old()
                     .into_iter()
                     .filter(|(_, new)| new.is_none())
-                    .map(move |(old, _)| Hit::at(pair.new).with("param", old.name()))
+                    .map(move |(old, _)| {
+                        Hit::at(pair.new)
+                            .with("param", old.name())
+                            .parameter(old.name())
+                    })
             })
             .collect()
     }

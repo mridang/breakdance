@@ -1,7 +1,7 @@
 //! The review rule for a method whose return type changes.
 
-use super::facts::NONE;
 use super::facts::api::Api;
+use super::facts::{ABSENT, NONE};
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
@@ -38,6 +38,10 @@ impl Compare for ReturnTypeChanged {
                 Hit::at(pair.new)
                     .with("old", pair.old.returns().unwrap_or(NONE))
                     .with("new", pair.new.returns().unwrap_or(NONE))
+                    .change(
+                        pair.old.returns().unwrap_or(ABSENT),
+                        pair.new.returns().unwrap_or(ABSENT),
+                    )
             })
             .collect()
     }

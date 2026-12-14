@@ -27,6 +27,11 @@ impl Compare for ObjectSealedAdded {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_pairs(|pair| pair.gained_modifier("sealed"))
+        change
+            .api_pairs()
+            .into_iter()
+            .filter(|pair| pair.gained_modifier("sealed"))
+            .map(|pair| Hit::at(pair.new).modifier("sealed"))
+            .collect()
     }
 }

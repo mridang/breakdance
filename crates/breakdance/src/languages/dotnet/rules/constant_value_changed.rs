@@ -1,5 +1,6 @@
 //! The breakage rule for a `const` field whose written value changes.
 
+use super::facts::ABSENT;
 use super::facts::api::Api;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::change::Change;
@@ -29,6 +30,16 @@ impl Compare for ConstantValueChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_pairs(|pair| pair.new.has_modifier("const") && pair.value_changed())
+        change
+            .api_pairs()
+            .into_iter()
+            .filter(|pair| pair.new.has_modifier("const") && pair.value_changed())
+            .map(|pair| {
+                Hit::at(pair.new).change(
+                    pair.old.value().unwrap_or(ABSENT),
+                    pair.new.value().unwrap_or(ABSENT),
+                )
+            })
+            .collect()
     }
 }
