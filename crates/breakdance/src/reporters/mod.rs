@@ -163,10 +163,7 @@ impl From<&LeakFinding> for Issue {
         Self {
             rule: finding.rule.clone(),
             level: Level::Error,
-            message: format!(
-                "public symbol {} exposes {} (origin: {}); path: {path}{hint}",
-                finding.symbol, finding.exposed, finding.origin
-            ),
+            message: format!("{} Path: {path}{hint}", finding.facts.sentence()),
             symbol: finding.symbol.clone(),
             file: finding.file.clone(),
             line: finding.line.map(i64::from),

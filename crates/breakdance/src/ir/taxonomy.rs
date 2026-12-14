@@ -315,7 +315,7 @@ impl Facts {
             .modifier_entry(&word)
             .map_or(self.impact, |(impact, _)| impact);
         // A final field stops writes, which hurts the code that uses it.
-        let impact = if word == "final" && is_storage(&self.kind) {
+        let impact = if word == "final" && self.is_storage() {
             Impact::Callers
         } else {
             impact

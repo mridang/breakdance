@@ -293,9 +293,9 @@ fn a_report_turns_leaks_into_errors_without_a_location() {
         vec![Issue {
             rule: "dependency_leak".into(),
             level: Level::Error,
-            message: "public symbol demo.lib.Client#headers() exposes dep.Headers (origin: \
-                external); path: demo.lib.Client#headers() -> dep.Headers; allow it with: \
-                allow_external = [\"dep.*\"]"
+            message: "The public method headers now exposes dep.Headers from a dependency. Its \
+                changes can break your users. Path: demo.lib.Client#headers() -> dep.Headers; \
+                allow it with: allow_external = [\"dep.*\"]"
                 .into(),
             symbol: "demo.lib.Client#headers()".into(),
             file: None,
