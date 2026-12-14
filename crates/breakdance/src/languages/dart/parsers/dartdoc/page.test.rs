@@ -141,7 +141,7 @@ fn linked(href: &str) -> DartPage {
     )
 }
 
-/// A source link gives the file from the first `lib` directory on, and its fragment's line.
+/// A blob link gives its path, another link the file from the first `lib` directory on.
 #[test]
 fn a_source_link_gives_the_file_and_line() {
     let at = |href: &str| linked(href).location().map(|l| (l.file, l.line));
@@ -152,7 +152,7 @@ fn a_source_link_gives_the_file_and_line() {
     );
     assert_eq!(
         at("https://h/o/r/-/blob/v1/pkgs/x/lib/src/api.dart#L7-L9"),
-        file(Some(7))
+        Some(("pkgs/x/lib/src/api.dart".to_string(), Some(7)))
     );
     assert_eq!(
         at("https://h/o/r/src/v1/lib/src/api.dart?at=v1#lines-3"),
@@ -161,11 +161,11 @@ fn a_source_link_gives_the_file_and_line() {
     assert_eq!(at("https://h/o/r/blob/v1/lib/src/api.dart"), file(None));
 }
 
-/// A link outside `lib`, or to no Dart file, and a page without a link, give no location.
+/// A non-blob link outside `lib`, a link to no Dart file, and a page without a link, give no location.
 #[test]
 fn a_page_without_a_usable_link_has_no_location() {
     assert_eq!(
-        linked("https://h/o/r/blob/v1/bin/run.dart#L2").location(),
+        linked("https://h/o/r/src/v1/bin/run.dart#lines-2").location(),
         None
     );
     assert_eq!(

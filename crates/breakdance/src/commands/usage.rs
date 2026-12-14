@@ -7,7 +7,7 @@ pub const USAGE: &str = "usage:
       [--policy policy.toml] [--reporter <name>[:<path>]]... [--source-root <dir>] [--all-reaching]
     (--reporter is repeatable or takes a comma-separated list; names: console, sarif, github,
      json; --format text|json is a deprecated alias for console and json; --source-root puts
-     <dir> in front of every reported path)
+     <dir> in front of every reported path that does not already start with it)
   breakdance verify <input>... <language> [--format html] [--examples N]
   breakdance verify --db store.db [--revision <id|latest>] [--examples N]
     (re-reads the stored raw input and lists every HTML text node that no stored

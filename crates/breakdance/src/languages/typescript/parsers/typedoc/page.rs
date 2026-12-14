@@ -56,7 +56,7 @@ const DEPRECATED: Field =
 const LABELS: Field = Field::within("labels", SLOT_LABELS, Read::Text).many();
 
 /// The location items and relation notes of a slot's sources.
-const SOURCES: Field = Field::within("sources", SLOT_SOURCES, Read::Text).many();
+const SOURCES: Field = Field::within("sources", SLOT_SOURCES, Read::With(Doc::source)).many();
 
 /// The parameter defaults a slot's description prints, as `name = value`.
 const DEFAULTS: Field = Field::within("defaults", PARAMETERS, Read::With(Slot::default)).many();
@@ -117,7 +117,7 @@ const PAGE: PageSpec = PageSpec::new(
         Field::within(
             "sources",
             "div.col-content aside.tsd-sources > ul > li",
-            Read::Text,
+            Read::With(Doc::source),
         )
         .many()
         .outside(MEMBER_SCOPES),

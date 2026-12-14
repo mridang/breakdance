@@ -74,3 +74,42 @@ fn labels_give_modifiers_in_order_and_annotations_once() {
     let read = values(&[]);
     assert!(Doc::new(&read, labels).internal());
 }
+
+fn source(html: &str) -> Option<String> {
+    let doc = Html::parse_fragment(html);
+    Doc::source(Node(doc.root_element()).first("li").unwrap())
+}
+
+#[test]
+fn a_linked_definition_gives_the_path_and_line_of_the_link() {
+    let read = source(
+        r#"<ul><li>Defined in <a
+href="https://github.com/o/r/blob/0a1b2c3d4e/src/index.ts#L320">index.ts:320</a></li></ul>"#,
+    );
+    assert_eq!(read.as_deref(), Some("Defined in src/index.ts:320"));
+}
+
+#[test]
+fn a_definition_without_a_blob_link_to_a_line_keeps_its_text() {
+    let hrefs = [
+        "https://bitbucket.org/o/r/src/0a1b2c3d4e/src/index.ts#lines-320",
+        "https://github.com/o/r/blob/0a1b2c3d4e/src/index.ts",
+    ];
+    for href in hrefs {
+        let read = source(&format!(
+            r#"<ul><li>Defined in <a href="{href}">index.ts:320</a></li></ul>"#
+        ));
+        assert_eq!(read.as_deref(), Some("Defined in index.ts:320"), "{href}");
+    }
+    let plain = source("<ul><li>Defined in index.ts:320</li></ul>");
+    assert_eq!(plain.as_deref(), Some("Defined in index.ts:320"));
+}
+
+#[test]
+fn a_relation_note_keeps_its_text() {
+    let read = source(
+        r#"<ul><li>Inherited from <a
+href="https://github.com/o/r/blob/0a1b2c3d4e/src/a.ts#L1">A.x</a></li></ul>"#,
+    );
+    assert_eq!(read.as_deref(), Some("Inherited from A.x"));
+}

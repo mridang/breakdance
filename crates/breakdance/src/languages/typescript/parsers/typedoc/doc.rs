@@ -1,8 +1,8 @@
 //! The documentation of a page or a signature: the text and deprecation of its comment blocks,
 //! the labels printed with it, and the location and relation notes its sources state.
 
-use crate::base::html::Node;
 use crate::base::html::spec::Values;
+use crate::base::html::{Node, blob_location};
 use crate::model::{Deprecation, Location};
 
 /// The doc comment of a page or a signature: its text, deprecation, labels and sources.
@@ -67,6 +67,17 @@ impl<'a> Doc<'a> {
     /// Whether the labels mark the declaration `@internal`.
     pub(crate) fn internal(&self) -> bool {
         self.labels.has("Internal")
+    }
+
+    /// The text of a sources item. A `Defined in` item that links into a forge gives the path and
+    /// line of the link, since TypeDoc writes its text relative to the `basePath` of the run.
+    pub(crate) fn source(item: Node<'_>) -> Option<String> {
+        let text = item.text();
+        let linked = text.starts_with("Defined in ").then(|| {
+            let location = blob_location(item.first("a")?.attr("href")?)?;
+            Some(format!("Defined in {}:{}", location.file, location.line?))
+        });
+        Some(linked.flatten().unwrap_or(text))
     }
 
     /// The first `Defined in file:line` the sources state.

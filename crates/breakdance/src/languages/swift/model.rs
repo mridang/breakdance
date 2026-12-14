@@ -4,6 +4,7 @@
 
 use super::decl::Decl;
 use super::parser::Generator;
+use crate::base::html::blob_location;
 use crate::model::Location;
 use serde_json::{Value, json};
 use std::iter::once;
@@ -246,12 +247,16 @@ impl DocPage {
         }
     }
 
-    /// Where the declaration's source link points: the file from the package's first `Sources`
-    /// directory on, and the first number its fragment holds, if any. DocC writes the link only
+    /// Where the declaration's source link points: the path of a blob link, else the file from
+    /// the package's first `Sources` directory on, and the first number its fragment holds, if any. DocC writes the link only
     /// when the documentation is built with `--source-service`, as the base URL followed by the
     /// file's path in the checkout and `#L<line>`.
     pub(crate) fn location(&self) -> Option<Location> {
         let link = self.source.as_deref()?;
+        let linked = blob_location(link).filter(|found| found.file.ends_with(".swift"));
+        if linked.is_some() {
+            return linked;
+        }
         let (path, fragment) = link.split_once('#').unwrap_or((link, ""));
         let path = path.split('?').next().unwrap_or(path);
         let segments: Vec<&str> = path.split('/').collect();

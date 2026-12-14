@@ -92,9 +92,9 @@ fn unreadable_objects_warn() {
     );
 }
 
-/// An object is located in its package's directory under the module, by its source link.
+/// A blob link gives its path from the repository root, even for a module in a folder.
 #[test]
-fn an_object_is_located_under_the_module() {
+fn an_object_with_a_blob_link_is_located_at_its_path() {
     let p = page(
         "<h3 id=\"F\" data-kind=\"function\">func <a class=\"Documentation-source\" \
          href=\"https://github.com/o/r/blob/v1/p/f.go#L7\">F</a></h3><pre>func F()</pre>",
@@ -104,9 +104,25 @@ fn an_object_is_located_under_the_module() {
     assert_eq!((at.file.as_str(), at.line), ("p/f.go", Some(7)));
     assert_eq!(
         f.location("ex.com/m/p").map(|l| l.file),
-        Some("f.go".into())
+        Some("p/f.go".into())
     );
     assert!(f.location("other.com/x").is_none());
+}
+
+/// Another source link gives the file in the package's directory under the module.
+#[test]
+fn an_object_is_located_under_the_module() {
+    let p = page(
+        "<h3 id=\"F\" data-kind=\"function\">func <a class=\"Documentation-source\" \
+         href=\"/files/home/m/p/f.go#L7\">F</a></h3><pre>func F()</pre>",
+    );
+    let f = &p.objects()[0];
+    let at = f.location("ex.com/m").unwrap();
+    assert_eq!((at.file.as_str(), at.line), ("p/f.go", Some(7)));
+    assert_eq!(
+        f.location("ex.com/m/p").map(|l| l.file),
+        Some("f.go".into())
+    );
 }
 
 /// The constants and variables a type declares are read as values, with the type's own

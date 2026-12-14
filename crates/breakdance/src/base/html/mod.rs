@@ -1,6 +1,7 @@
 //! Reusable HTML reading helpers: pages, nodes and their text, the declarative reader, bracket and
 //! signature scanners, docstring and table readers, and whitespace helpers.
 
+mod blob;
 mod body;
 mod definitions;
 mod docs;
@@ -19,6 +20,7 @@ mod text;
 
 pub mod spec;
 
+pub use blob::blob_location;
 pub use docs::Docs;
 pub use entry::Entry;
 pub use layout::Layout;

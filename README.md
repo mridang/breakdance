@@ -120,7 +120,7 @@ Each finding is attached to a file, and to a line where the documentation gives 
 
 A rule that already names a location keeps it while the symbol still exists in the new snapshot. A leak found by `check` is placed where the public symbol that exposes it is declared, or at that symbol's nearest ancestor with a location. Some documentation formats name a file but no line; such a finding is attached to the file only: SARIF gives the file without a `region`, and GitHub gets `file=` without `line=`.
 
-Paths in the documentation are relative to the package that was documented. When that package is not at the root of the repository, give `--source-root <dir>` to `check` or `ir check`, and every reported path gets `<dir>` in front, `/`-separated and without `./`, so it matches the repository root as GitHub and SARIF expect:
+For TypeScript, .NET, Go, Dart and Swift, a source link in the documentation of the form `…/blob/<ref>/<path>#L<line>` gives the path from the repository root, and breakdance reports that path. The ref must be a single segment (a commit, a tag or a branch without `/`), or a Go submodule tag such as `sub/v1.2.3`. Every other path is relative to the package that was documented. When that package is not at the root of the repository, give `--source-root <dir>` to `check` or `ir check`, and every reported path that does not already start with `<dir>` gets it in front, `/`-separated and without `./`, so it matches the repository root as GitHub and SARIF expect:
 
 ```bash
 breakdance ir check old.db#1 new.db#2 --language go --source-root packages/client \

@@ -46,3 +46,13 @@ fn the_root_comes_from_the_last_source_root_flag() {
     assert_eq!(SourceRoot::from_args(&args), SourceRoot::new(Some("b")));
     assert_eq!(SourceRoot::from_args(&args[..1]), SourceRoot::new(None));
 }
+
+#[test]
+fn a_path_that_already_starts_with_the_root_does_not_get_it_twice() {
+    let root = SourceRoot::new(Some("./packages/lib/"));
+    assert_eq!(root.join("packages/lib/src/a.go"), "packages/lib/src/a.go");
+    assert_eq!(
+        root.join("packages/library/a.go"),
+        "packages/lib/packages/library/a.go"
+    );
+}

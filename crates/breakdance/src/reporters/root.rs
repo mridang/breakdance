@@ -31,11 +31,19 @@ impl SourceRoot {
     }
 
     /// The path with the root in front, `/`-separated and without `.` or empty segments. With no
-    /// root the path is returned unchanged.
+    /// root the path is returned unchanged. A path that already starts with the root, as one
+    /// read from a source link does, does not get it twice.
     pub fn join(&self, path: &str) -> String {
         match &self.dir {
             None => path.to_string(),
-            Some(dir) => SourceRoot::normalise(&format!("{dir}/{path}")),
+            Some(dir) => {
+                let (dir, path) = (SourceRoot::normalise(dir), SourceRoot::normalise(path));
+                if path.starts_with(&format!("{dir}/")) {
+                    path
+                } else {
+                    SourceRoot::normalise(&format!("{dir}/{path}"))
+                }
+            }
         }
     }
 
