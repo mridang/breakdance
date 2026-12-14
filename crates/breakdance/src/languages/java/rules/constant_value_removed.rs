@@ -17,6 +17,7 @@ impl Compare for ConstantValueRemoved {
         id: "CONSTANT_VALUE_REMOVED",
         severity: Severity::Breaking,
         category: Category::Value,
+        codes: &[Code::ValueRemoved],
         message: "{kind} {symbol} is no longer a compile-time constant",
     };
 

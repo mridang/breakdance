@@ -7,6 +7,7 @@ use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
 use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::taxonomy::Code;
 
 /// The struct tag keys whose names are wire names: `encoding/json` and the YAML packages read them.
 const KEYS: [&str; 2] = ["json", "yaml"];
@@ -36,6 +37,7 @@ impl Compare for StructTagNameChanged {
         id: "STRUCT_TAG_NAME_CHANGED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::DeclarationRenamed, Code::DeclarationRemoved],
         message: "public {symbol} changed its {detail}",
     };
 

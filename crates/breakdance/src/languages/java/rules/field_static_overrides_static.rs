@@ -17,6 +17,7 @@ impl Compare for FieldStaticOverridesStatic {
         id: "FIELD_STATIC_AND_OVERRIDES_STATIC",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::MemberMadeAmbiguous],
         message: "{kind} {symbol} hides a static field of a superclass",
     };
 

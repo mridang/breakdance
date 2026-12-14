@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A free function was newly marked `#[deprecated]`. Reported for review.
 ///
@@ -17,6 +18,7 @@ impl Compare for FunctionDeprecationAdded {
         id: "FUNCTION_DEPRECATION_ADDED",
         severity: Severity::Review,
         category: Category::Deprecated,
+        codes: &[Code::DeclarationDeprecated],
         message: "public function {symbol} was marked deprecated",
     };
 

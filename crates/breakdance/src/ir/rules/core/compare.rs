@@ -4,6 +4,7 @@ use super::change::Change;
 use super::hit::Hit;
 use super::spec::RuleSpec;
 use crate::ir::rule::{Category, Finding, Rule, Severity, SnapshotPair};
+use crate::ir::taxonomy::Code;
 use anyhow::Result;
 use rusqlite::Connection;
 
@@ -33,6 +34,10 @@ impl<C: Compare> Rule for C {
 
     fn message(&self) -> &'static str {
         C::SPEC.message
+    }
+
+    fn codes(&self) -> &'static [Code] {
+        C::SPEC.codes
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {

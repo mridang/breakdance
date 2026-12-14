@@ -17,6 +17,7 @@ impl Compare for ParameterNameChanged {
         id: "PARAMETER_NAME_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ParameterRenamed],
         message: "parameter of {symbol} changed name: {detail}",
     };
 

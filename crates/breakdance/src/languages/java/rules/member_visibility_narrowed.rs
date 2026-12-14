@@ -17,6 +17,7 @@ impl Compare for MemberVisibilityNarrowed {
         id: "MEMBER_VISIBILITY_NARROWED",
         severity: Severity::Breaking,
         category: Category::Narrowed,
+        codes: &[Code::AccessReduced],
         message: "{kind} {symbol} became less accessible",
     };
 

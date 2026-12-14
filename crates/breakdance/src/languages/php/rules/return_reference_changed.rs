@@ -16,6 +16,7 @@ impl Compare for ReturnReferenceChanged {
         id: "RETURN_REFERENCE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ReturnPassingChanged],
         message: "return of {symbol} changed by-reference: {detail}",
     };
 

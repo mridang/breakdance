@@ -6,6 +6,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 use crate::ir::vocab::SymbolKind;
 
 /// Catches a field that gains the `readonly` modifier.
@@ -22,6 +23,7 @@ impl Compare for MemberReadonlyAdded {
         id: "MEMBER_READONLY_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::ModifierAdded],
         message: "{kind} {symbol} became readonly",
     };
 

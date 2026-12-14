@@ -14,6 +14,7 @@ impl Compare for ObjectVisibilityNarrowed {
         id: "OBJECT_VISIBILITY_NARROWED",
         severity: Severity::Breaking,
         category: Category::Narrowed,
+        codes: &[Code::AccessReduced],
         message: "public {symbol} was narrowed to {detail}",
     };
 

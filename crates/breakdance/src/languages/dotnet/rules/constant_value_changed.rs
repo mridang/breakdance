@@ -6,6 +6,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Catches a `const` field whose written value changes.
 ///
@@ -23,6 +24,7 @@ impl Compare for ConstantValueChanged {
         id: "CONSTANT_VALUE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Value,
+        codes: &[Code::ValueChanged],
         message: "{kind} {symbol} changed its constant value",
     };
 

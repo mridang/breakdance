@@ -14,6 +14,7 @@ impl Compare for AttributeFinalAdded {
         id: "ATTRIBUTE_FINAL_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "attribute {symbol} became final",
     };
 

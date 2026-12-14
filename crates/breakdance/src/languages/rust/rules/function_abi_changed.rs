@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// The extern ABI of a public function or method changed: an `extern` word was added or removed.
 ///
@@ -18,6 +19,7 @@ impl Compare for FunctionAbiChanged {
         id: "FUNCTION_ABI_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::AbiChanged],
         message: "public function {symbol} changed ABI: {detail}",
     };
 

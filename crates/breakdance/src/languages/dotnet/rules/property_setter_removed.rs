@@ -7,6 +7,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Catches a property whose public or protected setter is removed or made private.
 ///
@@ -23,6 +24,7 @@ impl Compare for PropertySetterRemoved {
         id: "PROPERTY_SETTER_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::ModifierAdded],
         message: "{kind} {symbol} lost its setter",
     };
 

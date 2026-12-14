@@ -19,6 +19,7 @@ impl Compare for MethodParameterAdded {
         id: "METHOD_PARAMETER_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::ParameterAdded],
         message: "optional parameter added to {symbol}: {detail}",
     };
 

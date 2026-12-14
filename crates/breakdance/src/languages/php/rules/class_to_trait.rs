@@ -16,6 +16,7 @@ impl Compare for ClassToTrait {
         id: "CLASS_TO_TRAIT",
         severity: Severity::Breaking,
         category: Category::Kind,
+        codes: &[Code::DeclarationKindChanged],
         message: "class {symbol} became a {detail}",
     };
 

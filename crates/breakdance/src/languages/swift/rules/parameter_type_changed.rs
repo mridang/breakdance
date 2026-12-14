@@ -18,6 +18,7 @@ impl Compare for ParameterTypeChanged {
         id: "PARAMETER_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ParameterTypeChanged, Code::ParameterPassingChanged],
         message: "public {symbol} parameter {name} changed type from {from} to {to}",
     };
 

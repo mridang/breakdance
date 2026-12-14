@@ -3,6 +3,7 @@
 use super::facts::Extension;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public struct, enum or union stops being `#[repr(transparent)]`.
 ///
@@ -17,6 +18,7 @@ impl Compare for ReprTransparentRemoved {
         id: "REPR_TRANSPARENT_REMOVED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ModifierRemoved],
         message: "public {symbol} {detail}",
     };
 

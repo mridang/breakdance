@@ -5,6 +5,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 use super::coverage::function_became_variable;
 
@@ -29,6 +30,7 @@ impl Compare for ObjectKindChanged {
         id: "OBJECT_KIND_CHANGED",
         severity: Severity::Breaking,
         category: Category::Kind,
+        codes: &[Code::DeclarationKindChanged],
         message: "public {symbol} changed kind: {detail}",
     };
 

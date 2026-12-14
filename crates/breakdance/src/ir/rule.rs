@@ -5,6 +5,7 @@ use anyhow::Result;
 use rusqlite::Connection;
 
 pub use super::render::render;
+use super::taxonomy::{Code, Facts};
 
 /// How serious a finding is. Only breaking findings fail a check; a review finding is reported
 /// for a person to judge.
@@ -84,6 +85,8 @@ pub struct Finding {
     pub file: Option<String>,
     pub line: Option<i64>,
     pub message: String,
+    /// The structured description of the change.
+    pub facts: Facts,
 }
 
 pub trait Rule {
@@ -94,5 +97,7 @@ pub trait Rule {
     fn category(&self) -> Category;
     /// Message template; `{kind}` and `{symbol}` are the placeholders.
     fn message(&self) -> &'static str;
+    /// Every change code the rule can report.
+    fn codes(&self) -> &'static [Code];
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>>;
 }

@@ -16,6 +16,7 @@ fn a_log_has_one_run_with_distinct_rules_and_located_results() {
     ]);
     let value: Value = serde_json::from_str(&Capture::render(&Sarif, &report)).unwrap();
     let version = env!("CARGO_PKG_VERSION");
+    let facts = serde_json::Value::Object(Fixture::breaking(None, None).facts.json());
     assert_eq!(
         value,
         json!({
@@ -35,6 +36,7 @@ fn a_log_has_one_run_with_distinct_rules_and_located_results() {
                         "ruleId": "OBJECT_DECLARATION_REMOVED",
                         "level": "error",
                         "message": {"text": "public Function p.f was removed"},
+                        "properties": facts.clone(),
                         "locations": [{"physicalLocation": {
                             "artifactLocation": {"uri": "client.go"},
                             "region": {"startLine": 12},
@@ -44,6 +46,7 @@ fn a_log_has_one_run_with_distinct_rules_and_located_results() {
                         "ruleId": "OBJECT_DECLARATION_REMOVED",
                         "level": "error",
                         "message": {"text": "public Function p.f was removed"},
+                        "properties": facts.clone(),
                         "locations": [{"physicalLocation": {
                             "artifactLocation": {"uri": "client.go"},
                         }}],
@@ -52,6 +55,7 @@ fn a_log_has_one_run_with_distinct_rules_and_located_results() {
                         "ruleId": "SIGNATURE_CHANGED",
                         "level": "warning",
                         "message": {"text": "public Function p.g changed its parameters"},
+                        "properties": facts,
                     },
                 ],
             }],

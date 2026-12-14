@@ -18,6 +18,7 @@ impl Compare for MemberStaticRemoved {
         id: "MEMBER_STATIC_REMOVED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierRemoved],
         message: "public {kind} {symbol} became an instance member",
     };
 

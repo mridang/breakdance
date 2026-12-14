@@ -13,6 +13,7 @@ impl Compare for SuperclassMethodRemoved {
         id: "SUPERCLASS_METHOD_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::MemberUninherited],
         message: "{kind} {symbol} no longer inherits a public or protected method",
     };
 

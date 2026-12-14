@@ -16,6 +16,7 @@ impl Compare for MethodVisibilityNarrowed {
         id: "METHOD_VISIBILITY_NARROWED",
         severity: Severity::Breaking,
         category: Category::Narrowed,
+        codes: &[Code::AccessReduced],
         message: "method {symbol} visibility reduced: {detail}",
     };
 

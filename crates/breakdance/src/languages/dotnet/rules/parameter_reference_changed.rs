@@ -7,6 +7,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Catches a parameter that starts or stops being passed by reference (`ref`, `out`).
 ///
@@ -23,6 +24,7 @@ impl Compare for ParameterReferenceChanged {
         id: "PARAMETER_REFERENCE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ParameterPassingChanged],
         message: "{kind} {symbol} changed how it passes parameter {param}",
     };
 

@@ -13,6 +13,7 @@ impl Compare for MethodStaticAdded {
         id: "METHOD_STATIC_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "{kind} {symbol} became static",
     };
 

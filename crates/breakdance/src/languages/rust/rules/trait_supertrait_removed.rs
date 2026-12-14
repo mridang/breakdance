@@ -3,6 +3,7 @@
 use super::facts::WrittenType;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public trait lost a supertrait it had.
 ///
@@ -19,6 +20,7 @@ impl Compare for TraitSupertraitRemoved {
         id: "TRAIT_SUPERTRAIT_REMOVED",
         severity: Severity::Breaking,
         category: Category::Supertype,
+        codes: &[Code::ParentRemoved],
         message: "public trait {symbol} lost supertrait {detail}",
     };
 

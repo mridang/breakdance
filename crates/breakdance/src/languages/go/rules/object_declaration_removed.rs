@@ -5,6 +5,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Breaking rule: a public object that the old snapshot declares is no longer declared.
 ///
@@ -25,6 +26,7 @@ impl Compare for ObjectDeclarationRemoved {
         id: "OBJECT_DECLARATION_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::DeclarationRemoved],
         message: "public {kind} {symbol} was removed",
     };
 

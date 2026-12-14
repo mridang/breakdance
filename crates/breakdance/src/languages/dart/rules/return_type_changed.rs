@@ -14,6 +14,7 @@ impl Compare for ReturnTypeChanged {
         id: "RETURN_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ReturnTypeChanged],
         message: "public {symbol} changed its return type {detail}",
     };
 

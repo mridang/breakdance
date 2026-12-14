@@ -16,6 +16,7 @@ impl Compare for PropertyReadonlyAdded {
         id: "PROPERTY_READONLY_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "public {kind} {symbol} became read-only",
     };
 

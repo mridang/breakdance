@@ -3,6 +3,7 @@
 use super::facts::Discriminants;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public enum that had defined discriminants no longer does.
 ///
@@ -22,6 +23,7 @@ impl Compare for EnumDiscriminantsUndefined {
         id: "ENUM_DISCRIMINANTS_UNDEFINED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ValueRemoved],
         message: "public {symbol} lost defined discriminants: {detail}",
     };
 

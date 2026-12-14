@@ -6,6 +6,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Flags a parameter, matched by name, that the new overload no longer has.
 ///
@@ -22,6 +23,7 @@ impl Compare for ParameterDeclarationRemoved {
         id: "PARAMETER_DECLARATION_REMOVED",
         severity: Severity::Review,
         category: Category::Removed,
+        codes: &[Code::ParameterRemoved],
         message: "{kind} {symbol} removed parameter {param}",
     };
 

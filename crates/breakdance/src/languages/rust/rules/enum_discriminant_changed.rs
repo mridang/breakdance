@@ -3,6 +3,7 @@
 use super::facts::DiscriminantValue;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public enum variant's discriminant changed to a different number.
 ///
@@ -23,6 +24,7 @@ impl Compare for EnumDiscriminantChanged {
         id: "ENUM_DISCRIMINANT_CHANGED",
         severity: Severity::Breaking,
         category: Category::Value,
+        codes: &[Code::ValueChanged],
         message: "public {symbol} changed discriminant: {detail}",
     };
 

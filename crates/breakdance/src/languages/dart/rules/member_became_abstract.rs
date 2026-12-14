@@ -17,6 +17,7 @@ impl Compare for MemberBecameAbstract {
         id: "MEMBER_BECAME_ABSTRACT",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "public {symbol} became abstract",
     };
 

@@ -6,4 +6,5 @@ pub(crate) use super::facts::params::{Passing, Reshaped};
 pub(crate) use super::facts::ruby_change::RubyChange;
 pub(crate) use crate::ir::rule::{Category, Severity};
 pub(crate) use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+pub(super) use crate::ir::taxonomy::Code;
 pub(crate) use crate::ir::vocab::SymbolKind;

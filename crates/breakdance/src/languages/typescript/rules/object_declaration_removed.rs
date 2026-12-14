@@ -19,6 +19,7 @@ impl Compare for ObjectDeclarationRemoved {
         id: "OBJECT_DECLARATION_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::DeclarationRemoved],
         message: "{visibility} {kind} {symbol} was removed",
     };
 

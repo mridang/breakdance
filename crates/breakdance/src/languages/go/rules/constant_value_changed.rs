@@ -5,6 +5,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Breaking rule: a public constant is in both snapshots with two different recorded values.
 ///
@@ -25,6 +26,7 @@ impl Compare for ConstantValueChanged {
         id: "CONSTANT_VALUE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Value,
+        codes: &[Code::ValueChanged],
         message: "public {symbol} changed value: {detail}",
     };
 

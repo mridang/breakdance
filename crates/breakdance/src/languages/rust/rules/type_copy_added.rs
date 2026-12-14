@@ -3,6 +3,7 @@
 use super::facts::WrittenType;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public struct, enum or union started implementing `Copy`.
 ///
@@ -19,6 +20,7 @@ impl Compare for TypeCopyAdded {
         id: "TYPE_COPY_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::ParentAdded],
         message: "public type {symbol} now implements Copy: {detail}",
     };
 

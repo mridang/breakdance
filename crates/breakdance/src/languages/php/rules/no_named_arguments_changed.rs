@@ -17,6 +17,7 @@ impl Compare for NoNamedArgumentsChanged {
         id: "NO_NAMED_ARGUMENTS_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ParameterPassingChanged],
         message: "{symbol} {detail} the @no-named-arguments tag",
     };
 

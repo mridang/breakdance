@@ -15,6 +15,7 @@ impl Compare for FieldTypeChanged {
         id: "FIELD_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::TypeChanged],
         message: "public {symbol} changed its type {detail}",
     };
 

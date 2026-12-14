@@ -16,6 +16,7 @@ impl Compare for MethodFinalAdded {
         id: "METHOD_FINAL_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "method {symbol} became {detail}",
     };
 

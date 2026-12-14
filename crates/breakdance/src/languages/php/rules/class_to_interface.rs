@@ -16,6 +16,7 @@ impl Compare for ClassToInterface {
         id: "CLASS_TO_INTERFACE",
         severity: Severity::Breaking,
         category: Category::Kind,
+        codes: &[Code::DeclarationKindChanged],
         message: "class {symbol} became an {detail}",
     };
 

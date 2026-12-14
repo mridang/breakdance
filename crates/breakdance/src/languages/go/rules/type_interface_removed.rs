@@ -5,6 +5,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Breaking rule: a public struct or type alias that satisfied a public interface in the old
 /// snapshot no longer satisfies it in the new one.
@@ -28,6 +29,7 @@ impl Compare for TypeInterfaceRemoved {
         id: "TYPE_INTERFACE_REMOVED",
         severity: Severity::Breaking,
         category: Category::Supertype,
+        codes: &[Code::ParentRemoved],
         message: "public {symbol} no longer implements {detail}",
     };
 

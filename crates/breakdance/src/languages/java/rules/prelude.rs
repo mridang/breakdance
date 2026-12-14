@@ -6,5 +6,6 @@ pub(crate) use super::facts::inheritance::Inheritance;
 pub(crate) use super::facts::member::{FIELDS, Member, TYPES};
 pub(crate) use crate::ir::rule::{Category, Severity};
 pub(crate) use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+pub(super) use crate::ir::taxonomy::Code;
 pub(crate) use crate::ir::vocab::SymbolKind;
 pub(crate) use std::collections::HashSet;

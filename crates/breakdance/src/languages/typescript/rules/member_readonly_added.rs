@@ -14,6 +14,7 @@ impl Compare for MemberReadonlyAdded {
         id: "MEMBER_READONLY_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::ModifierAdded],
         message: "{symbol} became readonly",
     };
 

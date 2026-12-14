@@ -14,6 +14,7 @@ impl Compare for EnumMemberValueChanged {
         id: "ENUM_MEMBER_VALUE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Value,
+        codes: &[Code::ValueChanged],
         message: "enum member {symbol} changed value: {detail}",
     };
 

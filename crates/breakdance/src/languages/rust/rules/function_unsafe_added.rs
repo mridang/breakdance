@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public function or method became `unsafe`.
 ///
@@ -17,6 +18,7 @@ impl Compare for FunctionUnsafeAdded {
         id: "FUNCTION_UNSAFE_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::ModifierAdded],
         message: "public function {symbol} became unsafe",
     };
 

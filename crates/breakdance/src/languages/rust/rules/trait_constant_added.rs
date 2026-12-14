@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// An associated constant without a default value was added to a public trait.
 ///
@@ -17,6 +18,7 @@ impl Compare for TraitConstantAdded {
         id: "TRAIT_CONSTANT_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::MemberRequirementAdded],
         message: "public trait {symbol} gained associated constant {detail} without a default",
     };
 

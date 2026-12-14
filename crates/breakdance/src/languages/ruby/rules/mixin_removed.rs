@@ -23,6 +23,7 @@ impl Compare for MixinRemoved {
         id: "MIXIN_REMOVED",
         severity: Severity::Breaking,
         category: Category::Supertype,
+        codes: &[Code::ParentRemoved],
         message: "public {kind} {symbol} no longer {relation} {mixin}",
     };
 

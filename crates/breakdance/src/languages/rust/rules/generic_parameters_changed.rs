@@ -4,6 +4,7 @@ use super::facts::Transition;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The type and const parameters of one symbol, in position order, with lifetimes left out.
@@ -106,6 +107,7 @@ impl Compare for GenericParametersChanged {
         id: "GENERIC_PARAMETERS_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::TypeGenericsChanged],
         message: "public {symbol} changed its type parameters: {detail}",
     };
 

@@ -17,6 +17,7 @@ impl Compare for ClassSuperclassChanged {
         id: "CLASS_SUPERCLASS_CHANGED",
         severity: Severity::Breaking,
         category: Category::Supertype,
+        codes: &[Code::ParentChanged],
         message: "public {kind} {symbol} changed its superclass from {from} to {to}",
     };
 

@@ -16,6 +16,7 @@ impl Compare for PropertyScopeChanged {
         id: "PROPERTY_SCOPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded, Code::ModifierRemoved],
         message: "property {symbol} changed scope: {detail}",
     };
 

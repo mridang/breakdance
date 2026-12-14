@@ -5,6 +5,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Breaking rule: a public non-callable symbol now has a different declared type, or a type alias
 /// became a defined type.
@@ -27,6 +28,7 @@ impl Compare for MemberTypeChanged {
         id: "MEMBER_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::TypeChanged],
         message: "public {symbol} changed type: {detail}",
     };
 

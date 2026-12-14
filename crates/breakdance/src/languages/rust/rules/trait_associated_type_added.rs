@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// An associated type without a default was added to a public trait.
 ///
@@ -18,6 +19,7 @@ impl Compare for TraitAssociatedTypeAdded {
         id: "TRAIT_ASSOCIATED_TYPE_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::MemberRequirementAdded],
         message: "public trait {symbol} gained associated type {detail} without a default",
     };
 

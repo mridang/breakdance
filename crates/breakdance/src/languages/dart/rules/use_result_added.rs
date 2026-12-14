@@ -17,6 +17,7 @@ impl Compare for UseResultAdded {
         id: "USE_RESULT_ADDED",
         severity: Severity::Review,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "public {symbol} gained @useResult",
     };
 

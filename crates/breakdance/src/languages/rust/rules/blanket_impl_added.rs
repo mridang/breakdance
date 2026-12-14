@@ -3,6 +3,7 @@
 use super::facts::Extension;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public trait gained a blanket impl, `impl<T: Bound> Trait for T`, that covers every type
 /// meeting its bounds.
@@ -20,6 +21,7 @@ impl Compare for BlanketImplAdded {
         id: "BLANKET_IMPL_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::ParentAdded],
         message: "public trait {symbol} gained blanket impl {detail}",
     };
 

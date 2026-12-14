@@ -17,6 +17,7 @@ impl Compare for GenericConstraintAdded {
         id: "GENERIC_CONSTRAINT_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::TypeGenericsChanged],
         message: "public {kind} {symbol} type parameter {name} gained constraint {bound}",
     };
 

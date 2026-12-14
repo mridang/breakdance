@@ -14,6 +14,7 @@ impl Compare for PropertyRequiredChanged {
         id: "PROPERTY_REQUIRED_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "{symbol} became required",
     };
 

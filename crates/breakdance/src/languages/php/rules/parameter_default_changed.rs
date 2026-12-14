@@ -19,6 +19,7 @@ impl Compare for ParameterDefaultChanged {
         id: "PARAMETER_DEFAULT_CHANGED",
         severity: Severity::Breaking,
         category: Category::Value,
+        codes: &[Code::DefaultChanged],
         message: "default value of {symbol} changed: {detail}",
     };
 

@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A field was added to a public variant of an enum, and the variant is exhaustive.
 ///
@@ -19,6 +20,7 @@ impl Compare for EnumVariantFieldAdded {
         id: "ENUM_VARIANT_FIELD_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::MemberAdded],
         message: "public variant {symbol} gained field {detail}",
     };
 

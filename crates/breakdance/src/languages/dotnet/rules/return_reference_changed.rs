@@ -7,6 +7,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 use crate::ir::vocab::SymbolKind;
 
 /// Catches a method, property or indexer whose return switches between `ref` and by-value.
@@ -25,6 +26,7 @@ impl Compare for ReturnReferenceChanged {
         id: "RETURN_REFERENCE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ReturnPassingChanged],
         message: "{kind} {symbol} changed whether it returns by reference",
     };
 

@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public trait stopped being dyn compatible: `ext.dyn_compatible` went from true to false.
 ///
@@ -17,6 +18,7 @@ impl Compare for TraitDynRemoved {
         id: "TRAIT_DYN_REMOVED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierRemoved],
         message: "public trait {symbol} is {detail}",
     };
 

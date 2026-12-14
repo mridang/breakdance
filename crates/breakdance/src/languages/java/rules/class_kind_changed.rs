@@ -15,6 +15,7 @@ impl Compare for ClassKindChanged {
         id: "CLASS_KIND_CHANGED",
         severity: Severity::Breaking,
         category: Category::Kind,
+        codes: &[Code::DeclarationKindChanged],
         message: "public {kind} {symbol} changed to another kind of type",
     };
 

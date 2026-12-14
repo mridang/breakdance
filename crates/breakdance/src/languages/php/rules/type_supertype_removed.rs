@@ -18,6 +18,7 @@ impl Compare for TypeSupertypeRemoved {
         id: "TYPE_SUPERTYPE_REMOVED",
         severity: Severity::Breaking,
         category: Category::Supertype,
+        codes: &[Code::ParentRemoved],
         message: "{symbol} no longer has the ancestor {detail}",
     };
 

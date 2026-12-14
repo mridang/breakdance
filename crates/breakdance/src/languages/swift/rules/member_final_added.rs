@@ -19,6 +19,7 @@ impl Compare for MemberFinalAdded {
         id: "MEMBER_FINAL_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "public {symbol} became final",
     };
 

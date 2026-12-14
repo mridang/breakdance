@@ -6,6 +6,7 @@ use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::param::Param;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Breaking rule: a parameter of a public function or method has a different type in the new
 /// snapshot, matched by its position.
@@ -31,6 +32,7 @@ impl Compare for ParameterTypeChanged {
         id: "PARAMETER_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ParameterTypeChanged, Code::ParameterPassingChanged],
         message: "public {symbol} changed parameter {detail}",
     };
 

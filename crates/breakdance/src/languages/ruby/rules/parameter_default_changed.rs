@@ -18,6 +18,7 @@ impl Compare for ParameterDefaultChanged {
         id: "PARAMETER_DEFAULT_CHANGED",
         severity: Severity::Review,
         category: Category::Value,
+        codes: &[Code::DefaultChanged],
         message: "public {kind} {symbol} parameter {param} default changed from {from} to {to}",
     };
 

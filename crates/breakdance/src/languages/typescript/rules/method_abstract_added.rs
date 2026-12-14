@@ -14,6 +14,7 @@ impl Compare for MethodAbstractAdded {
         id: "METHOD_ABSTRACT_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "{symbol} became abstract",
     };
 

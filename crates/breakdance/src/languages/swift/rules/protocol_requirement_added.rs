@@ -17,6 +17,7 @@ impl Compare for ProtocolRequirementAdded {
         id: "PROTOCOL_REQUIREMENT_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::MemberRequirementAdded],
         message: "public {kind} {symbol} was added as a requirement of a public protocol",
     };
 

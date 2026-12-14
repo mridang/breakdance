@@ -8,6 +8,7 @@ use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
 use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::taxonomy::Code;
 
 /// Catches a public member, type or constructor that the old version had and the new one lacks.
 ///
@@ -25,6 +26,7 @@ impl Compare for ObjectDeclarationRemoved {
         id: "OBJECT_DECLARATION_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::DeclarationRemoved],
         message: "public {kind} {symbol} was removed",
     };
 

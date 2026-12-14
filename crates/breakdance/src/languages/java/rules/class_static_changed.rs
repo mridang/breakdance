@@ -16,6 +16,7 @@ impl Compare for ClassStaticChanged {
         id: "CLASS_STATIC_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded, Code::ModifierRemoved],
         message: "{kind} {symbol} changed its static modifier",
     };
 

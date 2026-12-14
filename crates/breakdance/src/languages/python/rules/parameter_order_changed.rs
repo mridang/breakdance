@@ -15,6 +15,7 @@ impl Compare for ParameterOrderChanged {
         id: "PARAMETER_ORDER_CHANGED",
         severity: Severity::Breaking,
         category: Category::Signature,
+        codes: &[Code::ParameterMoved],
         message: "parameter {detail} of {symbol} moved",
     };
 

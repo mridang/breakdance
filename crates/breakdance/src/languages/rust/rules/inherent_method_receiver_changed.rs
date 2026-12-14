@@ -3,6 +3,7 @@
 use super::trait_method_receiver_changed::changed;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 use std::collections::BTreeSet;
 
 /// A method of a public type's inherent impl whose receiver changed, such as `&self` becoming
@@ -22,6 +23,7 @@ impl Compare for InherentMethodReceiverChanged {
         id: "INHERENT_METHOD_RECEIVER_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ParameterPassingChanged, Code::ParameterTypeChanged],
         message: "public method {symbol} changed its receiver {detail}",
     };
 

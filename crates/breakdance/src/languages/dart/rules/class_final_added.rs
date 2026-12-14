@@ -14,6 +14,7 @@ impl Compare for ClassFinalAdded {
         id: "CLASS_FINAL_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "public {symbol} became final",
     };
 

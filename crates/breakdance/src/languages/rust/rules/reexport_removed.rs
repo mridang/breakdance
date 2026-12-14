@@ -3,6 +3,7 @@
 use super::facts::Extension;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public item is no longer re-exported under a name it had, such as `pub use Square as Sq;`
 /// being removed.
@@ -20,6 +21,7 @@ impl Compare for ReexportRemoved {
         id: "REEXPORT_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::DeclarationRemoved],
         message: "public {symbol} is no longer re-exported as {detail}",
     };
 

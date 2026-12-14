@@ -4,11 +4,13 @@ use super::*;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::query::symbol_row::SymbolRow;
 use crate::ir::rules::core::side::Side;
+use crate::ir::taxonomy::Code;
 
 const SPEC: RuleSpec = RuleSpec {
     id: "OBJECT_KIND_CHANGED",
     severity: Severity::Breaking,
     category: Category::Kind,
+    codes: &[Code::DeclarationKindChanged],
     message: "{kind} {symbol} changed kind to {new_kind}{detail}",
 };
 

@@ -17,6 +17,7 @@ impl Compare for ConstantValueChanged {
         id: "CONSTANT_VALUE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Value,
+        codes: &[Code::ValueChanged],
         message: "public {symbol} changed its raw value from {from} to {to}",
     };
 

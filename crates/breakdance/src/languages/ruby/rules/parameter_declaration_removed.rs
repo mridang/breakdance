@@ -18,6 +18,7 @@ impl Compare for ParameterDeclarationRemoved {
         id: "PARAMETER_DECLARATION_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::ParameterRemoved],
         message: "public {kind} {symbol} lost parameter {param}",
     };
 

@@ -14,6 +14,7 @@ impl Compare for AttributeTypeChanged {
         id: "ATTRIBUTE_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::TypeChanged],
         message: "attribute {symbol} changed type: {detail}",
     };
 

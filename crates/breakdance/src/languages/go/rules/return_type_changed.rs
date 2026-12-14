@@ -5,6 +5,7 @@ use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Breaking rule: a public function or method has a different result type, or no longer has one.
 ///
@@ -35,6 +36,7 @@ impl Compare for ReturnTypeChanged {
         id: "RETURN_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ReturnTypeChanged],
         message: "public {symbol} changed result type: {detail}",
     };
 

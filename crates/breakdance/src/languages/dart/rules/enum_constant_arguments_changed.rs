@@ -18,6 +18,7 @@ impl Compare for EnumConstantArgumentsChanged {
         id: "ENUM_CONSTANT_ARGUMENTS_CHANGED",
         severity: Severity::Breaking,
         category: Category::Value,
+        codes: &[Code::ValueChanged],
         message: "public {symbol} changed its constructor arguments",
     };
 

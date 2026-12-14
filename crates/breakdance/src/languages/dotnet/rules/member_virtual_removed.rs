@@ -7,6 +7,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Catches an API member that was `virtual` or `abstract` and is neither on the new side.
 ///
@@ -23,6 +24,7 @@ impl Compare for MemberVirtualRemoved {
         id: "MEMBER_VIRTUAL_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::ModifierRemoved],
         message: "{kind} {symbol} is no longer virtual",
     };
 

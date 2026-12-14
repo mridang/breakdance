@@ -18,6 +18,7 @@ impl Compare for ObjectKindChanged {
         id: "OBJECT_KIND_CHANGED",
         severity: Severity::Breaking,
         category: Category::Kind,
+        codes: &[Code::DeclarationKindChanged],
         message: "public {symbol} changed kind from {from} to {to}",
     };
 

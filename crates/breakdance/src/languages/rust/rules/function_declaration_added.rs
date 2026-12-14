@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A new public free function at the package root. Reported for review.
 ///
@@ -17,6 +18,7 @@ impl Compare for FunctionDeclarationAdded {
         id: "FUNCTION_DECLARATION_ADDED",
         severity: Severity::Review,
         category: Category::Added,
+        codes: &[Code::DeclarationAdded],
         message: "public function {symbol} was added",
     };
 

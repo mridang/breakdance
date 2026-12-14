@@ -3,6 +3,7 @@
 use super::facts::{Transition, same_written, widened_argument};
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A parameter at the same position of a public function or method changed its written type.
 ///
@@ -18,6 +19,7 @@ impl Compare for ParameterTypeChanged {
         id: "PARAMETER_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ParameterTypeChanged, Code::ParameterPassingChanged],
         message: "public {symbol} changed parameter {detail}",
     };
 

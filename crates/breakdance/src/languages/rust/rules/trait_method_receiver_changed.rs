@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 use std::collections::BTreeSet;
 
 /// A method of a public trait whose receiver changed, such as `&self` becoming `&mut self`.
@@ -19,6 +20,7 @@ impl Compare for TraitMethodReceiverChanged {
         id: "TRAIT_METHOD_RECEIVER_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ParameterPassingChanged, Code::ParameterTypeChanged],
         message: "public trait method {symbol} changed its receiver {detail}",
     };
 

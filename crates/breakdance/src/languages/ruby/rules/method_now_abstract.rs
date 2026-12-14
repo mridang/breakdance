@@ -15,6 +15,7 @@ const SPEC: RuleSpec = RuleSpec {
     id: "METHOD_NOW_ABSTRACT",
     severity: Severity::Breaking,
     category: Category::Modifier,
+    codes: &[Code::ModifierAdded],
     message: "{kind} {symbol} {detail}",
 };
 
@@ -44,6 +45,10 @@ impl Rule for MethodNowAbstract {
 
     fn message(&self) -> &'static str {
         SPEC.message
+    }
+
+    fn codes(&self) -> &'static [Code] {
+        SPEC.codes
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {

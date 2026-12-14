@@ -3,6 +3,7 @@
 use super::facts::TargetFeatures;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public function or method requires a target feature it did not require before.
 ///
@@ -18,6 +19,7 @@ impl Compare for TargetFeatureAdded {
         id: "TARGET_FEATURE_ADDED",
         severity: Severity::Breaking,
         category: Category::Signature,
+        codes: &[Code::ModifierAdded],
         message: "public {symbol} {detail}",
     };
 

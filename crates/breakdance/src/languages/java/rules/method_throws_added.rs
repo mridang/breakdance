@@ -33,6 +33,7 @@ const SPEC: RuleSpec = RuleSpec {
     id: "METHOD_THROWS_ADDED",
     severity: Severity::Breaking,
     category: Category::Added,
+    codes: &[Code::ErrorAdded],
     message: "{kind} {symbol} {detail}",
 };
 
@@ -59,6 +60,10 @@ impl Rule for MethodThrowsAdded {
 
     fn message(&self) -> &'static str {
         SPEC.message
+    }
+
+    fn codes(&self) -> &'static [Code] {
+        SPEC.codes
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {

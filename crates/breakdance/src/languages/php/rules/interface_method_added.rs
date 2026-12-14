@@ -18,6 +18,7 @@ impl Compare for InterfaceMethodAdded {
         id: "INTERFACE_METHOD_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::MemberRequirementAdded],
         message: "method {symbol} was added to an interface",
     };
 

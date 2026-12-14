@@ -6,6 +6,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Catches a new required parameter that the old overload did not have.
 ///
@@ -22,6 +23,7 @@ impl Compare for ParameterRequiredAdded {
         id: "PARAMETER_REQUIRED_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::ParameterAdded],
         message: "{kind} {symbol} gained the required parameter {param}",
     };
 

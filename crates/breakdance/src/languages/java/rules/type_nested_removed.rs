@@ -13,6 +13,7 @@ impl Compare for TypeNestedRemoved {
         id: "TYPE_NESTED_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::DeclarationRemoved],
         message: "public {kind} {symbol} was removed",
     };
 

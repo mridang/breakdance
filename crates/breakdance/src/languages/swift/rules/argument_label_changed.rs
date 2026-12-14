@@ -19,6 +19,7 @@ impl Compare for ArgumentLabelChanged {
         id: "ARGUMENT_LABEL_CHANGED",
         severity: Severity::Breaking,
         category: Category::Signature,
+        codes: &[Code::ParameterRenamed],
         message: "public {symbol} parameter {name} label changed from {from} to {to}",
     };
 

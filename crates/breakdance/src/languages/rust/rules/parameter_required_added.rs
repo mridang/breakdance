@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public function or method gained a parameter. Every Rust parameter is required.
 ///
@@ -17,6 +18,7 @@ impl Compare for ParameterRequiredAdded {
         id: "PARAMETER_REQUIRED_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::ParameterAdded],
         message: "public {symbol} gained required parameter {detail}",
     };
 

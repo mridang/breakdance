@@ -16,6 +16,7 @@ impl Compare for PropertyTypeChanged {
         id: "PROPERTY_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::TypeChanged],
         message: "property {symbol} type changed: {detail}",
     };
 

@@ -3,6 +3,7 @@
 use super::facts::Transition;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public constant's value changed. Reported for review.
 ///
@@ -19,6 +20,7 @@ impl Compare for ConstantValueChanged {
         id: "CONSTANT_VALUE_CHANGED",
         severity: Severity::Review,
         category: Category::Value,
+        codes: &[Code::ValueChanged],
         message: "public {symbol} changed value: {detail}",
     };
 

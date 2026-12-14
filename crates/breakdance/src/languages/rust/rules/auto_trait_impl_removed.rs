@@ -3,6 +3,7 @@
 use super::facts::Extension;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public struct, enum or union gains a negative auto-trait impl, so it no longer implements an
 /// auto trait such as `Send`, `UnwindSafe` or `Sized` that it did before.
@@ -19,6 +20,7 @@ impl Compare for AutoTraitImplRemoved {
         id: "AUTO_TRAIT_IMPL_REMOVED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::ParentRemoved],
         message: "public {symbol} no longer implements {detail}",
     };
 

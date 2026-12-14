@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public function or method gained `#[must_use]`. Reported for review.
 ///
@@ -20,6 +21,7 @@ impl Compare for FunctionMustUseAdded {
         id: "FUNCTION_MUST_USE_ADDED",
         severity: Severity::Review,
         category: Category::Added,
+        codes: &[Code::ModifierAdded],
         message: "public {symbol} gained #[must_use]",
     };
 

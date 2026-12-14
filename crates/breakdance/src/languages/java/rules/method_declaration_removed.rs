@@ -15,6 +15,7 @@ impl Compare for MethodDeclarationRemoved {
         id: "METHOD_DECLARATION_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::DeclarationRemoved],
         message: "public {kind} {symbol} was removed",
     };
 

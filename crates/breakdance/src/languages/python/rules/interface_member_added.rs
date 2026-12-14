@@ -19,6 +19,7 @@ impl Compare for InterfaceMemberAdded {
         id: "INTERFACE_MEMBER_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::MemberRequirementAdded],
         message: "{symbol} was added to {detail}",
     };
 

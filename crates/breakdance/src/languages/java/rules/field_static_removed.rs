@@ -13,6 +13,7 @@ impl Compare for FieldStaticRemoved {
         id: "FIELD_STATIC_REMOVED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierRemoved],
         message: "{kind} {symbol} stopped being static",
     };
 

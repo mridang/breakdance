@@ -15,6 +15,7 @@ impl Compare for InternalMarked {
         id: "INTERNAL_MARKED",
         severity: Severity::Review,
         category: Category::Modifier,
+        codes: &[Code::AccessReduced],
         message: "public {kind} {symbol} is marked internal",
     };
 

@@ -7,6 +7,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Flags a method whose return type changes.
 ///
@@ -24,6 +25,7 @@ impl Compare for ReturnTypeChanged {
         id: "RETURN_TYPE_CHANGED",
         severity: Severity::Review,
         category: Category::Type,
+        codes: &[Code::ReturnTypeChanged],
         message: "{kind} {symbol} changed return type from {old} to {new}",
     };
 

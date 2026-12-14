@@ -3,6 +3,7 @@
 use super::facts::Extension;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public unit struct becomes a struct with fields, or a tuple struct.
 ///
@@ -17,6 +18,7 @@ impl Compare for StructKindChanged {
         id: "STRUCT_KIND_CHANGED",
         severity: Severity::Breaking,
         category: Category::Kind,
+        codes: &[Code::DeclarationKindChanged],
         message: "public {symbol} changed from a unit struct to {detail}",
     };
 

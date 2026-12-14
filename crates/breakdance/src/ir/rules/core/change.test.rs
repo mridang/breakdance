@@ -5,6 +5,7 @@ use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::query::symbol_row::SymbolRow;
 use crate::ir::rules::core::shape::Shape;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 use std::collections::BTreeSet;
 
 fn function(returns: Option<&str>) -> Symbol {
@@ -218,7 +219,7 @@ fn change() -> Change {
         declared(9, "c::Kind::B", "enum_case", Some("c::Kind")),
         declared(11, "c::Extra", "struct", None),
     ]);
-    Change { old, new }
+    Change::of(old, new)
 }
 
 #[test]
@@ -258,6 +259,7 @@ fn a_member_hit_names_the_container_and_is_located_at_the_member() {
         id: "ENUM_VARIANT_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::MemberAdded],
         message: "{symbol} gained {detail}",
     };
     let change = change();
@@ -419,7 +421,7 @@ fn publication() -> Change {
         ],
         &["c::a", "c::b", "c::hidden"],
     );
-    Change { old, new }
+    Change::of(old, new)
 }
 
 #[test]
@@ -467,10 +469,7 @@ fn placed(qualified: &str, parent: Option<&str>, file: Option<&str>, line: Optio
 
 /// The change from `old` to `new`.
 fn moved(old: Vec<Symbol>, new: Vec<Symbol>) -> Change {
-    Change {
-        old: side(old),
-        new: side(new),
-    }
+    Change::of(side(old), side(new))
 }
 
 #[test]

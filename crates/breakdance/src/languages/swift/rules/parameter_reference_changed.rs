@@ -18,6 +18,7 @@ impl Compare for ParameterReferenceChanged {
         id: "PARAMETER_REFERENCE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ParameterPassingChanged],
         message: "public {symbol} parameter {name} changed how it is passed",
     };
 

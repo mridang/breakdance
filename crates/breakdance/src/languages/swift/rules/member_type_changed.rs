@@ -17,6 +17,7 @@ impl Compare for MemberTypeChanged {
         id: "MEMBER_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::TypeChanged],
         message: "public {symbol} changed its type from {from} to {to}",
     };
 

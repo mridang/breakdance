@@ -4,6 +4,7 @@ use super::facts::Extension;
 use super::facts::Transition;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public function or method that is exported under one name changes or loses that name.
 ///
@@ -19,6 +20,7 @@ impl Compare for ExportNameChanged {
         id: "EXPORT_NAME_CHANGED",
         severity: Severity::Breaking,
         category: Category::Signature,
+        codes: &[Code::DeclarationRenamed, Code::DeclarationRemoved],
         message: "public {symbol} exported name changed: {detail}",
     };
 

@@ -61,6 +61,7 @@ impl Compare for InterfaceMemberAdded {
         id: "INTERFACE_MEMBER_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::MemberRequirementAdded],
         message: "public {symbol} was added to a type that others can implement",
     };
 

@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// `#[non_exhaustive]` was added to a public enum.
 ///
@@ -17,6 +18,7 @@ impl Compare for EnumNonexhaustiveAdded {
         id: "ENUM_NONEXHAUSTIVE_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "public enum {symbol} was marked non_exhaustive",
     };
 

@@ -6,6 +6,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Flags a type whose base type or list of interfaces changes.
 ///
@@ -24,6 +25,7 @@ impl Compare for TypeSupertypeChanged {
         id: "TYPE_SUPERTYPE_CHANGED",
         severity: Severity::Review,
         category: Category::Supertype,
+        codes: &[Code::ParentAdded, Code::ParentRemoved, Code::ParentChanged],
         message: "{kind} {symbol} changed its base types or interfaces",
     };
 

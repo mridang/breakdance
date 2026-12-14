@@ -16,6 +16,7 @@ impl Compare for ParameterKindChanged {
         id: "PARAMETER_KIND_CHANGED",
         severity: Severity::Breaking,
         category: Category::Signature,
+        codes: &[Code::ParameterPassingChanged],
         message: "parameter of {symbol} changed kind: {detail}",
     };
 

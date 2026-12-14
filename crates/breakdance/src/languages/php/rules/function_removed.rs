@@ -18,6 +18,7 @@ impl Compare for FunctionRemoved {
         id: "FUNCTION_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::DeclarationRemoved],
         message: "function {symbol} was removed or marked @internal",
     };
 

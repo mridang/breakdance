@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public function or method stopped being `unsafe`. Reported for review.
 ///
@@ -18,6 +19,7 @@ impl Compare for FunctionUnsafeRemoved {
         id: "FUNCTION_UNSAFE_REMOVED",
         severity: Severity::Review,
         category: Category::Modifier,
+        codes: &[Code::ModifierRemoved],
         message: "public function {symbol} is no longer unsafe",
     };
 

@@ -15,6 +15,7 @@ impl Compare for MemberStaticAdded {
         id: "MEMBER_STATIC_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "{symbol} became static",
     };
 

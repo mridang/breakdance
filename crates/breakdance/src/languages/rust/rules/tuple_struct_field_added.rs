@@ -3,6 +3,7 @@
 use super::facts::Extension;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public field added to a public tuple struct whose fields were all public and which is not
 /// `non_exhaustive`.
@@ -21,6 +22,7 @@ impl Compare for TupleStructFieldAdded {
         id: "TUPLE_STRUCT_FIELD_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::MemberAdded],
         message: "public tuple struct {symbol} gained field {detail}",
     };
 

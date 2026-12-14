@@ -19,6 +19,7 @@ impl Compare for NamedParameterRenamed {
         id: "NAMED_PARAMETER_RENAMED",
         severity: Severity::Breaking,
         category: Category::Signature,
+        codes: &[Code::ParameterRenamed],
         message: "public {symbol} renamed or removed the named parameter {detail}",
     };
 

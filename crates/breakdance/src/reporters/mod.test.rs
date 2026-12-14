@@ -1,6 +1,7 @@
 use super::*;
 use crate::check::report::Finding as LeakFinding;
 use crate::ir::rule::{Finding as IrFinding, Severity};
+use crate::ir::taxonomy::{Code, Facts};
 use std::cell::RefCell;
 
 /// Findings and renderings shared by the reporter tests.
@@ -53,6 +54,7 @@ impl Fixture {
             file: file.map(str::to_string),
             line,
             message: "public Function p.f was removed".into(),
+            facts: Facts::new(Code::DeclarationRemoved, "function", "f"),
         }
     }
 
@@ -65,6 +67,7 @@ impl Fixture {
             file: None,
             line: None,
             message: "public Function p.g changed its parameters".into(),
+            facts: Facts::new(Code::DeclarationRemoved, "function", "f"),
         }
     }
 }
@@ -287,6 +290,7 @@ fn a_report_turns_leaks_into_errors_without_a_location() {
             symbol: "demo.lib.Client#headers()".into(),
             file: None,
             line: None,
+            facts: None,
         }]
     );
 }

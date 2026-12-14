@@ -16,6 +16,7 @@ impl Compare for TypeAliasChanged {
         id: "TYPE_ALIAS_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::TypeChanged],
         message: "{symbol} aliased type changed: {detail}",
     };
 

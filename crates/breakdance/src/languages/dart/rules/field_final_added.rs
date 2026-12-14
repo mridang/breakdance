@@ -12,6 +12,7 @@ impl Compare for FieldFinalAdded {
         id: "FIELD_FINAL_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "public {symbol} became final",
     };
 

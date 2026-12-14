@@ -58,6 +58,7 @@ const SPEC: RuleSpec = RuleSpec {
     id: "METHOD_THROWS_REMOVED",
     severity: Severity::Breaking,
     category: Category::Removed,
+    codes: &[Code::ErrorRemoved],
     message: "{kind} {symbol} {detail}",
 };
 
@@ -87,6 +88,10 @@ impl Rule for MethodThrowsRemoved {
 
     fn message(&self) -> &'static str {
         SPEC.message
+    }
+
+    fn codes(&self) -> &'static [Code] {
+        SPEC.codes
     }
 
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {

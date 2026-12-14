@@ -7,6 +7,7 @@ use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::side::Side;
 use crate::ir::rules::core::spec::RuleSpec;
 use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::taxonomy::Code;
 
 /// How many named types deep the comparability check follows a field's type.
 const DEPTH: usize = 8;
@@ -32,6 +33,7 @@ impl Compare for StructNotComparable {
         id: "STRUCT_NOT_COMPARABLE",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ModifierRemoved],
         message: "public {symbol} can no longer be compared: {detail}",
     };
 

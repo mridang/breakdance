@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A new public struct with no private fields and no `non_exhaustive`. Reported for review.
 ///
@@ -17,6 +18,7 @@ impl Compare for StructExhaustiveAdded {
         id: "STRUCT_EXHAUSTIVE_ADDED",
         severity: Severity::Review,
         category: Category::Added,
+        codes: &[Code::DeclarationAdded],
         message: "public struct {symbol} was added without private fields or non_exhaustive",
     };
 

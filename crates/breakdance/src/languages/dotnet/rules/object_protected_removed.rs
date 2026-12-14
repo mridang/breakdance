@@ -8,6 +8,7 @@ use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
 use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::taxonomy::Code;
 
 /// Catches a protected member, type or constructor that the old version had and the new one lacks.
 ///
@@ -25,6 +26,7 @@ impl Compare for ObjectProtectedRemoved {
         id: "OBJECT_PROTECTED_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::DeclarationRemoved],
         message: "protected {kind} {symbol} was removed",
     };
 

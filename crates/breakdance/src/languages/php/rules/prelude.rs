@@ -8,4 +8,5 @@ pub(crate) use crate::ir::rules::core::symbol::Symbol;
 pub(crate) use crate::ir::rules::core::{
     change::Change, compare::Compare, hit::Hit, spec::RuleSpec,
 };
+pub(super) use crate::ir::taxonomy::Code;
 pub(crate) use crate::ir::vocab::{Modifier, SymbolKind};

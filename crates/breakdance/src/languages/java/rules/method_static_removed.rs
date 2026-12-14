@@ -13,6 +13,7 @@ impl Compare for MethodStaticRemoved {
         id: "METHOD_STATIC_REMOVED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierRemoved],
         message: "{kind} {symbol} stopped being static",
     };
 

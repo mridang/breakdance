@@ -15,6 +15,7 @@ impl Compare for FieldKindChanged {
         id: "FIELD_KIND_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "public field {symbol} became a read-only property",
     };
 

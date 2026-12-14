@@ -6,6 +6,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Catches an API member that changes between `static` and instance.
 ///
@@ -22,6 +23,7 @@ impl Compare for MemberStaticChanged {
         id: "MEMBER_STATIC_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded, Code::ModifierRemoved],
         message: "{kind} {symbol} changed between static and instance",
     };
 

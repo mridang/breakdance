@@ -18,6 +18,7 @@ impl Compare for ObjectInternalAdded {
         id: "OBJECT_INTERNAL_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::AccessReduced],
         message: "{kind} {symbol} is now marked {detail}",
     };
 

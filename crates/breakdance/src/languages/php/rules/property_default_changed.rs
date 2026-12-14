@@ -17,6 +17,7 @@ impl Compare for PropertyDefaultChanged {
         id: "PROPERTY_DEFAULT_CHANGED",
         severity: Severity::Breaking,
         category: Category::Value,
+        codes: &[Code::DefaultChanged],
         message: "property {symbol} default changed: {detail}",
     };
 

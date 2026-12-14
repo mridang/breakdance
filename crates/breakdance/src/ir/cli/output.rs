@@ -18,12 +18,16 @@ pub(crate) fn finding_text(f: &Finding) -> String {
 }
 
 pub(crate) fn finding_json(f: &Finding) -> serde_json::Value {
-    json!({
+    let mut object = json!({
         "rule": f.rule,
         "severity": f.severity.as_str(),
         "symbol": f.symbol,
         "file": f.file,
         "line": f.line,
         "message": f.message,
-    })
+    });
+    if let Some(map) = object.as_object_mut() {
+        map.extend(f.facts.json());
+    }
+    object
 }

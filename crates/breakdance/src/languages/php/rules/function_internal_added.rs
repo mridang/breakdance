@@ -17,6 +17,7 @@ impl Compare for FunctionInternalAdded {
         id: "FUNCTION_INTERNAL_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::AccessReduced],
         message: "{symbol} became {detail}",
     };
 
