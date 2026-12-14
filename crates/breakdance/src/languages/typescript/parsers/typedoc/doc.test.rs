@@ -90,10 +90,9 @@ href="https://github.com/o/r/blob/0a1b2c3d4e/src/index.ts#L320">index.ts:320</a>
 }
 
 #[test]
-fn a_definition_without_a_pinned_blob_link_keeps_its_text() {
+fn a_definition_without_a_blob_link_to_a_line_keeps_its_text() {
     let hrefs = [
         "https://bitbucket.org/o/r/src/0a1b2c3d4e/src/index.ts#lines-320",
-        "https://github.com/o/r/blob/release/1.x/src/index.ts#L320",
         "https://github.com/o/r/blob/0a1b2c3d4e/src/index.ts",
     ];
     for href in hrefs {

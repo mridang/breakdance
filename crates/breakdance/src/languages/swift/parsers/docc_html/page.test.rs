@@ -100,7 +100,7 @@ fn located(href: &str) -> Option<(String, Option<u32>)> {
 }
 
 #[test]
-/// A source link gives the file from the first `Sources` directory on, and its fragment's line.
+/// A blob link gives its path, another link the file from the first `Sources` directory on.
 fn a_source_link_gives_the_file_and_line() {
     let file = |line| Some(("Sources/M/S.swift".to_string(), line));
     assert_eq!(
@@ -115,12 +115,19 @@ fn a_source_link_gives_the_file_and_line() {
         located("https://h/o/r/src/v1/Sources/M/S.swift?at=v1"),
         file(None)
     );
+    assert_eq!(
+        located("https://h/o/r/blob/main/pkg/Sources/M/S.swift#L3"),
+        Some(("pkg/Sources/M/S.swift".to_string(), Some(3)))
+    );
 }
 
 #[test]
-/// A link outside `Sources`, or to no Swift file, and a page without a link, give no location.
+/// A non-blob link outside `Sources`, a link to no Swift file, and a page without a link, give no location.
 fn a_page_without_a_usable_link_has_no_location() {
-    assert_eq!(located("https://h/o/r/blob/main/Tests/M/S.swift#L2"), None);
+    assert_eq!(
+        located("https://h/o/r/src/main/Tests/M/S.swift#lines-2"),
+        None
+    );
     assert_eq!(located("https://h/o/r/blob/main/Sources/M/README.md"), None);
     let read = read(&page("")).expect("a symbol page");
     assert_eq!(read.location(), None);

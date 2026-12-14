@@ -6,6 +6,7 @@
 //! `Entry` are the views that give those values their .NET meaning.
 
 use crate::base::convert::Scope;
+use crate::base::html::blob_location;
 use crate::base::html::spec::{Field, Member, PageSpec, PageValues, Read, Record, Section, Values};
 use crate::base::html::{Node, Page};
 use crate::languages::dotnet::types::Types;
@@ -154,14 +155,9 @@ impl TypePage {
 
     /// The place a "View Source" link names, as DocFX writes it for a GitHub repository:
     /// `https://github.com/o/r/blob/main/src/Box.cs/#L12` is line 12 of `src/Box.cs`, relative to
-    /// the repository root. The branch is taken to be one path segment. None for another form.
+    /// the repository root. None for another form, or a link to no line.
     fn place(href: &str) -> Option<Location> {
-        let (_, path) = href.split_once("/blob/")?.1.split_once('/')?;
-        let (file, line) = path.split_once("#L")?;
-        Some(Location {
-            file: file.trim_end_matches('/').to_string(),
-            line: Some(line.split('-').next()?.parse().ok()?),
-        })
+        blob_location(href).filter(|location| location.line.is_some())
     }
 
     /// Where the type is declared, from the side bar's "View Source" link; none without one.

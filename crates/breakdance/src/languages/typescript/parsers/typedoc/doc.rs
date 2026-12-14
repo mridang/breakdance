@@ -1,8 +1,8 @@
 //! The documentation of a page or a signature: the text and deprecation of its comment blocks,
 //! the labels printed with it, and the location and relation notes its sources state.
 
-use crate::base::html::Node;
 use crate::base::html::spec::Values;
+use crate::base::html::{Node, blob_location};
 use crate::model::{Deprecation, Location};
 
 /// The doc comment of a page or a signature: its text, deprecation, labels and sources.
@@ -74,13 +74,8 @@ impl<'a> Doc<'a> {
     pub(crate) fn source(item: Node<'_>) -> Option<String> {
         let text = item.text();
         let linked = text.starts_with("Defined in ").then(|| {
-            let href = item.first("a")?.attr("href")?;
-            let (_, path) = href.split_once("/blob/")?;
-            let (commit, path) = path.split_once('/')?;
-            let (file, line) = path.split_once("#L")?;
-            let pinned = commit.len() >= 7 && commit.bytes().all(|b| b.is_ascii_hexdigit());
-            let line: u32 = line.parse().ok()?;
-            pinned.then(|| format!("Defined in {file}:{line}"))
+            let location = blob_location(item.first("a")?.attr("href")?)?;
+            Some(format!("Defined in {}:{}", location.file, location.line?))
         });
         Some(linked.flatten().unwrap_or(text))
     }

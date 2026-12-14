@@ -5,6 +5,7 @@
 
 use super::blocks::Block;
 use super::decl::{Func, TypeDecl, ValueDecl};
+use crate::base::html::blob_location;
 use crate::model::Location;
 use std::collections::BTreeMap;
 
@@ -137,8 +138,9 @@ impl Object {
         &self.docs
     }
 
-    /// Where the heading's source link says the object is defined, relative to the root of
-    /// `module`: the directory of the package under the module, and the file the link names.
+    /// Where the heading's source link says the object is defined: the path of a blob link, else
+    /// relative to the root of `module`, the directory of the package under the module and the
+    /// file the link names.
     /// None for an object without a source link, or a package outside the module.
     pub(crate) fn location(&self, module: &str) -> Option<Location> {
         let source = Source(self.source.as_deref()?);
@@ -147,6 +149,10 @@ impl Object {
             "" => "",
             rest => rest.strip_prefix('/')?,
         };
+        let linked = blob_location(source.0).filter(|found| found.file.ends_with(".go"));
+        if linked.is_some() {
+            return linked;
+        }
         let file = source.file()?;
         let file = match dir {
             "" => file.to_string(),
