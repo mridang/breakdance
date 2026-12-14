@@ -151,3 +151,86 @@ fn moving_iota_in_a_constant_group_changes_the_values() {
         ]
     );
 }
+
+#[test]
+fn a_changed_constant_value_reports_the_old_and_new_value() {
+    let constant = |value: &str| {
+        let mut s = make_symbol("example.com/lib.C", Kind::Constant, Some("example.com/lib"));
+        s.value = Some(value.into());
+        s
+    };
+    let old = make_snapshot(vec![constant("1")]);
+    let new = make_snapshot(vec![constant("-1")]);
+    let facts = &run("CONSTANT_VALUE_CHANGED", &old, &new)[0].facts;
+    assert_eq!(facts.code, Code::ValueChanged);
+    assert_eq!(facts.kind, "constant");
+    assert_eq!(facts.name, "C");
+    assert_eq!(facts.before.as_deref(), Some("1"));
+    assert_eq!(facts.after.as_deref(), Some("-1"));
+}
+
+#[test]
+fn a_parameter_type_change_reports_the_parameter_and_its_old_and_new_type() {
+    let old = make_snapshot(vec![make_function(
+        "example.com/lib.F",
+        &[("a", "int")],
+        None,
+    )]);
+    let new = make_snapshot(vec![make_function(
+        "example.com/lib.F",
+        &[("b", "string")],
+        None,
+    )]);
+    let facts = &run("PARAMETER_TYPE_CHANGED", &old, &new)[0].facts;
+    assert_eq!(facts.code, Code::ParameterTypeChanged);
+    assert_eq!(facts.kind, "function");
+    assert_eq!(facts.name, "F");
+    assert_eq!(facts.parameter.as_deref(), Some("a"));
+    assert_eq!(facts.before.as_deref(), Some("int"));
+    assert_eq!(facts.after.as_deref(), Some("string"));
+}
+
+#[test]
+fn a_parameter_that_becomes_variadic_reports_a_passing_change() {
+    let old = make_snapshot(vec![make_function(
+        "example.com/lib.Join",
+        &[("a", "int")],
+        None,
+    )]);
+    let mut variadic = make_function("example.com/lib.Join", &[("a", "int")], None);
+    variadic.signature.as_mut().unwrap().params[0].kind = ParamKind::Variadic;
+    let new = make_snapshot(vec![variadic]);
+    let facts = &run("PARAMETER_TYPE_CHANGED", &old, &new)[0].facts;
+    assert_eq!(facts.code, Code::ParameterPassingChanged);
+    assert_eq!(facts.parameter.as_deref(), Some("a"));
+    assert_eq!(facts.before.as_deref(), Some("positional"));
+    assert_eq!(facts.after.as_deref(), Some("variadic"));
+}
+
+#[test]
+fn each_result_type_direction_reports_its_own_old_and_new_text() {
+    let function = |returns: Option<&str>| {
+        make_snapshot(vec![make_function("example.com/lib.F", &[], returns)])
+    };
+    let old = function(Some("int"));
+    let cases = [
+        (function(Some("string")), "int", "string"),
+        (function(None), "int", "(none)"),
+    ];
+    for (new, before, after) in cases {
+        let facts = &run("RETURN_TYPE_CHANGED", &old, &new)[0].facts;
+        assert_eq!(facts.code, Code::ReturnTypeChanged);
+        assert_eq!(facts.before.as_deref(), Some(before));
+        assert_eq!(facts.after.as_deref(), Some(after));
+    }
+    let facts = &run(
+        "RETURN_TYPE_CHANGED",
+        &function(None),
+        &function(Some("string")),
+    )[0]
+    .facts;
+    assert_eq!(facts.kind, "function");
+    assert_eq!(facts.name, "F");
+    assert_eq!(facts.before.as_deref(), Some("(none)"));
+    assert_eq!(facts.after.as_deref(), Some("string"));
+}

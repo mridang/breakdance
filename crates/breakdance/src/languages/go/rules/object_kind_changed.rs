@@ -39,7 +39,10 @@ impl Compare for ObjectKindChanged {
             .public_pairs()
             .into_iter()
             .filter(|pair| pair.source_kind_changed() && !function_became_variable(*pair))
-            .map(|pair| Hit::about(pair.new, pair.kind_transition()))
+            .map(|pair| {
+                Hit::about(pair.new, pair.kind_transition())
+                    .change(pair.old.source_kind(), pair.new.source_kind())
+            })
             .collect()
     }
 }

@@ -42,7 +42,10 @@ impl Compare for MemberTypeChanged {
                     && !pair.new.has_signature()
                     && (pair.type_changed() || pair.alias_became_defined())
             })
-            .map(|pair| Hit::about(pair.new, pair.type_transition()))
+            .map(|pair| {
+                Hit::about(pair.new, pair.type_transition())
+                    .change(pair.old.written_type(), pair.new.written_type())
+            })
             .collect()
     }
 }

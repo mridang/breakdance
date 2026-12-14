@@ -50,7 +50,10 @@ impl Compare for TypeInterfaceRemoved {
                         let (t, i) = (pair.old.qualified(), interface.qualified());
                         change.old().implements(t, i) && !change.new().implements(t, i)
                     })
-                    .map(|interface| Hit::about(pair.old, interface.qualified().to_string()))
+                    .map(|interface| {
+                        Hit::about(pair.old, interface.qualified().to_string())
+                            .before(interface.qualified())
+                    })
                     .collect::<Vec<_>>()
             })
             .collect()

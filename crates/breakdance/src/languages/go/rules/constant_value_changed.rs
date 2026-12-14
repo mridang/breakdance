@@ -36,7 +36,12 @@ impl Compare for ConstantValueChanged {
             .into_iter()
             .filter(|pair| pair.old.is_constant() && pair.new.is_constant())
             .filter(|pair| pair.value_changed())
-            .map(|pair| Hit::about(pair.new, pair.value_transition()))
+            .map(|pair| {
+                Hit::about(pair.new, pair.value_transition()).change(
+                    pair.old.value().unwrap_or("(none)"),
+                    pair.new.value().unwrap_or("(none)"),
+                )
+            })
             .collect()
     }
 }

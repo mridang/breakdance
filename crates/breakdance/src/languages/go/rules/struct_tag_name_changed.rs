@@ -52,7 +52,12 @@ impl Compare for StructTagNameChanged {
                     let after = wire_name(pair.new, key);
                     (after.as_ref() != Some(&before)).then(|| {
                         let shown = after.as_deref().unwrap_or("none");
-                        Hit::about(pair.new, format!("{key} name {before} -> {shown}"))
+                        let hit = Hit::about(pair.new, format!("{key} name {before} -> {shown}"))
+                            .before(before.clone());
+                        match after {
+                            Some(after) => hit.code(Code::DeclarationRenamed).after(after),
+                            None => hit.code(Code::DeclarationRemoved),
+                        }
                     })
                 })
             })

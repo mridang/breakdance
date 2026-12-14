@@ -40,8 +40,14 @@ impl Compare for ParameterRequiredAdded {
                     && pair.new.params().len() > pair.old.params().len()
             })
             .map(|pair| {
-                let detail = pair.new.describe_params_from(pair.old.params().len());
-                Hit::about(pair.new, detail)
+                let from = pair.old.params().len();
+                let detail = pair.new.describe_params_from(from);
+                let added = pair.new.params()[from..]
+                    .iter()
+                    .map(|param| param.name())
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                Hit::about(pair.new, detail).parameter(added)
             })
             .collect()
     }

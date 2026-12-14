@@ -38,3 +38,15 @@ fn a_method_of_an_unexported_type_is_not_api() {
     let new = make_snapshot(vec![]);
     assert!(run("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty());
 }
+
+#[test]
+fn a_removed_function_reports_its_kind_name_namespace_and_package_as_facts() {
+    let old = make_snapshot(vec![make_function("example.com/lib.New", &[], None)]);
+    let new = make_snapshot(vec![]);
+    let facts = &run("OBJECT_DECLARATION_REMOVED", &old, &new)[0].facts;
+    assert_eq!(facts.code, Code::DeclarationRemoved);
+    assert_eq!(facts.kind, "function");
+    assert_eq!(facts.name, "New");
+    assert_eq!(facts.namespace.as_deref(), Some("example.com/lib"));
+    assert_eq!(facts.package.as_deref(), Some("example.com/lib"));
+}

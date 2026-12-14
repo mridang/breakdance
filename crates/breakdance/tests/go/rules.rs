@@ -1,6 +1,7 @@
 //! Breaking-change rule tests for the Go adapter, through the public rules and IR APIs.
 
 use breakdance::ir::load::load;
+use breakdance::ir::taxonomy::Code;
 use breakdance::languages::go::rules::rules;
 use breakdance::model::{
     Kind, Location, Origin, Param as ModelParam, ParamKind, SCHEMA_VERSION, Signature, Snapshot,

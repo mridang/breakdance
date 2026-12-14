@@ -318,3 +318,160 @@ fn a_tag_option_change_alone_is_not_flagged() {
         "{findings:?}"
     );
 }
+
+#[test]
+fn removed_parameters_report_every_name_that_was_dropped() {
+    let old = make_snapshot(vec![make_function(
+        "example.com/lib.F",
+        &[("a", "int"), ("b", "string"), ("c", "bool")],
+        None,
+    )]);
+    let new = make_snapshot(vec![make_function(
+        "example.com/lib.F",
+        &[("a", "int")],
+        None,
+    )]);
+    let facts = &run("PARAMETER_DECLARATION_REMOVED", &old, &new)[0].facts;
+    assert_eq!(facts.code, Code::ParameterRemoved);
+    assert_eq!(facts.kind, "function");
+    assert_eq!(facts.name, "F");
+    assert_eq!(facts.parameter.as_deref(), Some("b, c"));
+}
+
+#[test]
+fn an_added_required_parameter_reports_its_name_as_the_parameter() {
+    let old = make_snapshot(vec![make_function(
+        "example.com/lib.F",
+        &[("a", "int")],
+        None,
+    )]);
+    let new = make_snapshot(vec![make_function(
+        "example.com/lib.F",
+        &[("a", "int"), ("b", "string")],
+        None,
+    )]);
+    let facts = &run("PARAMETER_REQUIRED_ADDED", &old, &new)[0].facts;
+    assert_eq!(facts.code, Code::ParameterAdded);
+    assert_eq!(facts.kind, "function");
+    assert_eq!(facts.name, "F");
+    assert_eq!(facts.parameter.as_deref(), Some("b"));
+}
+
+#[test]
+fn an_added_exported_field_reports_the_struct_as_owner_and_the_field_as_member() {
+    let old = struct_page(
+        "<span id=\"Item.Title\" data-kind=\"field\">\tTitle <a href=\"/builtin#string\">string</a>\n</span>",
+    );
+    let new = struct_page(
+        "<span id=\"Item.Title\" data-kind=\"field\">\tTitle <a href=\"/builtin#string\">string</a>\n</span>\
+         <span id=\"Item.Score\" data-kind=\"field\">\tScore <a href=\"/builtin#int\">int</a>\n</span>",
+    );
+    let findings = html_findings(&[&old], &[&new]);
+    let facts = &findings
+        .iter()
+        .find(|f| f.rule == "STRUCT_FIELD_ADDED")
+        .unwrap()
+        .facts;
+    assert_eq!(facts.code, Code::MemberAdded);
+    assert_eq!(
+        facts.owner.as_deref(),
+        Some("example.com/apidiff_struct.Item")
+    );
+    assert_eq!(facts.kind, "field");
+    assert_eq!(facts.name, "Score");
+}
+
+#[test]
+fn a_struct_that_gains_an_incomparable_field_reports_comparable_as_the_removed_modifier() {
+    let old = struct_page(
+        "<span id=\"Item.Key\" data-kind=\"field\">\tKey <a href=\"/builtin#string\">string</a>\n</span>",
+    );
+    let new = struct_page(
+        "<span id=\"Item.Key\" data-kind=\"field\">\tKey <a href=\"/builtin#string\">string</a>\n</span>\
+         <span id=\"Item.Tags\" data-kind=\"field\">\tTags []<a href=\"/builtin#string\">string</a>\n</span>",
+    );
+    let findings = html_findings(&[&old], &[&new]);
+    let facts = &findings
+        .iter()
+        .find(|f| f.rule == "STRUCT_NOT_COMPARABLE")
+        .unwrap()
+        .facts;
+    assert_eq!(facts.code, Code::ModifierRemoved);
+    assert_eq!(facts.modifier.as_deref(), Some("comparable"));
+    assert_eq!(facts.kind, "struct");
+    assert_eq!(facts.name, "Item");
+}
+
+#[test]
+fn a_renamed_json_tag_reports_the_old_and_new_wire_names() {
+    let old = struct_page(
+        r##"<span id="Item.FrameOptions" data-kind="field">	FrameOptions <a href="/builtin#string">string</a> `json:"x-frame-options,omitempty"`
+</span>"##,
+    );
+    let new = struct_page(
+        r##"<span id="Item.FrameOptions" data-kind="field">	FrameOptions <a href="/builtin#string">string</a> `json:"frame-options,omitempty"`
+</span>"##,
+    );
+    let findings = html_findings(&[&old], &[&new]);
+    let facts = &findings
+        .iter()
+        .find(|f| f.rule == "STRUCT_TAG_NAME_CHANGED")
+        .unwrap()
+        .facts;
+    assert_eq!(facts.code, Code::DeclarationRenamed);
+    assert_eq!(facts.kind, "field");
+    assert_eq!(facts.name, "FrameOptions");
+    assert_eq!(facts.before.as_deref(), Some("x-frame-options"));
+    assert_eq!(facts.after.as_deref(), Some("frame-options"));
+}
+
+#[test]
+fn a_json_tag_that_takes_the_field_out_reports_a_removed_declaration() {
+    let old = struct_page(
+        r##"<span id="Item.FrameOptions" data-kind="field">	FrameOptions <a href="/builtin#string">string</a> `json:"x-frame-options,omitempty"`
+</span>"##,
+    );
+    let new = struct_page(
+        r##"<span id="Item.FrameOptions" data-kind="field">	FrameOptions <a href="/builtin#string">string</a> `json:"-"`
+</span>"##,
+    );
+    let findings = html_findings(&[&old], &[&new]);
+    let facts = &findings
+        .iter()
+        .find(|f| f.rule == "STRUCT_TAG_NAME_CHANGED")
+        .unwrap()
+        .facts;
+    assert_eq!(facts.code, Code::DeclarationRemoved);
+    assert_eq!(facts.before.as_deref(), Some("x-frame-options"));
+    assert_eq!(facts.after, None);
+}
+
+#[test]
+fn a_promoted_field_that_becomes_ambiguous_reports_the_struct_as_owner() {
+    let findings = html_findings(&[&promoted_page(false)], &[&promoted_page(true)]);
+    let facts = &findings
+        .iter()
+        .find(|f| f.rule == "PROMOTED_FIELD_AMBIGUOUS")
+        .unwrap()
+        .facts;
+    assert_eq!(facts.code, Code::MemberMadeAmbiguous);
+    assert_eq!(
+        facts.owner.as_deref(),
+        Some("example.com/apidiff_promoted.Tag")
+    );
+    assert_eq!(facts.kind, "field");
+    assert_eq!(facts.name, "Name");
+}
+
+#[test]
+fn the_namespace_of_a_symbol_is_its_package_path() {
+    let old = make_snapshot(vec![make_function(
+        "example.com/lib.F",
+        &[("a", "int")],
+        None,
+    )]);
+    let new = make_snapshot(vec![make_function("example.com/lib.F", &[], None)]);
+    let facts = &run("PARAMETER_DECLARATION_REMOVED", &old, &new)[0].facts;
+    assert_eq!(facts.namespace.as_deref(), Some("example.com/lib"));
+    assert_eq!(facts.package.as_deref(), Some("example.com/lib"));
+}

@@ -39,8 +39,14 @@ impl Compare for ParameterDeclarationRemoved {
                     && pair.new.params().len() < pair.old.params().len()
             })
             .map(|pair| {
-                let detail = pair.old.describe_params_from(pair.new.params().len());
-                Hit::about(pair.new, detail)
+                let from = pair.new.params().len();
+                let detail = pair.old.describe_params_from(from);
+                let removed = pair.old.params()[from..]
+                    .iter()
+                    .map(|param| param.name())
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                Hit::about(pair.new, detail).parameter(removed)
             })
             .collect()
     }

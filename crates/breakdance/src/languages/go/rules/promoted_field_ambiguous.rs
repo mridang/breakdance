@@ -47,7 +47,7 @@ impl Compare for PromotedFieldAmbiguous {
                 ambiguous_names(change.new(), pair.new)
                     .into_iter()
                     .filter(move |name| !before.contains(name))
-                    .map(move |name| Hit::about(pair.new, name))
+                    .map(move |name| Hit::about(pair.new, name.clone()).member_named("field", name))
                     .collect::<Vec<_>>()
             })
             .collect()

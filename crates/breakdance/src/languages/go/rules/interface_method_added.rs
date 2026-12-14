@@ -53,7 +53,9 @@ impl Compare for InterfaceMethodAdded {
                     .filter(move |name| {
                         name.starts_with(char::is_uppercase) && !before.contains(name)
                     })
-                    .map(move |name| Hit::about(pair.new, name))
+                    .map(move |name| {
+                        Hit::about(pair.new, name.clone()).member_named("method", name)
+                    })
                     .collect::<Vec<_>>()
             })
             .collect()

@@ -103,3 +103,28 @@ fn a_function_that_becomes_a_variable_of_another_signature_is_flagged() {
         "{findings:?}"
     );
 }
+
+#[test]
+fn a_variable_that_becomes_a_constant_reports_its_old_and_new_kind() {
+    let old = make_snapshot(vec![make_variable("example.com/lib.V", "int")]);
+    let mut konst = make_symbol("example.com/lib.V", Kind::Constant, Some("example.com/lib"));
+    konst.ty = Some(ty("int"));
+    let new = make_snapshot(vec![konst]);
+    let facts = &run("OBJECT_KIND_CHANGED", &old, &new)[0].facts;
+    assert_eq!(facts.code, Code::DeclarationKindChanged);
+    assert_eq!(facts.name, "V");
+    assert_eq!(facts.before.as_deref(), Some("variable"));
+    assert_eq!(facts.after.as_deref(), Some("constant"));
+}
+
+#[test]
+fn a_variable_whose_type_changes_reports_its_old_and_new_type() {
+    let old = make_snapshot(vec![make_variable("example.com/lib.V", "int")]);
+    let new = make_snapshot(vec![make_variable("example.com/lib.V", "string")]);
+    let facts = &run("MEMBER_TYPE_CHANGED", &old, &new)[0].facts;
+    assert_eq!(facts.code, Code::TypeChanged);
+    assert_eq!(facts.kind, "variable");
+    assert_eq!(facts.name, "V");
+    assert_eq!(facts.before.as_deref(), Some("int"));
+    assert_eq!(facts.after.as_deref(), Some("string"));
+}
