@@ -18,4 +18,13 @@ fn a_trait_losing_a_crate_supertrait_is_reported_for_review() {
         "sample_api::Shape",
         Severity::Review,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "modifier.removed"),
+            ("kind", "trait"),
+            ("name", "Shape"),
+            ("modifier", "sealed"),
+        ],
+    );
 }

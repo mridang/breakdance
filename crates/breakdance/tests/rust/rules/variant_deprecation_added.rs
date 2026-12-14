@@ -16,4 +16,13 @@ fn a_newly_deprecated_variant_is_reported_for_review() {
         "sample_api::Repr::X",
         Severity::Review,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "declaration.deprecated"),
+            ("kind", "enum_case"),
+            ("name", "X"),
+            ("owner", "sample_api::Repr"),
+        ],
+    );
 }

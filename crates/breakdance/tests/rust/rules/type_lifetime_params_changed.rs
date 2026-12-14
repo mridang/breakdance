@@ -29,6 +29,16 @@ fn a_struct_that_gains_a_lifetime_parameter_is_breaking() {
         "sample_api::shapes::Point",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "type.generics-changed"),
+            ("kind", "struct"),
+            ("name", "Point"),
+            ("before", "0"),
+            ("after", "1"),
+        ],
+    );
     assert_eq!(
         found[0].message,
         "public sample_api::shapes::Point changed its lifetime parameters: from 0 to 1"

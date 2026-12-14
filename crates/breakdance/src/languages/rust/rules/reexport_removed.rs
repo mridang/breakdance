@@ -32,9 +32,9 @@ impl Compare for ReexportRemoved {
             .flat_map(|p| {
                 let before = Extension::list(p.old, "reexported_as");
                 let after = Extension::list(p.new, "reexported_as");
-                dropped(&before, &after)
-                    .into_iter()
-                    .map(move |name| Hit::about(p.new, name))
+                dropped(&before, &after).into_iter().map(move |name| {
+                    Hit::about(p.new, name.clone()).member_named("re-export", name)
+                })
             })
             .collect()
     }

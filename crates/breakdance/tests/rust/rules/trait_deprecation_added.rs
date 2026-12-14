@@ -16,4 +16,12 @@ fn a_newly_deprecated_trait_is_reported_for_review() {
         "sample_api::Shape",
         Severity::Review,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "declaration.deprecated"),
+            ("kind", "trait"),
+            ("name", "Shape"),
+        ],
+    );
 }

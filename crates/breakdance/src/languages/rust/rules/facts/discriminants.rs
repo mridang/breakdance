@@ -66,6 +66,20 @@ impl<'a> Discriminants<'a> {
     pub fn defined(&self) -> bool {
         self.causes().is_empty()
     }
+
+    /// The discriminants the enum records, as `Variant = value` pairs in declaration order. Empty
+    /// when no variant records a value, which is how an enum with implicit discriminants looks.
+    pub fn values(&self) -> String {
+        self.variants()
+            .iter()
+            .filter_map(|variant| {
+                variant
+                    .value()
+                    .map(|value| format!("{} = {value}", variant.name()))
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
 }
 
 #[cfg(test)]

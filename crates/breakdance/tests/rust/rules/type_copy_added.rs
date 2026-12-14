@@ -18,4 +18,13 @@ fn a_struct_gaining_copy_is_breaking() {
         "sample_api::shapes::Point",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "parent.added"),
+            ("kind", "struct"),
+            ("name", "Point"),
+            ("after", "Copy"),
+        ],
+    );
 }

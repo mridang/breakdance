@@ -18,6 +18,15 @@ fn a_trait_gaining_a_supertrait_is_breaking() {
         "sample_api::Shape",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "parent.added"),
+            ("kind", "trait"),
+            ("name", "Shape"),
+            ("after", "Clone"),
+        ],
+    );
     assert_eq!(
         found[0].message,
         "public trait sample_api::Shape gained supertrait Clone"

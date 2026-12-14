@@ -16,4 +16,12 @@ fn a_newly_deprecated_function_is_reported_for_review() {
         "sample_api::generic",
         Severity::Review,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "declaration.deprecated"),
+            ("kind", "function"),
+            ("name", "generic"),
+        ],
+    );
 }

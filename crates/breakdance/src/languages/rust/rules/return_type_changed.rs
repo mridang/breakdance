@@ -101,7 +101,7 @@ impl Compare for ReturnTypeChanged {
             .filter_map(|p| {
                 let (before, after) = Self::compared(p.old, p.new)?;
                 Transition::between(None, Some(&before), Some(&after))
-                    .map(|t| Hit::about(p.new, t.describe()))
+                    .map(|t| Hit::about(p.new, t.describe()).change(t.before(), t.after()))
             })
             .collect()
     }

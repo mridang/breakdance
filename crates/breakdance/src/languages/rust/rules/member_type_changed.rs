@@ -33,7 +33,8 @@ impl Compare for MemberTypeChanged {
                 if same_under_defaults(container, before.unwrap_or(""), after.unwrap_or("")) {
                     return None;
                 }
-                Transition::between(None, before, after).map(|t| Hit::about(p.new, t.describe()))
+                Transition::between(None, before, after)
+                    .map(|t| Hit::about(p.new, t.describe()).change(t.before(), t.after()))
             })
             .collect()
     }

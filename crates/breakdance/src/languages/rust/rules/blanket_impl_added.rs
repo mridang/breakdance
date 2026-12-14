@@ -34,7 +34,9 @@ impl Compare for BlanketImplAdded {
                     &Extension::list(p.new, "blanket_implementors"),
                     &Extension::list(p.old, "blanket_implementors"),
                 );
-                added.into_iter().map(move |text| Hit::about(p.new, text))
+                added
+                    .into_iter()
+                    .map(move |text| Hit::about(p.new, text.clone()).after(text))
             })
             .collect()
     }

@@ -37,6 +37,7 @@ impl Compare for TargetFeatureAdded {
                         p.new,
                         format!("requires target feature {}", added.join(", ")),
                     )
+                    .modifier("target-feature")
                 })
             })
             .collect()

@@ -19,4 +19,13 @@ fn a_trait_losing_dyn_compatibility_is_breaking() {
         "sample_api::Shape",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "modifier.removed"),
+            ("kind", "trait"),
+            ("name", "Shape"),
+            ("modifier", "dyn-compatible"),
+        ],
+    );
 }

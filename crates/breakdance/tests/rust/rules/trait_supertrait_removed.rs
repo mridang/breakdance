@@ -18,4 +18,13 @@ fn a_supertrait_removed_from_a_trait_is_breaking() {
         "sample_api::Shape",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "parent.removed"),
+            ("kind", "trait"),
+            ("name", "Shape"),
+            ("before", "Clone"),
+        ],
+    );
 }

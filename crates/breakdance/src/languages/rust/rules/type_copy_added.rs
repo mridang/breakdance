@@ -32,7 +32,7 @@ impl Compare for TypeCopyAdded {
                 p.gained_relations("implements", WrittenType::key)
                     .into_iter()
                     .filter(|text| WrittenType::key(text) == "Copy")
-                    .map(move |text| Hit::about(p.new, text.to_string()))
+                    .map(move |text| Hit::about(p.new, text.to_string()).after(text))
             })
             .collect()
     }

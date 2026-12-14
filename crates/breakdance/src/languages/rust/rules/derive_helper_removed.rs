@@ -35,10 +35,9 @@ impl Compare for DeriveHelperRemoved {
                     .filter(|name| !after.contains(name))
                     .collect();
                 (!lost.is_empty()).then(|| {
-                    Hit::about(
-                        p.new,
-                        format!("no longer declares helper {}", lost.join(", ")),
-                    )
+                    let names = lost.join(", ");
+                    Hit::about(p.new, format!("no longer declares helper {names}"))
+                        .member_named("derive helper", names)
                 })
             })
             .collect()

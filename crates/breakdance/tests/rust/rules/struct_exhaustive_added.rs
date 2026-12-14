@@ -21,4 +21,12 @@ fn a_new_exhaustive_struct_is_reported_for_review() {
         "sample_api::shapes::Extra",
         Severity::Review,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "declaration.added"),
+            ("kind", "struct"),
+            ("name", "Extra"),
+        ],
+    );
 }

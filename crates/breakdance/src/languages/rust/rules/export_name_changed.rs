@@ -31,9 +31,18 @@ impl Compare for ExportNameChanged {
             .filter_map(|p| {
                 let before = Extension::list(p.old, "exported_name").into_iter().next()?;
                 let after = Extension::list(p.new, "exported_name").into_iter().next();
-                let after = after.unwrap_or_else(|| "none".to_string());
-                Transition::between(None, Some(&before), Some(&after))
-                    .map(|t| Hit::about(p.new, t.describe()))
+                let code = if after.is_some() {
+                    Code::DeclarationRenamed
+                } else {
+                    Code::DeclarationRemoved
+                };
+                let fact_after = after.clone().unwrap_or_else(|| "(none)".to_string());
+                let shown = after.unwrap_or_else(|| "none".to_string());
+                Transition::between(None, Some(&before), Some(&shown)).map(|t| {
+                    Hit::about(p.new, t.describe())
+                        .code(code)
+                        .change(before.clone(), fact_after)
+                })
             })
             .collect()
     }

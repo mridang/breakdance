@@ -31,7 +31,9 @@ impl Compare for ParameterRequiredAdded {
                     .params()
                     .iter()
                     .skip(p.old.params().len())
-                    .map(move |param| Hit::about(p.new, param.name().to_string()))
+                    .map(move |param| {
+                        Hit::about(p.new, param.name().to_string()).parameter(param.name())
+                    })
             })
             .collect()
     }

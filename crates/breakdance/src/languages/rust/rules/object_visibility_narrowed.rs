@@ -29,7 +29,7 @@ impl Compare for ObjectVisibilityNarrowed {
             .public_symbols()
             .filter_map(|old| change.new().get(old.qualified()))
             .filter(|new| new.visibility() == Some(Visibility::Internal))
-            .map(|new| Hit::about(new, "pub(crate)".to_string()))
+            .map(|new| Hit::about(new, "pub(crate)".to_string()).change("pub", "pub(crate)"))
             .collect()
     }
 }

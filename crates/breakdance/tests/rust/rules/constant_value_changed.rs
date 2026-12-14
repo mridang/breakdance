@@ -17,4 +17,14 @@ fn a_constant_changing_its_value_is_reported_for_review() {
         "sample_api::MAX",
         Severity::Review,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "value.changed"),
+            ("kind", "constant"),
+            ("name", "MAX"),
+            ("before", "1"),
+            ("after", "2"),
+        ],
+    );
 }

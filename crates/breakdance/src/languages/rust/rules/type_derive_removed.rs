@@ -32,7 +32,7 @@ impl Compare for TypeDeriveRemoved {
                 p.lost_relations("implements", WrittenType::key)
                     .into_iter()
                     .filter(|text| WrittenType::new(text).is_derivable())
-                    .map(move |text| Hit::about(p.new, text.to_string()))
+                    .map(move |text| Hit::about(p.new, text.to_string()).before(text))
             })
             .collect()
     }

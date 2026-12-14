@@ -38,6 +38,7 @@ impl Compare for EnumDiscriminantChanged {
                 (from != to).then(|| {
                     let name = p.new.name();
                     Hit::about(p.new, format!("{name} from {from} to {to}"))
+                        .change(from.to_string(), to.to_string())
                 })
             })
             .collect()

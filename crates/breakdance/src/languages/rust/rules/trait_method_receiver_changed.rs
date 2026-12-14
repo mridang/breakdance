@@ -35,11 +35,16 @@ impl Compare for TraitMethodReceiverChanged {
             .into_iter()
             .filter(|p| p.old.parent().is_some_and(|parent| traits.contains(parent)))
             .filter_map(|p| {
-                let (before, after) = changed(
+                let (code, before, after) = changed(
                     p.old.shape().attribute("ext.self_receiver"),
                     p.new.shape().attribute("ext.self_receiver"),
                 )?;
-                Some(Hit::about(p.new, format!("from {before} to {after}")))
+                Some(
+                    Hit::about(p.new, format!("from {before} to {after}"))
+                        .code(code)
+                        .parameter("self")
+                        .change(before, after),
+                )
             })
             .collect()
     }
@@ -57,11 +62,21 @@ fn receiver(attribute: Option<&str>) -> Option<(String, String)> {
 
 /// The receivers as written, before and after, when the method takes a different one: another
 /// kind, or a typed receiver such as `self: Box<Self>` spelled another way.
-pub(crate) fn changed(old: Option<&str>, new: Option<&str>) -> Option<(String, String)> {
+/// The receiver change as its change code, the old receiver text and the new one. A typed
+/// receiver whose type text changed is a type change; any other change of the receiver's form,
+/// such as `self` becoming `&self`, is a passing change.
+pub(crate) fn changed(old: Option<&str>, new: Option<&str>) -> Option<(Code, String, String)> {
     let (old_kind, old_text) = receiver(old)?;
     let (new_kind, new_text) = receiver(new)?;
-    let differs = old_kind != new_kind || (old_kind == "typed" && old_text != new_text);
-    differs.then_some((old_text, new_text))
+    let typed_text_changed = old_kind == "typed" && new_kind == "typed" && old_text != new_text;
+    let code = if typed_text_changed {
+        Code::ParameterTypeChanged
+    } else if old_kind != new_kind {
+        Code::ParameterPassingChanged
+    } else {
+        return None;
+    };
+    Some((code, old_text, new_text))
 }
 
 #[cfg(test)]

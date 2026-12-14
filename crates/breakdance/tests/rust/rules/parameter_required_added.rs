@@ -22,4 +22,13 @@ fn a_parameter_added_to_a_function_is_breaking() {
         "sample_api::leaks",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "parameter.added"),
+            ("kind", "function"),
+            ("name", "leaks"),
+            ("parameter", "b"),
+        ],
+    );
 }

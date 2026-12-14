@@ -31,7 +31,7 @@ impl Compare for TraitSupertraitRemoved {
             .flat_map(|p| {
                 p.lost_relations("extends", WrittenType::key)
                     .into_iter()
-                    .map(move |text| Hit::about(p.new, text.to_string()))
+                    .map(move |text| Hit::about(p.new, text.to_string()).before(text))
             })
             .collect()
     }

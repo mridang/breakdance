@@ -47,7 +47,7 @@ impl Compare for TypeLifetimeParamsChanged {
                 let before = lifetimes(p.old).to_string();
                 let after = lifetimes(p.new).to_string();
                 Transition::between(None, Some(&before), Some(&after))
-                    .map(|t| Hit::about(p.new, t.describe()))
+                    .map(|t| Hit::about(p.new, t.describe()).change(t.before(), t.after()))
             })
             .collect()
     }

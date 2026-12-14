@@ -21,6 +21,15 @@ fn a_required_method_added_to_a_trait_is_breaking() {
         "sample_api::Shape",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "member.requirement-added"),
+            ("kind", "method"),
+            ("name", "extra"),
+            ("owner", "sample_api::Shape"),
+        ],
+    );
     assert_eq!(
         found[0].message,
         "public trait sample_api::Shape gained required method extra"

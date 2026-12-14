@@ -17,4 +17,14 @@ fn a_constant_changing_its_type_is_breaking() {
         "sample_api::MAX",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "type.changed"),
+            ("kind", "constant"),
+            ("name", "MAX"),
+            ("before", "u8"),
+            ("after", "u16"),
+        ],
+    );
 }

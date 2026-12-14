@@ -35,8 +35,14 @@ impl Compare for EnumDiscriminantsUndefined {
                 let before = Discriminants::of(change.old(), p.old);
                 let after = Discriminants::of(change.new(), p.new);
                 let causes = after.causes();
+                let values = before.values();
+                let values = if values.is_empty() {
+                    "(implicit)".to_string()
+                } else {
+                    values
+                };
                 (before.defined() && !causes.is_empty())
-                    .then(|| Hit::about(p.new, causes.join(", ")))
+                    .then(|| Hit::about(p.new, causes.join(", ")).before(values))
             })
             .collect()
     }

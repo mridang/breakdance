@@ -30,7 +30,7 @@ impl Compare for ConstantValueChanged {
             .into_iter()
             .filter_map(|p| {
                 Transition::between(None, p.old.value(), p.new.value())
-                    .map(|t| Hit::about(p.new, t.describe()))
+                    .map(|t| Hit::about(p.new, t.describe()).change(t.before(), t.after()))
             })
             .collect()
     }

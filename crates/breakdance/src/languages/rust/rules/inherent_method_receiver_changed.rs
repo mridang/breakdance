@@ -38,11 +38,16 @@ impl Compare for InherentMethodReceiverChanged {
             .into_iter()
             .filter(|p| is_inherent(p.old.parent(), &traits))
             .filter_map(|p| {
-                let (before, after) = changed(
+                let (code, before, after) = changed(
                     p.old.shape().attribute("ext.self_receiver"),
                     p.new.shape().attribute("ext.self_receiver"),
                 )?;
-                Some(Hit::about(p.new, format!("from {before} to {after}")))
+                Some(
+                    Hit::about(p.new, format!("from {before} to {after}"))
+                        .code(code)
+                        .parameter("self")
+                        .change(before, after),
+                )
             })
             .collect()
     }

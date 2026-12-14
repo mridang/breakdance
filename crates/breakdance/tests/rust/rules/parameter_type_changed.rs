@@ -17,4 +17,15 @@ fn a_parameter_changing_its_type_is_breaking() {
         "sample_api::leaks",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "parameter.type-changed"),
+            ("kind", "function"),
+            ("name", "leaks"),
+            ("parameter", "a"),
+            ("before", "u8"),
+            ("after", "u16"),
+        ],
+    );
 }

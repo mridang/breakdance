@@ -31,7 +31,9 @@ impl Compare for ParameterDeclarationRemoved {
                     .params()
                     .iter()
                     .skip(p.new.params().len())
-                    .map(move |param| Hit::about(p.new, param.name().to_string()))
+                    .map(move |param| {
+                        Hit::about(p.new, param.name().to_string()).parameter(param.name())
+                    })
             })
             .collect()
     }

@@ -87,6 +87,11 @@ impl Generics {
     }
 }
 
+/// One side of a change as a fact: the text, or `(none)` when the side declares no parameters.
+fn side(text: &str) -> &str {
+    if text.is_empty() { "(none)" } else { text }
+}
+
 /// A public struct, enum, union or trait whose type or const parameters change in a way that
 /// breaks uses of the type.
 ///
@@ -121,8 +126,9 @@ impl Compare for GenericParametersChanged {
                     return None;
                 }
                 let (before, after) = (old.written(), new.written());
-                Transition::between(None, Some(&before), Some(&after))
-                    .map(|t| Hit::about(p.new, t.describe()))
+                Transition::between(None, Some(&before), Some(&after)).map(|t| {
+                    Hit::about(p.new, t.describe()).change(side(t.before()), side(t.after()))
+                })
             })
             .collect()
     }

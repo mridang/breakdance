@@ -31,7 +31,14 @@ impl Compare for FunctionAbiChanged {
                 p.changed_modifiers()
                     .into_iter()
                     .filter(|word| word.starts_with("extern"))
-                    .map(move |word| Hit::about(p.new, word.to_string()))
+                    .map(move |word| {
+                        let hit = Hit::about(p.new, word.to_string());
+                        if p.old.has_modifier(word) {
+                            hit.change(word, "(none)")
+                        } else {
+                            hit.change("(none)", word)
+                        }
+                    })
             })
             .collect()
     }

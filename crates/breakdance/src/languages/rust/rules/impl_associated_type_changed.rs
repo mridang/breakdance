@@ -36,6 +36,8 @@ impl Compare for ImplAssociatedTypeChanged {
                     .into_iter()
                     .map(move |(name, before, after)| {
                         Hit::about(p.new, format!("{name} from {before} to {after}"))
+                            .member_named("associated type", name)
+                            .change(before, after)
                     })
             })
             .collect()

@@ -16,6 +16,17 @@ fn a_variant_whose_explicit_discriminant_changes_value_is_breaking() {
         "sample_api::Repr::Y",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "value.changed"),
+            ("kind", "enum_case"),
+            ("name", "Y"),
+            ("owner", "sample_api::Repr"),
+            ("before", "2"),
+            ("after", "3"),
+        ],
+    );
     assert_eq!(
         found[0].message,
         "public sample_api::Repr::Y changed discriminant: Y from 2 to 3"

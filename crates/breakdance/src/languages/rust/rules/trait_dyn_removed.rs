@@ -30,7 +30,9 @@ impl Compare for TraitDynRemoved {
                 p.old.shape().attribute("ext.dyn_compatible") == Some("true")
                     && p.new.shape().attribute("ext.dyn_compatible") == Some("false")
             })
-            .map(|p| Hit::about(p.new, "no longer dyn compatible".to_string()))
+            .map(|p| {
+                Hit::about(p.new, "no longer dyn compatible".to_string()).modifier("dyn-compatible")
+            })
             .collect()
     }
 }

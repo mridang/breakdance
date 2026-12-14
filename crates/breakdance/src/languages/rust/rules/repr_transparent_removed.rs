@@ -32,7 +32,9 @@ impl Compare for ReprTransparentRemoved {
                     &Extension::list(p.new, "repr"),
                 )
             })
-            .map(|p| Hit::about(p.new, "is no longer repr(transparent)".into()))
+            .map(|p| {
+                Hit::about(p.new, "is no longer repr(transparent)".into()).modifier("transparent")
+            })
             .collect()
     }
 }

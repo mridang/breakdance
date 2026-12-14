@@ -18,6 +18,15 @@ fn a_fieldless_enum_that_gains_a_drop_impl_loses_defined_discriminants() {
         "sample_api::Repr",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "value.removed"),
+            ("kind", "enum"),
+            ("name", "Repr"),
+            ("before", "X = 1, Y = 2"),
+        ],
+    );
 }
 
 #[test]
@@ -36,6 +45,15 @@ fn a_fieldless_enum_whose_variant_gains_a_field_loses_defined_discriminants() {
         "ENUM_DISCRIMINANTS_UNDEFINED",
         "sample_api::Repr",
         Severity::Breaking,
+    );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "value.removed"),
+            ("kind", "enum"),
+            ("name", "Repr"),
+            ("before", "X = 1, Y = 2"),
+        ],
     );
 }
 

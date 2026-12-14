@@ -18,6 +18,16 @@ fn removing_an_extern_abi_from_a_function_is_breaking() {
         "sample_api::leaks",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "abi.changed"),
+            ("kind", "function"),
+            ("name", "leaks"),
+            ("before", "extern \"C\""),
+            ("after", "(none)"),
+        ],
+    );
     assert_eq!(
         found[0].message,
         "public function sample_api::leaks changed ABI: extern \"C\""

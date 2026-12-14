@@ -14,7 +14,11 @@ fn a_ref_receiver_that_becomes_a_mut_ref_changes() {
     let new = shaped("ref_mut", "&mut self");
     assert_eq!(
         changed(Some(&old), Some(&new)),
-        Some(("&self".to_string(), "&mut self".to_string()))
+        Some((
+            Code::ParameterPassingChanged,
+            "&self".to_string(),
+            "&mut self".to_string()
+        ))
     );
 }
 

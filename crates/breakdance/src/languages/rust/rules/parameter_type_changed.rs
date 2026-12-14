@@ -41,7 +41,12 @@ impl Compare for ParameterTypeChanged {
                             return None;
                         }
                         Transition::between(Some(from.name()), from.type_text(), to.type_text())
-                            .map(|t| Hit::about(p.new, t.describe()))
+                            .map(|t| {
+                                Hit::about(p.new, t.describe())
+                                    .code(Code::ParameterTypeChanged)
+                                    .parameter(from.name())
+                                    .change(t.before(), t.after())
+                            })
                     })
             })
             .collect()

@@ -28,7 +28,10 @@ impl Compare for ObjectKindChanged {
             .pairs(&kinds)
             .into_iter()
             .filter(|p| p.source_kind_changed() && kinds.contains(&p.new.source_kind()))
-            .map(|p| Hit::about(p.new, p.new.source_kind().to_string()))
+            .map(|p| {
+                Hit::about(p.new, p.new.source_kind().to_string())
+                    .change(p.old.source_kind(), p.new.source_kind())
+            })
             .collect()
     }
 }

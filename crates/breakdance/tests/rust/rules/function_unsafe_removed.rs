@@ -18,4 +18,14 @@ fn a_function_losing_unsafe_is_reported_for_review() {
         "sample_api::shapes::Point::raw",
         Severity::Review,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "modifier.removed"),
+            ("kind", "method"),
+            ("name", "raw"),
+            ("owner", "sample_api::shapes::Point"),
+            ("modifier", "unsafe"),
+        ],
+    );
 }

@@ -32,7 +32,7 @@ impl Compare for StructKindChanged {
             })
             .map(|p| {
                 let kind = Extension::text(p.new, "struct_kind").unwrap_or_default();
-                Hit::about(p.new, kind)
+                Hit::about(p.new, kind.clone()).change("unit", kind)
             })
             .collect()
     }

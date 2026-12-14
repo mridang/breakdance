@@ -22,4 +22,13 @@ fn an_associated_constant_without_default_added_to_a_trait_is_breaking() {
         "sample_api::Shape",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "member.requirement-added"),
+            ("kind", "constant"),
+            ("name", "K"),
+            ("owner", "sample_api::Shape"),
+        ],
+    );
 }

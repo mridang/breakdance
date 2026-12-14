@@ -30,7 +30,7 @@ impl Compare for FunctionMustUseAdded {
             .pairs(&["function", "method"])
             .into_iter()
             .filter(|p| p.gained_modifier("must_use"))
-            .map(|p| Hit::named(p.new))
+            .map(|p| Hit::named(p.new).modifier("must-use"))
             .collect()
     }
 }

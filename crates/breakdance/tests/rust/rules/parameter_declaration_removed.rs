@@ -22,4 +22,13 @@ fn a_parameter_removed_from_a_function_is_breaking() {
         "sample_api::leaks",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "parameter.removed"),
+            ("kind", "function"),
+            ("name", "leaks"),
+            ("parameter", "b"),
+        ],
+    );
 }

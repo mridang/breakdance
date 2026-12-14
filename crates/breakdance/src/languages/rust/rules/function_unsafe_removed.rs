@@ -28,7 +28,7 @@ impl Compare for FunctionUnsafeRemoved {
             .pairs(&["function", "method"])
             .into_iter()
             .filter(|p| p.lost_modifier("unsafe"))
-            .map(|p| Hit::named(p.new))
+            .map(|p| Hit::named(p.new).modifier("unsafe"))
             .collect()
     }
 }

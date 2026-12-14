@@ -18,6 +18,15 @@ fn a_function_becoming_unsafe_is_breaking() {
         "sample_api::leaks",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "modifier.added"),
+            ("kind", "function"),
+            ("name", "leaks"),
+            ("modifier", "unsafe"),
+        ],
+    );
 }
 
 #[test]

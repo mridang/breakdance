@@ -15,4 +15,12 @@ fn a_new_union_is_reported_for_review() {
         "sample_api::V",
         Severity::Review,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "declaration.added"),
+            ("kind", "union"),
+            ("name", "V"),
+        ],
+    );
 }

@@ -34,7 +34,7 @@ impl Compare for TraitSealedRemoved {
                     .into_iter()
                     .map(WrittenType::new)
                     .filter(move |t| t.is_crate_path() && !change.old().has_name(t.name()))
-                    .map(move |t| Hit::about(p.new, t.text().to_string()))
+                    .map(move |t| Hit::about(p.new, t.text().to_string()).modifier("sealed"))
             })
             .collect()
     }

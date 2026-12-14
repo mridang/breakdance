@@ -35,7 +35,10 @@ impl Compare for AutoTraitImplRemoved {
                     .into_iter()
                     .filter(|name| !before.contains(name))
                     .collect();
-                (!gained.is_empty()).then(|| Hit::about(p.new, gained.join(", ")))
+                (!gained.is_empty()).then(|| {
+                    let names = gained.join(", ");
+                    Hit::about(p.new, names.clone()).before(names)
+                })
             })
             .collect()
     }

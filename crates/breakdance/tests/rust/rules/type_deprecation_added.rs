@@ -16,4 +16,12 @@ fn a_newly_deprecated_type_is_reported_for_review() {
         "sample_api::shapes::Point",
         Severity::Review,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "declaration.deprecated"),
+            ("kind", "struct"),
+            ("name", "Point"),
+        ],
+    );
 }

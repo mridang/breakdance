@@ -34,7 +34,9 @@ impl Compare for BlanketImplRemoved {
                     &Extension::list(p.old, "blanket_implementors"),
                     &Extension::list(p.new, "blanket_implementors"),
                 );
-                removed.into_iter().map(move |text| Hit::about(p.new, text))
+                removed
+                    .into_iter()
+                    .map(move |text| Hit::about(p.new, text.clone()).before(text))
             })
             .collect()
     }

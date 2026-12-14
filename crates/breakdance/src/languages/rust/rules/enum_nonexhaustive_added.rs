@@ -27,7 +27,7 @@ impl Compare for EnumNonexhaustiveAdded {
             .pairs(&["enum"])
             .into_iter()
             .filter(|p| p.gained_modifier("non_exhaustive"))
-            .map(|p| Hit::named(p.new))
+            .map(|p| Hit::named(p.new).modifier("non-exhaustive"))
             .collect()
     }
 }

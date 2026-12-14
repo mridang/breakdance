@@ -14,12 +14,22 @@ fn a_field_added_to_an_exhaustive_variant_is_breaking() {
         "sample_api::shapes::Kind::B.1",
         "sample_api::shapes::Kind::B",
     );
+    symbol_mut(&mut new, "sample_api::shapes::Kind::B.1").name = "1".into();
     let found = run("ENUM_VARIANT_FIELD_ADDED", &old, &new);
     assert_one(
         &found,
         "ENUM_VARIANT_FIELD_ADDED",
         "sample_api::shapes::Kind::B",
         Severity::Breaking,
+    );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "member.added"),
+            ("kind", "field"),
+            ("name", "1"),
+            ("owner", "sample_api::shapes::Kind::B"),
+        ],
     );
 }
 
