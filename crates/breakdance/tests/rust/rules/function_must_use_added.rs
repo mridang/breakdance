@@ -29,7 +29,7 @@ fn a_public_function_gaining_must_use_is_reported_for_review() {
     );
     assert_eq!(
         found[0].message,
-        "public sample_api::leaks gained #[must_use]"
+        "The function leaks must now have its result used. Callers that ignore it get a warning."
     );
 }
 

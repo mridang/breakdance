@@ -115,11 +115,6 @@ impl Shape {
         &self.type_params
     }
 
-    /// The names of the type parameters, in position order.
-    pub(crate) fn type_param_names(&self) -> Vec<&str> {
-        self.type_params.iter().map(TypeParam::name).collect()
-    }
-
     /// The raw value of the attribute with this key, when the symbol has one.
     pub(crate) fn attribute(&self, key: &str) -> Option<&str> {
         self.attributes.get(key).map(String::as_str)

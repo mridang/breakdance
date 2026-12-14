@@ -24,7 +24,7 @@ fn an_instance_method_that_becomes_static_is_one_finding() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "member pkg.C.m changed scope: instance -> static"
+        "The method m is now static. Code that uses it through an instance can fail."
     );
 }
 
@@ -34,10 +34,7 @@ fn an_instance_method_that_becomes_a_classmethod_is_one_finding() {
     let new = with(method(&["classmethod"]));
     let findings = run(&MemberStaticAdded, &old, &new);
     assert_eq!(findings.len(), 1);
-    assert_eq!(
-        findings[0].message,
-        "member pkg.C.m changed scope: instance -> classmethod"
-    );
+    assert_eq!(findings[0].message, "The method m is now classmethod.");
 }
 
 #[test]
@@ -70,7 +67,7 @@ fn a_class_attribute_that_becomes_an_instance_attribute_is_one_finding() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "member pkg.C.a changed scope: static -> instance"
+        "The field a is no longer static. Code that uses it without an instance fails."
     );
 }
 

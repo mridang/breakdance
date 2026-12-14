@@ -32,7 +32,7 @@ fn a_required_method_added_to_a_trait_is_breaking() {
     );
     assert_eq!(
         found[0].message,
-        "public trait sample_api::Shape gained required method extra"
+        "sample_api::Shape now requires the method extra. Every implementation must add it."
     );
 }
 

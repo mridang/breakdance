@@ -59,7 +59,7 @@ fn an_optional_parameter_that_becomes_required_is_changed_required() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "public pkg.C.m made the parameter a required"
+        "The parameter a of the method m is now required. Calls without it fail."
     );
     assert_eq!(findings[0].facts.code, Code::ParameterMadeRequired);
     assert_eq!(findings[0].facts.parameter.as_deref(), Some("a"));
@@ -79,7 +79,7 @@ fn a_positional_parameter_that_becomes_named_is_changed_kind() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "public pkg.C.m changed the kind of parameter a: positional -> keyword_only"
+        "The parameter a of the method m is now passed as keyword_only, not positional. Old calls fail."
     );
     assert_eq!(findings[0].facts.code, Code::ParameterPassingChanged);
     assert_eq!(findings[0].facts.parameter.as_deref(), Some("a"));
@@ -182,6 +182,6 @@ fn inserting_a_required_positional_parameter_is_still_a_required_addition() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "public pkg.C.m gained the required parameter x"
+        "The method m has a new parameter x. Calls written for the old signature can fail."
     );
 }

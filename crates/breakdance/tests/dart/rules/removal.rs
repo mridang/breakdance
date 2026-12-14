@@ -21,7 +21,10 @@ fn removing_a_public_method_is_object_declaration_removed() {
     let findings = run("OBJECT_DECLARATION_REMOVED", &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "pkg.C.run");
-    assert_eq!(findings[0].message, "public Method pkg.C.run was removed");
+    assert_eq!(
+        findings[0].message,
+        "The method run was removed. Code that uses it fails."
+    );
     assert_eq!(findings[0].facts.code, Code::DeclarationRemoved);
     assert_eq!(findings[0].facts.kind, "method");
     assert_eq!(findings[0].facts.name, "run");
@@ -46,7 +49,7 @@ fn removing_a_supertype_is_supertype_removed() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "public pkg.C no longer has the supertype Base"
+        "The class C no longer extends or implements Base. Code that uses it that way fails."
     );
     assert_eq!(findings[0].facts.code, Code::ParentRemoved);
     assert_eq!(findings[0].facts.kind, "class");

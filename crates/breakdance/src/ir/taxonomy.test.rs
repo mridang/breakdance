@@ -93,3 +93,43 @@ fn a_passing_change_without_a_parameter_speaks_of_them_all() {
             .starts_with("The parameters of the method run are now passed as named")
     );
 }
+
+/// A return type change with `before` and `after` as its two texts.
+fn returns(before: &str, after: &str) -> Facts {
+    let mut facts = Facts::new(Code::ReturnTypeChanged, "function", "F");
+    facts.before = Some(before.into());
+    facts.after = Some(after.into());
+    facts
+}
+
+#[test]
+fn a_return_that_was_none_now_returning_a_value_says_it_returned_nothing_before() {
+    assert_eq!(
+        returns("(none)", "string").sentence(),
+        "The function F now returns string, and returned nothing before. Code that calls it can fail."
+    );
+}
+
+#[test]
+fn a_return_that_was_unit_now_returning_a_value_says_it_returned_nothing_before() {
+    assert_eq!(
+        returns("()", "string").sentence(),
+        "The function F now returns string, and returned nothing before. Code that calls it can fail."
+    );
+}
+
+#[test]
+fn a_return_that_now_returns_none_says_it_no_longer_returns_the_old_type() {
+    assert_eq!(
+        returns("int", "(none)").sentence(),
+        "The function F no longer returns int. Code that uses the result fails."
+    );
+}
+
+#[test]
+fn a_return_that_now_returns_unit_says_it_no_longer_returns_the_old_type() {
+    assert_eq!(
+        returns("int", "()").sentence(),
+        "The function F no longer returns int. Code that uses the result fails."
+    );
+}

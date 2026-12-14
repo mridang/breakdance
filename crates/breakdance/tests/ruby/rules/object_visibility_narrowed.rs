@@ -19,7 +19,7 @@ fn narrowing_public_to_private_is_a_finding() {
     let found = run("OBJECT_VISIBILITY_NARROWED", &old, &new);
     assert_eq!(
         messages(&found),
-        ["public Method Client#secret was narrowed from public to private"]
+        ["The method secret changed from public to private. Outside code loses access."]
     );
     assert_eq!(found[0].rule, "OBJECT_VISIBILITY_NARROWED");
     let fact = &found[0].facts;

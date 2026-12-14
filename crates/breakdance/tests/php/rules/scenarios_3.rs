@@ -10,7 +10,7 @@ pub(crate) fn scenarios_3() -> Vec<Scenario> {
             vec![valued(member("A", "X", Kind::Constant, Vis::Public), "1")],
             vec![valued(member("A", "X", Kind::Constant, Vis::Public), "'1'")],
             "A::X",
-            "constant A::X changed value: 1 -> '1'",
+            "The value of the constant A::X changed from 1 to '1'. Programs behave differently.",
         ),
         (
             "CONSTANT_FINAL_ADDED",
@@ -20,14 +20,14 @@ pub(crate) fn scenarios_3() -> Vec<Scenario> {
                 &["final"],
             )],
             "A::X",
-            "constant A::X became final",
+            "The constant A::X is now final. Code that extends or overrides it fails.",
         ),
         (
             "CONSTANT_VISIBILITY_NARROWED",
             vec![member("A", "X", Kind::Constant, Vis::Public)],
             vec![member("A", "X", Kind::Constant, Vis::Protected)],
             "A::X",
-            "constant A::X visibility reduced: public -> protected",
+            "The constant A::X changed from public to protected. Outside code loses access.",
         ),
         (
             "PROPERTY_INTERNAL_ADDED",
@@ -38,7 +38,7 @@ pub(crate) fn scenarios_3() -> Vec<Scenario> {
                 s
             }],
             "A::p",
-            "A::p became @internal",
+            "The property A::p changed from public to @internal. Outside code loses access.",
         ),
         (
             "PROPERTY_READONLY_ADDED",
@@ -48,7 +48,7 @@ pub(crate) fn scenarios_3() -> Vec<Scenario> {
                 &["readonly"],
             )],
             "A::p",
-            "property A::p became readonly",
+            "The property A::p is now readonly.",
         ),
     ]
 }

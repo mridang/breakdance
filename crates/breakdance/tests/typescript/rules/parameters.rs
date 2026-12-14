@@ -28,7 +28,7 @@ fn parameter_removed_reports_the_dropped_position() {
     assert_eq!(findings[0].facts.parameter.as_deref(), Some("retries"));
     assert_eq!(
         findings[0].message,
-        "Client.send parameter retries was removed"
+        "The parameter retries of the method send was removed. Calls that pass it fail."
     );
 }
 
@@ -53,7 +53,7 @@ fn parameter_added_required_reports_a_new_required_position() {
     assert_eq!(findings[0].facts.parameter.as_deref(), Some("retries"));
     assert_eq!(
         findings[0].message,
-        "Client.send gained required parameter retries"
+        "The method send has a new parameter retries. Calls written for the old signature can fail."
     );
 }
 
@@ -96,6 +96,6 @@ fn parameter_changed_required_reports_an_optional_one_made_required() {
     assert_eq!(findings[0].facts.parameter.as_deref(), Some("retries"));
     assert_eq!(
         findings[0].message,
-        "Client.send parameter retries became required"
+        "The parameter retries of the method send is now required. Calls without it fail."
     );
 }

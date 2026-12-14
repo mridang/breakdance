@@ -20,7 +20,10 @@ fn a_class_that_gains_final_is_one_finding() {
     let findings = run(&ClassFinalAdded, &with(&[], &[]), &with(&["final"], &[]));
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "pkg.C");
-    assert_eq!(findings[0].message, "class pkg.C became final");
+    assert_eq!(
+        findings[0].message,
+        "The class C is now final. Code that extends or overrides it fails."
+    );
 }
 
 #[test]
@@ -38,7 +41,10 @@ fn a_method_that_gains_final_is_one_finding() {
     let findings = run(&MethodFinalAdded, &with(&[], &[]), &with(&[], &["final"]));
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "pkg.C.m");
-    assert_eq!(findings[0].message, "method pkg.C.m became final");
+    assert_eq!(
+        findings[0].message,
+        "The method m is now final. Code that extends or overrides it fails."
+    );
 }
 
 #[test]

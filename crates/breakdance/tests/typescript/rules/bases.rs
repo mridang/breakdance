@@ -23,6 +23,6 @@ fn class_removed_base_reports_a_dropped_extends() {
     assert_eq!(findings[0].facts.before.as_deref(), Some("Base"));
     assert_eq!(
         findings[0].message,
-        "Child no longer extends or implements Base"
+        "The class Child no longer extends or implements Base. Code that uses it that way fails."
     );
 }

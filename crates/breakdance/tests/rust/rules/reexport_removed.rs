@@ -35,7 +35,7 @@ fn a_re_export_name_removed_from_an_item_is_breaking() {
     );
     assert_eq!(
         found[0].message,
-        "public sample_api::shapes::Point is no longer re-exported as sample_api::shapes::Sq"
+        "The re-export sample_api::shapes::Sq was removed. Code that uses it fails."
     );
 }
 

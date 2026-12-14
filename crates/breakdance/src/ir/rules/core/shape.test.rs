@@ -19,7 +19,7 @@ fn an_empty_shape_has_nothing() {
     let empty = Shape::default();
     assert!(!empty.has_modifier("sealed"));
     assert!(empty.supertypes().is_empty());
-    assert!(empty.type_param_names().is_empty());
+    assert!(empty.type_params().is_empty());
     assert_eq!(empty.attribute("ext.setter"), None);
 }
 
@@ -28,7 +28,14 @@ fn a_shape_answers_for_its_modifiers_supertypes_type_params_and_attributes() {
     let shape = shape();
     assert!(shape.has_modifier("sealed"));
     assert_eq!(shape.supertypes().len(), 1);
-    assert_eq!(shape.type_param_names(), ["K", "V"]);
+    assert_eq!(
+        shape
+            .type_params()
+            .iter()
+            .map(TypeParam::name)
+            .collect::<Vec<_>>(),
+        ["K", "V"]
+    );
     assert_eq!(shape.attribute("ext.setter"), Some("\"public\""));
 }
 

@@ -25,7 +25,7 @@ fn a_concrete_method_of_an_abc_that_becomes_abstract_is_one_finding() {
     assert_eq!(findings[0].symbol, "pkg.C.m");
     assert_eq!(
         findings[0].message,
-        "method pkg.C.m became abstract: abstract base class pkg.C"
+        "The method m is now abstract. Code that creates or calls it directly fails, and subclasses must implement it."
     );
 }
 

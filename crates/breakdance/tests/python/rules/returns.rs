@@ -19,7 +19,7 @@ fn a_removed_return_annotation_is_one_finding() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "return type of pkg.f changed: int -> (none)"
+        "The function f no longer returns int. Code that uses the result fails."
     );
 }
 
@@ -43,7 +43,7 @@ fn a_changed_return_annotation_is_one_finding() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "return type of pkg.f changed: int -> str"
+        "The function f now returns str, not int. Code that expects int fails."
     );
 }
 
@@ -67,7 +67,7 @@ fn a_return_annotation_widened_to_none_is_one_finding() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "return type of pkg.f changed: int -> int | None"
+        "The function f now returns int | None, not int. Code that expects int fails."
     );
 }
 

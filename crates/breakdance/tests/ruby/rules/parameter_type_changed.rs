@@ -26,7 +26,9 @@ fn a_changed_parameter_type_is_a_finding() {
     )]);
     assert_eq!(
         messages(&run("PARAMETER_TYPE_CHANGED", &old, &new)),
-        ["public Method Client#greet parameter name changed type from Integer to String"]
+        [
+            "The parameter name of the method greet changed from Integer to String. Calls that pass the old type fail."
+        ]
     );
     let found = run("PARAMETER_TYPE_CHANGED", &old, &new);
     let fact = &found[0].facts;

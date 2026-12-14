@@ -76,7 +76,7 @@ fn a_parameter_that_becomes_variadic_is_reported() {
     let new = function("m.Join", "int", "variadic");
     assert_eq!(
         messages(old, new),
-        ["public m.Join changed parameter a: positional -> variadic".to_string()]
+        ["The parameter a of the function Join is now passed as variadic, not positional. Old calls fail.".to_string()]
     );
 }
 
@@ -86,7 +86,7 @@ fn a_parameter_whose_type_changes_is_reported() {
     let new = function("m.F", "string", "positional");
     assert_eq!(
         messages(old, new),
-        ["public m.F changed parameter a: int -> string".to_string()]
+        ["The parameter a of the function F changed from int to string. Calls that pass the old type fail.".to_string()]
     );
 }
 

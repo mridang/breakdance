@@ -53,7 +53,7 @@ fn an_open_interface_that_gains_a_method_is_reported() {
     let new = side(interface("m.I", false), &["Read", "Flush"]);
     assert_eq!(
         messages(old, new),
-        ["public m.I gained method Flush".to_string()]
+        ["m.I now requires the method Flush. Every implementation must add it.".to_string()]
     );
 }
 

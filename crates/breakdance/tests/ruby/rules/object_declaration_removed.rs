@@ -26,7 +26,10 @@ fn a_method_missing_from_every_ancestor_is_a_removal() {
     ]);
     let new = snapshot(vec![class("Base", None), class("Client", Some("Base"))]);
     let found = run("OBJECT_DECLARATION_REMOVED", &old, &new);
-    assert_eq!(messages(&found), ["public Method Client#hello was removed"]);
+    assert_eq!(
+        messages(&found),
+        ["The method hello was removed. Code that uses it fails."]
+    );
     assert_eq!(found[0].rule, "OBJECT_DECLARATION_REMOVED");
     let fact = &found[0].facts;
     assert_eq!(fact.code, Code::DeclarationRemoved);

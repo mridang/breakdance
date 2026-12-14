@@ -56,7 +56,7 @@ fn dropping_a_return_type_is_breaking() {
         found,
         vec![(
             "A::m".to_string(),
-            "return type of A::m changed: int -> no type".to_string()
+            "The method A::m no longer returns int. Code that uses the result fails.".to_string()
         )]
     );
 }

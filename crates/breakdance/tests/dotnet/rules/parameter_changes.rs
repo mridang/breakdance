@@ -14,8 +14,7 @@ fn changing_a_parameter_type_is_breaking() {
     assert_eq!(finding.severity, Severity::Breaking);
     assert_eq!(
         finding.message,
-        "Constructor Demo.Lib.Client#.ctor(Demo.Lib.ITransport) changed the type of parameter \
-        transport from Demo.Lib.ITransport to Demo.Lib.Other"
+        "The parameter transport of the constructor Client changed from Demo.Lib.ITransport to Demo.Lib.Other. Calls that pass the old type fail."
     );
     assert_eq!(finding.facts.code, Code::ParameterTypeChanged);
     assert_eq!(finding.facts.parameter.as_deref(), Some("transport"));
@@ -37,7 +36,7 @@ fn removing_a_parameter_is_breaking() {
     assert_eq!(finding.severity, Severity::Breaking);
     assert_eq!(
         finding.message,
-        "Constructor Demo.Lib.Client#.ctor(Demo.Lib.ITransport) removed parameter transport"
+        "The parameter transport of the constructor Client was removed. Calls that pass it fail."
     );
     assert_eq!(finding.facts.code, Code::ParameterRemoved);
     assert_eq!(finding.facts.parameter.as_deref(), Some("transport"));

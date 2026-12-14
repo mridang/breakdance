@@ -3,7 +3,7 @@
 use super::change::Change;
 use super::spec::RuleSpec;
 use super::symbol::Symbol;
-use crate::ir::rule::{Finding, render};
+use crate::ir::rule::Finding;
 use crate::ir::taxonomy::{Code, Facts, Impact};
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
@@ -243,18 +243,9 @@ impl Hit {
         }
     }
 
-    /// Turns the hit into a finding of the rule that declares `spec`, filling the message template
-    /// with the hit's values.
+    /// Turns the hit into a finding of the rule that declares `spec`, whose message is the
+    /// sentence of its facts.
     pub(crate) fn into_finding(self, spec: &RuleSpec) -> Finding {
-        let vars: Vec<(&str, &str)> = [
-            ("kind", self.kind.as_str()),
-            ("symbol", self.symbol.as_str()),
-            ("detail", self.detail.as_str()),
-        ]
-        .into_iter()
-        .chain(self.extra.iter().map(|(key, value)| (*key, value.as_str())))
-        .collect();
-        let message = render(spec.message, &vars);
         let given = self.given;
         let code = match (given.code, spec.codes) {
             (Some(code), _) => code,
@@ -276,6 +267,7 @@ impl Hit {
         facts.parameter = given.parameter;
         facts.before = given.before;
         facts.after = given.after;
+        let message = facts.sentence();
         Finding {
             rule: spec.id,
             severity: spec.severity,

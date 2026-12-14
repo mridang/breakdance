@@ -18,7 +18,7 @@ fn removing_a_public_method_gives_one_breaking_object_declaration_removed() {
     assert_eq!(finding.symbol, FETCH);
     assert_eq!(
         finding.message,
-        "public Method Demo.Lib.Client#Fetch() was removed"
+        "The method Fetch was removed. Code that uses it fails."
     );
 }
 
@@ -44,7 +44,7 @@ fn removing_a_protected_method_gives_object_protected_removed_only() {
     assert_eq!(finding.facts.name, "Fetch");
     assert_eq!(
         finding.message,
-        "protected Method Demo.Lib.Client#Fetch() was removed"
+        "The method Fetch was removed. Code that uses it fails."
     );
     assert!(of("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty());
 }

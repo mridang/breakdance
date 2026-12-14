@@ -13,8 +13,7 @@ fn a_label_removed_to_underscore_gives_one_finding() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "public DemoLib.Client.init(transport:) parameter transport label changed from transport \
-         to _"
+        "A parameter of the constructor init was renamed from transport to _. Calls that use the old name fail."
     );
 }
 

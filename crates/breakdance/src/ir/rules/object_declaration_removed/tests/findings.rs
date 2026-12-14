@@ -23,7 +23,7 @@ fn removing_a_public_go_function_gives_one_finding() {
     assert_eq!(findings[0].symbol, "example.com/lib.NewClient");
     assert_eq!(
         findings[0].message,
-        "public Function example.com/lib.NewClient was removed"
+        "The function NewClient was removed. Code that uses it fails."
     );
 }
 

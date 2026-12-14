@@ -41,7 +41,7 @@ fn a_struct_that_gains_a_lifetime_parameter_is_breaking() {
     );
     assert_eq!(
         found[0].message,
-        "public sample_api::shapes::Point changed its lifetime parameters: from 0 to 1"
+        "The type parameters of the struct Point changed from 0 to 1. Code that uses the old form fails."
     );
 }
 

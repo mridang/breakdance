@@ -11,7 +11,10 @@ fn sealing_a_public_class_is_breaking() {
     sym(&mut new, CLIENT).modifiers.push("sealed".into());
     let finding = only_one(&of("OBJECT_SEALED_ADDED", &old, &new)).clone();
     assert_eq!(finding.severity, Severity::Breaking);
-    assert_eq!(finding.message, "Class Demo.Lib.Client became sealed");
+    assert_eq!(
+        finding.message,
+        "The class Client is now sealed. Outside code can no longer extend or implement it."
+    );
     assert_eq!(finding.facts.code, Code::ModifierAdded);
     assert_eq!(finding.facts.modifier.as_deref(), Some("sealed"));
     assert_eq!(finding.facts.name, "Client");

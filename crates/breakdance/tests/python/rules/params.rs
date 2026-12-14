@@ -15,7 +15,10 @@ fn removing_a_parameter_is_one_finding_named_by_it() {
     let new = package(vec![f(vec![param("a", Model::Positional, false, None)])]);
     let findings = run(&ParameterDeclarationRemoved, &old, &new);
     assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0].message, "parameter b was removed from pkg.f");
+    assert_eq!(
+        findings[0].message,
+        "The parameter b of the function f was removed. Calls that pass it fail."
+    );
 }
 
 #[test]
@@ -41,7 +44,7 @@ fn swapping_positional_parameters_moves_both() {
     assert_eq!(findings.len(), 2);
     assert_eq!(
         findings[0].message,
-        "parameter a: position 0 -> 1 of pkg.f moved"
+        "The parameter a of the function f moved from position 0 to 1. Positional calls fail."
     );
 }
 
@@ -64,7 +67,7 @@ fn a_positional_only_parameter_made_keyword_only_changes_kind() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "parameter a: positional_only -> keyword_only of pkg.f changed kind"
+        "The parameter a of the function f is now passed as keyword_only, not positional_only. Old calls fail."
     );
 }
 
@@ -91,7 +94,10 @@ fn an_optional_parameter_that_becomes_required_is_one_finding() {
     let new = package(vec![f(vec![param("a", Model::Positional, false, None)])]);
     let findings = run(&ParameterRequiredChanged, &old, &new);
     assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0].message, "parameter a of pkg.f became required");
+    assert_eq!(
+        findings[0].message,
+        "The parameter a of the function f is now required. Calls without it fail."
+    );
 }
 
 #[test]

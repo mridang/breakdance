@@ -14,7 +14,7 @@ fn narrowing_a_public_method_to_internal_is_visibility_narrowed() {
     assert_eq!(finding.severity, Severity::Breaking);
     assert_eq!(
         finding.message,
-        "Method Demo.Lib.Client#Fetch() was narrowed to internal"
+        "The method Fetch changed from public to internal. Outside code loses access."
     );
     assert_eq!(finding.facts.code, Code::AccessReduced);
     assert_eq!(finding.facts.name, "Fetch");
@@ -30,7 +30,7 @@ fn changing_a_class_to_an_interface_is_kind_changed() {
     let finding = only_one(&of("OBJECT_KIND_CHANGED", &old, &new)).clone();
     assert_eq!(
         finding.message,
-        "Class Demo.Lib.Client changed kind to Interface"
+        "Client changed kind from Class to Interface. Code that relies on the old kind fails."
     );
     assert_eq!(finding.facts.code, Code::DeclarationKindChanged);
     assert_eq!(finding.facts.name, "Client");

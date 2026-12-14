@@ -46,7 +46,7 @@ fn a_parameter_dropped_from_a_public_function_is_flagged() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "public example.com/lib.F removed parameter b: string"
+        "The parameter b of the function F was removed. Calls that pass it fail."
     );
 }
 
@@ -66,7 +66,7 @@ fn a_parameter_added_to_a_public_function_is_flagged_as_required() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "public example.com/lib.F added required parameter b: string"
+        "The function F has a new parameter b. Calls written for the old signature can fail."
     );
     assert!(run("PARAMETER_DECLARATION_REMOVED", &old, &new).is_empty());
 }
@@ -95,7 +95,7 @@ fn an_exported_method_added_to_a_public_interface_is_flagged() {
     assert_eq!(findings[0].symbol, "example.com/lib.I");
     assert_eq!(
         findings[0].message,
-        "public example.com/lib.I gained method N"
+        "example.com/lib.I now requires the method N. Every implementation must add it."
     );
 }
 
@@ -165,7 +165,7 @@ fn an_exported_field_added_to_a_struct_of_exported_fields_is_flagged() {
     assert!(
         findings.iter().any(|f| f.rule == "STRUCT_FIELD_ADDED"
             && f.severity == Severity::Breaking
-            && f.message == "public example.com/apidiff_struct.Item gained field Score"),
+            && f.message == "example.com/apidiff_struct.Item has a new field Score. Code that matches or builds every member fails."),
         "{findings:?}"
     );
 }
@@ -209,7 +209,8 @@ fn a_struct_that_gains_an_incomparable_field_is_flagged() {
     assert!(
         findings.iter().any(|f| f.rule == "STRUCT_NOT_COMPARABLE"
             && f.severity == Severity::Breaking
-            && f.message.contains("Tags")),
+            && f.message
+                == "The struct Item can no longer be compared. Code that compares values fails."),
         "{findings:?}"
     );
 }
@@ -274,7 +275,7 @@ fn a_promoted_field_that_two_embedded_types_share_is_flagged_as_ambiguous() {
         findings.iter().any(|f| f.rule == "PROMOTED_FIELD_AMBIGUOUS"
             && f.severity == Severity::Breaking
             && f.message
-                == "public example.com/apidiff_promoted.Tag has an ambiguous promoted field Name"),
+                == "example.com/apidiff_promoted.Tag now has two members named Name. Code that uses the name fails."),
         "{findings:?}"
     );
 }
@@ -296,7 +297,7 @@ fn a_renamed_json_tag_on_a_public_field_is_flagged() {
         findings.iter().any(|f| f.rule == "STRUCT_TAG_NAME_CHANGED"
             && f.severity == Severity::Breaking
             && f.message
-                == "public example.com/apidiff_struct.Item.FrameOptions changed its json name x-frame-options -> frame-options"),
+                == "The field FrameOptions was renamed from x-frame-options to frame-options. Code that uses the old name fails."),
         "{findings:?}"
     );
 }

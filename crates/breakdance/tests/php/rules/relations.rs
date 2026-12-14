@@ -17,11 +17,13 @@ fn ancestor_removed_follows_inheritance_through_any_depth() {
         vec![
             (
                 "B".to_string(),
-                "B no longer has the ancestor A".to_string()
+                "The class B no longer extends or implements A. Code that uses it that way fails."
+                    .to_string()
             ),
             (
                 "C".to_string(),
-                "C no longer has the ancestor A".to_string()
+                "The class C no longer extends or implements A. Code that uses it that way fails."
+                    .to_string()
             ),
         ]
     );

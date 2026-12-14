@@ -44,7 +44,7 @@ fn adding_a_required_positional_parameter_is_a_finding() {
     )]);
     assert_eq!(
         messages(&run("PARAMETER_REQUIRED_ADDED", &old, &new)),
-        ["public Method Client#run gained required parameter b"]
+        ["The method run has a new parameter b. Calls written for the old signature can fail."]
     );
     let found = run("PARAMETER_REQUIRED_ADDED", &old, &new);
     let fact = &found[0].facts;
@@ -73,7 +73,7 @@ fn adding_a_required_keyword_is_a_finding() {
     )]);
     assert_eq!(
         messages(&run("PARAMETER_REQUIRED_ADDED", &old, &new)),
-        ["public Method Client#run gained required parameter token"]
+        ["The method run has a new parameter token. Calls written for the old signature can fail."]
     );
     let found = run("PARAMETER_REQUIRED_ADDED", &old, &new);
     assert_eq!(found[0].facts.code, Code::ParameterAdded);

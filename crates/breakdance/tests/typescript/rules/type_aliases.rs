@@ -19,7 +19,7 @@ fn an_alias_that_widens_is_reported_with_the_old_and_new_text() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "Phase aliased type changed: \"verify\" -> \"verify\" | \"publish\""
+        "The type of the type_alias Phase changed from \"verify\" to \"verify\" | \"publish\". Code that expects \"verify\" fails."
     );
     assert_eq!(findings[0].facts.code, Code::TypeChanged);
     assert_eq!(findings[0].facts.name, "Phase");

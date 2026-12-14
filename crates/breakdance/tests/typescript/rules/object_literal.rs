@@ -74,7 +74,7 @@ fn a_member_whose_boolean_parameter_narrows_to_true_is_reported() {
     assert_eq!(findings[0].facts.after.as_deref(), Some("true"));
     assert_eq!(
         findings[0].message,
-        "default.analyze parameter type changed: dryRun: boolean -> true"
+        "The parameter dryRun of the method analyze changed from boolean to true. Calls that pass the old type fail."
     );
 }
 

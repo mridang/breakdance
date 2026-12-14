@@ -22,7 +22,10 @@ fn removing_a_public_method_is_one_finding_with_the_kind_and_path() {
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].rule, "OBJECT_DECLARATION_REMOVED");
     assert_eq!(findings[0].symbol, "pkg.C.m");
-    assert_eq!(findings[0].message, "public Method pkg.C.m was removed");
+    assert_eq!(
+        findings[0].message,
+        "The method m was removed. Code that uses it fails."
+    );
 }
 
 #[test]

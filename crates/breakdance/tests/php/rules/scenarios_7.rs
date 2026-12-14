@@ -26,7 +26,7 @@ pub(crate) fn scenarios_7() -> Vec<Scenario> {
                 None,
             )],
             "A::m",
-            "parameter of A::m became required: x",
+            "The parameter x of the method A::m is now required. Calls without it fail.",
         ),
         (
             "INTERFACE_METHOD_ADDED",
@@ -36,7 +36,7 @@ pub(crate) fn scenarios_7() -> Vec<Scenario> {
                 member("A", "m", Kind::Method, Vis::Public),
             ],
             "A::m",
-            "method A::m was added to an interface",
+            "A now requires the method A::m. Every implementation must add it.",
         ),
         (
             "FUNCTION_INTERNAL_ADDED",
@@ -47,14 +47,14 @@ pub(crate) fn scenarios_7() -> Vec<Scenario> {
                 s
             }],
             "f",
-            "f became @internal",
+            "The function f changed from public to @internal. Outside code loses access.",
         ),
         (
             "FUNCTION_REMOVED",
             vec![sym("f", Kind::Function, Vis::Public)],
             vec![],
             "f",
-            "function f was removed or marked @internal",
+            "The function f was removed. Code that uses it fails.",
         ),
         (
             "PROTECTED_DECLARATION_REMOVED",
@@ -64,7 +64,7 @@ pub(crate) fn scenarios_7() -> Vec<Scenario> {
             ],
             vec![class("A")],
             "A::$p",
-            "protected Property A::$p was removed",
+            "The property A::$p was removed. Code that uses it fails.",
         ),
         (
             "PARAMETER_DEFAULT_CHANGED",
@@ -95,7 +95,7 @@ pub(crate) fn scenarios_7() -> Vec<Scenario> {
                 None,
             )],
             "A::m",
-            "default value of A::m changed: a: 1 -> 2",
+            "The default of a in the method A::m changed from 1 to 2. Calls that omit it behave differently.",
         ),
         (
             "PARAMETER_NAME_CHANGED",
@@ -114,7 +114,7 @@ pub(crate) fn scenarios_7() -> Vec<Scenario> {
                 None,
             )],
             "A::m",
-            "parameter of A::m changed name: a -> b",
+            "A parameter of the method A::m was renamed from a to b. Calls that use the old name fail.",
         ),
         (
             "NO_NAMED_ARGUMENTS_CHANGED",
@@ -138,7 +138,7 @@ pub(crate) fn scenarios_7() -> Vec<Scenario> {
                 None,
             )],
             "A::m",
-            "A::m removed from the @no-named-arguments tag",
+            "The parameters of the method A::m are now passed as named, not positional. Old calls fail.",
         ),
         (
             "METHOD_PARAMETER_ADDED",
@@ -157,7 +157,7 @@ pub(crate) fn scenarios_7() -> Vec<Scenario> {
                 None,
             )],
             "A::m",
-            "optional parameter added to A::m: options",
+            "The method A::m has a new parameter options. Calls written for the old signature can fail.",
         ),
     ]
 }

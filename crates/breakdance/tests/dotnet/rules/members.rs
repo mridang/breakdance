@@ -16,7 +16,7 @@ fn adding_an_abstract_member_to_an_interface_is_breaking() {
     let finding = only_one(&of("INTERFACE_MEMBER_ADDED", &old, &new)).clone();
     assert_eq!(
         finding.message,
-        "Method Demo.Lib.ITransport#Close() was added to a type that others implement or inherit"
+        "Demo.Lib.ITransport now requires the method Close. Every implementation must add it."
     );
     assert_eq!(finding.facts.code, Code::MemberRequirementAdded);
     assert_eq!(finding.facts.name, "Close");
@@ -43,7 +43,7 @@ fn removing_a_public_setter_is_breaking() {
     let finding = only_one(&of("PROPERTY_SETTER_REMOVED", &old, &new)).clone();
     assert_eq!(
         finding.message,
-        "Property Demo.Lib.Client#Name lost its setter"
+        "The property Name is now read-only. Code that writes to it fails."
     );
     assert_eq!(finding.facts.code, Code::ModifierAdded);
     assert_eq!(finding.facts.modifier.as_deref(), Some("read-only"));

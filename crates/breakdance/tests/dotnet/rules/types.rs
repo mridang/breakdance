@@ -16,7 +16,7 @@ fn changing_a_type_is_breaking() {
     assert_eq!(finding.severity, Severity::Breaking);
     assert_eq!(
         finding.message,
-        "Method Demo.Lib.Client#Fetch() changed type from int to long"
+        "The type of the method Fetch changed from int to long. Code that expects int fails."
     );
     assert_eq!(finding.facts.code, Code::TypeChanged);
     assert_eq!(finding.facts.name, "Fetch");

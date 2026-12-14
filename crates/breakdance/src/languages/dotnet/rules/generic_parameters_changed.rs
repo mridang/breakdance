@@ -1,7 +1,7 @@
 //! The breakage rule for a symbol whose type parameters change count, order or constraints.
 
-use super::facts::ABSENT;
 use super::facts::api::Api;
+use super::facts::{ABSENT, describe_type_param};
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::compare::Compare;
@@ -58,15 +58,26 @@ impl Compare for GenericParametersChanged {
             .into_iter()
             .filter(|pair| reshaped(*pair))
             .map(|pair| {
-                let names = |symbol: &Symbol| {
-                    let names = symbol.shape().type_param_names();
-                    if names.is_empty() {
-                        ABSENT.to_string()
-                    } else {
-                        names.join(", ")
+                // A parameter shows its bounds, so a change to a bound alone is visible.
+                // Parameters are separated by a semicolon once any has a bound, because the
+                // bounds themselves are comma-separated.
+                let describe = |symbol: &Symbol| {
+                    let params = symbol.shape().type_params();
+                    if params.is_empty() {
+                        return ABSENT.to_string();
                     }
+                    let separator = if params.iter().any(|param| !param.bounds().is_empty()) {
+                        "; "
+                    } else {
+                        ", "
+                    };
+                    params
+                        .iter()
+                        .map(describe_type_param)
+                        .collect::<Vec<_>>()
+                        .join(separator)
                 };
-                Hit::at(pair.new).change(names(pair.old), names(pair.new))
+                Hit::at(pair.new).change(describe(pair.old), describe(pair.new))
             })
             .collect()
     }

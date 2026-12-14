@@ -27,7 +27,7 @@ fn a_member_added_to_a_protocol_is_one_finding() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "pkg.P.close was added to protocol pkg.P"
+        "pkg.P now requires the method close. Every implementation must add it."
     );
 }
 
@@ -41,7 +41,7 @@ fn an_abstract_member_added_to_an_abc_is_one_finding() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "pkg.C.run was added to abstract base class pkg.C"
+        "pkg.C now requires the method run. Every implementation must add it."
     );
 }
 

@@ -15,7 +15,7 @@ fn an_instance_method_becoming_a_singleton_is_a_finding() {
     let found = run("MEMBER_STATIC_ADDED", &old, &new);
     assert_eq!(
         messages(&found),
-        ["public Method Client#build became static"]
+        ["The method build is now static. Code that uses it through an instance can fail."]
     );
     assert_eq!(found[0].rule, "MEMBER_STATIC_ADDED");
     let fact = &found[0].facts;

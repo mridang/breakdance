@@ -18,7 +18,7 @@ fn a_removed_base_is_one_finding_named_by_its_text() {
     assert_eq!(findings[0].symbol, "pkg.C");
     assert_eq!(
         findings[0].message,
-        "pkg.C no longer inherits from ValueError"
+        "The class C no longer extends or implements ValueError. Code that uses it that way fails."
     );
 }
 
@@ -36,7 +36,7 @@ fn an_alias_to_a_different_target_is_a_removed_base() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "pkg.C no longer inherits from builtins.ValueError"
+        "The class C no longer extends or implements builtins.ValueError. Code that uses it that way fails."
     );
 }
 

@@ -14,7 +14,7 @@ pub(crate) fn scenarios_5() -> Vec<Scenario> {
                 s
             }],
             "A::m",
-            "method A::m changed scope: instance -> static",
+            "The method A::m is now static. Code that uses it through an instance can fail.",
         ),
         (
             "METHOD_SCOPE_CHANGED",
@@ -25,14 +25,14 @@ pub(crate) fn scenarios_5() -> Vec<Scenario> {
             }],
             vec![callable("A", "m", Vis::Public, vec![], None)],
             "A::m",
-            "method A::m changed scope: static -> instance",
+            "The method A::m is no longer static. Code that uses it without an instance fails.",
         ),
         (
             "METHOD_VISIBILITY_NARROWED",
             vec![callable("A", "m", Vis::Public, vec![], None)],
             vec![callable("A", "m", Vis::Private, vec![], None)],
             "A::m",
-            "method A::m visibility reduced: public -> private",
+            "The method A::m changed from public to private. Outside code loses access.",
         ),
         (
             "PARAMETER_REFERENCE_CHANGED",
@@ -51,7 +51,7 @@ pub(crate) fn scenarios_5() -> Vec<Scenario> {
                 None,
             )],
             "A::m",
-            "parameter of A::m changed by-reference: x: by-value -> by-reference",
+            "The parameter x of the method A::m is now passed as by-reference, not by-value. Old calls fail.",
         ),
         (
             "PARAMETER_KIND_CHANGED",
@@ -70,7 +70,7 @@ pub(crate) fn scenarios_5() -> Vec<Scenario> {
                 None,
             )],
             "A::m",
-            "parameter of A::m changed kind: x: positional -> variadic",
+            "The parameter x of the method A::m is now passed as variadic, not positional. Old calls fail.",
         ),
         (
             "PARAMETER_TYPE_CHANGED",
@@ -89,7 +89,7 @@ pub(crate) fn scenarios_5() -> Vec<Scenario> {
                 None,
             )],
             "A::m",
-            "parameter of A::m changed type: x: int -> string",
+            "The parameter x of the method A::m changed from int to string. Calls that pass the old type fail.",
         ),
     ]
 }

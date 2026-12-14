@@ -9,7 +9,10 @@ fn a_public_class_gaining_the_internal_marker_is_a_review_finding() {
     marked.internal = true;
     let new = snapshot(vec![marked]);
     let found = run("INTERNAL_MARKED", &old, &new);
-    assert_eq!(messages(&found), ["public Class Client is marked internal"]);
+    assert_eq!(
+        messages(&found),
+        ["The class Client changed from public to internal. Outside code loses access."]
+    );
     let fact = &found[0].facts;
     assert_eq!(fact.code, Code::AccessReduced);
     assert_eq!(

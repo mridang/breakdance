@@ -8,7 +8,7 @@ fn an_accessor_losing_its_writer_is_a_finding() {
     let new = snapshot(vec![property("Client", "name", true)]);
     assert_eq!(
         messages(&run("PROPERTY_READONLY_ADDED", &old, &new)),
-        ["public Property Client#name became read-only"]
+        ["The property name is now read-only. Code that writes to it fails."]
     );
     let found = run("PROPERTY_READONLY_ADDED", &old, &new);
     let fact = &found[0].facts;

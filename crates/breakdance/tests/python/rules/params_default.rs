@@ -25,7 +25,7 @@ fn a_changed_default_is_one_finding_with_both_texts() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "default of parameter a: 1 -> 2 of pkg.f changed"
+        "The default of a in the function f changed from 1 to 2. Calls that omit it behave differently."
     );
 }
 
@@ -52,7 +52,7 @@ fn a_new_required_parameter_is_one_finding() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "required parameter c was added to pkg.f"
+        "The function f has a new parameter c. Calls written for the old signature can fail."
     );
 }
 

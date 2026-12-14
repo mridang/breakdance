@@ -21,7 +21,7 @@ fn a_changed_annotation_is_one_finding_with_both_texts() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "parameter of pkg.f changed type: a: int -> str"
+        "The parameter a of the function f changed from int to str. Calls that pass the old type fail."
     );
 }
 

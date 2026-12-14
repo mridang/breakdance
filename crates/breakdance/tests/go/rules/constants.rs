@@ -19,7 +19,7 @@ fn a_constant_whose_value_changes_is_flagged() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "public example.com/lib.C changed value: 1 -> -1"
+        "The value of the constant C changed from 1 to -1. Programs behave differently."
     );
 }
 
@@ -39,7 +39,7 @@ fn a_parameter_whose_type_changes_is_flagged_by_position() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "public example.com/lib.F changed parameter a: int -> string"
+        "The parameter a of the function F changed from int to string. Calls that pass the old type fail."
     );
 }
 
@@ -54,15 +54,15 @@ fn a_changed_removed_or_gained_result_type_is_flagged() {
     let removed = make_snapshot(vec![make_function("example.com/lib.F", &[], None)]);
     assert_eq!(
         run("RETURN_TYPE_CHANGED", &old, &changed)[0].message,
-        "public example.com/lib.F changed result type: int -> string"
+        "The function F now returns string, not int. Code that expects int fails."
     );
     assert_eq!(
         run("RETURN_TYPE_CHANGED", &old, &removed)[0].message,
-        "public example.com/lib.F changed result type: int -> (none)"
+        "The function F no longer returns int. Code that uses the result fails."
     );
     assert_eq!(
         run("RETURN_TYPE_CHANGED", &removed, &old)[0].message,
-        "public example.com/lib.F changed result type: (none) -> int"
+        "The function F now returns int, and returned nothing before. Code that calls it can fail."
     );
 }
 
@@ -100,7 +100,9 @@ fn a_typed_constant_whose_printed_value_changes_is_flagged() {
         .collect();
     assert_eq!(
         changed,
-        ["public example.com/apidiff_consts.ModeOn changed value: \"on\" -> \"enabled\""]
+        [
+            "The value of the constant ModeOn changed from \"on\" to \"enabled\". Programs behave differently."
+        ]
     );
 }
 
@@ -115,7 +117,7 @@ fn a_typed_constant_that_becomes_a_variable_is_flagged() {
     assert!(
         findings.iter().any(|f| f.rule == "OBJECT_KIND_CHANGED"
             && f.severity == Severity::Breaking
-            && f.message.ends_with("changed kind: constant -> variable")),
+            && f.message == "ModeOn changed kind from constant to variable. Code that relies on the old kind fails."),
         "{findings:?}"
     );
 }

@@ -29,6 +29,6 @@ fn a_trait_gaining_a_supertrait_is_breaking() {
     );
     assert_eq!(
         found[0].message,
-        "public trait sample_api::Shape gained supertrait Clone"
+        "The trait Shape now includes Clone. Types that use it must satisfy it."
     );
 }

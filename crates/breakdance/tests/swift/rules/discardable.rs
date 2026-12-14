@@ -21,7 +21,7 @@ fn a_public_function_that_loses_discardable_result_gives_one_finding() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "public Method DemoLib.Client.fetch() lost @discardableResult"
+        "The method fetch must now have its result used. Callers that ignore it get a warning."
     );
 }
 

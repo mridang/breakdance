@@ -246,6 +246,11 @@ const MODIFIERS: &[(bool, &str, Impact, &str)] = &[
     ),
 ];
 
+/// Whether a return type text says the routine returns nothing, spelled `(none)` or `()`.
+fn is_nothing(text: &str) -> bool {
+    text == "(none)" || text == "()"
+}
+
 /// The namespace that the qualified name of an outermost symbol states: the library of a Dart id,
 /// otherwise what stands before the last separator of the name without its parameter list.
 pub(crate) fn namespace_of(name: &str) -> Option<String> {
@@ -370,6 +375,12 @@ impl Facts {
             }
             Code::ParameterPassingChanged if self.parameter.is_none() => {
                 "The parameters of the {kind} {name} are now passed as {after}, not {before}. Old calls fail."
+            }
+            Code::ReturnTypeChanged if self.before.as_deref().is_some_and(is_nothing) => {
+                "The {kind} {name} now returns {after}, and returned nothing before. Code that calls it can fail."
+            }
+            Code::ReturnTypeChanged if self.after.as_deref().is_some_and(is_nothing) => {
+                "The {kind} {name} no longer returns {before}. Code that uses the result fails."
             }
             code => code.template(),
         };

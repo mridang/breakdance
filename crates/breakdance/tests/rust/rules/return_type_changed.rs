@@ -54,7 +54,7 @@ fn a_function_that_gains_a_return_value_is_breaking() {
     );
     assert_eq!(
         found[0].message,
-        "public sample_api::leaks changed result type: from () to u8"
+        "The function leaks now returns u8, and returned nothing before. Code that calls it can fail."
     );
 }
 

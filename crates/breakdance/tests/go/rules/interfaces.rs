@@ -49,7 +49,7 @@ fn a_type_that_drops_an_interface_method_is_flagged() {
     assert_eq!(findings[0].symbol, "example.com/lib.T");
     assert_eq!(
         findings[0].message,
-        "public example.com/lib.T no longer implements example.com/lib.I"
+        "The struct T no longer extends or implements example.com/lib.I. Code that uses it that way fails."
     );
 }
 
@@ -168,7 +168,7 @@ fn an_interface_that_embeds_an_interface_gains_its_methods() {
     assert!(
         findings.iter().any(|f| f.rule == "INTERFACE_METHOD_ADDED"
             && f.severity == Severity::Breaking
-            && f.message == "public example.com/apidiff_embed.Sizer gained method Name"),
+            && f.message == "example.com/apidiff_embed.Sizer now requires the method Name. Every implementation must add it."),
         "{findings:?}"
     );
 }

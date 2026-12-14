@@ -13,7 +13,7 @@ fn a_function_that_becomes_an_attribute_is_one_finding() {
     assert_eq!(findings[0].symbol, "pkg.f");
     assert_eq!(
         findings[0].message,
-        "pkg.f changed kind (function -> attribute)"
+        "f changed kind from function to attribute. Code that relies on the old kind fails."
     );
 }
 

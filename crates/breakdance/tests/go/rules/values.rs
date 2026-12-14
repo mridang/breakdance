@@ -14,7 +14,7 @@ fn a_variable_that_becomes_a_constant_is_flagged() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "public example.com/lib.V changed kind: variable -> constant"
+        "V changed kind from variable to constant. Code that relies on the old kind fails."
     );
 }
 
@@ -26,7 +26,7 @@ fn a_variable_whose_type_changes_is_flagged() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "public example.com/lib.V changed type: int -> string"
+        "The type of the variable V changed from int to string. Code that expects int fails."
     );
 }
 
@@ -53,7 +53,7 @@ fn an_alias_that_becomes_a_defined_type_is_flagged_even_with_the_same_type() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "public example.com/lib.U changed type: alias of int -> defined type int"
+        "The type of the type_alias U changed from int to int. Code that expects int fails."
     );
 }
 

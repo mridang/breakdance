@@ -17,7 +17,10 @@ fn readonly_added_reports_a_property_that_gains_readonly() {
     assert_eq!(findings[0].facts.name, "x");
     assert_eq!(findings[0].facts.owner.as_deref(), Some("Point"));
     assert_eq!(findings[0].facts.modifier.as_deref(), Some("read-only"));
-    assert_eq!(findings[0].message, "Point.x became readonly");
+    assert_eq!(
+        findings[0].message,
+        "The property x is now read-only. Code that writes to it fails."
+    );
 }
 
 #[test]
@@ -33,7 +36,10 @@ fn optional_to_required_reports_an_interface_member_made_required() {
     assert_eq!(findings[0].facts.name, "timeout");
     assert_eq!(findings[0].facts.owner.as_deref(), Some("Opts"));
     assert_eq!(findings[0].facts.modifier.as_deref(), Some("required"));
-    assert_eq!(findings[0].message, "Opts.timeout became required");
+    assert_eq!(
+        findings[0].message,
+        "The property timeout is now required. Code that leaves it out fails."
+    );
 }
 
 #[test]
@@ -67,6 +73,6 @@ fn property_type_changed_reports_the_old_and_new_type() {
     assert_eq!(findings[0].facts.after.as_deref(), Some("string"));
     assert_eq!(
         findings[0].message,
-        "Point.x property type changed: number -> string"
+        "The type of the property x changed from number to string. Code that expects number fails."
     );
 }

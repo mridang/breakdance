@@ -109,7 +109,7 @@ fn a_renamed_json_name_is_reported() {
     assert_eq!(
         messages(old, new),
         [
-            "public m.Item.FrameOptions changed its json name x-frame-options -> frame-options"
+            "The field FrameOptions was renamed from x-frame-options to frame-options. Code that uses the old name fails."
                 .to_string()
         ]
     );
@@ -121,7 +121,10 @@ fn a_renamed_yaml_name_is_reported() {
     let new = field("Title", Some(r#"`yaml:"heading"`"#));
     assert_eq!(
         messages(old, new),
-        ["public m.Item.Title changed its yaml name title -> heading".to_string()]
+        [
+            "The field Title was renamed from title to heading. Code that uses the old name fails."
+                .to_string()
+        ]
     );
 }
 
@@ -138,7 +141,10 @@ fn a_removed_tag_is_reported_under_the_field_name() {
     let new = field("Title", None);
     assert_eq!(
         messages(old, new),
-        ["public m.Item.Title changed its json name heading -> Title".to_string()]
+        [
+            "The field Title was renamed from heading to Title. Code that uses the old name fails."
+                .to_string()
+        ]
     );
 }
 
@@ -152,7 +158,7 @@ fn a_field_taken_out_of_the_format_is_reported_as_none() {
     };
     assert_eq!(
         taken_out()[0].message,
-        "public m.Item.Title changed its json name title -> none"
+        "The field Title was removed. Code that uses it fails."
     );
     let facts = &taken_out()[0].facts;
     assert_eq!(facts.code, Code::DeclarationRemoved);

@@ -48,7 +48,9 @@ fn a_parameter_default_changing_is_a_finding() {
     let found = run("PARAMETER_DEFAULT_CHANGED", &old, &new);
     assert_eq!(
         messages(&found),
-        ["public Method Client#run parameter retries default changed from 3 to 5"]
+        [
+            "The default of retries in the method run changed from 3 to 5. Calls that omit it behave differently."
+        ]
     );
     assert_eq!(found[0].facts.before.as_deref(), Some("3"));
     assert_eq!(found[0].facts.after.as_deref(), Some("5"));

@@ -26,7 +26,7 @@ fn a_changed_attribute_annotation_is_one_finding() {
     assert_eq!(findings[0].symbol, "pkg.C.a");
     assert_eq!(
         findings[0].message,
-        "attribute pkg.C.a changed type: int -> str"
+        "The type of the field a changed from int to str. Code that expects int fails."
     );
 }
 

@@ -9,7 +9,9 @@ fn an_included_module_that_is_no_longer_included_is_a_finding() {
     let found = run("MIXIN_REMOVED", &old, &new);
     assert_eq!(
         messages(&found),
-        ["public Class Client no longer includes Util"]
+        [
+            "The class Client no longer extends or implements Util. Code that uses it that way fails."
+        ]
     );
     let fact = &found[0].facts;
     assert_eq!(fact.code, Code::ParentRemoved);
@@ -27,7 +29,9 @@ fn an_extended_module_that_is_no_longer_extended_is_a_finding() {
     let found = run("MIXIN_REMOVED", &old, &new);
     assert_eq!(
         messages(&found),
-        ["public Class Client no longer extends Helpers"]
+        [
+            "The class Client no longer extends or implements Helpers. Code that uses it that way fails."
+        ]
     );
     assert_eq!(found[0].facts.code, Code::ParentRemoved);
     assert_eq!(found[0].facts.before.as_deref(), Some("Helpers"));
@@ -60,7 +64,9 @@ fn an_include_that_becomes_an_extend_is_a_finding() {
     let found = run("MIXIN_REMOVED", &old, &new);
     assert_eq!(
         messages(&found),
-        ["public Class Client no longer includes Util"]
+        [
+            "The class Client no longer extends or implements Util. Code that uses it that way fails."
+        ]
     );
     let fact = &found[0].facts;
     assert_eq!(fact.code, Code::ParentRemoved);

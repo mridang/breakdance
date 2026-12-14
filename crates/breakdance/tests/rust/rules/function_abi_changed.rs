@@ -30,7 +30,7 @@ fn removing_an_extern_abi_from_a_function_is_breaking() {
     );
     assert_eq!(
         found[0].message,
-        "public function sample_api::leaks changed ABI: extern \"C\""
+        "The calling convention of the function leaks changed from extern \"C\" to (none). Foreign code that calls it fails."
     );
 }
 

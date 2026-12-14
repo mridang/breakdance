@@ -12,7 +12,7 @@ fn removing_a_public_function_gives_one_object_declaration_removed_finding() {
     assert_eq!(findings[0].symbol, "example.com/lib.New");
     assert_eq!(
         findings[0].message,
-        "public Function example.com/lib.New was removed"
+        "The function New was removed. Code that uses it fails."
     );
     assert_eq!(findings[0].file.as_deref(), Some("lib.go"));
 }
