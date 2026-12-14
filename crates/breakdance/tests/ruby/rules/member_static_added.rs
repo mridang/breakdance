@@ -18,6 +18,14 @@ fn an_instance_method_becoming_a_singleton_is_a_finding() {
         ["public Method Client#build became static"]
     );
     assert_eq!(found[0].rule, "MEMBER_STATIC_ADDED");
+    let fact = &found[0].facts;
+    assert_eq!(fact.code, Code::ModifierAdded);
+    assert_eq!(fact.modifier.as_deref(), Some("static"));
+    assert_eq!(
+        (fact.kind.as_str(), fact.name.as_str()),
+        ("method", "build")
+    );
+    assert_eq!(fact.owner.as_deref(), Some("Client"));
 }
 
 #[test]
@@ -29,5 +37,14 @@ fn a_singleton_becoming_an_instance_method_is_a_finding() {
         ModelVisibility::Public,
         vec![],
     )]);
-    assert_eq!(run("MEMBER_STATIC_REMOVED", &old, &new).len(), 1);
+    let found = run("MEMBER_STATIC_REMOVED", &old, &new);
+    assert_eq!(found.len(), 1);
+    let fact = &found[0].facts;
+    assert_eq!(fact.code, Code::ModifierRemoved);
+    assert_eq!(fact.modifier.as_deref(), Some("static"));
+    assert_eq!(
+        (fact.kind.as_str(), fact.name.as_str()),
+        ("method", "build")
+    );
+    assert_eq!(fact.owner.as_deref(), Some("Client"));
 }

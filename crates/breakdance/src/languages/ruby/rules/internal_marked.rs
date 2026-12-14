@@ -22,7 +22,7 @@ impl Compare for InternalMarked {
     fn hits(change: &Change) -> Vec<Hit> {
         RubyChange::of(change).hits(|pair| {
             (pair.old.is_public() && !pair.old.is_internal() && pair.new.is_internal())
-                .then(|| RubyChange::hit(pair))
+                .then(|| RubyChange::hit(pair).change("public", "internal"))
         })
     }
 }

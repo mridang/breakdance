@@ -22,6 +22,15 @@ fn narrowing_public_to_private_is_a_finding() {
         ["public Method Client#secret was narrowed from public to private"]
     );
     assert_eq!(found[0].rule, "OBJECT_VISIBILITY_NARROWED");
+    let fact = &found[0].facts;
+    assert_eq!(fact.code, Code::AccessReduced);
+    assert_eq!(
+        (fact.kind.as_str(), fact.name.as_str()),
+        ("method", "secret")
+    );
+    assert_eq!(fact.owner.as_deref(), Some("Client"));
+    assert_eq!(fact.before.as_deref(), Some("public"));
+    assert_eq!(fact.after.as_deref(), Some("private"));
 }
 
 #[test]

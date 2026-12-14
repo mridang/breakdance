@@ -25,7 +25,7 @@ impl Compare for PropertyReadonlyAdded {
             let properties =
                 pair.old.is_kind(SymbolKind::Property) && pair.new.is_kind(SymbolKind::Property);
             let gained = !pair.old.is_readonly() && pair.new.is_readonly();
-            (properties && gained).then(|| RubyChange::hit(pair))
+            (properties && gained).then(|| RubyChange::hit(pair).modifier("read-only"))
         })
     }
 }

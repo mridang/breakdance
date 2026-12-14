@@ -25,7 +25,10 @@ impl Compare for ParameterTypeChanged {
         RubyChange::of(change).callable_hits(|pair| {
             let changed = pair.retyped().into_iter();
             changed.map(move |(name, from, to)| {
-                RubyChange::transition(pair, from, to).with("param", name)
+                RubyChange::transition(pair, from, to)
+                    .code(Code::ParameterTypeChanged)
+                    .with("param", name)
+                    .parameter(name)
             })
         })
     }

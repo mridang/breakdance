@@ -8,10 +8,16 @@ fn a_public_class_gaining_the_internal_marker_is_a_review_finding() {
     let mut marked = class("Client", None);
     marked.internal = true;
     let new = snapshot(vec![marked]);
+    let found = run("INTERNAL_MARKED", &old, &new);
+    assert_eq!(messages(&found), ["public Class Client is marked internal"]);
+    let fact = &found[0].facts;
+    assert_eq!(fact.code, Code::AccessReduced);
     assert_eq!(
-        messages(&run("INTERNAL_MARKED", &old, &new)),
-        ["public Class Client is marked internal"]
+        (fact.kind.as_str(), fact.name.as_str()),
+        ("class", "Client")
     );
+    assert_eq!(fact.before.as_deref(), Some("public"));
+    assert_eq!(fact.after.as_deref(), Some("internal"));
 }
 
 #[test]

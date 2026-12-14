@@ -27,8 +27,10 @@ impl Compare for ClassSuperclassChanged {
             let before = pair.old.superclass().filter(|_| class)?;
             let after = pair.new.superclass();
             let to = after.as_deref().unwrap_or("none");
-            (after.as_deref() != Some(before.as_str()))
-                .then(|| RubyChange::transition(pair, &before, to))
+            (after.as_deref() != Some(before.as_str())).then(|| {
+                let absent = after.as_deref().unwrap_or("(none)");
+                RubyChange::transition(pair, &before, to).after(absent)
+            })
         })
     }
 }

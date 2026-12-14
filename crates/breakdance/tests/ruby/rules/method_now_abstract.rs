@@ -25,7 +25,16 @@ fn a_public_method_that_starts_to_raise_not_implemented_error_is_a_finding() {
         method("Tally", "doubled", ModelVisibility::Public, vec![]),
         "NotImplementedError",
     )]);
-    assert_eq!(run("METHOD_NOW_ABSTRACT", &old, &new).len(), 1);
+    let found = run("METHOD_NOW_ABSTRACT", &old, &new);
+    assert_eq!(found.len(), 1);
+    let fact = &found[0].facts;
+    assert_eq!(fact.code, Code::ModifierAdded);
+    assert_eq!(fact.modifier.as_deref(), Some("abstract"));
+    assert_eq!(
+        (fact.kind.as_str(), fact.name.as_str()),
+        ("method", "doubled")
+    );
+    assert_eq!(fact.owner.as_deref(), Some("Tally"));
 }
 
 #[test]

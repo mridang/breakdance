@@ -23,6 +23,10 @@ impl Compare for MemberStaticAdded {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        RubyChange::of(change).scope_changes("#")
+        RubyChange::of(change)
+            .scope_changes("#")
+            .into_iter()
+            .map(|hit| hit.modifier("static"))
+            .collect()
     }
 }

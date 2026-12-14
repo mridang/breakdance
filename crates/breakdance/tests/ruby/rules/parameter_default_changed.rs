@@ -21,6 +21,13 @@ fn a_parameter_default_changing_is_a_review_finding_not_a_breaking_one() {
     let found = run("PARAMETER_DEFAULT_CHANGED", &old, &new);
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].severity, Severity::Review);
+    let fact = &found[0].facts;
+    assert_eq!(fact.code, Code::DefaultChanged);
+    assert_eq!((fact.kind.as_str(), fact.name.as_str()), ("method", "run"));
+    assert_eq!(fact.owner.as_deref(), Some("Client"));
+    assert_eq!(fact.parameter.as_deref(), Some("retries"));
+    assert_eq!(fact.before.as_deref(), Some("1"));
+    assert_eq!(fact.after.as_deref(), Some("2"));
 }
 
 #[test]
@@ -43,6 +50,8 @@ fn a_parameter_default_changing_is_a_finding() {
         messages(&found),
         ["public Method Client#run parameter retries default changed from 3 to 5"]
     );
+    assert_eq!(found[0].facts.before.as_deref(), Some("3"));
+    assert_eq!(found[0].facts.after.as_deref(), Some("5"));
 }
 
 #[test]

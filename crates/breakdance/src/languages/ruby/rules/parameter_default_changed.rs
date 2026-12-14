@@ -29,8 +29,10 @@ impl Compare for ParameterDefaultChanged {
             });
             optional.map(move |(o, n)| {
                 let (from, to) = (o.default_text(), n.default_text());
-                let (from, to) = (from.unwrap_or("none"), to.unwrap_or("none"));
-                RubyChange::transition(pair, from, to).with("param", o.name())
+                RubyChange::transition(pair, from.unwrap_or("none"), to.unwrap_or("none"))
+                    .with("param", o.name())
+                    .parameter(o.name())
+                    .change(from.unwrap_or("(none)"), to.unwrap_or("(none)"))
             })
         })
     }

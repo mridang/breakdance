@@ -26,7 +26,9 @@ impl Compare for ParameterKindChanged {
             pairs.filter_map(move |(o, n)| {
                 let (from, to) = (o.passing()?, n.passing()?);
                 (from != to).then(|| {
-                    RubyChange::transition(pair, from.as_str(), to.as_str()).with("param", o.name())
+                    RubyChange::transition(pair, from.as_str(), to.as_str())
+                        .with("param", o.name())
+                        .parameter(o.name())
                 })
             })
         })

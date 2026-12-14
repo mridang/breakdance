@@ -46,6 +46,12 @@ fn adding_a_required_positional_parameter_is_a_finding() {
         messages(&run("PARAMETER_REQUIRED_ADDED", &old, &new)),
         ["public Method Client#run gained required parameter b"]
     );
+    let found = run("PARAMETER_REQUIRED_ADDED", &old, &new);
+    let fact = &found[0].facts;
+    assert_eq!(fact.code, Code::ParameterAdded);
+    assert_eq!((fact.kind.as_str(), fact.name.as_str()), ("method", "run"));
+    assert_eq!(fact.owner.as_deref(), Some("Client"));
+    assert_eq!(fact.parameter.as_deref(), Some("b"));
 }
 
 #[test]
@@ -69,6 +75,9 @@ fn adding_a_required_keyword_is_a_finding() {
         messages(&run("PARAMETER_REQUIRED_ADDED", &old, &new)),
         ["public Method Client#run gained required parameter token"]
     );
+    let found = run("PARAMETER_REQUIRED_ADDED", &old, &new);
+    assert_eq!(found[0].facts.code, Code::ParameterAdded);
+    assert_eq!(found[0].facts.parameter.as_deref(), Some("token"));
 }
 
 #[test]

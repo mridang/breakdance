@@ -10,6 +10,15 @@ fn an_accessor_losing_its_writer_is_a_finding() {
         messages(&run("PROPERTY_READONLY_ADDED", &old, &new)),
         ["public Property Client#name became read-only"]
     );
+    let found = run("PROPERTY_READONLY_ADDED", &old, &new);
+    let fact = &found[0].facts;
+    assert_eq!(fact.code, Code::ModifierAdded);
+    assert_eq!(fact.modifier.as_deref(), Some("read-only"));
+    assert_eq!(
+        (fact.kind.as_str(), fact.name.as_str()),
+        ("property", "name")
+    );
+    assert_eq!(fact.owner.as_deref(), Some("Client"));
 }
 
 #[test]

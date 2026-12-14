@@ -27,6 +27,14 @@ fn a_method_missing_from_every_ancestor_is_a_removal() {
     let found = run("OBJECT_DECLARATION_REMOVED", &old, &new);
     assert_eq!(messages(&found), ["public Method Client#hello was removed"]);
     assert_eq!(found[0].rule, "OBJECT_DECLARATION_REMOVED");
+    let fact = &found[0].facts;
+    assert_eq!(fact.code, Code::DeclarationRemoved);
+    assert_eq!(
+        (fact.kind.as_str(), fact.name.as_str()),
+        ("method", "hello")
+    );
+    assert_eq!(fact.owner.as_deref(), Some("Client"));
+    assert_eq!(fact.package.as_deref(), Some("DemoLib"));
 }
 
 #[test]

@@ -28,6 +28,17 @@ fn a_changed_parameter_type_is_a_finding() {
         messages(&run("PARAMETER_TYPE_CHANGED", &old, &new)),
         ["public Method Client#greet parameter name changed type from Integer to String"]
     );
+    let found = run("PARAMETER_TYPE_CHANGED", &old, &new);
+    let fact = &found[0].facts;
+    assert_eq!(fact.code, Code::ParameterTypeChanged);
+    assert_eq!(
+        (fact.kind.as_str(), fact.name.as_str()),
+        ("method", "greet")
+    );
+    assert_eq!(fact.owner.as_deref(), Some("Client"));
+    assert_eq!(fact.parameter.as_deref(), Some("name"));
+    assert_eq!(fact.before.as_deref(), Some("Integer"));
+    assert_eq!(fact.after.as_deref(), Some("String"));
 }
 
 #[test]

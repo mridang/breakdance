@@ -71,7 +71,7 @@ impl Rule for MethodNowAbstract {
             })
             .map(|pair| {
                 let detail = "is now abstract: it raises NotImplementedError, so subclasses must override it";
-                Hit::about(pair.old, detail.to_string())
+                Hit::about(pair.old, detail.to_string()).modifier("abstract")
             })
             .collect();
         Ok(Hit::distinct(hits)

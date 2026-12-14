@@ -7,20 +7,31 @@ use breakdance::languages::ruby::rules::rules;
 use breakdance::model::Snapshot;
 use rusqlite::Connection;
 
-/// Loads both sides into one database and runs the rule with identifier `id` on the pair.
+/// Loads both sides into one database and runs the rule with identifier `id` on the pair. Every
+/// finding must fill the fields its change code needs, and carry a code the rule declares.
 pub fn run(id: &str, old: &Snapshot, new: &Snapshot) -> Vec<Finding> {
     let rule = rules().into_iter().find(|r| r.id() == id).unwrap();
     let mut conn = Connection::open_in_memory().unwrap();
     let old_id = load(&mut conn, old).unwrap();
     let new_id = load(&mut conn, new).unwrap();
-    rule.check(
-        &conn,
-        SnapshotPair {
-            old: old_id,
-            new: new_id,
-        },
-    )
-    .unwrap()
+    let findings = rule
+        .check(
+            &conn,
+            SnapshotPair {
+                old: old_id,
+                new: new_id,
+            },
+        )
+        .unwrap();
+    for finding in &findings {
+        assert!(
+            finding.facts.missing().is_empty(),
+            "{id}: missing facts {:?}",
+            finding.facts.missing()
+        );
+        assert!(rule.codes().contains(&finding.facts.code));
+    }
+    findings
 }
 
 /// The messages of the findings, in order.

@@ -24,7 +24,7 @@ impl Compare for ParameterRequiredAdded {
     fn hits(change: &Change) -> Vec<Hit> {
         RubyChange::of(change).callable_hits(|pair| {
             let added = pair.added_required().into_iter();
-            added.map(move |name| RubyChange::hit(pair).with("param", name))
+            added.map(move |name| RubyChange::hit(pair).with("param", name).parameter(name))
         })
     }
 }

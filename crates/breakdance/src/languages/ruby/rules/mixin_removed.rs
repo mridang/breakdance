@@ -50,6 +50,7 @@ impl Compare for MixinRemoved {
                 })
                 .map(|(relation, text)| {
                     RubyChange::hit(pair)
+                        .before(&text)
                         .with("relation", relation)
                         .with("mixin", text)
                 })
