@@ -155,3 +155,28 @@ fn a_title_list_is_kept_without_a_declaration() {
     let box_page = page("Interface Store&lt;T&gt;", "").unwrap();
     assert_eq!(box_page.generics().tparams.as_deref(), Some("<T>"));
 }
+
+#[test]
+fn the_page_and_its_members_are_located_by_their_source_links() {
+    let aside = |line| {
+        format!(
+            r#"<aside class="tsd-sources"><ul><li>Defined in <a
+href="https://github.com/o/r/blob/0a1b2c3d4e/src/store.ts#L{line}">store.ts:{line}</a></li></ul>
+</aside>"#
+        )
+    };
+    let body = format!(
+        r#"{}<section class="tsd-member"><h3><span>size</span></h3>
+<div class="tsd-signature">size: number</div>{}</section>"#,
+        aside(3),
+        aside(5)
+    );
+    let store = page("Class Store", &body).unwrap();
+    let at = |doc: Doc<'_>| doc.location().map(|l| (l.file, l.line));
+    assert_eq!(at(store.doc()), Some(("src/store.ts".to_string(), Some(3))));
+    let members = store.members();
+    assert_eq!(
+        at(members[0].slots()[0].doc()),
+        Some(("src/store.ts".to_string(), Some(5)))
+    );
+}

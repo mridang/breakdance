@@ -69,6 +69,22 @@ impl<'a> Doc<'a> {
         self.labels.has("Internal")
     }
 
+    /// The text of a sources item. A `Defined in` item that links into a forge gives the path and
+    /// line of the link, since TypeDoc writes its text relative to the `basePath` of the run.
+    pub(crate) fn source(item: Node<'_>) -> Option<String> {
+        let text = item.text();
+        let linked = text.starts_with("Defined in ").then(|| {
+            let href = item.first("a")?.attr("href")?;
+            let (_, path) = href.split_once("/blob/")?;
+            let (commit, path) = path.split_once('/')?;
+            let (file, line) = path.split_once("#L")?;
+            let pinned = commit.len() >= 7 && commit.bytes().all(|b| b.is_ascii_hexdigit());
+            let line: u32 = line.parse().ok()?;
+            pinned.then(|| format!("Defined in {file}:{line}"))
+        });
+        Some(linked.flatten().unwrap_or(text))
+    }
+
     /// The first `Defined in file:line` the sources state.
     pub(crate) fn location(&self) -> Option<Location> {
         self.values.list("sources").iter().find_map(|text| {
