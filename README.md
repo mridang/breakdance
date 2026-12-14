@@ -31,7 +31,7 @@ goes to stdout. Snapshots follow `crates/breakdance/src/model/` (`schema_version
 `check` loads each snapshot separately, applies the policy and prints the API leaks it finds. Exit code:
 `0` no findings, `1` findings, `2` usage or I/O error (bad flag, unreadable file, invalid policy).
 `--reporter json` prints one array of objects (`snapshot`, `rule`, `symbol`, `exposed`, `origin`, `path`,
-`hint`). `--all-reaching` is the raw view, see below.
+`hint`), and each object also has the fields listed under [Fields of each finding](#fields-of-each-finding). `--all-reaching` is the raw view, see below.
 
 `verify` re-reads the raw HTML input and lists every HTML text node that no stored row represents. JSON inputs (Swift's archive) are not audited yet.
 
@@ -44,9 +44,9 @@ is breaking. `ir rules` lists those rules. The rules for each language are in `c
 `check` and `ir check` print their findings through reporters. Choose them with `--reporter <name>[:<path>]`:
 
 - `console` (the default) prints human-readable lines, as the commands always have. Read it in a terminal.
-- `sarif` writes a SARIF 2.1.0 log for GitHub code scanning and other SARIF tools.
-- `github` prints GitHub Actions workflow commands (`::error` and `::warning`), so each finding shows as an annotation on the pull request.
-- `json` prints the findings as JSON, in the same shape that `--format json` printed before.
+- `sarif` writes a SARIF 2.1.0 log for GitHub code scanning and other SARIF tools. Each result carries the fields listed below in its `properties`.
+- `github` prints GitHub Actions workflow commands (`::error` and `::warning`), so each finding shows as an annotation on the pull request. The title of each annotation is the change code and the name of the changed thing, such as `declaration.removed Parser`.
+- `json` prints the findings as JSON, in the same shape that `--format json` printed before. Each finding also carries the fields listed below.
 
 The flag can repeat, and one value can list several reporters separated by commas. Several reporters can run at once, each to its own destination:
 
@@ -72,6 +72,42 @@ A GitHub Actions job can annotate the pull request and upload the SARIF log to c
 ```
 
 The upload step needs `security-events: write` permission, and `if: always()` lets it run even when the check step fails on a breaking change.
+
+### Fields of each finding
+
+Every finding has the same flat fields, whatever the language or the command. The JSON and SARIF reporters write them as described above. A field that does not apply to a change is `null`, but the key is always there. The fields are:
+
+- `change`: the change code. It says what happened, such as `value.changed`.
+- `impact`: who the change hurts first. It is `callers` (code that uses the symbol), `implementers` (code that implements or extends it) or `behavior` (code that still compiles but behaves differently).
+- `package`: the package, crate, gem or assembly that was compared.
+- `namespace`: the namespace of the symbol.
+- `owner`: the class or type that holds the symbol.
+- `kind`: the language's word for the symbol, such as `method` or `trait`.
+- `name`: the name of the thing that changed.
+- `parameter`: the parameter that changed, when one did.
+- `modifier`: the modifier word that was added or removed, such as `final`.
+- `before` and `after`: the old and new value, type or name, when the change has two.
+
+The `rule` field is still the rule id, such as `CONSTANT_VALUE_CHANGED`. Rule ids did not change. The `message` field is a sentence built from these fields with fixed wording for each change code. A `check` finding also adds the path, and the policy line that would allow a dependency. `ir check` objects keep their `severity` and `message` fields as well.
+
+The change codes are:
+
+- `declaration`: `removed`, `renamed`, `added`, `deprecated`, `kind-changed`
+- `parameter`: `added`, `removed`, `renamed`, `moved`, `made-required`, `type-changed`, `passing-changed`
+- `return`: `type-changed`, `passing-changed`
+- `type`: `changed`, `generics-changed`
+- `value`: `changed`, `removed`
+- `default`: `changed`
+- `access`: `reduced`
+- `modifier`: `added`, `removed`
+- `parent`: `added`, `removed`, `changed`
+- `member`: `requirement-added`, `added`, `uninherited`, `made-ambiguous`
+- `error`: `added`, `removed`
+- `abi`: `changed`
+- `dependency`: `exposed`
+- `internal`: `exposed`
+
+Each code has a default impact, and a modifier word can set its own. Every code is written as `part.action`, for example `parameter.made-required`.
 
 ### Where findings are placed
 
