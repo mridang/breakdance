@@ -14,7 +14,7 @@ fn an_open_method_becoming_public_gives_one_finding() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "The method fetch changed from open to public. Outside code loses access."
+        "The method fetch changed from open to public. Some outside code can no longer use it as before."
     );
 }
 

@@ -294,9 +294,13 @@ impl<'a> PhpChange<'a> {
 
     /// A symbol of the kind gains the modifier. The detail is the modifier word.
     pub(crate) fn gained(self, kind: SymbolKind, modifier: Modifier) -> Vec<Hit> {
+        let word = match modifier {
+            Modifier::Readonly => "read-only",
+            other => other.as_str(),
+        };
         self.hits(|pair| {
             (Self::stays(pair, kind) && pair.gained_modifier(modifier.as_str()))
-                .then(|| Graded::new(modifier.as_str()).modifier(modifier.as_str()))
+                .then(|| Graded::new(word).modifier(word))
         })
     }
 

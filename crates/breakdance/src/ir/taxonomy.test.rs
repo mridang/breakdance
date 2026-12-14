@@ -133,3 +133,57 @@ fn a_return_that_now_returns_unit_says_it_no_longer_returns_the_old_type() {
         "The function F no longer returns int. Code that uses the result fails."
     );
 }
+
+#[test]
+fn a_new_parameter_that_breaks_implementers_says_implementations_fail() {
+    let mut facts = Facts::new(Code::ParameterAdded, "method", "run");
+    facts.parameter = Some("at".into());
+    facts.impact = Impact::Implementers;
+
+    assert_eq!(
+        facts.sentence(),
+        "The method run has a new parameter at. Code that implements or overrides it fails."
+    );
+}
+
+#[test]
+fn a_new_parameter_that_breaks_callers_says_calls_written_for_the_old_signature_can_fail() {
+    let mut facts = Facts::new(Code::ParameterAdded, "method", "run");
+    facts.parameter = Some("at".into());
+
+    assert_eq!(
+        facts.sentence(),
+        "The method run has a new parameter at. Calls written for the old signature can fail."
+    );
+}
+
+#[test]
+fn a_field_that_becomes_final_says_writes_fail() {
+    let facts = Facts::new(Code::ModifierAdded, "field", "LIMIT").with_modifier("final");
+
+    assert_eq!(
+        facts.sentence(),
+        "The field LIMIT is now final. Code that writes to it fails."
+    );
+}
+
+#[test]
+fn a_class_that_becomes_final_says_overrides_fail() {
+    let facts = Facts::new(Code::ModifierAdded, "class", "Job").with_modifier("final");
+
+    assert_eq!(
+        facts.sentence(),
+        "The class Job is now final. Code that extends or overrides it fails."
+    );
+}
+
+#[test]
+fn removing_several_parameters_names_them_all() {
+    let mut facts = Facts::new(Code::ParameterRemoved, "method", "run");
+    facts.parameter = Some("a, b".into());
+
+    assert_eq!(
+        facts.sentence(),
+        "The parameters a, b of the method run were removed. Calls that pass them fail."
+    );
+}

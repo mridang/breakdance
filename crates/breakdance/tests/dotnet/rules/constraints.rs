@@ -23,7 +23,7 @@ fn adding_a_constraint_to_a_type_parameter_is_breaking() {
     assert_eq!(finding.severity, Severity::Breaking);
     assert_eq!(
         finding.message,
-        "The type parameters of the class Response changed from T to T: Demo.Lib.ITransport. Code that uses the old form fails."
+        "The generic parameters of the class Response changed from T to T: Demo.Lib.ITransport. Code that uses the old form fails."
     );
     assert_eq!(finding.facts.code, Code::TypeGenericsChanged);
     assert_eq!(finding.facts.name, "Response");

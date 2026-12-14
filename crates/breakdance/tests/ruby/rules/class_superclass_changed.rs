@@ -31,10 +31,10 @@ fn a_removed_superclass_is_a_finding() {
     assert_eq!(found.len(), 1);
     assert_eq!(
         found[0].message,
-        "The class Client changed its parent types from Base to (none). Code that uses the old parent fails."
+        "The class Client no longer extends or implements Base. Code that uses it that way fails."
     );
-    assert_eq!(found[0].facts.code, Code::ParentChanged);
-    assert_eq!(found[0].facts.after.as_deref(), Some("(none)"));
+    assert_eq!(found[0].facts.code, Code::ParentRemoved);
+    assert_eq!(found[0].facts.before.as_deref(), Some("Base"));
 }
 
 #[test]

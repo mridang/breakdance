@@ -48,6 +48,6 @@ fn parameter_changed_kind_reports_a_fixed_parameter_made_rest() {
     assert_eq!(findings[0].facts.after.as_deref(), Some("variadic"));
     assert_eq!(
         findings[0].message,
-        "The parameter items of the method send is now passed as variadic, not positional. Old calls fail."
+        "The parameter items of the method send is now passed as variadic, not positional. Calls written for the old form can fail."
     );
 }

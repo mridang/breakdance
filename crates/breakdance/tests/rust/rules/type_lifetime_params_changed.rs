@@ -41,7 +41,7 @@ fn a_struct_that_gains_a_lifetime_parameter_is_breaking() {
     );
     assert_eq!(
         found[0].message,
-        "The type parameters of the struct Point changed from 0 to 1. Code that uses the old form fails."
+        "The generic parameters of the struct Point changed from 0 to 1. Code that uses the old form fails."
     );
 }
 

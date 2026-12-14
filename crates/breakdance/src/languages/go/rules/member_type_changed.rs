@@ -43,8 +43,18 @@ impl Compare for MemberTypeChanged {
                     && (pair.type_changed() || pair.alias_became_defined())
             })
             .map(|pair| {
-                Hit::about(pair.new, pair.type_transition())
-                    .change(pair.old.written_type(), pair.new.written_type())
+                let (before, after) = if pair.alias_became_defined() {
+                    (
+                        format!("alias of {}", pair.old.written_type()),
+                        format!("defined type {}", pair.new.written_type()),
+                    )
+                } else {
+                    (
+                        pair.old.written_type().to_string(),
+                        pair.new.written_type().to_string(),
+                    )
+                };
+                Hit::about(pair.new, pair.type_transition()).change(before, after)
             })
             .collect()
     }

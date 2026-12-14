@@ -29,7 +29,7 @@ fn parameter_changed_type_reports_the_old_and_new_text() {
     assert_eq!(findings[0].facts.after.as_deref(), Some("number"));
     assert_eq!(
         findings[0].message,
-        "The parameter payload of the method send changed from string to number. Calls that pass the old type fail."
+        "The parameter payload of the method send changed from string to number. Code written for the old type can fail."
     );
 }
 

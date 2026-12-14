@@ -53,7 +53,7 @@ fn an_alias_that_becomes_a_defined_type_is_flagged_even_with_the_same_type() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "The type of the type_alias U changed from int to int. Code that expects int fails."
+        "The type of the type_alias U changed from alias of int to defined type int. Code that expects alias of int fails."
     );
 }
 

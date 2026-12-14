@@ -14,7 +14,7 @@ fn narrowing_a_public_method_to_internal_is_visibility_narrowed() {
     assert_eq!(finding.severity, Severity::Breaking);
     assert_eq!(
         finding.message,
-        "The method Fetch changed from public to internal. Outside code loses access."
+        "The method Fetch changed from public to internal. Some outside code can no longer use it as before."
     );
     assert_eq!(finding.facts.code, Code::AccessReduced);
     assert_eq!(finding.facts.name, "Fetch");

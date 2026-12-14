@@ -14,7 +14,7 @@ pub(crate) fn scenarios_2() -> Vec<Scenario> {
                 s
             }],
             "A",
-            "The class A changed from public to @internal. Outside code loses access.",
+            "The class A changed from public to @internal. Some outside code can no longer use it as before.",
         ),
         (
             "INTERFACE_TO_CLASS",

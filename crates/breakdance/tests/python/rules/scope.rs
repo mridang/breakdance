@@ -67,7 +67,7 @@ fn a_class_attribute_that_becomes_an_instance_attribute_is_one_finding() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "The field a is no longer static. Code that uses it without an instance fails."
+        "The field a is no longer static. Code that depends on it being static fails."
     );
 }
 

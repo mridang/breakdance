@@ -67,7 +67,7 @@ fn a_positional_only_parameter_made_keyword_only_changes_kind() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "The parameter a of the function f is now passed as keyword_only, not positional_only. Old calls fail."
+        "The parameter a of the function f is now passed as keyword_only, not positional_only. Calls written for the old form can fail."
     );
 }
 

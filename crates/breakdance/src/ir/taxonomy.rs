@@ -84,17 +84,17 @@ codes! {
     /// A parameter can no longer be left out.
     ParameterMadeRequired: "parameter.made-required", Callers, [parameter], "The parameter {parameter} of the {kind} {name} is now required. Calls without it fail.";
     /// A parameter has another type.
-    ParameterTypeChanged: "parameter.type-changed", Callers, [parameter, before, after], "The parameter {parameter} of the {kind} {name} changed from {before} to {after}. Calls that pass the old type fail.";
+    ParameterTypeChanged: "parameter.type-changed", Callers, [parameter, before, after], "The parameter {parameter} of the {kind} {name} changed from {before} to {after}. Code written for the old type can fail.";
     /// A parameter is passed another way.
-    ParameterPassingChanged: "parameter.passing-changed", Callers, [before, after], "The parameter {parameter} of the {kind} {name} is now passed as {after}, not {before}. Old calls fail.";
+    ParameterPassingChanged: "parameter.passing-changed", Callers, [before, after], "The parameter {parameter} of the {kind} {name} is now passed as {after}, not {before}. Calls written for the old form can fail.";
     /// The return type differs.
     ReturnTypeChanged: "return.type-changed", Callers, [before, after], "The {kind} {name} now returns {after}, not {before}. Code that expects {before} fails.";
     /// The result is returned another way.
-    ReturnPassingChanged: "return.passing-changed", Callers, [before, after], "The {kind} {name} now returns by {after}, not by {before}. Code that relies on the old form fails.";
+    ReturnPassingChanged: "return.passing-changed", Callers, [before, after], "The {kind} {name} changed how it returns its result, from {before} to {after}. Code that relies on the old form fails.";
     /// The declared type differs.
     TypeChanged: "type.changed", Callers, [before, after], "The type of the {kind} {name} changed from {before} to {after}. Code that expects {before} fails.";
     /// The type parameters differ.
-    TypeGenericsChanged: "type.generics-changed", Callers, [before, after], "The type parameters of the {kind} {name} changed from {before} to {after}. Code that uses the old form fails.";
+    TypeGenericsChanged: "type.generics-changed", Callers, [before, after], "The generic parameters of the {kind} {name} changed from {before} to {after}. Code that uses the old form fails.";
     /// A fixed value differs.
     ValueChanged: "value.changed", Behavior, [before, after], "The value of the {kind} {name} changed from {before} to {after}. Programs behave differently.";
     /// A fixed value is gone.
@@ -102,13 +102,13 @@ codes! {
     /// A default differs.
     DefaultChanged: "default.changed", Behavior, [before, after], "The default of {parameter} in the {kind} {name} changed from {before} to {after}. Calls that omit it behave differently.";
     /// Fewer callers can reach the declaration.
-    AccessReduced: "access.reduced", Callers, [before, after], "The {kind} {name} changed from {before} to {after}. Outside code loses access.";
+    AccessReduced: "access.reduced", Callers, [before, after], "The {kind} {name} changed from {before} to {after}. Some outside code can no longer use it as before.";
     /// A modifier word appeared.
     ModifierAdded: "modifier.added", Callers, [modifier], "";
     /// A modifier word is gone.
     ModifierRemoved: "modifier.removed", Callers, [modifier], "";
     /// A parent type appeared.
-    ParentAdded: "parent.added", Implementers, [after], "The {kind} {name} now includes {after}. Types that use it must satisfy it.";
+    ParentAdded: "parent.added", Implementers, [after], "The {kind} {name} now includes {after}. Review code that extends or implements it.";
     /// A parent type is gone.
     ParentRemoved: "parent.removed", Callers, [before], "The {kind} {name} no longer extends or implements {before}. Code that uses it that way fails.";
     /// The parent types differ.
@@ -176,7 +176,7 @@ const MODIFIERS: &[(bool, &str, Impact, &str)] = &[
         false,
         "static",
         Impact::Callers,
-        "The {kind} {name} is no longer static. Code that uses it without an instance fails.",
+        "The {kind} {name} is no longer static. Code that depends on it being static fails.",
     ),
     (
         true,
@@ -314,6 +314,12 @@ impl Facts {
         let impact = self
             .modifier_entry(&word)
             .map_or(self.impact, |(impact, _)| impact);
+        // A final field stops writes, which hurts the code that uses it.
+        let impact = if word == "final" && is_storage(&self.kind) {
+            Impact::Callers
+        } else {
+            impact
+        };
         Self {
             modifier: Some(word),
             impact,
@@ -328,6 +334,14 @@ impl Facts {
             .iter()
             .find(|(a, w, _, _)| *a == added && *w == word)
             .map(|(_, _, impact, sentence)| (*impact, *sentence))
+    }
+
+    /// Whether the symbol holds a value that code can write to.
+    fn is_storage(&self) -> bool {
+        matches!(
+            self.kind.as_str(),
+            "field" | "property" | "constant" | "variable"
+        )
     }
 
     /// The fields the code needs that are absent or empty, including `kind` and `name`.
@@ -360,6 +374,11 @@ impl Facts {
     /// The sentence that tells a reader what happened, built from the code and the fields alone.
     pub fn sentence(&self) -> String {
         let template = match self.code {
+            Code::ModifierAdded
+                if self.modifier.as_deref() == Some("final") && self.is_storage() =>
+            {
+                "The {kind} {name} is now final. Code that writes to it fails."
+            }
             Code::ModifierAdded | Code::ModifierRemoved => {
                 let word = self.modifier.as_deref().unwrap_or("");
                 match self.modifier_entry(word) {
@@ -370,11 +389,19 @@ impl Facts {
                     None => "The {kind} {name} is no longer {modifier}.",
                 }
             }
+            Code::ParameterAdded if self.impact == Impact::Implementers => {
+                "The {kind} {name} has a new parameter {parameter}. Code that implements or overrides it fails."
+            }
+            Code::ParameterRemoved
+                if self.parameter.as_deref().is_some_and(|p| p.contains(", ")) =>
+            {
+                "The parameters {parameter} of the {kind} {name} were removed. Calls that pass them fail."
+            }
             Code::DefaultChanged if self.parameter.is_none() => {
                 "The default of the {kind} {name} changed from {before} to {after}. Code that relies on it behaves differently."
             }
             Code::ParameterPassingChanged if self.parameter.is_none() => {
-                "The parameters of the {kind} {name} are now passed as {after}, not {before}. Old calls fail."
+                "The parameters of the {kind} {name} are now passed as {after}, not {before}. Calls written for the old form can fail."
             }
             Code::ReturnTypeChanged if self.before.as_deref().is_some_and(is_nothing) => {
                 "The {kind} {name} now returns {after}, and returned nothing before. Code that calls it can fail."

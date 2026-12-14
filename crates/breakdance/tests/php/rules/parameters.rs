@@ -139,7 +139,7 @@ fn an_interface_method_widened_is_breaking_for_its_implementers() {
         found,
         vec![(
             "I::m".to_string(),
-            "The parameter x of the method I::m changed from int to int|string. Calls that pass the old type fail.".to_string()
+            "The parameter x of the method I::m changed from int to int|string. Code written for the old type can fail.".to_string()
         )]
     );
 }
@@ -277,7 +277,7 @@ fn a_renamed_parameter_of_a_callable_without_named_arguments_is_not_breaking() {
         messages("NO_NAMED_ARGUMENTS_CHANGED", old, new),
         vec![(
             "A::m".to_string(),
-            "The parameters of the method A::m are now passed as named, not positional. Old calls fail.".to_string()
+            "The parameters of the method A::m are now passed as named, not positional. Calls written for the old form can fail.".to_string()
         )]
     );
 }
@@ -328,7 +328,7 @@ fn an_optional_parameter_added_to_an_overridable_method_is_breaking() {
         messages("METHOD_PARAMETER_ADDED", old, new),
         vec![(
             "A::m".to_string(),
-            "The method A::m has a new parameter options. Calls written for the old signature can fail.".to_string()
+            "The method A::m has a new parameter options. Code that implements or overrides it fails.".to_string()
         )]
     );
 }

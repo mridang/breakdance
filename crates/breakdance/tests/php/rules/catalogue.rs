@@ -75,7 +75,7 @@ const EXPECTED: &[Expected] = &[
     ),
     (
         "CLASS_INTERNAL_ADDED",
-        "The class A changed from public to @internal. Outside code loses access.",
+        "The class A changed from public to @internal. Some outside code can no longer use it as before.",
         Code::AccessReduced,
         &[("before", "public"), ("after", "@internal")],
     ),
@@ -111,27 +111,27 @@ const EXPECTED: &[Expected] = &[
     ),
     (
         "CONSTANT_FINAL_ADDED",
-        "The constant A::X is now final. Code that extends or overrides it fails.",
+        "The constant A::X is now final. Code that writes to it fails.",
         Code::ModifierAdded,
         &[("modifier", "final")],
     ),
     (
         "CONSTANT_VISIBILITY_NARROWED",
-        "The constant A::X changed from public to protected. Outside code loses access.",
+        "The constant A::X changed from public to protected. Some outside code can no longer use it as before.",
         Code::AccessReduced,
         &[("before", "public"), ("after", "protected")],
     ),
     (
         "PROPERTY_INTERNAL_ADDED",
-        "The property A::p changed from public to @internal. Outside code loses access.",
+        "The property A::p changed from public to @internal. Some outside code can no longer use it as before.",
         Code::AccessReduced,
         &[("before", "public"), ("after", "@internal")],
     ),
     (
         "PROPERTY_READONLY_ADDED",
-        "The property A::p is now readonly.",
+        "The property A::p is now read-only. Code that writes to it fails.",
         Code::ModifierAdded,
-        &[("modifier", "readonly")],
+        &[("modifier", "read-only")],
     ),
     (
         "PROPERTY_DEFAULT_CHANGED",
@@ -141,7 +141,7 @@ const EXPECTED: &[Expected] = &[
     ),
     (
         "PROPERTY_SCOPE_CHANGED",
-        "The property A::p is no longer static. Code that uses it without an instance fails.",
+        "The property A::p is no longer static. Code that depends on it being static fails.",
         Code::ModifierRemoved,
         &[("modifier", "static")],
     ),
@@ -159,7 +159,7 @@ const EXPECTED: &[Expected] = &[
     ),
     (
         "PROPERTY_VISIBILITY_NARROWED",
-        "The property A::p changed from protected to private. Outside code loses access.",
+        "The property A::p changed from protected to private. Some outside code can no longer use it as before.",
         Code::AccessReduced,
         &[("before", "protected"), ("after", "private")],
     ),
@@ -177,19 +177,19 @@ const EXPECTED: &[Expected] = &[
     ),
     (
         "METHOD_SCOPE_CHANGED",
-        "The method A::m is no longer static. Code that uses it without an instance fails.",
+        "The method A::m is no longer static. Code that depends on it being static fails.",
         Code::ModifierRemoved,
         &[("modifier", "static")],
     ),
     (
         "METHOD_VISIBILITY_NARROWED",
-        "The method A::m changed from public to private. Outside code loses access.",
+        "The method A::m changed from public to private. Some outside code can no longer use it as before.",
         Code::AccessReduced,
         &[("before", "public"), ("after", "private")],
     ),
     (
         "METHOD_PARAMETER_ADDED",
-        "The method A::m has a new parameter options. Calls written for the old signature can fail.",
+        "The method A::m has a new parameter options. Code that implements or overrides it fails.",
         Code::ParameterAdded,
         &[("parameter", "options")],
     ),
@@ -213,13 +213,13 @@ const EXPECTED: &[Expected] = &[
     ),
     (
         "NO_NAMED_ARGUMENTS_CHANGED",
-        "The parameters of the method A::m are now passed as named, not positional. Old calls fail.",
+        "The parameters of the method A::m are now passed as named, not positional. Calls written for the old form can fail.",
         Code::ParameterPassingChanged,
         &[("before", "positional"), ("after", "named")],
     ),
     (
         "PARAMETER_REFERENCE_CHANGED",
-        "The parameter x of the method A::m is now passed as by-reference, not by-value. Old calls fail.",
+        "The parameter x of the method A::m is now passed as by-reference, not by-value. Calls written for the old form can fail.",
         Code::ParameterPassingChanged,
         &[
             ("parameter", "x"),
@@ -229,7 +229,7 @@ const EXPECTED: &[Expected] = &[
     ),
     (
         "PARAMETER_KIND_CHANGED",
-        "The parameter x of the method A::m is now passed as variadic, not positional. Old calls fail.",
+        "The parameter x of the method A::m is now passed as variadic, not positional. Calls written for the old form can fail.",
         Code::ParameterPassingChanged,
         &[
             ("parameter", "x"),
@@ -239,13 +239,13 @@ const EXPECTED: &[Expected] = &[
     ),
     (
         "PARAMETER_TYPE_CHANGED",
-        "The parameter x of the method A::m changed from int to string. Calls that pass the old type fail.",
+        "The parameter x of the method A::m changed from int to string. Code written for the old type can fail.",
         Code::ParameterTypeChanged,
         &[("parameter", "x"), ("before", "int"), ("after", "string")],
     ),
     (
         "RETURN_REFERENCE_CHANGED",
-        "The method A::m now returns by by-value, not by by-reference. Code that relies on the old form fails.",
+        "The method A::m changed how it returns its result, from by-reference to by-value. Code that relies on the old form fails.",
         Code::ReturnPassingChanged,
         &[("before", "by-reference"), ("after", "by-value")],
     ),
@@ -281,7 +281,7 @@ const EXPECTED: &[Expected] = &[
     ),
     (
         "FUNCTION_INTERNAL_ADDED",
-        "The function f changed from public to @internal. Outside code loses access.",
+        "The function f changed from public to @internal. Some outside code can no longer use it as before.",
         Code::AccessReduced,
         &[("before", "public"), ("after", "@internal")],
     ),

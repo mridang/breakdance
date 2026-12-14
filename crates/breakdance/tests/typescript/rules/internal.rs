@@ -31,7 +31,7 @@ fn internal_marked_public_method_is_reported() {
     assert_eq!(findings[0].facts.after.as_deref(), Some("internal"));
     assert_eq!(
         findings[0].message,
-        "The method get changed from public to internal. Outside code loses access."
+        "The method get changed from public to internal. Some outside code can no longer use it as before."
     );
 }
 

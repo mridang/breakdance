@@ -14,7 +14,7 @@ fn changing_a_parameter_type_is_breaking() {
     assert_eq!(finding.severity, Severity::Breaking);
     assert_eq!(
         finding.message,
-        "The parameter transport of the constructor Client changed from Demo.Lib.ITransport to Demo.Lib.Other. Calls that pass the old type fail."
+        "The parameter transport of the constructor Client changed from Demo.Lib.ITransport to Demo.Lib.Other. Code written for the old type can fail."
     );
     assert_eq!(finding.facts.code, Code::ParameterTypeChanged);
     assert_eq!(finding.facts.parameter.as_deref(), Some("transport"));

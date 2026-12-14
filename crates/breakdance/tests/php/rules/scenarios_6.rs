@@ -16,7 +16,7 @@ pub(crate) fn scenarios_6() -> Vec<Scenario> {
             ))],
             vec![callable("A", "m", Vis::Public, vec![], None)],
             "A::m",
-            "The method A::m now returns by by-value, not by by-reference. Code that relies on the old form fails.",
+            "The method A::m changed how it returns its result, from by-reference to by-value. Code that relies on the old form fails.",
         ),
         (
             "RETURN_TYPE_CHANGED",

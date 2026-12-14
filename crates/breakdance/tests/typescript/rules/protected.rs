@@ -52,7 +52,7 @@ fn protected_method_narrowed_to_private_is_reported() {
     assert_eq!(findings[0].symbol, "Store.load");
     assert_eq!(
         findings[0].message,
-        "The method load changed from protected to private. Outside code loses access."
+        "The method load changed from protected to private. Some outside code can no longer use it as before."
     );
     assert_eq!(findings[0].facts.code, Code::AccessReduced);
     assert_eq!(findings[0].facts.kind, "method");
@@ -119,7 +119,7 @@ fn protected_method_parameter_type_change_is_reported() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "The parameter payload of the method send changed from string to number. Calls that pass the old type fail."
+        "The parameter payload of the method send changed from string to number. Code written for the old type can fail."
     );
     assert_eq!(findings[0].facts.code, Code::ParameterTypeChanged);
     assert_eq!(findings[0].facts.kind, "method");

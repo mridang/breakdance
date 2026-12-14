@@ -18,7 +18,7 @@ fn a_class_attribute_that_gains_final_is_one_finding() {
     assert_eq!(findings[0].symbol, "pkg.C.a");
     assert_eq!(
         findings[0].message,
-        "The field a is now final. Code that extends or overrides it fails."
+        "The field a is now final. Code that writes to it fails."
     );
 }
 

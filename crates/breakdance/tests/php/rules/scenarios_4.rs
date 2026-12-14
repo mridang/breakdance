@@ -20,7 +20,7 @@ pub(crate) fn scenarios_4() -> Vec<Scenario> {
             )],
             vec![member("A", "p", Kind::Property, Vis::Public)],
             "A::p",
-            "The property A::p is no longer static. Code that uses it without an instance fails.",
+            "The property A::p is no longer static. Code that depends on it being static fails.",
         ),
         (
             "PROPERTY_SCOPE_CHANGED",
@@ -47,7 +47,7 @@ pub(crate) fn scenarios_4() -> Vec<Scenario> {
             vec![member("A", "p", Kind::Property, Vis::Protected)],
             vec![member("A", "p", Kind::Property, Vis::Private)],
             "A::p",
-            "The property A::p changed from protected to private. Outside code loses access.",
+            "The property A::p changed from protected to private. Some outside code can no longer use it as before.",
         ),
         (
             "METHOD_FINAL_ADDED",

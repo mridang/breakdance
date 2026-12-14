@@ -26,6 +26,6 @@ fn visibility_narrowed_reports_a_public_member_made_private() {
     assert_eq!(findings[0].facts.after.as_deref(), Some("private"));
     assert_eq!(
         findings[0].message,
-        "The method get changed from public to private. Outside code loses access."
+        "The method get changed from public to private. Some outside code can no longer use it as before."
     );
 }

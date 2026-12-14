@@ -17,7 +17,7 @@ impl Compare for ClassSuperclassChanged {
         id: "CLASS_SUPERCLASS_CHANGED",
         severity: Severity::Breaking,
         category: Category::Supertype,
-        codes: &[Code::ParentChanged],
+        codes: &[Code::ParentChanged, Code::ParentRemoved],
         message: "public {kind} {symbol} changed its superclass from {from} to {to}",
     };
 
@@ -28,8 +28,13 @@ impl Compare for ClassSuperclassChanged {
             let after = pair.new.superclass();
             let to = after.as_deref().unwrap_or("none");
             (after.as_deref() != Some(before.as_str())).then(|| {
-                let absent = after.as_deref().unwrap_or("(none)");
-                RubyChange::transition(pair, &before, to).after(absent)
+                if after.is_some() {
+                    RubyChange::transition(pair, &before, to).code(Code::ParentChanged)
+                } else {
+                    RubyChange::hit(pair)
+                        .code(Code::ParentRemoved)
+                        .before(before)
+                }
             })
         })
     }

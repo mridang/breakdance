@@ -27,7 +27,7 @@ fn a_changed_parameter_type_is_a_finding() {
     assert_eq!(
         messages(&run("PARAMETER_TYPE_CHANGED", &old, &new)),
         [
-            "The parameter name of the method greet changed from Integer to String. Calls that pass the old type fail."
+            "The parameter name of the method greet changed from Integer to String. Code written for the old type can fail."
         ]
     );
     let found = run("PARAMETER_TYPE_CHANGED", &old, &new);

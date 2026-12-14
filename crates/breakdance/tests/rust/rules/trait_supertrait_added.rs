@@ -29,6 +29,6 @@ fn a_trait_gaining_a_supertrait_is_breaking() {
     );
     assert_eq!(
         found[0].message,
-        "The trait Shape now includes Clone. Types that use it must satisfy it."
+        "The trait Shape now includes Clone. Review code that extends or implements it."
     );
 }

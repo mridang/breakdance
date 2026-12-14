@@ -39,7 +39,7 @@ fn a_parameter_whose_type_changes_is_flagged_by_position() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "The parameter a of the function F changed from int to string. Calls that pass the old type fail."
+        "The parameter a of the function F changed from int to string. Code written for the old type can fail."
     );
 }
 

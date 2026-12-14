@@ -47,7 +47,7 @@ pub(crate) fn scenarios_7() -> Vec<Scenario> {
                 s
             }],
             "f",
-            "The function f changed from public to @internal. Outside code loses access.",
+            "The function f changed from public to @internal. Some outside code can no longer use it as before.",
         ),
         (
             "FUNCTION_REMOVED",
@@ -138,7 +138,7 @@ pub(crate) fn scenarios_7() -> Vec<Scenario> {
                 None,
             )],
             "A::m",
-            "The parameters of the method A::m are now passed as named, not positional. Old calls fail.",
+            "The parameters of the method A::m are now passed as named, not positional. Calls written for the old form can fail.",
         ),
         (
             "METHOD_PARAMETER_ADDED",
@@ -157,7 +157,7 @@ pub(crate) fn scenarios_7() -> Vec<Scenario> {
                 None,
             )],
             "A::m",
-            "The method A::m has a new parameter options. Calls written for the old signature can fail.",
+            "The method A::m has a new parameter options. Code that implements or overrides it fails.",
         ),
     ]
 }

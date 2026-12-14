@@ -11,7 +11,9 @@ fn a_public_class_gaining_the_internal_marker_is_a_review_finding() {
     let found = run("INTERNAL_MARKED", &old, &new);
     assert_eq!(
         messages(&found),
-        ["The class Client changed from public to internal. Outside code loses access."]
+        [
+            "The class Client changed from public to internal. Some outside code can no longer use it as before."
+        ]
     );
     let fact = &found[0].facts;
     assert_eq!(fact.code, Code::AccessReduced);
