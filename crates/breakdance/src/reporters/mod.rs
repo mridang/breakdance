@@ -170,7 +170,7 @@ impl From<&LeakFinding> for Issue {
             symbol: finding.symbol.clone(),
             file: finding.file.clone(),
             line: finding.line.map(i64::from),
-            facts: None,
+            facts: Some(finding.facts.clone()),
         }
     }
 }

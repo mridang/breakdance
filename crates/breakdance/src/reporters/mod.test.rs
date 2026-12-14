@@ -19,6 +19,11 @@ impl Fixture {
             hint: Some("allow_external = [\"dep.*\"]".into()),
             file: None,
             line: None,
+            facts: {
+                let mut facts = Facts::new(Code::DependencyExposed, "method", "headers");
+                facts.after = Some("dep.Headers".into());
+                facts
+            },
         }
     }
 
@@ -33,6 +38,11 @@ impl Fixture {
             hint: None,
             file: None,
             line: None,
+            facts: {
+                let mut facts = Facts::new(Code::InternalExposed, "method", "peek");
+                facts.after = Some("demo.lib.Internals".into());
+                facts
+            },
         }
     }
 

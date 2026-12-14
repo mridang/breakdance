@@ -1,4 +1,5 @@
 use super::*;
+use crate::ir::taxonomy::{Code, Facts};
 
 fn sample() -> Finding {
     Finding {
@@ -10,6 +11,7 @@ fn sample() -> Finding {
         hint: Some("allow_external = [\"dep.*\"]".into()),
         file: None,
         line: None,
+        facts: Facts::new(Code::DependencyExposed, "method", "c"),
     }
 }
 
@@ -137,4 +139,14 @@ fn a_leak_located_nowhere_has_no_file_or_line() {
     ]);
     let finding = sample().located_by(&Locator::new(&snap));
     assert_eq!((finding.file, finding.line), (None, None));
+}
+
+#[test]
+fn json_carries_the_change_fields_and_no_severity() {
+    let v: serde_json::Value =
+        serde_json::from_str(&json(&[("s.json".into(), vec![sample()])])).unwrap();
+
+    assert_eq!(v[0]["change"], "dependency.exposed");
+    assert_eq!(v[0]["name"], "c");
+    assert!(v[0].get("severity").is_none());
 }

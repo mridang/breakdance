@@ -57,5 +57,15 @@ fn snap(json: &str) -> Snapshot {
 }
 
 fn run(json: &str, policy: &str, all: bool) -> Vec<Finding> {
-    check(&snap(json), &Policy::parse(policy).unwrap(), all).unwrap()
+    let findings = check(&snap(json), &Policy::parse(policy).unwrap(), all).unwrap();
+    for finding in &findings {
+        let facts = &finding.facts;
+        assert!(
+            facts.missing().is_empty(),
+            "{}: {:?}",
+            finding.symbol,
+            facts.missing()
+        );
+    }
+    findings
 }
