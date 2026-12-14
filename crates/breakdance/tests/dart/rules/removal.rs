@@ -55,10 +55,9 @@ fn removing_a_supertype_is_supertype_removed() {
 }
 
 /// A class read from the dartdoc fixture, removed from the new snapshot. Its package is the
-/// package name. Its namespace is the generic derivation, which cuts the library id at the last
-/// `.` of its file name: Dart has no library namespace yet, so the value is not the library.
+/// package name, and its namespace the library.
 #[test]
-fn a_removed_dartdoc_class_names_its_package_and_its_derived_namespace() {
+fn a_removed_dartdoc_class_names_its_package_and_its_library() {
     let old = crate::common::html_snap();
     let mut new = crate::common::html_snap();
     let client = old
@@ -75,7 +74,7 @@ fn a_removed_dartdoc_class_names_its_package_and_its_derived_namespace() {
     assert_eq!(findings[0].facts.package.as_deref(), Some("demo_lib"));
     assert_eq!(
         findings[0].facts.namespace.as_deref(),
-        Some("package:demo_lib/demo_lib")
+        Some("package:demo_lib/demo_lib.dart")
     );
     assert_eq!(findings[0].facts.kind, "class");
     assert_eq!(findings[0].facts.name, "Client");

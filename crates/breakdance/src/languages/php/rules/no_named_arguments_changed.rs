@@ -29,12 +29,10 @@ impl Compare for NoNamedArgumentsChanged {
             ) {
                 (true, false) => Some(
                     Graded::new("removed from")
-                        .parameter("(all)")
                         .change("positional", "named"),
                 ),
                 (false, true) => Some(
                     Graded::new("added to")
-                        .parameter("(all)")
                         .change("named", "positional"),
                 ),
                 _ => None,

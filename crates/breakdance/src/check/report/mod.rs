@@ -1,6 +1,6 @@
 //! Findings and their text / JSON rendering.
 
-use crate::ir::taxonomy::{Code, Facts};
+use crate::ir::taxonomy::{Code, Facts, namespace_of};
 use crate::model::{Kind, Location, Snapshot, Symbol};
 use serde::{Serialize, Serializer};
 use std::collections::HashMap;
@@ -101,8 +101,7 @@ impl<'a> Locator<'a> {
         facts
     }
 
-    /// The nearest enclosing package of the symbol, else what stands before the last separator of
-    /// its outermost enclosing symbol's id.
+    /// The nearest enclosing package of the symbol, else what its outermost enclosing symbol's id states.
     fn namespace(&self, id: &str) -> Option<String> {
         let mut current = *self.symbols.get(id)?;
         for _ in 0..self.symbols.len() {
@@ -118,12 +117,7 @@ impl<'a> Locator<'a> {
                 None => break,
             }
         }
-        ["::", "\\", "."]
-            .iter()
-            .filter_map(|separator| current.id.rfind(separator))
-            .max()
-            .map(|at| current.id[..at].to_string())
-            .filter(|namespace| !namespace.is_empty())
+        namespace_of(&current.id)
     }
 
     /// The location of the symbol with this id, or of its nearest ancestor with one. None when

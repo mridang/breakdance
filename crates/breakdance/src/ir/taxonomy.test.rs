@@ -61,3 +61,31 @@ fn a_default_without_a_parameter_names_only_the_symbol() {
             .starts_with("The default of the property size changed from 1 to 2.")
     );
 }
+
+#[test]
+fn the_namespace_of_a_dart_id_is_its_library() {
+    assert_eq!(
+        namespace_of("package:demo/demo.dart#Client"),
+        Some("package:demo/demo.dart".to_string())
+    );
+}
+
+#[test]
+fn a_parameter_list_is_not_part_of_the_namespace() {
+    assert_eq!(namespace_of("greet(name: Foo.Bar)"), None);
+}
+
+#[test]
+fn the_namespace_ends_before_the_last_separator() {
+    assert_eq!(namespace_of("A\\B\\C"), Some("A\\B".to_string()));
+}
+
+#[test]
+fn a_passing_change_without_a_parameter_speaks_of_them_all() {
+    let mut facts = Facts::new(Code::ParameterPassingChanged, "method", "run");
+    facts.before = Some("positional".into());
+    facts.after = Some("named".into());
+
+    assert!(facts.missing().is_empty());
+    assert!(facts.sentence().starts_with("The parameters of the method run are now passed as named"));
+}

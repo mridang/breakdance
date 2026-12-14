@@ -220,7 +220,7 @@ impl Hit {
     /// symbol in the new snapshot, its nearest located ancestor there, or the symbol in the old
     /// snapshot. When none of them has a location, the hit keeps its own.
     pub(crate) fn placed(mut self, change: &Change) -> Hit {
-        self.given.package = change.package();
+        self.given.package = change.package(&self.subject);
         self.given.namespace = change.namespace(&self.subject);
         if self
             .given

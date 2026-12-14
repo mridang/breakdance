@@ -7,6 +7,7 @@ use super::side::Side;
 use super::symbol::Symbol;
 use super::type_param::TypeParam;
 use crate::ir::rule::SnapshotPair;
+use crate::ir::taxonomy::namespace_of;
 use crate::ir::schema;
 use crate::ir::vocab::SymbolKind;
 use anyhow::Result;
@@ -18,6 +19,7 @@ pub(crate) struct Change {
     old: Side,
     new: Side,
     package: Option<String>,
+    roots_are_packages: bool,
 }
 
 impl Change {
@@ -34,6 +36,7 @@ impl Change {
             old: Side::load(conn, pair.old, key)?,
             new: Side::load(conn, pair.new, key)?,
             package,
+            roots_are_packages: language == "python",
         })
     }
 
@@ -44,12 +47,17 @@ impl Change {
             old,
             new,
             package: None,
+            roots_are_packages: false,
         }
     }
 
-    /// The package of the new snapshot.
-    pub(crate) fn package(&self) -> Option<String> {
-        self.package.clone()
+    /// The package of the new snapshot. A Python snapshot with several roots names none, so there
+    /// the package is the symbol's own root.
+    pub(crate) fn package(&self, qualified: &str) -> Option<String> {
+        self.package.clone().or_else(|| {
+            let root = qualified.split('.').next().unwrap_or(qualified);
+            (self.roots_are_packages && !root.is_empty()).then(|| root.to_string())
+        })
     }
 
     /// The symbol with this name, in the new snapshot or else the old one.
@@ -77,12 +85,7 @@ impl Change {
             }
         }
         let name = current.qualified();
-        ["::", "\\", "."]
-            .iter()
-            .filter_map(|separator| name.rfind(separator))
-            .max()
-            .map(|at| name[..at].to_string())
-            .filter(|namespace| !namespace.is_empty())
+        namespace_of(name)
     }
 
     /// The snapshot before the change.
@@ -310,13 +313,6 @@ impl<'a> SymbolPair<'a> {
             self.old.value().unwrap_or(""),
             self.new.value().unwrap_or("")
         )
-    }
-
-    /// The return type change as `old -> new`, or `old -> (none)` when the new one has none.
-    /// Returns nothing when the old symbol had no return type or the return type did not change.
-    pub(crate) fn return_change(self) -> Option<String> {
-        self.return_transition()
-            .map(|(before, after)| format!("{before} -> {after}"))
     }
 
     /// The return type change as `(old, new)`, the new one `(none)` when the new symbol has none.

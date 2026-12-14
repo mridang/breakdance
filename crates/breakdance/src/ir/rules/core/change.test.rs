@@ -145,41 +145,6 @@ fn return_types_differ_only_when_both_symbols_have_signatures() {
     assert!(dropped.returns_differ());
 }
 
-fn return_change(before: Option<&str>, after: Option<&str>) -> Option<String> {
-    let (old, new) = (function(before), function(after));
-    SymbolPair {
-        old: &old,
-        new: &new,
-    }
-    .return_change()
-}
-
-#[test]
-fn an_unchanged_return_type_is_not_a_change() {
-    assert_eq!(return_change(Some("int"), Some("int")), None);
-}
-
-#[test]
-fn a_changed_return_type_is_shown_as_old_to_new() {
-    assert_eq!(
-        return_change(Some("int"), Some("int64")),
-        Some("int -> int64".to_string())
-    );
-}
-
-#[test]
-fn a_dropped_return_type_is_shown_as_none() {
-    assert_eq!(
-        return_change(Some("int"), None),
-        Some("int -> (none)".to_string())
-    );
-}
-
-#[test]
-fn a_symbol_that_never_returned_anything_is_not_a_change() {
-    assert_eq!(return_change(None, Some("int")), None);
-}
-
 fn declared(id: i64, qualified: &str, source_kind: &str, parent: Option<&str>) -> Symbol {
     let row = SymbolRow {
         id,

@@ -86,7 +86,7 @@ codes! {
     /// A parameter has another type.
     ParameterTypeChanged: "parameter.type-changed", Callers, [parameter, before, after], "The parameter {parameter} of the {kind} {name} changed from {before} to {after}. Calls that pass the old type fail.";
     /// A parameter is passed another way.
-    ParameterPassingChanged: "parameter.passing-changed", Callers, [parameter, before, after], "The parameter {parameter} of the {kind} {name} is now passed as {after}, not {before}. Old calls fail.";
+    ParameterPassingChanged: "parameter.passing-changed", Callers, [before, after], "The parameter {parameter} of the {kind} {name} is now passed as {after}, not {before}. Old calls fail.";
     /// The return type differs.
     ReturnTypeChanged: "return.type-changed", Callers, [before, after], "The {kind} {name} now returns {after}, not {before}. Code that expects {before} fails.";
     /// The result is returned another way.
@@ -246,6 +246,22 @@ const MODIFIERS: &[(bool, &str, Impact, &str)] = &[
     ),
 ];
 
+/// The namespace that the qualified name of an outermost symbol states: the library of a Dart id,
+/// otherwise what stands before the last separator of the name without its parameter list.
+pub(crate) fn namespace_of(name: &str) -> Option<String> {
+    let namespace = if name.starts_with("package:") || name.starts_with("dart:") {
+        name.split_once('#').map(|(library, _)| library)
+    } else {
+        let bare = name.split('(').next().unwrap_or(name);
+        ["::", "\\", "."]
+            .iter()
+            .filter_map(|separator| bare.rfind(separator))
+            .max()
+            .map(|at| &bare[..at])
+    };
+    namespace.filter(|found| !found.is_empty()).map(str::to_string)
+}
+
 /// The structured description of one finding.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Facts {
@@ -349,6 +365,9 @@ impl Facts {
             }
             Code::DefaultChanged if self.parameter.is_none() => {
                 "The default of the {kind} {name} changed from {before} to {after}. Code that relies on it behaves differently."
+            }
+            Code::ParameterPassingChanged if self.parameter.is_none() => {
+                "The parameters of the {kind} {name} are now passed as {after}, not {before}. Old calls fail."
             }
             code => code.template(),
         };
