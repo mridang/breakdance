@@ -36,7 +36,7 @@ fn adding_a_constraint_to_a_type_parameter_is_breaking() {
 }
 
 #[test]
-fn adding_a_type_parameter_is_review() {
+fn adding_a_type_parameter_is_breaking() {
     let old = fixture();
     let mut new = fixture();
     sym(&mut new, RESPONSE).type_params.push(TypeParam {
@@ -46,9 +46,47 @@ fn adding_a_type_parameter_is_review() {
         default: None,
     });
     let finding = only_one(&of("GENERIC_PARAMETERS_CHANGED", &old, &new)).clone();
-    assert_eq!(finding.severity, Severity::Review);
+    assert_eq!(finding.severity, Severity::Breaking);
     assert_eq!(finding.facts.code, Code::TypeGenericsChanged);
     assert_eq!(finding.facts.name, "Response");
     assert_eq!(finding.facts.before.as_deref(), Some("(none)"));
     assert_eq!(finding.facts.after.as_deref(), Some("T"));
+}
+
+#[test]
+fn renaming_a_type_parameter_with_the_same_constraints_is_not_reported() {
+    let mut old = fixture();
+    let mut new = fixture();
+    let bound = ty(TRANSPORT);
+    sym(&mut old, RESPONSE).type_params.push(TypeParam {
+        name: "T".into(),
+        bounds: vec![bound.clone()],
+        variance: None,
+        default: None,
+    });
+    sym(&mut new, RESPONSE).type_params.push(TypeParam {
+        name: "U".into(),
+        bounds: vec![bound],
+        variance: None,
+        default: None,
+    });
+    assert!(of("GENERIC_PARAMETERS_CHANGED", &old, &new).is_empty());
+}
+
+#[test]
+fn reordering_type_parameters_is_breaking() {
+    let param = |name: &str| TypeParam {
+        name: name.into(),
+        bounds: vec![],
+        variance: None,
+        default: None,
+    };
+    let mut old = fixture();
+    let mut new = fixture();
+    sym(&mut old, RESPONSE).type_params = vec![param("T"), param("U")];
+    sym(&mut new, RESPONSE).type_params = vec![param("U"), param("T")];
+    let finding = only_one(&of("GENERIC_PARAMETERS_CHANGED", &old, &new)).clone();
+    assert_eq!(finding.severity, Severity::Breaking);
+    assert_eq!(finding.facts.before.as_deref(), Some("T, U"));
+    assert_eq!(finding.facts.after.as_deref(), Some("U, T"));
 }
