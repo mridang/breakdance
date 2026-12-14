@@ -24,7 +24,7 @@ fn changing_a_parameter_type_is_review() {
 }
 
 #[test]
-fn removing_a_parameter_is_review() {
+fn removing_a_parameter_is_breaking() {
     let old = fixture();
     let mut new = fixture();
     sym(&mut new, CTOR)
@@ -34,7 +34,7 @@ fn removing_a_parameter_is_review() {
         .params
         .clear();
     let finding = only_one(&of("PARAMETER_DECLARATION_REMOVED", &old, &new)).clone();
-    assert_eq!(finding.severity, Severity::Review);
+    assert_eq!(finding.severity, Severity::Breaking);
     assert_eq!(
         finding.message,
         "Constructor Demo.Lib.Client#.ctor(Demo.Lib.ITransport) removed parameter transport"
