@@ -26,6 +26,10 @@ fn a_blob_link_gives_the_path_from_the_repository_root() {
 fn a_go_submodule_tag_is_not_part_of_the_path() {
     let href = "https://github.com/o/r/blob/sub/v1.2.3/sub/lib.go#L2";
     assert_eq!(at(href), file("sub/lib.go", Some(2)));
+    let deep = "https://github.com/o/r/blob/a/b/v1.2.3/a/b/lib.go#L2";
+    assert_eq!(at(deep), file("a/b/lib.go", Some(2)));
+    let vendored = "https://github.com/o/r/blob/main/vendor/lib/v1.2.3/x.ts#L2";
+    assert_eq!(at(vendored), file("vendor/lib/v1.2.3/x.ts", Some(2)));
     let major = "https://github.com/o/r/blob/v2.0.0/v2/lib.go#L2";
     assert_eq!(at(major), file("v2/lib.go", Some(2)));
 }
