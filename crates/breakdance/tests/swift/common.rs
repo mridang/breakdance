@@ -70,7 +70,11 @@ pub fn html_findings(old: &[&str], new: &[&str]) -> Vec<Finding> {
     };
     let mut findings = Vec::new();
     for rule in rules::for_language("swift").unwrap() {
-        findings.extend(rule.check(&conn, pair).unwrap());
+        for finding in rule.check(&conn, pair).unwrap() {
+            assert_eq!(finding.facts.missing(), Vec::<&str>::new(), "{}", rule.id());
+            assert!(rule.codes().contains(&finding.facts.code), "{}", rule.id());
+            findings.push(finding);
+        }
     }
     let unexplained = rules::unexplained("swift", &conn, pair, &findings).unwrap();
     findings.extend(unexplained);

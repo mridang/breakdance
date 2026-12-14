@@ -33,8 +33,8 @@ pub(crate) trait SwiftChange {
         found: impl Fn(SymbolPair<'a>) -> H,
     ) -> Vec<Hit>;
 
-    /// A hit at the new symbol of each public pair that `changed` accepts.
-    fn changed(&self, changed: impl Fn(SymbolPair<'_>) -> bool) -> Vec<Hit>;
+    /// The hit `changed` gives for each public pair, when it gives one.
+    fn changed(&self, changed: impl Fn(SymbolPair<'_>) -> Option<Hit>) -> Vec<Hit>;
 
     /// The hit `found` gives for each parameter matched by position and name on a public pair.
     fn param_hits<'a>(&'a self, found: impl Fn(ParamPair<'a>) -> Option<Hit>) -> Vec<Hit>;
@@ -99,8 +99,8 @@ impl SwiftChange for Change {
         })
     }
 
-    fn changed(&self, changed: impl Fn(SymbolPair<'_>) -> bool) -> Vec<Hit> {
-        self.pair_hits(|pair| changed(pair).then(|| Hit::at(pair.new)))
+    fn changed(&self, changed: impl Fn(SymbolPair<'_>) -> Option<Hit>) -> Vec<Hit> {
+        self.pair_hits(changed)
     }
 
     fn param_hits<'a>(&'a self, found: impl Fn(ParamPair<'a>) -> Option<Hit>) -> Vec<Hit> {

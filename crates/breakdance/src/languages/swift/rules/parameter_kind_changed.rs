@@ -28,6 +28,8 @@ impl Compare for ParameterKindChanged {
             param.kind_changed().then(|| {
                 param
                     .hit()
+                    .parameter(param.new.name())
+                    .change(param.old.kind(), param.new.kind())
                     .with("from", param.old.kind())
                     .with("to", param.new.kind())
             })

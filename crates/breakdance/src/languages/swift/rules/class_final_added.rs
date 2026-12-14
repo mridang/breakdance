@@ -25,9 +25,10 @@ impl Compare for ClassFinalAdded {
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.changed(|pair| {
-            pair.new.is_kind(SymbolKind::Class)
+            (pair.new.is_kind(SymbolKind::Class)
                 && pair.old.is_open()
-                && pair.gained_modifier("final")
+                && pair.gained_modifier("final"))
+            .then(|| Hit::at(pair.new).modifier("final"))
         })
     }
 }

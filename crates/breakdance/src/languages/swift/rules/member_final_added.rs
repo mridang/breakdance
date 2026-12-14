@@ -25,7 +25,10 @@ impl Compare for MemberFinalAdded {
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.changed(|pair| {
-            pair.new.is_method_or_property() && pair.old.is_open() && pair.gained_modifier("final")
+            (pair.new.is_method_or_property()
+                && pair.old.is_open()
+                && pair.gained_modifier("final"))
+            .then(|| Hit::at(pair.new).modifier("final"))
         })
     }
 }

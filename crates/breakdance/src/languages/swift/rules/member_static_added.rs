@@ -23,7 +23,8 @@ impl Compare for MemberStaticAdded {
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.changed(|pair| {
-            pair.new.is_method_or_property() && !pair.old.is_static() && pair.new.is_static()
+            (pair.new.is_method_or_property() && !pair.old.is_static() && pair.new.is_static())
+                .then(|| Hit::at(pair.new).modifier("static"))
         })
     }
 }

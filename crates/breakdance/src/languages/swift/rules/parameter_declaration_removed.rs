@@ -24,9 +24,11 @@ impl Compare for ParameterDeclarationRemoved {
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.callable_hits(|pair| {
-            pair.removed_params()
-                .into_iter()
-                .map(move |param| Hit::at(pair.new).with("name", param.name()))
+            pair.removed_params().into_iter().map(move |param| {
+                Hit::at(pair.new)
+                    .parameter(param.name())
+                    .with("name", param.name())
+            })
         })
     }
 }

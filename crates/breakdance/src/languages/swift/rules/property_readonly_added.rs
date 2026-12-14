@@ -23,10 +23,11 @@ impl Compare for PropertyReadonlyAdded {
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.changed(|pair| {
-            (pair.old.is_kind(SymbolKind::Property) || pair.old.is_kind(SymbolKind::Variable))
+            ((pair.old.is_kind(SymbolKind::Property) || pair.old.is_kind(SymbolKind::Variable))
                 && (pair.new.is_kind(SymbolKind::Property)
                     || pair.new.is_kind(SymbolKind::Constant))
-                && pair.gained_modifier("let")
+                && pair.gained_modifier("let"))
+            .then(|| Hit::at(pair.new).modifier("read-only"))
         })
     }
 }

@@ -22,7 +22,8 @@ impl Compare for DiscardableResultRemoved {
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.callable_hits(|pair| {
-            (pair.old.is_discardable() && !pair.new.is_discardable()).then(|| Hit::at(pair.new))
+            (pair.old.is_discardable() && !pair.new.is_discardable())
+                .then(|| Hit::at(pair.new).modifier("must-use"))
         })
     }
 }

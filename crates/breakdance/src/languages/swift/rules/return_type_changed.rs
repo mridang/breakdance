@@ -23,7 +23,12 @@ impl Compare for ReturnTypeChanged {
     fn hits(change: &Change) -> Vec<Hit> {
         change.pair_hits(|pair| {
             let (from, to) = pair.return_transition()?;
-            Some(Hit::at(pair.new).with("from", from).with("to", to))
+            Some(
+                Hit::at(pair.new)
+                    .change(from, to)
+                    .with("from", from)
+                    .with("to", to),
+            )
         })
     }
 }

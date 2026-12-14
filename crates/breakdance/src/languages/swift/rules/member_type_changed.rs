@@ -24,7 +24,12 @@ impl Compare for MemberTypeChanged {
     fn hits(change: &Change) -> Vec<Hit> {
         change.pair_hits(|pair| {
             let (from, to) = pair.type_change()?;
-            Some(Hit::at(pair.new).with("from", from).with("to", to))
+            Some(
+                Hit::at(pair.new)
+                    .change(from, to)
+                    .with("from", from)
+                    .with("to", to),
+            )
         })
     }
 }

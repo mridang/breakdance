@@ -23,7 +23,8 @@ impl Compare for ParameterRequiredChanged {
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.param_hits(|param| {
-            (param.old.is_optional() && !param.new.is_optional()).then(|| param.hit())
+            (param.old.is_optional() && !param.new.is_optional())
+                .then(|| param.hit().parameter(param.new.name()))
         })
     }
 }

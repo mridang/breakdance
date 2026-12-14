@@ -24,9 +24,12 @@ impl Compare for ConstantValueChanged {
     fn hits(change: &Change) -> Vec<Hit> {
         change.pair_hits(|pair| {
             let (from, to) = pair.raw_value_change()?;
-            pair.new
-                .is_kind(SymbolKind::EnumMember)
-                .then(|| Hit::at(pair.new).with("from", from).with("to", to))
+            pair.new.is_kind(SymbolKind::EnumMember).then(|| {
+                Hit::at(pair.new)
+                    .change(from, to)
+                    .with("from", from)
+                    .with("to", to)
+            })
         })
     }
 }
