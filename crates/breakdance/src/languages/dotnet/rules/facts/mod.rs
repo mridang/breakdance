@@ -6,6 +6,7 @@ pub(crate) mod api;
 pub(crate) mod member;
 pub(crate) mod param;
 pub(crate) mod reach;
+pub(crate) mod widen;
 
 use crate::ir::rules::core::type_param::TypeParam;
 

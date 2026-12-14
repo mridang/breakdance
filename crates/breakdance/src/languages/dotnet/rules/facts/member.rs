@@ -31,6 +31,15 @@ pub(crate) trait Member {
     /// when the property has no setter.
     fn has_api_setter(&self) -> bool;
 
+    /// Whether a property's getter is part of the API. The adapter stores the getter's visibility
+    /// in the `ext.getter` attribute as a JSON string, or null when the property has no getter.
+    fn has_api_getter(&self) -> bool;
+
+    /// Whether the symbol can only be written: it has an API setter and no API getter.
+    fn is_write_only(&self) -> bool {
+        self.has_api_setter() && !self.has_api_getter()
+    }
+
     /// Whether the new member is something a consumer calls and an implementer must provide:
     /// an API instance method, property, event or indexer.
     fn is_obligation(&self) -> bool;
@@ -80,6 +89,17 @@ impl Member for Symbol {
             .and_then(|value| serde_json::from_str::<Value>(value).ok());
         matches!(
             setter.as_ref().and_then(Value::as_str),
+            Some("public" | "protected" | "protected internal")
+        )
+    }
+
+    fn has_api_getter(&self) -> bool {
+        let getter = self
+            .shape()
+            .attribute("ext.getter")
+            .and_then(|value| serde_json::from_str::<Value>(value).ok());
+        matches!(
+            getter.as_ref().and_then(Value::as_str),
             Some("public" | "protected" | "protected internal")
         )
     }

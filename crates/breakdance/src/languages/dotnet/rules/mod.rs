@@ -2,7 +2,8 @@
 //! narrows a member, adds a parameter callers must pass, seals, abstracts or un-virtualises a
 //! member, changes static-ness or kind, removes a property setter, adds an abstract member to an
 //! interface that others implement, or adds a constraint to a type parameter. Changing a return type
-//! is breaking too. Changing a type or a base list is only a review finding.
+//! or a parameter type is breaking too, except for a widening that every old argument still
+//! converts to. Changing a member's type or a base list is only a review finding.
 //!
 //! Only API symbols take part: public or protected and not hidden by `EditorBrowsable(Never)`
 //! (the adapter's `internal` flag). A hidden or internal symbol never breaks a consumer.
