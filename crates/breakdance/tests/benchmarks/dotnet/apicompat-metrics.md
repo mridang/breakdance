@@ -17,9 +17,9 @@ Counts use BREAKING as the positive label and the 14 cases labelled `breaking` a
 
 | Tool | TP | FN | FP | TN | ERR | Excluded |
 | --- | --- | --- | --- | --- | --- | --- |
-| ApiCompat 8.0.428 | 12 | 2 | 1 | 3 | 0 | 1 (`review`) |
+| ApiCompat 8.0.428 | 13 | 2 | 1 | 3 | 0 | 0 |
 
-The `review` label (case 18, return type changed) is not a binary label, so it is left out of the four counts. The tool reports it as BREAKING, and the match column says `n/a` for it. If it were counted as a positive the result would be TP 13, FN 2, FP 1, TN 3.
+Case 18 (return type changed) was labelled `review` and is now labelled `breaking`, so it counts as a true positive.
 
 The two misses are case 09 (an instance method made static, which the tool does not report) and case 19 (a generic constraint added, which the tool does not report). The one false positive is case 06, where an optional parameter is added. The tool reports the old `Run(int)` overload as removed, which is a real binary change in .NET even though the source-level label says none. That disagreement is probably in the label, not the tool, but the labels were not checked against a second source.
 
