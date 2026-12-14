@@ -16,6 +16,7 @@ impl Compare for ReturnReferenceChanged {
         id: "RETURN_REFERENCE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ReturnPassingChanged],
         message: "return of {symbol} changed by-reference: {detail}",
     };
 
@@ -23,8 +24,12 @@ impl Compare for ReturnReferenceChanged {
         let by_ref =
             |symbol: &Symbol| symbol.shape().attribute("ext.returns_by_ref") == Some("true");
         PhpChange::of(change).callable_hits(|pair| match (by_ref(pair.old), by_ref(pair.new)) {
-            (true, false) => Some("by-reference -> by-value".to_string()),
-            (false, true) => Some("by-value -> by-reference".to_string()),
+            (true, false) => {
+                Some(Graded::new("by-reference -> by-value").change("by-reference", "by-value"))
+            }
+            (false, true) => {
+                Some(Graded::new("by-value -> by-reference").change("by-value", "by-reference"))
+            }
             _ => None,
         })
     }

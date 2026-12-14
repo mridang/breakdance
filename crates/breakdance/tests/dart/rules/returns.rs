@@ -6,10 +6,13 @@ use super::*;
 #[test]
 fn widening_a_return_is_changed_return_type_and_narrowing_is_not() {
     let ret = |t: &str| snapshot(vec![class("C"), method("C", "n", &[], Some(t))]);
-    assert_eq!(
-        run("RETURN_TYPE_CHANGED", &ret("int"), &ret("num")).len(),
-        1
-    );
+    let findings = run("RETURN_TYPE_CHANGED", &ret("int"), &ret("num"));
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].facts.code, Code::ReturnTypeChanged);
+    assert_eq!(findings[0].facts.kind, "method");
+    assert_eq!(findings[0].facts.name, "n");
+    assert_eq!(findings[0].facts.before.as_deref(), Some("int"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("num"));
     assert!(run("RETURN_TYPE_CHANGED", &ret("num"), &ret("int")).is_empty());
     assert_eq!(
         run("RETURN_TYPE_CHANGED", &ret("String"), &ret("String?")).len(),

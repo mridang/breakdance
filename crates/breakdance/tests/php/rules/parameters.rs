@@ -1,6 +1,7 @@
 //! Parameter lists: a removed trailing parameter is not breaking, a removed leading one is.
 
 use super::*;
+use breakdance::ir::taxonomy::Impact;
 
 #[test]
 fn a_removed_trailing_parameter_is_not_breaking() {
@@ -48,7 +49,8 @@ fn a_removed_leading_parameter_shifts_the_rest_and_is_breaking() {
         found,
         vec![(
             "A::m".to_string(),
-            "parameter of A::m removed: one".to_string()
+            "The parameter one of the method A::m was removed. Calls that pass it fail."
+                .to_string()
         )]
     );
 }
@@ -137,7 +139,7 @@ fn an_interface_method_widened_is_breaking_for_its_implementers() {
         found,
         vec![(
             "I::m".to_string(),
-            "parameter of I::m changed type: x: int -> int|string".to_string()
+            "The parameter x of the method I::m changed from int to int|string. Code written for the old type can fail.".to_string()
         )]
     );
 }
@@ -198,7 +200,7 @@ fn a_changed_default_of_an_optional_parameter_is_breaking() {
         messages("PARAMETER_DEFAULT_CHANGED", old, new),
         vec![(
             "A::m".to_string(),
-            "default value of A::m changed: a: 1 -> 2".to_string()
+            "The default of a in the method A::m changed from 1 to 2. Calls that omit it behave differently.".to_string()
         )]
     );
 }
@@ -249,7 +251,7 @@ fn a_renamed_parameter_at_the_same_position_is_breaking() {
         messages("PARAMETER_NAME_CHANGED", old, new),
         vec![(
             "A::m".to_string(),
-            "parameter of A::m changed name: a -> b".to_string()
+            "A parameter of the method A::m was renamed from a to b. Calls that use the old name fail.".to_string()
         )]
     );
 }
@@ -275,7 +277,7 @@ fn a_renamed_parameter_of_a_callable_without_named_arguments_is_not_breaking() {
         messages("NO_NAMED_ARGUMENTS_CHANGED", old, new),
         vec![(
             "A::m".to_string(),
-            "A::m removed from the @no-named-arguments tag".to_string()
+            "The parameters of the method A::m are now passed as named, not positional. Calls written for the old form can fail.".to_string()
         )]
     );
 }
@@ -306,7 +308,8 @@ fn a_variadic_parameter_becoming_required_is_added() {
         messages("PARAMETER_REQUIRED_ADDED", old, new),
         vec![(
             "A::m".to_string(),
-            "required parameter added to A::m: b".to_string()
+            "The method A::m has a new parameter b. Calls written for the old signature can fail."
+                .to_string()
         )]
     );
 }
@@ -325,9 +328,23 @@ fn an_optional_parameter_added_to_an_overridable_method_is_breaking() {
         messages("METHOD_PARAMETER_ADDED", old, new),
         vec![(
             "A::m".to_string(),
-            "optional parameter added to A::m: options".to_string()
+            "The method A::m has a new parameter options. Code that implements or overrides it fails.".to_string()
         )]
     );
+}
+
+#[test]
+fn an_optional_parameter_added_to_an_overridable_method_breaks_its_implementers() {
+    let old = vec![callable("A", "m", Vis::Public, vec![], None)];
+    let new = vec![callable(
+        "A",
+        "m",
+        Vis::Public,
+        vec![valued("options", "[]")],
+        None,
+    )];
+    let found = run("METHOD_PARAMETER_ADDED", old, new);
+    assert_eq!(found[0].facts.impact, Impact::Implementers);
 }
 
 #[test]

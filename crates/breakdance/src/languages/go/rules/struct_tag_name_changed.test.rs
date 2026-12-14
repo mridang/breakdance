@@ -1,6 +1,7 @@
 //! Unit tests for the STRUCT_TAG_NAME_CHANGED rule, kept beside the code they check.
 
 use super::*;
+use crate::ir::rule::Finding;
 use crate::ir::rules::core::query::symbol_row::SymbolRow;
 use crate::ir::rules::core::shape::Shape;
 use crate::ir::rules::core::side::Side;
@@ -40,12 +41,33 @@ fn side(symbol: Symbol) -> Side {
     Side::new(vec![symbol], public, HashMap::new())
 }
 
-/// The messages of the findings the rule reports for the old and the new field.
-fn messages(old: Symbol, new: Symbol) -> Vec<String> {
+/// The findings the rule reports for the old and the new field, each checked for its facts.
+fn findings(old: Symbol, new: Symbol) -> Vec<Finding> {
     let change = Change::of(side(old), side(new));
     StructTagNameChanged::hits(&change)
         .into_iter()
-        .map(|hit| hit.into_finding(&StructTagNameChanged::SPEC).message)
+        .map(|hit| {
+            let finding = hit.into_finding(&StructTagNameChanged::SPEC);
+            assert!(
+                finding.facts.missing().is_empty(),
+                "{:?}",
+                finding.facts.missing()
+            );
+            assert!(
+                StructTagNameChanged::SPEC
+                    .codes
+                    .contains(&finding.facts.code)
+            );
+            finding
+        })
+        .collect()
+}
+
+/// The messages of the findings the rule reports for the old and the new field.
+fn messages(old: Symbol, new: Symbol) -> Vec<String> {
+    findings(old, new)
+        .into_iter()
+        .map(|finding| finding.message)
         .collect()
 }
 
@@ -87,7 +109,7 @@ fn a_renamed_json_name_is_reported() {
     assert_eq!(
         messages(old, new),
         [
-            "public m.Item.FrameOptions changed its json name x-frame-options -> frame-options"
+            "The field FrameOptions was renamed from x-frame-options to frame-options. Code that uses the old name fails."
                 .to_string()
         ]
     );
@@ -99,7 +121,10 @@ fn a_renamed_yaml_name_is_reported() {
     let new = field("Title", Some(r#"`yaml:"heading"`"#));
     assert_eq!(
         messages(old, new),
-        ["public m.Item.Title changed its yaml name title -> heading".to_string()]
+        [
+            "The field Title was renamed from title to heading. Code that uses the old name fails."
+                .to_string()
+        ]
     );
 }
 
@@ -116,18 +141,39 @@ fn a_removed_tag_is_reported_under_the_field_name() {
     let new = field("Title", None);
     assert_eq!(
         messages(old, new),
-        ["public m.Item.Title changed its json name heading -> Title".to_string()]
+        [
+            "The field Title was renamed from heading to Title. Code that uses the old name fails."
+                .to_string()
+        ]
     );
 }
 
 #[test]
 fn a_field_taken_out_of_the_format_is_reported_as_none() {
-    let old = field("Title", Some(r#"`json:"title"`"#));
-    let new = field("Title", Some(r#"`json:"-"`"#));
+    let taken_out = || {
+        findings(
+            field("Title", Some(r#"`json:"title"`"#)),
+            field("Title", Some(r#"`json:"-"`"#)),
+        )
+    };
     assert_eq!(
-        messages(old, new),
-        ["public m.Item.Title changed its json name title -> none".to_string()]
+        taken_out()[0].message,
+        "The field Title was removed. Code that uses it fails."
     );
+    let facts = &taken_out()[0].facts;
+    assert_eq!(facts.code, Code::DeclarationRemoved);
+    assert_eq!(facts.before.as_deref(), Some("title"));
+    assert_eq!(facts.after, None);
+}
+
+#[test]
+fn a_renamed_name_is_reported_as_a_renamed_declaration() {
+    let old = field("Title", Some(r#"`json:"title"`"#));
+    let new = field("Title", Some(r#"`json:"heading"`"#));
+    let facts = &findings(old, new)[0].facts;
+    assert_eq!(facts.code, Code::DeclarationRenamed);
+    assert_eq!(facts.before.as_deref(), Some("title"));
+    assert_eq!(facts.after.as_deref(), Some("heading"));
 }
 
 #[test]

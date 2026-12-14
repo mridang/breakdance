@@ -16,12 +16,15 @@ impl Compare for InternalMarked {
         id: "INTERNAL_MARKED",
         severity: Severity::Review,
         category: Category::Modifier,
+        codes: &[Code::AccessReduced],
         message: "public {symbol} is marked internal",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        DartChange::of(change).hits(|pair| {
-            (!pair.old.is_internal() && pair.new.is_internal()).then(|| "internal".to_string())
+        DartChange::of(change).facts_of(|pair| {
+            let before = pair.old.visibility_text().unwrap_or("(none)");
+            (!pair.old.is_internal() && pair.new.is_internal())
+                .then(|| Hit::about(pair.new, "internal".to_string()).change(before, "internal"))
         })
     }
 }

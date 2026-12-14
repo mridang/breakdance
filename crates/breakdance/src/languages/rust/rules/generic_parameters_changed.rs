@@ -4,6 +4,7 @@ use super::facts::Transition;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The type and const parameters of one symbol, in position order, with lifetimes left out.
@@ -86,6 +87,11 @@ impl Generics {
     }
 }
 
+/// One side of a change as a fact: the text, or `(none)` when the side declares no parameters.
+fn side(text: &str) -> &str {
+    if text.is_empty() { "(none)" } else { text }
+}
+
 /// A public struct, enum, union or trait whose type or const parameters change in a way that
 /// breaks uses of the type.
 ///
@@ -106,6 +112,7 @@ impl Compare for GenericParametersChanged {
         id: "GENERIC_PARAMETERS_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::TypeGenericsChanged],
         message: "public {symbol} changed its type parameters: {detail}",
     };
 
@@ -119,8 +126,9 @@ impl Compare for GenericParametersChanged {
                     return None;
                 }
                 let (before, after) = (old.written(), new.written());
-                Transition::between(None, Some(&before), Some(&after))
-                    .map(|t| Hit::about(p.new, t.describe()))
+                Transition::between(None, Some(&before), Some(&after)).map(|t| {
+                    Hit::about(p.new, t.describe()).change(side(t.before()), side(t.after()))
+                })
             })
             .collect()
     }

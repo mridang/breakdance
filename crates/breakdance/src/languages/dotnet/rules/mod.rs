@@ -1,8 +1,10 @@
 //! .NET breakage rules over the IR. A C# public API change breaks callers when it removes or
 //! narrows a member, adds a parameter callers must pass, seals, abstracts or un-virtualises a
 //! member, changes static-ness or kind, removes a property setter, adds an abstract member to an
-//! interface that others implement, or adds a constraint to a type parameter. Changing a type, a
-//! return type, a parameter type or a base list is only a review finding.
+//! interface that others implement, or adds a constraint to a type parameter. Changing a return type
+//! or a parameter or member type is breaking too, except for a widening that every old value
+//! still converts to, which a write-only property allows. Changing a base list is only a review
+//! finding.
 //!
 //! Only API symbols take part: public or protected and not hidden by `EditorBrowsable(Never)`
 //! (the adapter's `internal` flag). A hidden or internal symbol never breaks a consumer.

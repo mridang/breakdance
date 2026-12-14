@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// `#[non_exhaustive]` was removed from a public enum. Reported for review.
 ///
@@ -18,6 +19,7 @@ impl Compare for EnumNonexhaustiveRemoved {
         id: "ENUM_NONEXHAUSTIVE_REMOVED",
         severity: Severity::Review,
         category: Category::Modifier,
+        codes: &[Code::ModifierRemoved],
         message: "public enum {symbol} is no longer non_exhaustive",
     };
 
@@ -26,7 +28,7 @@ impl Compare for EnumNonexhaustiveRemoved {
             .pairs(&["enum"])
             .into_iter()
             .filter(|p| p.lost_modifier("non_exhaustive"))
-            .map(|p| Hit::named(p.new))
+            .map(|p| Hit::named(p.new).modifier("non-exhaustive"))
             .collect()
     }
 }

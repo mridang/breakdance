@@ -16,6 +16,7 @@ impl Compare for ObjectKindChanged {
         id: "OBJECT_KIND_CHANGED",
         severity: Severity::Breaking,
         category: Category::Kind,
+        codes: &[Code::DeclarationKindChanged],
         message: "public {kind} {symbol} became a {to}",
     };
 
@@ -23,7 +24,11 @@ impl Compare for ObjectKindChanged {
         RubyChange::of(change).hits(|pair| {
             let (from, to) = (pair.old.namespace_kind()?, pair.new.namespace_kind()?);
             let changed = from != to && !pair.old.is_private();
-            changed.then(|| RubyChange::hit(pair).with("to", to.as_str()))
+            changed.then(|| {
+                RubyChange::hit(pair)
+                    .with("to", to.as_str())
+                    .change(from.as_str(), to.as_str())
+            })
         })
     }
 }

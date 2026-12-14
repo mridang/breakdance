@@ -2,6 +2,7 @@
 
 use breakdance::ir::load::load;
 use breakdance::ir::rule::{Finding, SnapshotPair};
+use breakdance::ir::taxonomy::Code;
 use breakdance::languages::dart::rules::rules;
 use breakdance::model::{SCHEMA_VERSION, Snapshot, SourceInfo, Symbol};
 use rusqlite::Connection;
@@ -42,12 +43,18 @@ pub fn run(id: &str, old: &Snapshot, new: &Snapshot) -> Vec<Finding> {
         .into_iter()
         .find(|r| r.id() == id)
         .unwrap_or_else(|| panic!("no rule {id}"));
-    rule.check(
-        &conn,
-        SnapshotPair {
-            old: old_id,
-            new: new_id,
-        },
-    )
-    .unwrap()
+    let findings = rule
+        .check(
+            &conn,
+            SnapshotPair {
+                old: old_id,
+                new: new_id,
+            },
+        )
+        .unwrap();
+    for finding in &findings {
+        assert_eq!(finding.facts.missing(), Vec::<&str>::new(), "{id}");
+        assert!(rule.codes().contains(&finding.facts.code), "{id}");
+    }
+    findings
 }

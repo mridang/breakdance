@@ -15,10 +15,14 @@ impl Compare for ReturnTypeChanged {
         id: "RETURN_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ReturnTypeChanged],
         message: "{symbol} return type changed: {detail}",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.callable_hits(|pair| pair.changed_return().map(|detail| pair.new.hit(detail)))
+        change.callable_hits(|pair| {
+            pair.changed_return_texts()
+                .map(|(old, new)| pair.new.hit(format!("{old} -> {new}")).change(old, new))
+        })
     }
 }

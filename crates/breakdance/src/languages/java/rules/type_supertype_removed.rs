@@ -14,6 +14,19 @@ impl TypeSupertypeRemoved {
     /// Whether the old symbol names a supertype that the new side no longer reaches, neither
     /// directly nor through one of its new supertypes. The complete comparison asks the same
     /// question of a removed supertype, so both share this check.
+    /// The written supertypes of `old` that the new side no longer reaches, sorted and joined by
+    /// commas.
+    pub(crate) fn dropped_supertypes(change: &Change, old: &Symbol) -> String {
+        let reached = change.new().ancestors(old.qualified());
+        old.shape()
+            .supertype_names()
+            .iter()
+            .filter(|base| !reached.contains(base.as_str()))
+            .map(String::as_str)
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+
     pub(crate) fn drops_a_supertype(change: &Change, old: &Symbol) -> bool {
         let reached = change.new().ancestors(old.qualified());
         old.shape()
@@ -28,12 +41,15 @@ impl Compare for TypeSupertypeRemoved {
         id: "TYPE_SUPERTYPE_REMOVED",
         severity: Severity::Breaking,
         category: Category::Supertype,
+        codes: &[Code::ParentRemoved],
         message: "{kind} {symbol} no longer has a supertype it had",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         let pairs = change.public_pairs().into_iter();
         let found = pairs.filter(|pair| Self::drops_a_supertype(change, pair.old));
-        change.report(found.map(|pair| pair.old).collect())
+        fill_pairs(found.collect(), |hit, pair| {
+            hit.before(Self::dropped_supertypes(change, pair.old))
+        })
     }
 }

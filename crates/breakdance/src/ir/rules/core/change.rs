@@ -8,6 +8,8 @@ use super::symbol::Symbol;
 use super::type_param::TypeParam;
 use crate::ir::rule::SnapshotPair;
 use crate::ir::schema;
+use crate::ir::taxonomy::namespace_of;
+use crate::ir::vocab::SymbolKind;
 use anyhow::Result;
 use rusqlite::Connection;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -16,6 +18,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 pub(crate) struct Change {
     old: Side,
     new: Side,
+    package: Option<String>,
+    language: String,
 }
 
 impl Change {
@@ -24,17 +28,78 @@ impl Change {
         let language = schema::snapshot(conn, pair.old)?
             .map(|header| header.language)
             .unwrap_or_default();
+        let package = schema::snapshot(conn, pair.new)?
+            .map(|header| header.package)
+            .filter(|package| !package.is_empty());
         let key: Key = crate::ir::rules::pairing_key(&language);
         Ok(Change {
             old: Side::load(conn, pair.old, key)?,
             new: Side::load(conn, pair.new, key)?,
+            package,
+            language,
         })
     }
 
     /// The change from the `old` side to the `new` one, for tests that build their sides.
     #[cfg(test)]
     pub(crate) fn of(old: Side, new: Side) -> Change {
-        Change { old, new }
+        Change {
+            old,
+            new,
+            package: None,
+            language: String::new(),
+        }
+    }
+
+    /// The package of the new snapshot. A Python snapshot with several roots names none, so there
+    /// the package is the symbol's own root.
+    pub(crate) fn package(&self, qualified: &str) -> Option<String> {
+        self.package.clone().or_else(|| {
+            let root = qualified.split('.').next().unwrap_or(qualified);
+            (self.language == "python" && !root.is_empty()).then(|| root.to_string())
+        })
+    }
+
+    /// The symbol with this name, in the new snapshot or else the old one.
+    fn either(&self, qualified: &str) -> Option<&Symbol> {
+        self.new.get(qualified).or_else(|| self.old.get(qualified))
+    }
+
+    /// Whether the named symbol is a namespace, such as a package or module.
+    pub(crate) fn is_namespace(&self, qualified: &str) -> bool {
+        self.either(qualified)
+            .is_some_and(|symbol| symbol.is_kind(SymbolKind::Package))
+    }
+
+    /// The nearest module that encloses a Ruby symbol.
+    fn enclosing_module(&self, symbol: &Symbol) -> Option<String> {
+        std::iter::successors(symbol.parent(), |name| self.either(name)?.parent())
+            .take(self.depth_limit())
+            .find(|name| {
+                self.either(name)
+                    .is_some_and(|found| found.source_kind() == "mixin")
+            })
+            .map(str::to_string)
+    }
+
+    /// The namespace of the named symbol: the nearest enclosing package or module, or else what
+    /// stands before the last separator of its outermost enclosing symbol's name.
+    pub(crate) fn namespace(&self, qualified: &str) -> Option<String> {
+        let mut current = self.either(qualified)?;
+        if self.language == "ruby" {
+            return self.enclosing_module(current);
+        }
+        for _ in 0..self.depth_limit() {
+            if current.is_kind(SymbolKind::Package) {
+                return Some(current.qualified().to_string());
+            }
+            match current.parent().and_then(|parent| self.either(parent)) {
+                Some(parent) => current = parent,
+                None => break,
+            }
+        }
+        let name = current.qualified();
+        namespace_of(name)
     }
 
     /// The snapshot before the change.
@@ -196,7 +261,9 @@ pub(crate) struct Member<'a> {
 impl Member<'_> {
     /// A hit that names the container, located at the member, whose detail is the member's name.
     pub(crate) fn hit(&self) -> Hit {
-        Hit::about(self.container.new, self.symbol.name().to_string()).located_at(self.symbol)
+        Hit::about(self.container.new, self.symbol.name().to_string())
+            .located_at(self.symbol)
+            .member(self.symbol)
     }
 }
 
@@ -260,13 +327,6 @@ impl<'a> SymbolPair<'a> {
             self.old.value().unwrap_or(""),
             self.new.value().unwrap_or("")
         )
-    }
-
-    /// The return type change as `old -> new`, or `old -> (none)` when the new one has none.
-    /// Returns nothing when the old symbol had no return type or the return type did not change.
-    pub(crate) fn return_change(self) -> Option<String> {
-        self.return_transition()
-            .map(|(before, after)| format!("{before} -> {after}"))
     }
 
     /// The return type change as `(old, new)`, the new one `(none)` when the new symbol has none.
@@ -396,11 +456,6 @@ impl<'a> SymbolPair<'a> {
     /// Whether the supertypes of the two symbols differ.
     pub(crate) fn supertypes_changed(self) -> bool {
         self.old.shape().supertypes() != self.new.shape().supertypes()
-    }
-
-    /// Whether the names or the number of the type parameters differ.
-    pub(crate) fn type_param_names_changed(self) -> bool {
-        self.old.shape().type_param_names() != self.new.shape().type_param_names()
     }
 
     /// The new type parameters that gained a bound, each matched by position to an old one of the

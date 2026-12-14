@@ -17,13 +17,14 @@ impl Compare for ParameterRequiredAdded {
         id: "PARAMETER_REQUIRED_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::ParameterAdded],
         message: "public {kind} {symbol} gained required parameter {param}",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         RubyChange::of(change).callable_hits(|pair| {
             let added = pair.added_required().into_iter();
-            added.map(move |name| RubyChange::hit(pair).with("param", name))
+            added.map(move |name| RubyChange::hit(pair).with("param", name).parameter(name))
         })
     }
 }

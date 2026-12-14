@@ -34,7 +34,9 @@ pub fn html_findings(old: &[&str], new: &[&str]) -> Vec<Finding> {
     };
     let mut findings = Vec::new();
     for rule in rules::for_language("go").unwrap() {
-        findings.extend(rule.check(&conn, pair).unwrap());
+        let found = rule.check(&conn, pair).unwrap();
+        crate::rules::assert_facts(rule.codes(), &found);
+        findings.extend(found);
     }
     let unexplained = rules::unexplained("go", &conn, pair, &findings).unwrap();
     findings.extend(unexplained);

@@ -4,6 +4,7 @@ use super::facts::Transition;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// The number of lifetime parameters a type declares. Lifetimes are named with a leading quote, so
 /// their count is read from the names alone.
@@ -34,6 +35,7 @@ impl Compare for TypeLifetimeParamsChanged {
         id: "TYPE_LIFETIME_PARAMS_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::TypeGenericsChanged],
         message: "public {symbol} changed its lifetime parameters: {detail}",
     };
 
@@ -45,7 +47,7 @@ impl Compare for TypeLifetimeParamsChanged {
                 let before = lifetimes(p.old).to_string();
                 let after = lifetimes(p.new).to_string();
                 Transition::between(None, Some(&before), Some(&after))
-                    .map(|t| Hit::about(p.new, t.describe()))
+                    .map(|t| Hit::about(p.new, t.describe()).change(t.before(), t.after()))
             })
             .collect()
     }

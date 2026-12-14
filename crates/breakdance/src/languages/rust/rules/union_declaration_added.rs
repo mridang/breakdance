@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A new public union. Reported for review.
 ///
@@ -18,6 +19,7 @@ impl Compare for UnionDeclarationAdded {
         id: "UNION_DECLARATION_ADDED",
         severity: Severity::Review,
         category: Category::Added,
+        codes: &[Code::DeclarationAdded],
         message: "public union {symbol} was added",
     };
 

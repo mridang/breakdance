@@ -6,6 +6,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Catches an optional parameter that becomes required on the new side.
 ///
@@ -22,10 +23,14 @@ impl Compare for ParameterRequiredChanged {
         id: "PARAMETER_REQUIRED_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ParameterMadeRequired],
         message: "{kind} {symbol} made the parameter {param} required",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_params(|old, new| old.is_optional() && !new.is_optional())
+        change.changed_params(
+            |old, new| old.is_optional() && !new.is_optional(),
+            |hit, _, _| hit,
+        )
     }
 }

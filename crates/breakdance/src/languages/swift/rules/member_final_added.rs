@@ -19,12 +19,16 @@ impl Compare for MemberFinalAdded {
         id: "MEMBER_FINAL_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "public {symbol} became final",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.changed(|pair| {
-            pair.new.is_method_or_property() && pair.old.is_open() && pair.gained_modifier("final")
+            (pair.new.is_method_or_property()
+                && pair.old.is_open()
+                && pair.gained_modifier("final"))
+            .then(|| Hit::at(pair.new).modifier("final"))
         })
     }
 }

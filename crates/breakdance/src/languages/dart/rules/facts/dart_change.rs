@@ -69,30 +69,31 @@ impl<'a> DartChange<'a> {
             .collect()
     }
 
-    /// One hit at the new symbol for each detail that `grade` finds on a shared pair.
-    pub(crate) fn hits<D: IntoIterator<Item = String>>(
+    /// The hits `grade` builds on each shared pair, sorted and never repeated. A grade returns the
+    /// hits about the new symbol, each carrying the facts of its finding.
+    pub(crate) fn facts_of<I: IntoIterator<Item = Hit>>(
         &self,
-        grade: impl Fn(SymbolPair<'a>) -> D,
+        grade: impl Fn(SymbolPair<'a>) -> I,
     ) -> Vec<Hit> {
-        Hit::distinct(
-            self.shared()
-                .into_iter()
-                .flat_map(|pair| {
-                    grade(pair)
-                        .into_iter()
-                        .map(move |detail| Hit::about(pair.new, detail))
-                })
-                .collect(),
-        )
+        Hit::distinct(self.shared().into_iter().flat_map(grade).collect())
     }
 
-    /// Like `hits`, for every old and new parameter of a shared pair that `grade` reports on.
-    pub(crate) fn param_hits(&self, grade: impl Fn(&Param, &Param) -> Option<String>) -> Vec<Hit> {
-        self.hits(|pair| {
+    /// Like `facts_of`, for every old and new parameter of a shared pair that `grade` reports on.
+    pub(crate) fn param_facts(
+        &self,
+        grade: impl Fn(SymbolPair<'a>, &Param, &Param) -> Option<Hit>,
+    ) -> Vec<Hit> {
+        self.facts_of(|pair| {
             pair.old
                 .params()
                 .iter()
-                .flat_map(|o| pair.new.params().iter().filter_map(|n| grade(o, n)))
+                .flat_map(|o| {
+                    pair.new
+                        .params()
+                        .iter()
+                        .filter_map(|n| grade(pair, o, n))
+                        .collect::<Vec<_>>()
+                })
                 .collect::<Vec<_>>()
         })
     }
@@ -100,9 +101,10 @@ impl<'a> DartChange<'a> {
     /// A shared symbol of the kind, when one is given, that gains the modifier word. The detail
     /// is `detail`.
     pub(crate) fn gained(&self, kind: Option<SymbolKind>, word: &str, detail: &str) -> Vec<Hit> {
-        self.hits(|pair| {
+        self.facts_of(|pair| {
             let kept = kind.is_none_or(|kind| pair.new.is_kind(kind));
-            (kept && pair.gained_modifier(word)).then(|| detail.to_string())
+            (kept && pair.gained_modifier(word))
+                .then(|| Hit::about(pair.new, detail.to_string()).modifier(word))
         })
     }
 

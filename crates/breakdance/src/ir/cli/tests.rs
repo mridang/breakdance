@@ -2,6 +2,7 @@ use super::check::read_side;
 use super::output::{finding_json, finding_text};
 use super::rules::unknown_language;
 use crate::ir::rule::{Finding, Severity};
+use crate::ir::taxonomy::{Code, Facts};
 
 fn finding(file: Option<&str>, line: Option<i64>) -> Finding {
     Finding {
@@ -11,6 +12,7 @@ fn finding(file: Option<&str>, line: Option<i64>) -> Finding {
         file: file.map(str::to_string),
         line,
         message: "public Function p.f was removed".into(),
+        facts: Facts::new(Code::DeclarationRemoved, "function", "f"),
     }
 }
 

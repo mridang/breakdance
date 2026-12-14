@@ -16,6 +16,7 @@ impl Compare for PropertyVisibilityNarrowed {
         id: "PROPERTY_VISIBILITY_NARROWED",
         severity: Severity::Breaking,
         category: Category::Narrowed,
+        codes: &[Code::AccessReduced],
         message: "property {symbol} visibility reduced: {detail}",
     };
 

@@ -23,12 +23,22 @@ fn a_public_field_added_to_a_plain_struct_is_breaking() {
         "sample_api::shapes::Point.extra",
         "sample_api::shapes::Point",
     );
+    symbol_mut(&mut new, "sample_api::shapes::Point.extra").name = "extra".into();
     let found = run("STRUCT_FIELD_ADDED", &old, &new);
     assert_one(
         &found,
         "STRUCT_FIELD_ADDED",
         "sample_api::shapes::Point",
         Severity::Breaking,
+    );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "member.added"),
+            ("kind", "field"),
+            ("name", "extra"),
+            ("owner", "sample_api::shapes::Point"),
+        ],
     );
 }
 

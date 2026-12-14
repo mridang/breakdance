@@ -13,6 +13,7 @@ impl Compare for ClassAbstractAdded {
         id: "CLASS_ABSTRACT_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "public {symbol} became abstract",
     };
 

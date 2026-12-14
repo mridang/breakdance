@@ -31,6 +31,7 @@ impl Compare for ClassRequirementAdded {
         id: "CLASS_REQUIREMENT_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::MemberRequirementAdded],
         message: "{symbol} was added as an abstract member that subclasses must implement",
     };
 

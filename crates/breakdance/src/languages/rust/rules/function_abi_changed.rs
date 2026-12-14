@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// The extern ABI of a public function or method changed: an `extern` word was added or removed.
 ///
@@ -18,6 +19,7 @@ impl Compare for FunctionAbiChanged {
         id: "FUNCTION_ABI_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::AbiChanged],
         message: "public function {symbol} changed ABI: {detail}",
     };
 
@@ -29,7 +31,14 @@ impl Compare for FunctionAbiChanged {
                 p.changed_modifiers()
                     .into_iter()
                     .filter(|word| word.starts_with("extern"))
-                    .map(move |word| Hit::about(p.new, word.to_string()))
+                    .map(move |word| {
+                        let hit = Hit::about(p.new, word.to_string());
+                        if p.old.has_modifier(word) {
+                            hit.change(word, "(none)")
+                        } else {
+                            hit.change("(none)", word)
+                        }
+                    })
             })
             .collect()
     }

@@ -16,10 +16,21 @@ impl Compare for ClassStaticChanged {
         id: "CLASS_STATIC_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded, Code::ModifierRemoved],
         message: "{kind} {symbol} changed its static modifier",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_types(SymbolKind::Class, |pair| pair.toggled_modifier("static"))
+        change.changed_types(
+            SymbolKind::Class,
+            |pair| pair.toggled_modifier("static"),
+            |hit, pair| {
+                let code = match pair.gained_modifier("static") {
+                    true => Code::ModifierAdded,
+                    false => Code::ModifierRemoved,
+                };
+                hit.code(code).modifier("static")
+            },
+        )
     }
 }

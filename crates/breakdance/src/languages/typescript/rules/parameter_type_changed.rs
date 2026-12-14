@@ -16,6 +16,7 @@ impl Compare for ParameterTypeChanged {
         id: "PARAMETER_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ParameterTypeChanged],
         message: "{symbol} parameter type changed: {detail}",
     };
 
@@ -27,7 +28,16 @@ impl Compare for ParameterTypeChanged {
                 .filter(move |(old, new)| {
                     old.type_differs_from(new) && !old.widens_to(new, &aliases)
                 })
-                .map(move |(old, new)| pair.new.hit(old.change_detail(new)))
+                .map(move |(old, new)| {
+                    pair.new
+                        .hit(old.change_detail(new))
+                        .code(Code::ParameterTypeChanged)
+                        .parameter(old.name())
+                        .change(
+                            old.type_text().unwrap_or("(none)"),
+                            new.type_text().unwrap_or("(none)"),
+                        )
+                })
         })
     }
 }

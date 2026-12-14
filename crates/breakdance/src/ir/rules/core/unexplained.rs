@@ -12,6 +12,7 @@ use super::hit::Hit;
 use super::spec::RuleSpec;
 use super::symbol::Symbol;
 use crate::ir::rule::{Category, Finding, Severity, SnapshotPair};
+use crate::ir::taxonomy::Code;
 use crate::ir::vocab::Visibility;
 use anyhow::Result;
 use rusqlite::Connection;
@@ -22,6 +23,25 @@ pub(crate) const SPEC: RuleSpec = RuleSpec {
     id: "API_CHANGED",
     severity: Severity::Breaking,
     category: Category::Signature,
+    codes: &[
+        Code::DeclarationRemoved,
+        Code::DeclarationKindChanged,
+        Code::AccessReduced,
+        Code::TypeChanged,
+        Code::ReturnTypeChanged,
+        Code::ValueChanged,
+        Code::ParameterAdded,
+        Code::ParameterRemoved,
+        Code::ParameterTypeChanged,
+        Code::ParameterPassingChanged,
+        Code::ModifierAdded,
+        Code::ModifierRemoved,
+        Code::ParentAdded,
+        Code::ParentRemoved,
+        Code::TypeGenericsChanged,
+        Code::DefaultChanged,
+        Code::ParameterMadeRequired,
+    ],
     message: "{kind} {symbol} {detail}",
 };
 
@@ -89,6 +109,16 @@ impl Generic {
         }
     }
 
+    /// Whether the parameter at `at` was optional and is now required, passed the same way.
+    fn lost_optional(pair: SymbolPair<'_>, at: i64) -> bool {
+        match (pair.old.parameter_at(at), pair.new.parameter_at(at)) {
+            (Some(old), Some(new)) => {
+                old.is_optional() && !new.is_optional() && old.kind() == new.kind()
+            }
+            _ => false,
+        }
+    }
+
     /// How widely a visibility reaches: private lowest, public highest, unknown text lowest.
     fn rank(visibility: &str) -> u8 {
         match visibility.parse::<Visibility>() {
@@ -129,9 +159,72 @@ fn changed<C: Coverage>(change: &Change, named: &BTreeSet<&str>) -> Vec<Hit> {
             FieldChange::between(pair.old, pair.new)
                 .into_iter()
                 .filter(move |field| !C::safe_in(field, pair, change))
-                .map(move |field| Hit::about(pair.new, field.describe()))
+                .map(move |field| described(&field, pair))
         })
         .collect()
+}
+
+/// The hit of one field change, with the code and values the taxonomy reads it as.
+fn described(field: &FieldChange, pair: SymbolPair<'_>) -> Hit {
+    let hit = Hit::about(pair.new, field.describe());
+    let text = |value: &str| (if value.is_empty() { "none" } else { value }).to_string();
+    let (before, after) = (text(field.before()), text(field.after()));
+    let param = |at: &i64| {
+        pair.new
+            .parameter_at(*at)
+            .or_else(|| pair.old.parameter_at(*at))
+            .map(|param| param.name().to_string())
+            .filter(|name| !name.is_empty())
+            .unwrap_or_else(|| (at + 1).to_string())
+    };
+    match field.field() {
+        Field::Kind => hit.code(Code::DeclarationKindChanged).change(before, after),
+        Field::Visibility => hit.code(Code::AccessReduced).change(before, after),
+        Field::Type => hit.code(Code::TypeChanged).change(before, after),
+        Field::Returns => hit.code(Code::ReturnTypeChanged).change(before, after),
+        Field::Value => hit.code(Code::ValueChanged).change(before, after),
+        Field::ParamAdded(at) => hit
+            .code(Code::ParameterAdded)
+            .parameter(param(at))
+            .after(after),
+        Field::ParamRemoved(at) => hit
+            .code(Code::ParameterRemoved)
+            .parameter(param(at))
+            .before(before),
+        Field::ParamType(at) => hit
+            .code(Code::ParameterTypeChanged)
+            .parameter(param(at))
+            .change(before, after),
+        Field::ParamDefault(at) => hit
+            .code(Code::DefaultChanged)
+            .parameter(param(at))
+            .change(before, after),
+        Field::ParamPassing(at) if Generic::lost_optional(pair, *at) => {
+            hit.code(Code::ParameterMadeRequired).parameter(param(at))
+        }
+        Field::ParamPassing(at) => hit
+            .code(Code::ParameterPassingChanged)
+            .parameter(param(at))
+            .change(before, after),
+        Field::ModifierAdded => hit
+            .code(Code::ModifierAdded)
+            .modifier(spelled(field.after())),
+        Field::ModifierRemoved => hit
+            .code(Code::ModifierRemoved)
+            .modifier(spelled(field.before())),
+        Field::SupertypeAdded => hit.code(Code::ParentAdded).after(after),
+        Field::SupertypeRemoved => hit.code(Code::ParentRemoved).before(before),
+        Field::TypeParams => hit.code(Code::TypeGenericsChanged).change(before, after),
+    }
+}
+
+/// The modifier word as the taxonomy spells it.
+fn spelled(word: &str) -> &str {
+    if word == "readonly" {
+        "read-only"
+    } else {
+        word
+    }
 }
 
 /// One hit per removed public symbol that no rule reported, leaving out symbols whose enclosing
@@ -142,7 +235,7 @@ fn removed<C: Coverage>(change: &Change, named: &BTreeSet<&str>) -> Vec<Hit> {
     gone.iter()
         .filter(|symbol| !covered::<C>(change, symbol, named))
         .filter(|symbol| !enclosers(change, symbol).iter().any(|p| names.contains(p)))
-        .map(|symbol| Hit::about(symbol, "was removed".into()))
+        .map(|symbol| Hit::about(symbol, "was removed".into()).code(Code::DeclarationRemoved))
         .collect()
 }
 

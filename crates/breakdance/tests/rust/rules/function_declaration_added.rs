@@ -21,6 +21,14 @@ fn a_new_free_function_is_reported_for_review() {
         "sample_api::added_fn",
         Severity::Review,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "declaration.added"),
+            ("kind", "function"),
+            ("name", "added_fn"),
+        ],
+    );
 }
 
 /// Benchmark case `feature_missing`: the feature `going_missing` is removed, which is breaking for

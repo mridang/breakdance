@@ -22,6 +22,7 @@ impl Compare for ParameterDeclarationRemoved {
         id: "PARAMETER_DECLARATION_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::ParameterRemoved],
         message: "parameter of {symbol} removed: {detail}",
     };
 
@@ -34,7 +35,9 @@ impl Compare for ParameterDeclarationRemoved {
                 .iter()
                 .filter(|o| new.iter().all(|n| n.name() != o.name()));
             match shrank && !trailing {
-                true => gone.map(|p| p.name().to_string()).collect(),
+                true => gone
+                    .map(|p| Graded::new(p.name()).parameter(p.name()))
+                    .collect(),
                 false => Vec::new(),
             }
         })

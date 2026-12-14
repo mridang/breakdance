@@ -5,6 +5,7 @@ use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Breaking rule: a public function or method has a different result type, or no longer has one.
 ///
@@ -21,10 +22,10 @@ use crate::ir::rules::core::spec::RuleSpec;
 pub struct ReturnTypeChanged;
 
 impl ReturnTypeChanged {
-    /// The result a symbol that had none now declares, as `(none) -> type`.
-    fn gained_result(pair: SymbolPair<'_>) -> Option<String> {
+    /// The result a symbol that had none now declares, as the old text `(none)` and the new type.
+    fn gained_result(pair: SymbolPair<'_>) -> Option<(&str, &str)> {
         match (pair.old.returns(), pair.new.returns()) {
-            (None, Some(after)) => Some(format!("(none) -> {after}")),
+            (None, Some(after)) => Some(("(none)", after)),
             _ => None,
         }
     }
@@ -35,6 +36,7 @@ impl Compare for ReturnTypeChanged {
         id: "RETURN_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ReturnTypeChanged],
         message: "public {symbol} changed result type: {detail}",
     };
 
@@ -43,9 +45,10 @@ impl Compare for ReturnTypeChanged {
             .public_pairs()
             .into_iter()
             .filter_map(|pair| {
-                pair.return_change()
-                    .or_else(|| Self::gained_result(pair))
-                    .map(|detail| Hit::about(pair.new, detail))
+                let (before, after) = pair
+                    .return_transition()
+                    .or_else(|| Self::gained_result(pair))?;
+                Some(Hit::about(pair.new, format!("{before} -> {after}")).change(before, after))
             })
             .collect()
     }

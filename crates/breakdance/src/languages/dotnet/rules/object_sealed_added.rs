@@ -6,6 +6,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Catches an API symbol that becomes `sealed`.
 ///
@@ -21,10 +22,16 @@ impl Compare for ObjectSealedAdded {
         id: "OBJECT_SEALED_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::ModifierAdded],
         message: "{kind} {symbol} became sealed",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_pairs(|pair| pair.gained_modifier("sealed"))
+        change
+            .api_pairs()
+            .into_iter()
+            .filter(|pair| pair.gained_modifier("sealed"))
+            .map(|pair| Hit::at(pair.new).modifier("sealed"))
+            .collect()
     }
 }

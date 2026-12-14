@@ -5,6 +5,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Breaking rule: a public struct or type alias that satisfied a public interface in the old
 /// snapshot no longer satisfies it in the new one.
@@ -28,6 +29,7 @@ impl Compare for TypeInterfaceRemoved {
         id: "TYPE_INTERFACE_REMOVED",
         severity: Severity::Breaking,
         category: Category::Supertype,
+        codes: &[Code::ParentRemoved],
         message: "public {symbol} no longer implements {detail}",
     };
 
@@ -48,7 +50,10 @@ impl Compare for TypeInterfaceRemoved {
                         let (t, i) = (pair.old.qualified(), interface.qualified());
                         change.old().implements(t, i) && !change.new().implements(t, i)
                     })
-                    .map(|interface| Hit::about(pair.old, interface.qualified().to_string()))
+                    .map(|interface| {
+                        Hit::about(pair.old, interface.qualified().to_string())
+                            .before(interface.qualified())
+                    })
                     .collect::<Vec<_>>()
             })
             .collect()

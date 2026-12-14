@@ -19,6 +19,7 @@ impl Compare for ParameterDefaultChanged {
         id: "PARAMETER_DEFAULT_CHANGED",
         severity: Severity::Breaking,
         category: Category::Value,
+        codes: &[Code::DefaultChanged],
         message: "default value of {symbol} changed: {detail}",
     };
 
@@ -32,7 +33,9 @@ impl Compare for ParameterDefaultChanged {
                 .map(|at| {
                     let from = old[at].default_text().unwrap_or("");
                     let to = new[at].default_text().unwrap_or("");
-                    format!("{}: {from} -> {to}", new[at].name())
+                    Graded::new(format!("{}: {from} -> {to}", new[at].name()))
+                        .parameter(new[at].name())
+                        .change(from, to)
                 })
         })
     }

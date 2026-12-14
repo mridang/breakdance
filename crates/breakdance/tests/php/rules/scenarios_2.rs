@@ -14,35 +14,35 @@ pub(crate) fn scenarios_2() -> Vec<Scenario> {
                 s
             }],
             "A",
-            "A became @internal",
+            "The class A changed from public to @internal. Some outside code can no longer use it as before.",
         ),
         (
             "INTERFACE_TO_CLASS",
             vec![sym("A", Kind::Interface, Vis::Public)],
             vec![class("A")],
             "A",
-            "interface A became a class",
+            "A changed kind from interface to class. Code that relies on the old kind fails.",
         ),
         (
             "INTERFACE_TO_TRAIT",
             vec![sym("A", Kind::Interface, Vis::Public)],
             vec![sym("A", Kind::Trait, Vis::Public)],
             "A",
-            "interface A became a trait",
+            "A changed kind from interface to trait. Code that relies on the old kind fails.",
         ),
         (
             "TRAIT_TO_CLASS",
             vec![sym("A", Kind::Trait, Vis::Public)],
             vec![class("A")],
             "A",
-            "trait A became a class",
+            "A changed kind from trait to class. Code that relies on the old kind fails.",
         ),
         (
             "TRAIT_TO_INTERFACE",
             vec![sym("A", Kind::Trait, Vis::Public)],
             vec![sym("A", Kind::Interface, Vis::Public)],
             "A",
-            "trait A became an interface",
+            "A changed kind from trait to interface. Code that relies on the old kind fails.",
         ),
     ]
 }

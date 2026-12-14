@@ -21,12 +21,14 @@ pub(crate) trait Api {
     /// existing interface, or abstract members added to an existing base type.
     fn added_obligations(&self) -> Vec<Hit>;
 
-    /// A hit at the new symbol of each API pair that `changed` accepts.
-    fn changed_pairs(&self, changed: impl Fn(SymbolPair<'_>) -> bool) -> Vec<Hit>;
-
     /// A hit naming `{param}` for each parameter of an API pair, in the new order, that the old
-    /// side has under the same name and that `changed` accepts as `(old, new)`.
-    fn changed_params(&self, changed: impl Fn(&Param, &Param) -> bool) -> Vec<Hit>;
+    /// side has under the same name and that `changed` accepts as `(old, new)`. `fill` adds the
+    /// change's old and new text to the hit.
+    fn changed_params(
+        &self,
+        changed: impl Fn(&Param, &Param) -> bool,
+        fill: impl Fn(Hit, &Param, &Param) -> Hit,
+    ) -> Vec<Hit>;
 }
 
 impl Api for Change {
@@ -53,22 +55,25 @@ impl Api for Change {
             .collect()
     }
 
-    fn changed_pairs(&self, changed: impl Fn(SymbolPair<'_>) -> bool) -> Vec<Hit> {
-        self.api_pairs()
-            .into_iter()
-            .filter(|pair| changed(*pair))
-            .map(|pair| Hit::at(pair.new))
-            .collect()
-    }
-
-    fn changed_params(&self, changed: impl Fn(&Param, &Param) -> bool) -> Vec<Hit> {
+    fn changed_params(
+        &self,
+        changed: impl Fn(&Param, &Param) -> bool,
+        fill: impl Fn(Hit, &Param, &Param) -> Hit,
+    ) -> Vec<Hit> {
         self.api_pairs()
             .into_iter()
             .flat_map(|pair| {
                 pair.params_from_new()
                     .into_iter()
-                    .filter_map(|(old, new)| old.filter(|old| changed(old, new)).map(|_| new))
-                    .map(move |new| Hit::at(pair.new).with("param", new.name()))
+                    .filter_map(|(old, new)| {
+                        old.filter(|old| changed(old, new)).map(|old| (old, new))
+                    })
+                    .map(|(old, new)| {
+                        let hit = Hit::at(pair.new)
+                            .with("param", new.name())
+                            .parameter(new.name());
+                        fill(hit, old, new)
+                    })
                     .collect::<Vec<_>>()
             })
             .collect()

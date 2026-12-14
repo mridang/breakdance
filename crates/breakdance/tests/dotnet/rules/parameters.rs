@@ -2,6 +2,7 @@
 
 use crate::common::rules::*;
 use breakdance::ir::rule::Severity;
+use breakdance::ir::taxonomy::Code;
 
 #[test]
 fn adding_a_required_parameter_is_breaking() {
@@ -20,8 +21,10 @@ fn adding_a_required_parameter_is_breaking() {
     assert_eq!(finding.severity, Severity::Breaking);
     assert_eq!(
         finding.message,
-        "Constructor Demo.Lib.Client#.ctor(Demo.Lib.ITransport) gained the required parameter extra"
+        "The constructor Client has a new parameter extra. Calls written for the old signature can fail."
     );
+    assert_eq!(finding.facts.code, Code::ParameterAdded);
+    assert_eq!(finding.facts.parameter.as_deref(), Some("extra"));
 }
 
 #[test]

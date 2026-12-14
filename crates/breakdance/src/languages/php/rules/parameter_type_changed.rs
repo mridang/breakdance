@@ -20,6 +20,7 @@ impl Compare for ParameterTypeChanged {
         id: "PARAMETER_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ParameterTypeChanged],
         message: "parameter of {symbol} changed type: {detail}",
     };
 
@@ -33,7 +34,12 @@ impl Compare for ParameterTypeChanged {
                 .zip(pair.new.params())
                 .map(|(o, n)| (o, o.written_type(), n.written_type()))
                 .filter(move |(_, old, new)| PhpChange::type_reported(binds, new, old))
-                .map(|(o, old, new)| format!("{}: {} -> {new}", o.name(), PhpChange::label(old)))
+                .map(|(o, old, new)| {
+                    Graded::new(format!("{}: {} -> {new}", o.name(), PhpChange::label(old)))
+                        .code(Code::ParameterTypeChanged)
+                        .parameter(o.name())
+                        .change(PhpChange::absent(old), new)
+                })
         })
     }
 }

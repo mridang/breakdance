@@ -19,7 +19,13 @@ fn object_declaration_removed_reports_a_removed_public_function() {
     assert_eq!(findings[0].rule, "OBJECT_DECLARATION_REMOVED");
     assert_eq!(findings[0].severity, Severity::Breaking);
     assert_eq!(findings[0].symbol, "greet");
-    assert_eq!(findings[0].message, "public Function greet was removed");
+    assert_eq!(findings[0].facts.code, Code::DeclarationRemoved);
+    assert_eq!(findings[0].facts.kind, "function");
+    assert_eq!(findings[0].facts.name, "greet");
+    assert_eq!(
+        findings[0].message,
+        "The function greet was removed. Code that uses it fails."
+    );
 }
 
 #[test]
@@ -67,9 +73,27 @@ fn object_changed_kind_reports_a_class_that_became_an_interface() {
     let findings = run(&ObjectKindChanged, &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "Service");
+    assert_eq!(findings[0].facts.code, Code::DeclarationKindChanged);
+    assert_eq!(findings[0].facts.kind, "interface");
+    assert_eq!(findings[0].facts.name, "Service");
+    assert_eq!(findings[0].facts.before.as_deref(), Some("class"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("interface"));
     assert_eq!(
         findings[0].message,
-        "Service changed from class -> interface"
+        "Service changed kind from class to interface. Code that relies on the old kind fails."
     );
     assert!(run(&ObjectDeclarationRemoved, &old, &new).is_empty());
+}
+
+#[test]
+fn a_removed_function_carries_the_snapshot_package_and_no_namespace() {
+    let old = snapshot(vec![
+        callable(None, "greet", &[("name", "string", false)], None),
+        callable(None, "keep", &[], None),
+    ]);
+    let new = snapshot(vec![callable(None, "keep", &[], None)]);
+    let findings = run(&ObjectDeclarationRemoved, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].facts.package.as_deref(), Some("demo"));
+    assert_eq!(findings[0].facts.namespace, None);
 }

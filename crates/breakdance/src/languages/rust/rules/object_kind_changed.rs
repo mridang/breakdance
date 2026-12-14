@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public struct, enum, union or trait changed to another of those kinds.
 ///
@@ -17,6 +18,7 @@ impl Compare for ObjectKindChanged {
         id: "OBJECT_KIND_CHANGED",
         severity: Severity::Breaking,
         category: Category::Kind,
+        codes: &[Code::DeclarationKindChanged],
         message: "public type {symbol} changed kind to {detail}",
     };
 
@@ -26,7 +28,10 @@ impl Compare for ObjectKindChanged {
             .pairs(&kinds)
             .into_iter()
             .filter(|p| p.source_kind_changed() && kinds.contains(&p.new.source_kind()))
-            .map(|p| Hit::about(p.new, p.new.source_kind().to_string()))
+            .map(|p| {
+                Hit::about(p.new, p.new.source_kind().to_string())
+                    .change(p.old.source_kind(), p.new.source_kind())
+            })
             .collect()
     }
 }

@@ -22,7 +22,10 @@ fn removing_a_public_method_is_one_finding_with_the_kind_and_path() {
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].rule, "OBJECT_DECLARATION_REMOVED");
     assert_eq!(findings[0].symbol, "pkg.C.m");
-    assert_eq!(findings[0].message, "public Method pkg.C.m was removed");
+    assert_eq!(
+        findings[0].message,
+        "The method m was removed. Code that uses it fails."
+    );
 }
 
 #[test]
@@ -41,4 +44,33 @@ fn removing_a_class_reports_the_class_and_not_its_members() {
     let findings = run(&ObjectDeclarationRemoved, &old, &new);
     let symbols: Vec<&str> = findings.iter().map(|f| f.symbol.as_str()).collect();
     assert_eq!(symbols, ["pkg.C"]);
+}
+
+#[test]
+fn a_removed_method_carries_its_code_name_kind_owner_and_package() {
+    let old = package(vec![class("pkg.C", "pkg"), method("pkg.C", "m")]);
+    let new = package(vec![class("pkg.C", "pkg")]);
+    let findings = run(&ObjectDeclarationRemoved, &old, &new);
+    let facts = &findings[0].facts;
+    assert_eq!(
+        facts.code,
+        breakdance::ir::taxonomy::Code::DeclarationRemoved
+    );
+    assert_eq!(facts.kind, "method");
+    assert_eq!(facts.name, "m");
+    assert_eq!(facts.owner.as_deref(), Some("pkg.C"));
+    assert_eq!(facts.package.as_deref(), Some("pkg"));
+    assert_eq!(facts.namespace.as_deref(), Some("pkg"));
+}
+
+#[test]
+fn a_snapshot_with_several_roots_names_the_symbols_own_root_as_package() {
+    let mut old = package(vec![class("pkg.Gone", "pkg")]);
+    old.package = String::new();
+    let mut new = without(&old, "pkg.Gone");
+    new.package = String::new();
+
+    let findings = run(&ObjectDeclarationRemoved, &old, &new);
+
+    assert_eq!(findings[0].facts.package.as_deref(), Some("pkg"));
 }

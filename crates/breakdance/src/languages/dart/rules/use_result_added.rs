@@ -17,14 +17,16 @@ impl Compare for UseResultAdded {
         id: "USE_RESULT_ADDED",
         severity: Severity::Review,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "public {symbol} gained @useResult",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        DartChange::of(change).hits(|pair| {
+        DartChange::of(change).facts_of(|pair| {
             let flagged =
                 |symbol: &Symbol| symbol.shape().attribute("ext.use_result") == Some("true");
-            (!flagged(pair.old) && flagged(pair.new)).then(|| "use_result".to_string())
+            (!flagged(pair.old) && flagged(pair.new))
+                .then(|| Hit::about(pair.new, "use_result".to_string()).modifier("must-use"))
         })
     }
 }

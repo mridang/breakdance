@@ -19,8 +19,13 @@ fn an_optional_parameter_becoming_required_is_a_finding() {
     let found = run("PARAMETER_REQUIRED_CHANGED", &old, &new);
     assert_eq!(
         messages(&found),
-        ["public Method Client#run parameter retries became required"]
+        ["The parameter retries of the method run is now required. Calls without it fail."]
     );
+    let fact = &found[0].facts;
+    assert_eq!(fact.code, Code::ParameterMadeRequired);
+    assert_eq!((fact.kind.as_str(), fact.name.as_str()), ("method", "run"));
+    assert_eq!(fact.owner.as_deref(), Some("Client"));
+    assert_eq!(fact.parameter.as_deref(), Some("retries"));
 }
 
 #[test]

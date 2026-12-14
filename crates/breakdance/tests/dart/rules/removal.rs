@@ -21,7 +21,14 @@ fn removing_a_public_method_is_object_declaration_removed() {
     let findings = run("OBJECT_DECLARATION_REMOVED", &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "pkg.C.run");
-    assert_eq!(findings[0].message, "public Method pkg.C.run was removed");
+    assert_eq!(
+        findings[0].message,
+        "The method run was removed. Code that uses it fails."
+    );
+    assert_eq!(findings[0].facts.code, Code::DeclarationRemoved);
+    assert_eq!(findings[0].facts.kind, "method");
+    assert_eq!(findings[0].facts.name, "run");
+    assert_eq!(findings[0].facts.owner.as_deref(), Some("pkg.C"));
 }
 
 #[test]
@@ -42,6 +49,36 @@ fn removing_a_supertype_is_supertype_removed() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "public pkg.C no longer has the supertype Base"
+        "The class C no longer extends or implements Base. Code that uses it that way fails."
     );
+    assert_eq!(findings[0].facts.code, Code::ParentRemoved);
+    assert_eq!(findings[0].facts.kind, "class");
+    assert_eq!(findings[0].facts.name, "C");
+    assert_eq!(findings[0].facts.before.as_deref(), Some("Base"));
+}
+
+/// A class read from the dartdoc fixture, removed from the new snapshot. Its package is the
+/// package name, and its namespace the library.
+#[test]
+fn a_removed_dartdoc_class_names_its_package_and_its_library() {
+    let old = crate::common::html_snap();
+    let mut new = crate::common::html_snap();
+    let client = old
+        .symbols
+        .iter()
+        .find(|s| s.name == "Client")
+        .unwrap()
+        .id
+        .clone();
+    new.symbols.retain(|s| s.id != client);
+    let findings = run("OBJECT_DECLARATION_REMOVED", &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].symbol, client);
+    assert_eq!(findings[0].facts.package.as_deref(), Some("demo_lib"));
+    assert_eq!(
+        findings[0].facts.namespace.as_deref(),
+        Some("package:demo_lib/demo_lib.dart")
+    );
+    assert_eq!(findings[0].facts.kind, "class");
+    assert_eq!(findings[0].facts.name, "Client");
 }

@@ -14,14 +14,21 @@ impl Compare for ParameterKindChanged {
         id: "PARAMETER_KIND_CHANGED",
         severity: Severity::Breaking,
         category: Category::Signature,
+        codes: &[Code::ParameterPassingChanged],
         message: "public {symbol} changed the kind of parameter {detail}",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        DartChange::of(change).param_hits(|o, n| {
+        DartChange::of(change).param_facts(|pair, o, n| {
             let same = o.position() == n.position() && o.name() == n.name();
-            (same && o.kind() != n.kind())
-                .then(|| format!("{}: {} -> {}", n.name(), o.kind(), n.kind()))
+            (same && o.kind() != n.kind()).then(|| {
+                Hit::about(
+                    pair.new,
+                    format!("{}: {} -> {}", n.name(), o.kind(), n.kind()),
+                )
+                .parameter(n.name())
+                .change(o.kind(), n.kind())
+            })
         })
     }
 }

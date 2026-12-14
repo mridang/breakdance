@@ -13,10 +13,11 @@ impl Compare for ParameterDefaultChanged {
         id: "PARAMETER_DEFAULT_CHANGED",
         severity: Severity::Breaking,
         category: Category::Value,
+        codes: &[Code::DefaultChanged],
         message: "default of parameter {detail} of {symbol} changed",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        PyChange::of(change).param_hits(ParamChange::default_changed)
+        PyChange::of(change).param_hits(Code::DefaultChanged, ParamChange::default_changed)
     }
 }

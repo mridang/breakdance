@@ -1,7 +1,8 @@
 //! Findings and their text / JSON rendering.
 
-use crate::model::{Location, Snapshot, Symbol};
-use serde::Serialize;
+use crate::ir::taxonomy::{Code, Facts, namespace_of};
+use crate::model::{Kind, Location, Snapshot, Symbol};
+use serde::{Serialize, Serializer};
 use std::collections::HashMap;
 
 mod json;
@@ -35,6 +36,14 @@ pub struct Finding {
     /// The line in `file`, when the source gives one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line: Option<u32>,
+    /// The structured description of the leak, with the same fields as every other finding.
+    #[serde(flatten, serialize_with = "facts_object")]
+    pub facts: Facts,
+}
+
+/// Serialises the facts as the flat object every machine-readable output carries.
+fn facts_object<S: Serializer>(facts: &Facts, serializer: S) -> Result<S::Ok, S::Error> {
+    facts.json().serialize(serializer)
 }
 
 impl Finding {
@@ -69,6 +78,46 @@ impl<'a> Locator<'a> {
                 .map(|symbol| (symbol.id.as_str(), symbol))
                 .collect(),
         }
+    }
+
+    /// The facts of a leak of `exposed` through the symbol with this id, in `package`.
+    pub fn facts(&self, id: &str, code: Code, exposed: &str, package: &str) -> Facts {
+        let symbol = self.symbols.get(id);
+        let kind = symbol
+            .and_then(|symbol| serde_json::to_value(symbol.kind).ok())
+            .and_then(|kind| kind.as_str().map(str::to_string))
+            .unwrap_or_else(|| "symbol".to_string());
+        let name = symbol.map_or(id, |symbol| symbol.name.as_str());
+        let parent = symbol
+            .and_then(|symbol| symbol.parent.as_deref())
+            .and_then(|parent| self.symbols.get(parent));
+        let mut facts = Facts::new(code, kind, name);
+        facts.owner = parent
+            .filter(|parent| parent.kind != Kind::Package)
+            .map(|parent| parent.id.clone());
+        facts.namespace = self.namespace(id);
+        facts.package = Some(package.to_string()).filter(|package| !package.is_empty());
+        facts.after = Some(exposed.to_string());
+        facts
+    }
+
+    /// The nearest enclosing package of the symbol, else what its outermost enclosing symbol's id states.
+    fn namespace(&self, id: &str) -> Option<String> {
+        let mut current = *self.symbols.get(id)?;
+        for _ in 0..self.symbols.len() {
+            if current.kind == Kind::Package {
+                return Some(current.id.clone());
+            }
+            match current
+                .parent
+                .as_deref()
+                .and_then(|parent| self.symbols.get(parent))
+            {
+                Some(parent) => current = *parent,
+                None => break,
+            }
+        }
+        namespace_of(&current.id)
     }
 
     /// The location of the symbol with this id, or of its nearest ancestor with one. None when

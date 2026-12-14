@@ -3,6 +3,7 @@
 use super::facts::WrittenType;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public trait that exists on both sides gained a supertrait.
 ///
@@ -19,6 +20,7 @@ impl Compare for TraitSupertraitAdded {
         id: "TRAIT_SUPERTRAIT_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::ParentAdded],
         message: "public trait {symbol} gained supertrait {detail}",
     };
 
@@ -29,7 +31,7 @@ impl Compare for TraitSupertraitAdded {
             .flat_map(|p| {
                 p.gained_relations("extends", WrittenType::key)
                     .into_iter()
-                    .map(move |text| Hit::about(p.new, text.to_string()))
+                    .map(move |text| Hit::about(p.new, text.to_string()).after(text))
             })
             .collect()
     }

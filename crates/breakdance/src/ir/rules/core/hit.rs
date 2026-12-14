@@ -3,8 +3,47 @@
 use super::change::Change;
 use super::spec::RuleSpec;
 use super::symbol::Symbol;
-use crate::ir::rule::{Finding, render};
+use crate::ir::rule::Finding;
+use crate::ir::taxonomy::{Code, Facts, Impact};
+use std::cmp::Ordering;
 use std::collections::BTreeSet;
+
+/// The structured values a hit collects for [`Facts`]. Comparisons ignore them, so adding them
+/// never changes which hits count as repeats.
+#[derive(Default)]
+struct Given {
+    code: Option<Code>,
+    impact: Option<Impact>,
+    kind: String,
+    name: String,
+    owner: Option<String>,
+    namespace: Option<String>,
+    package: Option<String>,
+    parameter: Option<String>,
+    modifier: Option<String>,
+    before: Option<String>,
+    after: Option<String>,
+}
+
+impl PartialEq for Given {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for Given {}
+
+impl PartialOrd for Given {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Given {
+    fn cmp(&self, _: &Self) -> Ordering {
+        Ordering::Equal
+    }
+}
 
 /// A symbol a comparison rule reports, with the detail that the finding's message shows and any
 /// further placeholder values the rule's message names. Hits order by symbol, kind, detail,
@@ -20,6 +59,7 @@ pub(crate) struct Hit {
     /// The qualified name of the symbol the hit is about, which `with_symbol` leaves alone, so
     /// `placed` can find the symbol in either snapshot.
     subject: String,
+    given: Given,
 }
 
 impl Hit {
@@ -34,6 +74,12 @@ impl Hit {
             line,
             extra: Vec::new(),
             subject: symbol.qualified().to_string(),
+            given: Given {
+                kind: symbol.source_kind().to_string(),
+                name: symbol.name().to_string(),
+                owner: symbol.parent().map(str::to_string),
+                ..Given::default()
+            },
         }
     }
 
@@ -97,6 +143,64 @@ impl Hit {
         }
     }
 
+    /// The same hit reporting `code`, for a rule that declares several.
+    pub(crate) fn code(mut self, code: Code) -> Hit {
+        self.given.code = Some(code);
+        self
+    }
+
+    /// The same hit with an impact other than its code's default.
+    pub(crate) fn impact(mut self, impact: Impact) -> Hit {
+        self.given.impact = Some(impact);
+        self
+    }
+
+    /// The same hit about the parameter called `name`.
+    pub(crate) fn parameter(mut self, name: impl Into<String>) -> Hit {
+        self.given.parameter = Some(name.into());
+        self
+    }
+
+    /// The same hit about the modifier `word`, as the taxonomy spells it.
+    pub(crate) fn modifier(mut self, word: impl Into<String>) -> Hit {
+        self.given.modifier = Some(word.into());
+        self
+    }
+
+    /// The same hit with the text before the change.
+    pub(crate) fn before(mut self, text: impl Into<String>) -> Hit {
+        self.given.before = Some(text.into());
+        self
+    }
+
+    /// The same hit with the text after the change.
+    pub(crate) fn after(mut self, text: impl Into<String>) -> Hit {
+        self.given.after = Some(text.into());
+        self
+    }
+
+    /// The same hit with the old and the new text.
+    pub(crate) fn change(self, before: impl Into<String>, after: impl Into<String>) -> Hit {
+        self.before(before).after(after)
+    }
+
+    /// The same hit whose changed thing is `member`: its name and kind, held by the symbol the
+    /// hit was about.
+    pub(crate) fn member(mut self, member: &Symbol) -> Hit {
+        self.given.owner = Some(self.subject.clone());
+        self.given.name = member.name().to_string();
+        self.given.kind = member.source_kind().to_string();
+        self
+    }
+
+    /// The same hit naming its changed thing, for a member that no symbol describes.
+    pub(crate) fn member_named(mut self, kind: &str, name: impl Into<String>) -> Hit {
+        self.given.owner = Some(self.subject.clone());
+        self.given.name = name.into();
+        self.given.kind = kind.to_string();
+        self
+    }
+
     /// The same hit with no location, for a symbol that the old snapshot does not declare.
     pub(crate) fn unlocated(self) -> Hit {
         Hit {
@@ -115,7 +219,17 @@ impl Hit {
     /// snapshot declares keeps the location its rule gave it; otherwise the change picks the
     /// symbol in the new snapshot, its nearest located ancestor there, or the symbol in the old
     /// snapshot. When none of them has a location, the hit keeps its own.
-    pub(crate) fn placed(self, change: &Change) -> Hit {
+    pub(crate) fn placed(mut self, change: &Change) -> Hit {
+        self.given.package = change.package(&self.subject);
+        self.given.namespace = change.namespace(&self.subject);
+        if self
+            .given
+            .owner
+            .as_deref()
+            .is_some_and(|owner| change.is_namespace(owner))
+        {
+            self.given.owner = None;
+        }
         if self.file.is_some() && change.new().declares(&self.subject) {
             return self;
         }
@@ -129,22 +243,36 @@ impl Hit {
         }
     }
 
-    /// Turns the hit into a finding of the rule that declares `spec`, filling the message template
-    /// with the hit's values.
+    /// Turns the hit into a finding of the rule that declares `spec`, whose message is the
+    /// sentence of its facts.
     pub(crate) fn into_finding(self, spec: &RuleSpec) -> Finding {
-        let vars: Vec<(&str, &str)> = [
-            ("kind", self.kind.as_str()),
-            ("symbol", self.symbol.as_str()),
-            ("detail", self.detail.as_str()),
-        ]
-        .into_iter()
-        .chain(self.extra.iter().map(|(key, value)| (*key, value.as_str())))
-        .collect();
-        let message = render(spec.message, &vars);
+        let given = self.given;
+        let code = match (given.code, spec.codes) {
+            (Some(code), _) => code,
+            (None, [only]) => *only,
+            (None, codes) => {
+                debug_assert!(codes.len() == 1, "{}: a hit chose no code", spec.id);
+                codes[0]
+            }
+        };
+        debug_assert!(spec.codes.contains(&code), "{}: undeclared code", spec.id);
+        let mut facts = Facts::new(code, given.kind, given.name);
+        if let Some(word) = given.modifier {
+            facts = facts.with_modifier(word);
+        }
+        facts.impact = given.impact.unwrap_or(facts.impact);
+        facts.owner = given.owner;
+        facts.namespace = given.namespace;
+        facts.package = given.package;
+        facts.parameter = given.parameter;
+        facts.before = given.before;
+        facts.after = given.after;
+        let message = facts.sentence();
         Finding {
             rule: spec.id,
             severity: spec.severity,
             message,
+            facts,
             symbol: self.symbol,
             file: self.file,
             line: self.line,

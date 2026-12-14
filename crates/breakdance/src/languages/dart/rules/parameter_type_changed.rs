@@ -15,19 +15,24 @@ impl Compare for ParameterTypeChanged {
         id: "PARAMETER_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ParameterTypeChanged],
         message: "public {symbol} changed the type of parameter {detail}",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         let dart = DartChange::of(change);
-        dart.param_hits(|o, n| {
+        dart.param_facts(|pair, o, n| {
             let by_name = o.name() == n.name();
             let by_position =
                 o.position() == n.position() && o.is_positional() && n.is_positional();
             let (before, after) = (o.written_type(), n.written_type());
             let breaks = TypeChange::new(before, after, dart.hierarchy()).breaks_argument();
-            ((by_name || by_position) && before != after && breaks)
-                .then(|| format!("{}: {before} -> {after}", o.name()))
+            ((by_name || by_position) && before != after && breaks).then(|| {
+                Hit::about(pair.new, format!("{}: {before} -> {after}", o.name()))
+                    .code(Code::ParameterTypeChanged)
+                    .parameter(o.name())
+                    .change(before, after)
+            })
         })
     }
 }

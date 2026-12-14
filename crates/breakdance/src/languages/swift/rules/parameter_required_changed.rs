@@ -17,12 +17,14 @@ impl Compare for ParameterRequiredChanged {
         id: "PARAMETER_REQUIRED_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ParameterMadeRequired],
         message: "public {symbol} parameter {name} became required",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.param_hits(|param| {
-            (param.old.is_optional() && !param.new.is_optional()).then(|| param.hit())
+            (param.old.is_optional() && !param.new.is_optional())
+                .then(|| param.hit().parameter(param.new.name()))
         })
     }
 }

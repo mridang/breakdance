@@ -17,8 +17,12 @@ fn class_removed_base_reports_a_dropped_extends() {
     let findings = run(&TypeSupertypeRemoved, &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "Child");
+    assert_eq!(findings[0].facts.code, Code::ParentRemoved);
+    assert_eq!(findings[0].facts.kind, "class");
+    assert_eq!(findings[0].facts.name, "Child");
+    assert_eq!(findings[0].facts.before.as_deref(), Some("Base"));
     assert_eq!(
         findings[0].message,
-        "Child no longer extends or implements Base"
+        "The class Child no longer extends or implements Base. Code that uses it that way fails."
     );
 }

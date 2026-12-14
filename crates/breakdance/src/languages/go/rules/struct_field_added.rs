@@ -5,6 +5,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Breaking rule: a public struct gained an exported field, and it was built by position before.
 ///
@@ -28,6 +29,7 @@ impl Compare for StructFieldAdded {
         id: "STRUCT_FIELD_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::MemberAdded],
         message: "public {symbol} gained field {detail}",
     };
 

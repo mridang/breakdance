@@ -16,6 +16,7 @@ impl Compare for ConstantFinalAdded {
         id: "CONSTANT_FINAL_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "constant {symbol} became {detail}",
     };
 

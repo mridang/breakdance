@@ -16,13 +16,19 @@ impl Compare for ReturnTypeChanged {
         id: "RETURN_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ReturnTypeChanged],
         message: "public {symbol} changed its return type from {from} to {to}",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.pair_hits(|pair| {
             let (from, to) = pair.return_transition()?;
-            Some(Hit::at(pair.new).with("from", from).with("to", to))
+            Some(
+                Hit::at(pair.new)
+                    .change(from, to)
+                    .with("from", from)
+                    .with("to", to),
+            )
         })
     }
 }

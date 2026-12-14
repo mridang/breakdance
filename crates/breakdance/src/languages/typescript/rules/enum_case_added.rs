@@ -17,6 +17,7 @@ impl Compare for EnumCaseAdded {
         id: "ENUM_CASE_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::MemberAdded],
         message: "{symbol} was added as a new enum member",
     };
 

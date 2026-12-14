@@ -18,4 +18,13 @@ fn marking_an_enum_non_exhaustive_is_breaking() {
         "sample_api::Repr",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "modifier.added"),
+            ("kind", "enum"),
+            ("name", "Repr"),
+            ("modifier", "non-exhaustive"),
+        ],
+    );
 }

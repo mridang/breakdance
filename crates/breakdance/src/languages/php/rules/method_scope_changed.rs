@@ -16,6 +16,7 @@ impl Compare for MethodScopeChanged {
         id: "METHOD_SCOPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded, Code::ModifierRemoved],
         message: "method {symbol} changed scope: {detail}",
     };
 

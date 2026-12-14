@@ -15,10 +15,11 @@ impl Compare for ParameterOrderChanged {
         id: "PARAMETER_ORDER_CHANGED",
         severity: Severity::Breaking,
         category: Category::Signature,
+        codes: &[Code::ParameterMoved],
         message: "parameter {detail} of {symbol} moved",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        PyChange::of(change).param_hits(ParamChange::moved)
+        PyChange::of(change).param_hits(Code::ParameterMoved, ParamChange::moved)
     }
 }

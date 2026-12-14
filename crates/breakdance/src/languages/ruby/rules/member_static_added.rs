@@ -18,10 +18,15 @@ impl Compare for MemberStaticAdded {
         id: "MEMBER_STATIC_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "public {kind} {symbol} became static",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        RubyChange::of(change).scope_changes("#")
+        RubyChange::of(change)
+            .scope_changes("#")
+            .into_iter()
+            .map(|hit| hit.modifier("static"))
+            .collect()
     }
 }

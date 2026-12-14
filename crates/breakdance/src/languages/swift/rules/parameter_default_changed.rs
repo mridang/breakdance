@@ -17,13 +17,21 @@ impl Compare for ParameterDefaultChanged {
         id: "PARAMETER_DEFAULT_CHANGED",
         severity: Severity::Breaking,
         category: Category::Value,
+        codes: &[Code::DefaultChanged],
         message: "public {symbol} parameter {name} default changed from {from} to {to}",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.param_hits(|param| {
             let (from, to) = (param.old.default_text()?, param.new.default_text()?);
-            (from != to).then(|| param.hit().with("from", from).with("to", to))
+            (from != to).then(|| {
+                param
+                    .hit()
+                    .parameter(param.new.name())
+                    .change(from, to)
+                    .with("from", from)
+                    .with("to", to)
+            })
         })
     }
 }

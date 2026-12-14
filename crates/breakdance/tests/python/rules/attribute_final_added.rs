@@ -16,7 +16,10 @@ fn a_class_attribute_that_gains_final_is_one_finding() {
     let findings = run(&AttributeFinalAdded, &with(&[]), &with(&["final"]));
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "pkg.C.a");
-    assert_eq!(findings[0].message, "attribute pkg.C.a became final");
+    assert_eq!(
+        findings[0].message,
+        "The field a is now final. Code that writes to it fails."
+    );
 }
 
 #[test]

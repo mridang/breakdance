@@ -21,9 +21,18 @@ fn a_variant_added_to_an_exhaustive_enum_is_breaking() {
         "sample_api::Repr",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "member.added"),
+            ("kind", "enum_case"),
+            ("name", "Z"),
+            ("owner", "sample_api::Repr"),
+        ],
+    );
     assert_eq!(
         found[0].message,
-        "public enum sample_api::Repr gained variant Z"
+        "sample_api::Repr has a new enum_case Z. Code that matches or builds every member fails."
     );
 }
 

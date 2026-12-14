@@ -15,11 +15,17 @@ impl Compare for TypeSupertypeRemoved {
         id: "TYPE_SUPERTYPE_REMOVED",
         severity: Severity::Breaking,
         category: Category::Supertype,
+        codes: &[Code::ParentRemoved],
         message: "{symbol} no longer inherits from {detail}",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         let py = PyChange::of(change);
-        py.hits(MemberPair::is_class, |pair| py.removed_bases(pair))
+        py.hits(MemberPair::is_class, |pair| {
+            py.removed_bases(pair)
+                .into_iter()
+                .map(|base| Hit::about(pair.new, base.clone()).before(base))
+                .collect()
+        })
     }
 }

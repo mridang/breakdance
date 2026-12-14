@@ -16,6 +16,7 @@ impl Compare for ConstantVisibilityNarrowed {
         id: "CONSTANT_VISIBILITY_NARROWED",
         severity: Severity::Breaking,
         category: Category::Narrowed,
+        codes: &[Code::AccessReduced],
         message: "constant {symbol} visibility reduced: {detail}",
     };
 

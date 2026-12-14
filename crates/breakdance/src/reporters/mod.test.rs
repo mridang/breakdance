@@ -1,6 +1,7 @@
 use super::*;
 use crate::check::report::Finding as LeakFinding;
 use crate::ir::rule::{Finding as IrFinding, Severity};
+use crate::ir::taxonomy::{Code, Facts};
 use std::cell::RefCell;
 
 /// Findings and renderings shared by the reporter tests.
@@ -18,6 +19,11 @@ impl Fixture {
             hint: Some("allow_external = [\"dep.*\"]".into()),
             file: None,
             line: None,
+            facts: {
+                let mut facts = Facts::new(Code::DependencyExposed, "method", "headers");
+                facts.after = Some("dep.Headers".into());
+                facts
+            },
         }
     }
 
@@ -32,6 +38,11 @@ impl Fixture {
             hint: None,
             file: None,
             line: None,
+            facts: {
+                let mut facts = Facts::new(Code::InternalExposed, "method", "peek");
+                facts.after = Some("demo.lib.Internals".into());
+                facts
+            },
         }
     }
 
@@ -53,6 +64,7 @@ impl Fixture {
             file: file.map(str::to_string),
             line,
             message: "public Function p.f was removed".into(),
+            facts: Facts::new(Code::DeclarationRemoved, "function", "f"),
         }
     }
 
@@ -65,6 +77,7 @@ impl Fixture {
             file: None,
             line: None,
             message: "public Function p.g changed its parameters".into(),
+            facts: Facts::new(Code::DeclarationRemoved, "function", "f"),
         }
     }
 }
@@ -280,13 +293,14 @@ fn a_report_turns_leaks_into_errors_without_a_location() {
         vec![Issue {
             rule: "dependency_leak".into(),
             level: Level::Error,
-            message: "public symbol demo.lib.Client#headers() exposes dep.Headers (origin: \
-                external); path: demo.lib.Client#headers() -> dep.Headers; allow it with: \
-                allow_external = [\"dep.*\"]"
+            message: "The public method headers now exposes dep.Headers from a dependency. Its \
+                changes can break your users. Path: demo.lib.Client#headers() -> dep.Headers; \
+                allow it with: allow_external = [\"dep.*\"]"
                 .into(),
             symbol: "demo.lib.Client#headers()".into(),
             file: None,
             line: None,
+            facts: Some(Fixture::dependency_leak().facts),
         }]
     );
 }

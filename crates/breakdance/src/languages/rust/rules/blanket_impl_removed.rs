@@ -4,6 +4,7 @@ use super::blanket_impl_added::missing;
 use super::facts::Extension;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public trait lost a blanket impl that the old version had.
 ///
@@ -20,6 +21,7 @@ impl Compare for BlanketImplRemoved {
         id: "BLANKET_IMPL_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::ParentRemoved],
         message: "public trait {symbol} lost blanket impl {detail}",
     };
 
@@ -32,7 +34,9 @@ impl Compare for BlanketImplRemoved {
                     &Extension::list(p.old, "blanket_implementors"),
                     &Extension::list(p.new, "blanket_implementors"),
                 );
-                removed.into_iter().map(move |text| Hit::about(p.new, text))
+                removed
+                    .into_iter()
+                    .map(move |text| Hit::about(p.new, text.clone()).before(text))
             })
             .collect()
     }

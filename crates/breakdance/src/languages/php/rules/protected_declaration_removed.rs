@@ -21,6 +21,7 @@ impl Compare for ProtectedDeclarationRemoved {
         id: "PROTECTED_DECLARATION_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::DeclarationRemoved],
         message: "protected {kind} {symbol} was removed",
     };
 

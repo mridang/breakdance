@@ -23,13 +23,6 @@ pub(crate) trait TypeScriptPair<'a> {
     /// Whether the old side carried the modifier and the new one does not.
     fn lost(self, modifier: Modifier) -> bool;
 
-    /// The group change as a reader sees it, `class -> interface`, when the group changed.
-    fn changed_group(self) -> Option<String>;
-
-    /// The change of the text `read` gives, such as the value or the declared type, as
-    /// `old -> new`, when both sides have one and they differ.
-    fn changed(self, read: fn(&Symbol) -> Option<&str>) -> Option<String>;
-
     /// The change of the declared type text `read` gives, as `old -> new`, when both sides have
     /// one and the types differ. Aliases are expanded on both sides, so a name and the type it
     /// stands for are the same type, and a type that only widens is still a change.
@@ -38,6 +31,20 @@ pub(crate) trait TypeScriptPair<'a> {
     /// The return type change as `old -> new`, when both sides declare one, they differ, and the
     /// new type is not assignable to the old one.
     fn changed_return(self) -> Option<String>;
+
+    /// The old and the new group word, when both sides have a group and the groups differ.
+    fn changed_group_texts(self) -> Option<(&'static str, &'static str)>;
+
+    /// The old and the new text `read` gives, when both sides have one and they differ.
+    fn changed_texts(self, read: fn(&Symbol) -> Option<&str>) -> Option<(&'a str, &'a str)>;
+
+    /// The old and the new declared type text `read` gives, when both sides have one and the types
+    /// differ, aliases expanded as `changed_type` expands them.
+    fn changed_type_texts(self, read: fn(&Symbol) -> Option<&str>) -> Option<(&'a str, &'a str)>;
+
+    /// The old and the new return type, when both sides declare one, they differ, and the new type
+    /// is not assignable to the old one.
+    fn changed_return_texts(self) -> Option<(&'a str, &'a str)>;
 
     /// The type aliases either side records, to expand names in the two type texts with.
     fn aliases(self) -> Lookup<'a>;
@@ -98,29 +105,39 @@ impl<'a> TypeScriptPair<'a> for SymbolPair<'a> {
         self.old.has(modifier) && !self.new.has(modifier)
     }
 
-    fn changed_group(self) -> Option<String> {
+    fn changed_group_texts(self) -> Option<(&'static str, &'static str)> {
         let (old, new) = (self.old.group(), self.new.group());
         let word = |group: Option<Group>| group.map_or("", Group::as_str);
-        (old != new).then(|| format!("{} -> {}", word(old), word(new)))
+        (old != new).then(|| (word(old), word(new)))
     }
 
-    fn changed(self, read: fn(&Symbol) -> Option<&str>) -> Option<String> {
+    fn changed_texts(self, read: fn(&Symbol) -> Option<&str>) -> Option<(&'a str, &'a str)> {
         let (old, new) = (read(self.old)?, read(self.new)?);
-        (old != new).then(|| format!("{old} -> {new}"))
+        (old != new).then_some((old, new))
     }
 
     fn changed_type(self, read: fn(&Symbol) -> Option<&str>) -> Option<String> {
+        self.changed_type_texts(read)
+            .map(|(old, new)| format!("{old} -> {new}"))
+    }
+
+    fn changed_type_texts(self, read: fn(&Symbol) -> Option<&str>) -> Option<(&'a str, &'a str)> {
         let (old, new) = (read(self.old)?, read(self.new)?);
         let aliases = self.aliases();
         let same = TypeText::new(old).assignable_with(&TypeText::new(new), &aliases)
             && TypeText::new(new).assignable_with(&TypeText::new(old), &aliases);
-        (old != new && !same).then(|| format!("{old} -> {new}"))
+        (old != new && !same).then_some((old, new))
     }
 
     fn changed_return(self) -> Option<String> {
+        self.changed_return_texts()
+            .map(|(old, new)| format!("{old} -> {new}"))
+    }
+
+    fn changed_return_texts(self) -> Option<(&'a str, &'a str)> {
         let (old, new) = (self.old.returns()?, self.new.returns()?);
         let narrowed = TypeText::new(new).assignable_with(&TypeText::new(old), &self.aliases());
-        (old != new && !narrowed).then(|| format!("{old} -> {new}"))
+        (old != new && !narrowed).then_some((old, new))
     }
 
     fn aliases(self) -> Lookup<'a> {

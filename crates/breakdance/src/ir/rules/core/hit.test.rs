@@ -4,11 +4,13 @@ use super::*;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::query::symbol_row::SymbolRow;
 use crate::ir::rules::core::side::Side;
+use crate::ir::taxonomy::Code;
 
 const SPEC: RuleSpec = RuleSpec {
     id: "OBJECT_KIND_CHANGED",
     severity: Severity::Breaking,
     category: Category::Kind,
+    codes: &[Code::DeclarationKindChanged],
     message: "{kind} {symbol} changed kind to {new_kind}{detail}",
 };
 
@@ -37,27 +39,33 @@ fn extra_placeholders_and_a_replaced_kind_fill_the_message() {
     let finding = Hit::at(&symbol())
         .with_kind("Interface".into())
         .with("new_kind", "Class")
+        .change("Class", "Interface")
         .into_finding(&SPEC);
     assert_eq!(
         finding.message,
-        "Interface pkg.Client changed kind to Class"
+        "Client changed kind from Class to Interface. Code that relies on the old kind fails."
     );
     assert_eq!(finding.line, Some(3));
 }
 
 #[test]
 fn an_unlocated_hit_has_no_file_or_line() {
-    let finding = Hit::at(&symbol()).unlocated().into_finding(&SPEC);
+    let finding = Hit::at(&symbol())
+        .unlocated()
+        .change("Class", "Interface")
+        .into_finding(&SPEC);
     assert_eq!((finding.file, finding.line), (None, None));
     assert_eq!(finding.symbol, "pkg.Client");
 }
 
 #[test]
 fn a_hit_without_extras_fills_only_kind_symbol_and_detail() {
-    let finding = Hit::about(&symbol(), "!".into()).into_finding(&SPEC);
+    let finding = Hit::about(&symbol(), "!".into())
+        .change("Class", "Interface")
+        .into_finding(&SPEC);
     assert_eq!(
         finding.message,
-        "Class pkg.Client changed kind to {new_kind}!"
+        "Client changed kind from Class to Interface. Code that relies on the old kind fails."
     );
 }
 
@@ -70,23 +78,25 @@ fn distinct_hits_are_sorted_by_detail_and_kept_once() {
     ]);
     let messages: Vec<String> = hits
         .into_iter()
-        .map(|hit| hit.into_finding(&SPEC).message)
+        .map(|hit| hit.change("Class", "Interface").into_finding(&SPEC).message)
         .collect();
     assert_eq!(
         messages,
         [
-            "Class pkg.Client changed kind to {new_kind}a",
-            "Class pkg.Client changed kind to {new_kind}b",
+            "Client changed kind from Class to Interface. Code that relies on the old kind fails.",
+            "Client changed kind from Class to Interface. Code that relies on the old kind fails.",
         ]
     );
 }
 
 #[test]
 fn a_named_hit_carries_the_symbol_name_as_its_detail() {
-    let finding = Hit::named(&symbol()).into_finding(&SPEC);
+    let finding = Hit::named(&symbol())
+        .change("Class", "Interface")
+        .into_finding(&SPEC);
     assert_eq!(
         finding.message,
-        "Class pkg.Client changed kind to {new_kind}Client"
+        "Client changed kind from Class to Interface. Code that relies on the old kind fails."
     );
 }
 
@@ -115,6 +125,7 @@ fn a_hit_located_elsewhere_keeps_its_symbol_and_takes_the_other_location() {
     );
     let finding = Hit::about(&symbol(), String::new())
         .located_at(&member)
+        .change("Class", "Interface")
         .into_finding(&SPEC);
     assert_eq!(finding.symbol, "pkg.Client");
     assert_eq!(finding.file.as_deref(), Some("Send.cs"));
@@ -131,14 +142,14 @@ fn first_per_detail_keeps_found_order_and_drops_a_repeated_symbol_and_detail() {
     ]);
     let messages: Vec<String> = hits
         .into_iter()
-        .map(|hit| hit.into_finding(&SPEC).message)
+        .map(|hit| hit.change("Class", "Interface").into_finding(&SPEC).message)
         .collect();
     assert_eq!(
         messages,
         [
-            "Class pkg.Client changed kind to {new_kind}b",
-            "Class pkg.Client changed kind to {new_kind}a",
-            "Class Client changed kind to {new_kind}a",
+            "Client changed kind from Class to Interface. Code that relies on the old kind fails.",
+            "Client changed kind from Class to Interface. Code that relies on the old kind fails.",
+            "Client changed kind from Class to Interface. Code that relies on the old kind fails.",
         ]
     );
 }
@@ -147,12 +158,13 @@ fn first_per_detail_keeps_found_order_and_drops_a_repeated_symbol_and_detail() {
 fn a_hit_with_another_symbol_name_keeps_its_kind_and_location() {
     let finding = Hit::at(&symbol())
         .with_symbol("Client.send")
+        .change("Class", "Interface")
         .into_finding(&SPEC);
     assert_eq!(finding.symbol, "Client.send");
     assert_eq!(finding.line, Some(3));
     assert_eq!(
         finding.message,
-        "Class Client.send changed kind to {new_kind}"
+        "Client changed kind from Class to Interface. Code that relies on the old kind fails."
     );
 }
 
@@ -193,7 +205,10 @@ fn change(old: Vec<Symbol>, new: Vec<Symbol>) -> Change {
 
 /// The file and line of the finding the hit becomes once it is placed in `change`.
 fn placed_at(hit: Hit, change: &Change) -> (Option<String>, Option<i64>) {
-    let finding = hit.placed(change).into_finding(&SPEC);
+    let finding = hit
+        .placed(change)
+        .change("Class", "Interface")
+        .into_finding(&SPEC);
     (finding.file, finding.line)
 }
 
@@ -204,12 +219,18 @@ fn a_hit_whose_symbol_still_exists_keeps_the_location_its_rule_gave_it() {
         vec![declared("C::m", Some("C"), Some("old.rs"), Some(1))],
         vec![declared("C::m", Some("C"), Some("new.rs"), Some(2))],
     );
-    let finding = Hit::at(&old).placed(&change).into_finding(&SPEC);
+    let finding = Hit::at(&old)
+        .placed(&change)
+        .change("Class", "Interface")
+        .into_finding(&SPEC);
     assert_eq!(
         (finding.file.as_deref(), finding.line),
         (Some("old.rs"), Some(1))
     );
-    assert_eq!(finding.message, "method C::m changed kind to {new_kind}");
+    assert_eq!(
+        finding.message,
+        "C::m changed kind from Class to Interface. Code that relies on the old kind fails."
+    );
 }
 
 #[test]
@@ -238,6 +259,7 @@ fn a_hit_on_a_removed_method_lands_on_its_class() {
     let finding = Hit::at(&old)
         .with_symbol("C.m")
         .placed(&change)
+        .change("Class", "Interface")
         .into_finding(&SPEC);
     assert_eq!(
         (finding.file.as_deref(), finding.line),

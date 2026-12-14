@@ -16,6 +16,16 @@ fn a_struct_becoming_an_enum_is_breaking() {
         "sample_api::shapes::Point",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "declaration.kind-changed"),
+            ("kind", "enum"),
+            ("name", "Point"),
+            ("before", "struct"),
+            ("after", "enum"),
+        ],
+    );
 }
 
 /// Benchmark case `semver_trick_self_referential`: `Example` is defined on the old side and

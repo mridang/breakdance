@@ -17,17 +17,15 @@ impl Compare for PropertyDefaultChanged {
         id: "PROPERTY_DEFAULT_CHANGED",
         severity: Severity::Breaking,
         category: Category::Value,
+        codes: &[Code::DefaultChanged],
         message: "property {symbol} default changed: {detail}",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         PhpChange::of(change).attribute_hits(SymbolKind::Property, |_, (_, old), (_, new)| {
             (!PhpChange::same_default(old, new)).then(|| {
-                format!(
-                    "{} -> {}",
-                    PhpChange::default_text(old),
-                    PhpChange::default_text(new)
-                )
+                let (before, after) = (PhpChange::default_text(old), PhpChange::default_text(new));
+                Graded::new(format!("{before} -> {after}")).change(before, after)
             })
         })
     }

@@ -10,4 +10,5 @@ pub(crate) use crate::ir::rule::{Category, Severity};
 pub(crate) use crate::ir::rules::core::{
     change::Change, compare::Compare, hit::Hit, side::Side, spec::RuleSpec, symbol::Symbol,
 };
+pub(super) use crate::ir::taxonomy::Code;
 pub(crate) use crate::ir::vocab::{Modifier, SymbolKind};

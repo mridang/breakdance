@@ -16,6 +16,7 @@ impl Compare for TraitToInterface {
         id: "TRAIT_TO_INTERFACE",
         severity: Severity::Breaking,
         category: Category::Kind,
+        codes: &[Code::DeclarationKindChanged],
         message: "trait {symbol} became an {detail}",
     };
 

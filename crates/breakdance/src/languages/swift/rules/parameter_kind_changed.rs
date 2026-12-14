@@ -19,6 +19,7 @@ impl Compare for ParameterKindChanged {
         id: "PARAMETER_KIND_CHANGED",
         severity: Severity::Breaking,
         category: Category::Signature,
+        codes: &[Code::ParameterPassingChanged],
         message: "public {symbol} parameter {name} changed kind from {from} to {to}",
     };
 
@@ -27,6 +28,8 @@ impl Compare for ParameterKindChanged {
             param.kind_changed().then(|| {
                 param
                     .hit()
+                    .parameter(param.new.name())
+                    .change(param.old.kind(), param.new.kind())
                     .with("from", param.old.kind())
                     .with("to", param.new.kind())
             })

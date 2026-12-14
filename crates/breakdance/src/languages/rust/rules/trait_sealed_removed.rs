@@ -3,6 +3,7 @@
 use super::facts::WrittenType;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public trait lost a crate-path supertrait whose name the old snapshot does not define.
 /// Reported for review.
@@ -20,6 +21,7 @@ impl Compare for TraitSealedRemoved {
         id: "TRAIT_SEALED_REMOVED",
         severity: Severity::Review,
         category: Category::Modifier,
+        codes: &[Code::ModifierRemoved],
         message: "public trait {symbol} lost sealing supertrait {detail}",
     };
 
@@ -32,7 +34,7 @@ impl Compare for TraitSealedRemoved {
                     .into_iter()
                     .map(WrittenType::new)
                     .filter(move |t| t.is_crate_path() && !change.old().has_name(t.name()))
-                    .map(move |t| Hit::about(p.new, t.text().to_string()))
+                    .map(move |t| Hit::about(p.new, t.text().to_string()).modifier("sealed"))
             })
             .collect()
     }

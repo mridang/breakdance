@@ -54,7 +54,10 @@ fn a_method_added_to_an_existing_interface_is_reported() {
     ]);
     assert_eq!(
         messages(old, new),
-        ["method Ns\\Store#flush() was added to an interface".to_string()]
+        [
+            "Ns\\Store now requires the method flush(). Every implementation must add it."
+                .to_string()
+        ]
     );
 }
 

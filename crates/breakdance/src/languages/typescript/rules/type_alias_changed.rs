@@ -16,14 +16,15 @@ impl Compare for TypeAliasChanged {
         id: "TYPE_ALIAS_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::TypeChanged],
         message: "{symbol} aliased type changed: {detail}",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.grouped_hits(|pair| {
-            pair.changed(Symbol::type_text)
+            pair.changed_type_texts(Symbol::type_text)
                 .filter(|_| pair.both_are(Group::TypeAlias))
-                .map(|detail| pair.new.hit(detail))
+                .map(|(old, new)| pair.new.hit(format!("{old} -> {new}")).change(old, new))
         })
     }
 }

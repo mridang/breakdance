@@ -17,6 +17,16 @@ fn a_return_type_changing_is_breaking() {
         "sample_api::leaks",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "return.type-changed"),
+            ("kind", "function"),
+            ("name", "leaks"),
+            ("before", "u8"),
+            ("after", "u16"),
+        ],
+    );
 }
 
 #[test]
@@ -32,9 +42,19 @@ fn a_function_that_gains_a_return_value_is_breaking() {
         "sample_api::leaks",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "return.type-changed"),
+            ("kind", "function"),
+            ("name", "leaks"),
+            ("before", "()"),
+            ("after", "u8"),
+        ],
+    );
     assert_eq!(
         found[0].message,
-        "public sample_api::leaks changed result type: from () to u8"
+        "The function leaks now returns u8, and returned nothing before. Code that calls it can fail."
     );
 }
 
@@ -50,6 +70,17 @@ fn a_trait_method_that_gains_a_return_value_is_breaking() {
         "RETURN_TYPE_CHANGED",
         "sample_api::Shape::area",
         Severity::Breaking,
+    );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "return.type-changed"),
+            ("kind", "method"),
+            ("name", "area"),
+            ("owner", "sample_api::Shape"),
+            ("before", "()"),
+            ("after", "u8"),
+        ],
     );
 }
 

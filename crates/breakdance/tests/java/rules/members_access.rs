@@ -2,6 +2,7 @@
 
 use super::builders::*;
 use super::support::*;
+use breakdance::ir::taxonomy::Code;
 use breakdance::languages::java::rules::member_visibility_narrowed::MemberVisibilityNarrowed;
 use breakdance::languages::java::rules::method_final_added::MethodFinalAdded;
 
@@ -118,4 +119,32 @@ fn an_inherited_protected_method_narrowed_in_its_superclass_is_reported_once() {
         reported(&run(&MemberVisibilityNarrowed, &old, &new)),
         ["p.B#m()"]
     );
+}
+
+#[test]
+fn a_method_that_becomes_final_reports_the_modifier_on_the_method() {
+    let old = snapshot(vec![container("public"), method("p.C#m()", "public", &[])]);
+    let new = snapshot(vec![
+        container("public"),
+        method("p.C#m()", "public", &["final"]),
+    ]);
+    let found = run(&MethodFinalAdded, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::ModifierAdded);
+    assert_eq!(facts.modifier.as_deref(), Some("final"));
+    assert_eq!(facts.kind, "method");
+    assert_eq!(facts.name, "m");
+    assert_eq!(facts.owner.as_deref(), Some(C));
+}
+
+#[test]
+fn a_member_that_narrows_reports_the_old_and_new_access() {
+    let old = snapshot(vec![container("public"), method("p.C#m()", "public", &[])]);
+    let new = snapshot(vec![container("public"), method("p.C#m()", "private", &[])]);
+    let found = run(&MemberVisibilityNarrowed, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::AccessReduced);
+    assert_eq!(facts.before.as_deref(), Some("public"));
+    assert_eq!(facts.after.as_deref(), Some("private"));
+    assert_eq!(facts.name, "m");
 }

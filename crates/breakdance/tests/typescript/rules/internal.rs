@@ -23,9 +23,15 @@ fn internal_marked_public_method_is_reported() {
     assert_eq!(findings[0].rule, "OBJECT_INTERNAL_ADDED");
     assert_eq!(findings[0].severity, Severity::Breaking);
     assert_eq!(findings[0].symbol, "Store.get");
+    assert_eq!(findings[0].facts.code, Code::AccessReduced);
+    assert_eq!(findings[0].facts.kind, "method");
+    assert_eq!(findings[0].facts.name, "get");
+    assert_eq!(findings[0].facts.owner.as_deref(), Some("Store"));
+    assert_eq!(findings[0].facts.before.as_deref(), Some("public"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("internal"));
     assert_eq!(
         findings[0].message,
-        "Method Store.get is now marked @internal"
+        "The method get changed from public to internal. Some outside code can no longer use it as before."
     );
 }
 
@@ -46,6 +52,11 @@ fn internal_marked_class_is_reported() {
     let findings = run(&ObjectInternalAdded, &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "Store");
+    assert_eq!(findings[0].facts.code, Code::AccessReduced);
+    assert_eq!(findings[0].facts.kind, "class");
+    assert_eq!(findings[0].facts.name, "Store");
+    assert_eq!(findings[0].facts.before.as_deref(), Some("public"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("internal"));
 }
 
 #[test]

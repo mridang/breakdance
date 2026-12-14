@@ -27,7 +27,7 @@ fn a_member_added_to_a_protocol_is_one_finding() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "pkg.P.close was added to protocol pkg.P"
+        "pkg.P now requires the method close. Every implementation must add it."
     );
 }
 
@@ -41,7 +41,7 @@ fn an_abstract_member_added_to_an_abc_is_one_finding() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "pkg.C.run was added to abstract base class pkg.C"
+        "pkg.C now requires the method run. Every implementation must add it."
     );
 }
 
@@ -60,4 +60,21 @@ fn a_member_added_to_a_plain_class_gives_no_finding() {
         member("pkg.C.run", Kind::Method, "pkg.C"),
     ]);
     assert!(run(&InterfaceMemberAdded, &old, &new).is_empty());
+}
+
+#[test]
+fn a_member_added_to_a_protocol_names_the_owner_the_kind_and_the_member() {
+    use breakdance::ir::taxonomy::Code;
+    let old = package(vec![protocol(), member("pkg.P.run", Kind::Method, "pkg.P")]);
+    let new = package(vec![
+        protocol(),
+        member("pkg.P.run", Kind::Method, "pkg.P"),
+        member("pkg.P.stop", Kind::Method, "pkg.P"),
+    ]);
+    let findings = run(&InterfaceMemberAdded, &old, &new);
+    let facts = &findings[0].facts;
+    assert_eq!(facts.code, Code::MemberRequirementAdded);
+    assert_eq!(facts.owner.as_deref(), Some("pkg.P"));
+    assert_eq!(facts.kind, "method");
+    assert_eq!(facts.name, "stop");
 }

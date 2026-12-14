@@ -14,10 +14,11 @@ impl Compare for ParameterKindChanged {
         id: "PARAMETER_KIND_CHANGED",
         severity: Severity::Breaking,
         category: Category::Signature,
+        codes: &[Code::ParameterPassingChanged],
         message: "parameter {detail} of {symbol} changed kind",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        PyChange::of(change).param_hits(ParamChange::kind_changed)
+        PyChange::of(change).param_hits(Code::ParameterPassingChanged, ParamChange::kind_changed)
     }
 }

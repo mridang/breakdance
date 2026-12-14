@@ -2,14 +2,15 @@
 
 use super::*;
 
-/// Each finding of one rule over two snapshots.
+/// Each finding of one rule over two snapshots. Every finding fills the fields its code needs and
+/// carries a code the rule declares.
 pub(crate) fn run(rule: &str, old: Vec<Symbol>, new: Vec<Symbol>) -> Vec<Finding> {
     let mut conn = Connection::open_in_memory().unwrap();
     let old_id = load(&mut conn, &snapshot(old)).unwrap();
     let new_id = load(&mut conn, &snapshot(new)).unwrap();
     let rules = rules();
     let found = rules.iter().find(|r| r.id() == rule).unwrap();
-    found
+    let findings = found
         .check(
             &conn,
             SnapshotPair {
@@ -17,7 +18,16 @@ pub(crate) fn run(rule: &str, old: Vec<Symbol>, new: Vec<Symbol>) -> Vec<Finding
                 new: new_id,
             },
         )
-        .unwrap()
+        .unwrap();
+    for finding in &findings {
+        assert!(
+            finding.facts.missing().is_empty(),
+            "{rule}: missing {:?}",
+            finding.facts.missing()
+        );
+        assert!(found.codes().contains(&finding.facts.code), "{rule}");
+    }
+    findings
 }
 
 /// A snapshot of the given symbols, for the PHP language.

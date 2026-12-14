@@ -20,20 +20,24 @@ impl Compare for ObjectVisibilityNarrowed {
         id: "OBJECT_VISIBILITY_NARROWED",
         severity: Severity::Breaking,
         category: Category::Narrowed,
+        codes: &[Code::AccessReduced],
         message: "{kind} {symbol} narrowed from {detail}",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.paired_hits(|pair| {
-            let detail = if pair.old.is_declared_public() {
-                (!pair.new.is_declared_public())
-                    .then(|| format!("public -> {}", pair.new.visibility_word()))
+            let narrowed = if pair.old.is_declared_public() {
+                (!pair.new.is_declared_public()).then(|| ("public", pair.new.visibility_word()))
             } else {
                 pair.new
                     .is_declared_private()
-                    .then(|| "protected -> private".to_string())
+                    .then_some(("protected", "private"))
             };
-            detail.map(|detail| pair.new.hit(detail))
+            narrowed.map(|(before, after)| {
+                pair.new
+                    .hit(format!("{before} -> {after}"))
+                    .change(before, after)
+            })
         })
     }
 }

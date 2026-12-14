@@ -15,15 +15,21 @@ impl Compare for ClassVisibilityNarrowed {
         id: "CLASS_VISIBILITY_NARROWED",
         severity: Severity::Breaking,
         category: Category::Narrowed,
+        codes: &[Code::AccessReduced],
         message: "{kind} {symbol} became less accessible",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         let old = change.old().public_symbols().filter(|old| old.is_type());
-        let found = old.filter(|old| {
-            let new = change.new().get(old.qualified());
-            new.is_some_and(|new| old.narrows_to(new))
+        let found = old.filter_map(|old| {
+            let new = change.new().get(old.qualified())?;
+            old.narrows_to(new).then_some(SymbolPair { old, new })
         });
-        change.report(found.collect())
+        fill_pairs(found.collect(), |hit, pair| {
+            hit.change(
+                pair.old.visibility_text().unwrap_or("(none)"),
+                pair.new.visibility_text().unwrap_or("(none)"),
+            )
+        })
     }
 }

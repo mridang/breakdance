@@ -17,15 +17,19 @@ impl Compare for ConstantValueChanged {
         id: "CONSTANT_VALUE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Value,
+        codes: &[Code::ValueChanged],
         message: "public {symbol} changed its raw value from {from} to {to}",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.pair_hits(|pair| {
             let (from, to) = pair.raw_value_change()?;
-            pair.new
-                .is_kind(SymbolKind::EnumMember)
-                .then(|| Hit::at(pair.new).with("from", from).with("to", to))
+            pair.new.is_kind(SymbolKind::EnumMember).then(|| {
+                Hit::at(pair.new)
+                    .change(from, to)
+                    .with("from", from)
+                    .with("to", to)
+            })
         })
     }
 }

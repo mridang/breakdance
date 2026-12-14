@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public struct, enum, union or type alias was newly marked `#[deprecated]`.
 /// Reported for review.
@@ -19,6 +20,7 @@ impl Compare for TypeDeprecationAdded {
         id: "TYPE_DEPRECATION_ADDED",
         severity: Severity::Review,
         category: Category::Deprecated,
+        codes: &[Code::DeclarationDeprecated],
         message: "public type {symbol} was marked deprecated",
     };
 

@@ -8,6 +8,7 @@ use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::side::Side;
 use crate::ir::rules::core::spec::RuleSpec;
 use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::taxonomy::Code;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Breaking rule: a public struct has a field name that two of its embedded structs both promote at
@@ -31,6 +32,7 @@ impl Compare for PromotedFieldAmbiguous {
         id: "PROMOTED_FIELD_AMBIGUOUS",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::MemberMadeAmbiguous],
         message: "public {symbol} has an ambiguous promoted field {detail}",
     };
 
@@ -45,7 +47,7 @@ impl Compare for PromotedFieldAmbiguous {
                 ambiguous_names(change.new(), pair.new)
                     .into_iter()
                     .filter(move |name| !before.contains(name))
-                    .map(move |name| Hit::about(pair.new, name))
+                    .map(move |name| Hit::about(pair.new, name.clone()).member_named("field", name))
                     .collect::<Vec<_>>()
             })
             .collect()

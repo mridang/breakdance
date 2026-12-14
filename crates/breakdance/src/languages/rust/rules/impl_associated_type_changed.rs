@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 use serde_json::Value;
 
 /// A type's impl of a public trait gives a different type for an associated type than it did before.
@@ -20,6 +21,7 @@ impl Compare for ImplAssociatedTypeChanged {
         id: "IMPL_ASSOCIATED_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::TypeChanged],
         message: "public {symbol} changed associated type {detail}",
     };
 
@@ -34,6 +36,8 @@ impl Compare for ImplAssociatedTypeChanged {
                     .into_iter()
                     .map(move |(name, before, after)| {
                         Hit::about(p.new, format!("{name} from {before} to {after}"))
+                            .member_named("associated type", name)
+                            .change(before, after)
                     })
             })
             .collect()

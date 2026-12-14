@@ -16,29 +16,37 @@ impl Compare for MethodFinalAdded {
         id: "METHOD_FINAL_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "public or protected method in {symbol} became final",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        let found = change.old().public_symbols().flat_map(|container| {
-            let name = container.qualified();
-            let after = change.new().members(name).into_iter();
-            let finals: HashSet<&str> = after
-                .filter(|now| now.is_kind(SymbolKind::Method) && now.has_modifier("final"))
-                .map(Member::signature)
-                .collect();
-            let before = change.old().members(name).into_iter().filter(|before| {
-                before.is_kind(SymbolKind::Method)
-                    && before.is_exposed()
-                    && !before.has_modifier("final")
-                    && finals.contains(before.signature())
-            });
-            let reported = before.map(|before| match before.parent() == Some(name) {
-                true => before,
-                false => container,
-            });
-            reported.collect::<Vec<_>>()
-        });
-        change.report(found.collect())
+        let mut reported = HashSet::new();
+        change
+            .old()
+            .public_symbols()
+            .flat_map(|container| {
+                let name = container.qualified();
+                let after = change.new().members(name).into_iter();
+                let finals: HashSet<&str> = after
+                    .filter(|now| now.is_kind(SymbolKind::Method) && now.has_modifier("final"))
+                    .map(Member::signature)
+                    .collect();
+                let before = change.old().members(name).into_iter().filter(|before| {
+                    before.is_kind(SymbolKind::Method)
+                        && before.is_exposed()
+                        && !before.has_modifier("final")
+                        && finals.contains(before.signature())
+                });
+                before
+                    .map(|before| match before.parent() == Some(name) {
+                        true => (before, Hit::at(before)),
+                        false => (container, Hit::at(container).member(before)),
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .filter(|(at, _)| reported.insert(at.qualified().to_string()))
+            .map(|(_, hit)| hit.modifier("final"))
+            .collect()
     }
 }

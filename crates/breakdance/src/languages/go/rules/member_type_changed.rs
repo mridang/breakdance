@@ -5,6 +5,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Breaking rule: a public non-callable symbol now has a different declared type, or a type alias
 /// became a defined type.
@@ -27,6 +28,7 @@ impl Compare for MemberTypeChanged {
         id: "MEMBER_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::TypeChanged],
         message: "public {symbol} changed type: {detail}",
     };
 
@@ -40,7 +42,20 @@ impl Compare for MemberTypeChanged {
                     && !pair.new.has_signature()
                     && (pair.type_changed() || pair.alias_became_defined())
             })
-            .map(|pair| Hit::about(pair.new, pair.type_transition()))
+            .map(|pair| {
+                let (before, after) = if pair.alias_became_defined() {
+                    (
+                        format!("alias of {}", pair.old.written_type()),
+                        format!("defined type {}", pair.new.written_type()),
+                    )
+                } else {
+                    (
+                        pair.old.written_type().to_string(),
+                        pair.new.written_type().to_string(),
+                    )
+                };
+                Hit::about(pair.new, pair.type_transition()).change(before, after)
+            })
             .collect()
     }
 }

@@ -15,12 +15,13 @@ impl Compare for FieldKindChanged {
         id: "FIELD_KIND_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "public field {symbol} became a read-only property",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         let dart = DartChange::of(change);
-        dart.hits(|pair| {
+        dart.facts_of(|pair| {
             let setter = format!("{}=", pair.new.qualified());
             let read_only = pair.old.is_kind(SymbolKind::Field)
                 && pair.new.is_kind(SymbolKind::Property)
@@ -28,7 +29,10 @@ impl Compare for FieldKindChanged {
                 && !pair.old.has_modifier("const")
                 && !pair.new.has_modifier("set")
                 && !dart.new().declares(&setter);
-            read_only.then(|| "field -> read-only property".to_string())
+            read_only.then(|| {
+                Hit::about(pair.new, "field -> read-only property".to_string())
+                    .modifier("read-only")
+            })
         })
     }
 }

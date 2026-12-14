@@ -15,6 +15,7 @@ impl Compare for AnnotationElementAdded {
         id: "ANNOTATION_ELEMENT_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::MemberAdded],
         message: "{kind} {symbol} gained a required element",
     };
 

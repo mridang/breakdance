@@ -23,8 +23,13 @@ fn a_removed_positional_parameter_is_a_finding() {
     let found = run("PARAMETER_DECLARATION_REMOVED", &old, &new);
     assert_eq!(
         messages(&found),
-        ["public Method Client#run lost parameter b"]
+        ["The parameter b of the method run was removed. Calls that pass it fail."]
     );
+    let fact = &found[0].facts;
+    assert_eq!(fact.code, Code::ParameterRemoved);
+    assert_eq!((fact.kind.as_str(), fact.name.as_str()), ("method", "run"));
+    assert_eq!(fact.owner.as_deref(), Some("Client"));
+    assert_eq!(fact.parameter.as_deref(), Some("b"));
 }
 
 #[test]
@@ -46,7 +51,7 @@ fn a_removed_keyword_parameter_is_a_finding() {
     )]);
     assert_eq!(
         messages(&run("PARAMETER_DECLARATION_REMOVED", &old, &new)),
-        ["public Method Client#run lost parameter retries"]
+        ["The parameter retries of the method run was removed. Calls that pass it fail."]
     );
 }
 

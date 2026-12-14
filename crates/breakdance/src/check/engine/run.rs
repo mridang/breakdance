@@ -4,6 +4,7 @@ use super::load::load;
 use crate::check::policy::Policy;
 use crate::check::report::{Finding, Locator, RULE_DEPENDENCY, RULE_INTERNAL};
 use crate::check::schema;
+use crate::ir::taxonomy::Code;
 use crate::model::Snapshot;
 use crate::store::db;
 use anyhow::Result;
@@ -32,6 +33,12 @@ pub fn check(snapshot: &Snapshot, policy: &Policy, all_reaching: bool) -> Result
             .map(|p| p.strip_prefix("ext:").unwrap_or(p).to_string())
             .collect();
         let exposed = text.unwrap_or_else(|| node.clone());
+        let code = if rule == "dependency_leak" {
+            Code::DependencyExposed
+        } else {
+            Code::InternalExposed
+        };
+        let facts = locator.facts(&seed, code, &exposed, &snapshot.package);
         let finding = if rule == "dependency_leak" {
             let id = (!node.starts_with("ext:")).then_some(node.as_str());
             Finding {
@@ -43,6 +50,7 @@ pub fn check(snapshot: &Snapshot, policy: &Policy, all_reaching: bool) -> Result
                 path,
                 file: None,
                 line: None,
+                facts,
             }
         } else {
             Finding {
@@ -54,6 +62,7 @@ pub fn check(snapshot: &Snapshot, policy: &Policy, all_reaching: bool) -> Result
                 hint: None,
                 file: None,
                 line: None,
+                facts,
             }
         };
         findings.push(finding.located_by(&locator));

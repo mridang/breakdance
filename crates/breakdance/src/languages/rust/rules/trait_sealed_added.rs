@@ -3,6 +3,7 @@
 use super::facts::WrittenType;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public trait gained a supertrait written as a crate path whose name the new snapshot does not
 /// define, so only the crate itself can implement the trait.
@@ -20,6 +21,7 @@ impl Compare for TraitSealedAdded {
         id: "TRAIT_SEALED_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "public trait {symbol} became sealed by supertrait {detail}",
     };
 
@@ -32,7 +34,7 @@ impl Compare for TraitSealedAdded {
                     .into_iter()
                     .map(WrittenType::new)
                     .filter(move |t| t.is_crate_path() && !change.new().has_name(t.name()))
-                    .map(move |t| Hit::about(p.new, t.text().to_string()))
+                    .map(move |t| Hit::about(p.new, t.text().to_string()).modifier("sealed"))
             })
             .collect()
     }

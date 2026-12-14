@@ -5,7 +5,7 @@ use crate::common::*;
 use breakdance::ir::rule::Severity;
 
 #[test]
-fn a_constant_changing_its_value_is_reported_for_review() {
+fn a_constant_changing_its_value_is_breaking() {
     let mut old = sample();
     symbol_mut(&mut old, "sample_api::MAX").value = Some("1".into());
     let mut new = old.clone();
@@ -15,6 +15,16 @@ fn a_constant_changing_its_value_is_reported_for_review() {
         &found,
         "CONSTANT_VALUE_CHANGED",
         "sample_api::MAX",
-        Severity::Review,
+        Severity::Breaking,
+    );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "value.changed"),
+            ("kind", "constant"),
+            ("name", "MAX"),
+            ("before", "1"),
+            ("after", "2"),
+        ],
     );
 }

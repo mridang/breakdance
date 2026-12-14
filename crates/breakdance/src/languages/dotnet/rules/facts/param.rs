@@ -14,6 +14,9 @@ pub(crate) trait Passing {
     /// Whether the parameter's kind differs from `other`'s and one of them is passed by
     /// reference.
     fn changed_passing(&self, other: &Param) -> bool;
+
+    /// The way the parameter is passed, as a finding words it.
+    fn passing_word(&self) -> &'static str;
 }
 
 impl Passing for Param {
@@ -27,5 +30,14 @@ impl Passing for Param {
 
     fn changed_passing(&self, other: &Param) -> bool {
         self.kind() != other.kind() && (self.is_by_ref() || other.is_by_ref())
+    }
+
+    fn passing_word(&self) -> &'static str {
+        match self.kind() {
+            "by_ref" => "by reference",
+            "out" => "out",
+            "variadic" => "params",
+            _ => "by value",
+        }
     }
 }

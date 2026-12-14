@@ -23,6 +23,17 @@ fn ir_check_prints_the_ir_json_array_of_findings() {
             "file": "client.go",
             "line": 12,
             "message": "public Function p.f was removed",
+            "change": "declaration.removed",
+            "impact": "callers",
+            "package": null,
+            "namespace": null,
+            "owner": null,
+            "kind": "function",
+            "name": "f",
+            "parameter": null,
+            "modifier": null,
+            "before": null,
+            "after": null,
         }])
     );
 }

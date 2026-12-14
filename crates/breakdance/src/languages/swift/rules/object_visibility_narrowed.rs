@@ -18,10 +18,14 @@ impl Compare for ObjectVisibilityNarrowed {
         id: "OBJECT_VISIBILITY_NARROWED",
         severity: Severity::Breaking,
         category: Category::Narrowed,
+        codes: &[Code::AccessReduced],
         message: "public {kind} {symbol} narrowed from open to public",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed(|pair| pair.lost_modifier("open"))
+        change.changed(|pair| {
+            pair.lost_modifier("open")
+                .then(|| Hit::at(pair.new).change("open", "public"))
+        })
     }
 }

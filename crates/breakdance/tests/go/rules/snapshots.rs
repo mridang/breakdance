@@ -2,6 +2,7 @@
 
 use super::*;
 use breakdance::ir::rule::{Finding, SnapshotPair};
+use breakdance::ir::taxonomy::Code;
 use rusqlite::Connection;
 
 /// Builds the package symbol that every test snapshot starts with.
@@ -29,6 +30,24 @@ pub fn make_snapshot(symbols: Vec<ModelSymbol>) -> Snapshot {
     }
 }
 
+/// Asserts that every finding carries the fields its code needs, and that its code is one the
+/// rule declares.
+pub fn assert_facts(codes: &[Code], findings: &[Finding]) {
+    for finding in findings {
+        assert!(
+            finding.facts.missing().is_empty(),
+            "{}: missing facts {:?}",
+            finding.rule,
+            finding.facts.missing()
+        );
+        assert!(
+            codes.contains(&finding.facts.code),
+            "{}: undeclared code",
+            finding.rule
+        );
+    }
+}
+
 /// Loads two snapshots into an in-memory IR and runs the rule with the given id over them.
 pub fn run(id: &str, old: &Snapshot, new: &Snapshot) -> Vec<Finding> {
     let mut conn = Connection::open_in_memory().unwrap();
@@ -38,12 +57,15 @@ pub fn run(id: &str, old: &Snapshot, new: &Snapshot) -> Vec<Finding> {
         .into_iter()
         .find(|r| r.id() == id)
         .unwrap_or_else(|| panic!("no rule {id}"));
-    rule.check(
-        &conn,
-        SnapshotPair {
-            old: old_id,
-            new: new_id,
-        },
-    )
-    .unwrap()
+    let findings = rule
+        .check(
+            &conn,
+            SnapshotPair {
+                old: old_id,
+                new: new_id,
+            },
+        )
+        .unwrap();
+    assert_facts(rule.codes(), &findings);
+    findings
 }

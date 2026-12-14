@@ -9,8 +9,18 @@ fn a_changed_superclass_is_a_finding() {
     let found = run("CLASS_SUPERCLASS_CHANGED", &old, &new);
     assert_eq!(
         messages(&found),
-        ["public Class Client changed its superclass from Base to Other"]
+        [
+            "The class Client changed its parent types from Base to Other. Code that uses the old parent fails."
+        ]
     );
+    let fact = &found[0].facts;
+    assert_eq!(fact.code, Code::ParentChanged);
+    assert_eq!(
+        (fact.kind.as_str(), fact.name.as_str()),
+        ("class", "Client")
+    );
+    assert_eq!(fact.before.as_deref(), Some("Base"));
+    assert_eq!(fact.after.as_deref(), Some("Other"));
 }
 
 #[test]
@@ -19,7 +29,12 @@ fn a_removed_superclass_is_a_finding() {
     let new = snapshot(vec![class("Client", None)]);
     let found = run("CLASS_SUPERCLASS_CHANGED", &old, &new);
     assert_eq!(found.len(), 1);
-    assert!(found[0].message.ends_with("from Base to none"));
+    assert_eq!(
+        found[0].message,
+        "The class Client no longer extends or implements Base. Code that uses it that way fails."
+    );
+    assert_eq!(found[0].facts.code, Code::ParentRemoved);
+    assert_eq!(found[0].facts.before.as_deref(), Some("Base"));
 }
 
 #[test]

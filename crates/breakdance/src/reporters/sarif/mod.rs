@@ -1,6 +1,7 @@
 //! The SARIF reporter: a SARIF 2.1.0 log with one run, for GitHub code scanning and other tools.
 
 use super::{Issue, Report, Reporter};
+use crate::ir::taxonomy::Facts;
 use anyhow::Result;
 use serde::Serialize;
 use std::{collections::BTreeSet, io::Write};
@@ -100,6 +101,8 @@ struct ResultEntry<'a> {
     message: Text<'a>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     locations: Vec<Location<'a>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    properties: Option<serde_json::Map<String, serde_json::Value>>,
 }
 
 impl<'a> ResultEntry<'a> {
@@ -118,6 +121,7 @@ impl<'a> ResultEntry<'a> {
                 text: &issue.message,
             },
             locations,
+            properties: issue.facts.as_ref().map(Facts::json),
         }
     }
 }

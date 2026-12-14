@@ -18,6 +18,7 @@ impl Compare for ObjectKindChanged {
         id: "OBJECT_KIND_CHANGED",
         severity: Severity::Breaking,
         category: Category::Kind,
+        codes: &[Code::DeclarationKindChanged],
         message: "public {symbol} changed kind from {from} to {to}",
     };
 
@@ -25,6 +26,7 @@ impl Compare for ObjectKindChanged {
         change.pair_hits(|pair| {
             pair.kind_changed().then(|| {
                 Hit::at(pair.new)
+                    .change(pair.old.display_kind(), pair.new.display_kind())
                     .with("from", pair.old.display_kind())
                     .with("to", pair.new.display_kind())
             })

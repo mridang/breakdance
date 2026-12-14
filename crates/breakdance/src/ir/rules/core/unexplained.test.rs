@@ -71,7 +71,9 @@ fn a_changed_type_no_rule_reported_is_breaking() {
     let new = vec![symbol("Phase", "type_alias", None, Some("\"verify\""))];
     assert_eq!(
         changes(old, new, &[]),
-        vec!["type_alias Phase type changed: \"verify\" | \"prepare\" -> \"verify\""]
+        vec![
+            "The type of the type_alias Phase changed from \"verify\" | \"prepare\" to \"verify\". Code that expects \"verify\" | \"prepare\" fails."
+        ]
     );
 }
 
@@ -130,7 +132,7 @@ fn a_removed_symbol_no_rule_reported_is_breaking_once() {
     ];
     assert_eq!(
         changes(old, Vec::new(), &[]),
-        vec!["interface Config was removed"]
+        vec!["The interface Config was removed. Code that uses it fails."]
     );
 }
 
@@ -156,7 +158,7 @@ fn an_added_required_parameter_is_breaking() {
     let new = vec![with_params("f", "function", None, None, two)];
     assert_eq!(
         changes(old, new, &[]),
-        vec!["function f parameter b: number was added"]
+        vec!["The function f has a new parameter b. Calls written for the old signature can fail."]
     );
 }
 

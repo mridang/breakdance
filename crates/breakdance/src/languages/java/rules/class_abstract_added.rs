@@ -14,10 +14,15 @@ impl Compare for ClassAbstractAdded {
         id: "CLASS_ABSTRACT_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "public {kind} {symbol} became abstract",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_types(SymbolKind::Class, |pair| pair.gained_modifier("abstract"))
+        change.changed_types(
+            SymbolKind::Class,
+            |pair| pair.gained_modifier("abstract"),
+            |hit, _| hit.modifier("abstract"),
+        )
     }
 }

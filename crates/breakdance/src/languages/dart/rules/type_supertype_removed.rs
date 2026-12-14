@@ -14,11 +14,12 @@ impl Compare for TypeSupertypeRemoved {
         id: "TYPE_SUPERTYPE_REMOVED",
         severity: Severity::Breaking,
         category: Category::Supertype,
+        codes: &[Code::ParentRemoved],
         message: "public {symbol} no longer has the supertype {detail}",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        DartChange::of(change).hits(|pair| {
+        DartChange::of(change).facts_of(|pair| {
             let kept = |text: &String| {
                 let after = pair.new.shape().supertypes();
                 after.iter().any(|(_, t)| t == text)
@@ -29,7 +30,7 @@ impl Compare for TypeSupertypeRemoved {
                 .iter()
                 .map(|(_, text)| text)
                 .filter(|text| !kept(text))
-                .cloned()
+                .map(|text| Hit::about(pair.new, text.clone()).before(text.clone()))
                 .collect::<Vec<_>>()
         })
     }

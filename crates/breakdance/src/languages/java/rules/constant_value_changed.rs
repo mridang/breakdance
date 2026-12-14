@@ -14,12 +14,22 @@ impl Compare for ConstantValueChanged {
         id: "CONSTANT_VALUE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Value,
+        codes: &[Code::ValueChanged],
         message: "{kind} {symbol} changed constant value",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_members(&[SymbolKind::Constant], |pair| {
-            matches!((pair.old.value_text(), pair.new.value_text()), (Some(a), Some(b)) if a != b)
-        })
+        change.changed_members(
+            &[SymbolKind::Constant],
+            |pair| {
+                matches!((pair.old.value_text(), pair.new.value_text()), (Some(a), Some(b)) if a != b)
+            },
+            |hit, pair| {
+                hit.change(
+                    pair.old.value_text().unwrap_or("(none)"),
+                    pair.new.value_text().unwrap_or("(none)"),
+                )
+            },
+        )
     }
 }

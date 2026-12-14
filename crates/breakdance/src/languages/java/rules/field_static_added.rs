@@ -13,10 +13,15 @@ impl Compare for FieldStaticAdded {
         id: "FIELD_STATIC_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "{kind} {symbol} became static",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_members(&[SymbolKind::Field], |pair| pair.gained_modifier("static"))
+        change.changed_members(
+            &[SymbolKind::Field],
+            |pair| pair.gained_modifier("static"),
+            |hit, _| hit.modifier("static"),
+        )
     }
 }

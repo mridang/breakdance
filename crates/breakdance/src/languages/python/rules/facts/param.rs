@@ -2,7 +2,43 @@
 //! function.
 
 use super::annotation::Annotation;
+use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::param::Param;
+use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::taxonomy::Code;
+
+/// One detail a parameter rule reports: the text its message shows, the parameter it is about and
+/// the old and new values of the change, when the change has them.
+pub(crate) struct ParamDetail {
+    /// The text the finding's message shows for the detail.
+    pub(crate) detail: String,
+    /// The parameter the detail is about.
+    pub(crate) parameter: String,
+    /// The old and the new value, for a change that has them.
+    pub(crate) change: Option<(String, String)>,
+}
+
+impl ParamDetail {
+    /// A detail about the parameter `name` alone.
+    fn named(name: &str) -> Self {
+        Self {
+            detail: name.to_string(),
+            parameter: name.to_string(),
+            change: None,
+        }
+    }
+
+    /// The hit at `symbol` that reports this detail under `code`.
+    pub(crate) fn hit(self, symbol: &Symbol, code: Code) -> Hit {
+        let hit = Hit::about(symbol, self.detail)
+            .code(code)
+            .parameter(self.parameter);
+        match self.change {
+            Some((before, after)) => hit.change(before, after),
+            None => hit,
+        }
+    }
+}
 
 /// The parameter lists of a function pair. Each method returns one detail per parameter the rule
 /// reports: a name, or `name: old -> new`. A parameter's kind is Griffe's name for it:
@@ -28,7 +64,7 @@ impl<'a> ParamChange<'a> {
 
     /// Old parameters that are gone and that no `*args` or `**kwargs` of the new one absorbs. An
     /// unknown kind may be positional-only, which `*args` absorbs, so it is absorbed by `*args`.
-    pub(crate) fn removed(&self) -> Vec<String> {
+    pub(crate) fn removed(&self) -> Vec<ParamDetail> {
         let absorbed = |o: &Param| match Self::kind(o) {
             "keyword_only" => self.kwargs,
             "positional_only" | "unknown" => self.args,
@@ -38,30 +74,36 @@ impl<'a> ParamChange<'a> {
         self.old
             .iter()
             .filter(|o| Self::named(self.new, o.name()).next().is_none() && !absorbed(o))
-            .map(|o| o.name().to_string())
+            .map(|o| ParamDetail::named(o.name()))
             .collect()
     }
 
     /// Positional parameters whose index changed. An unknown kind is positional or
     /// positional-only, so it counts as positional.
-    pub(crate) fn moved(&self) -> Vec<String> {
+    pub(crate) fn moved(&self) -> Vec<ParamDetail> {
         let positional =
             |p: &Param| matches!(Self::kind(p), "positional" | "positional_only" | "unknown");
         self.details(|o, n| {
             let (from, to) = (o.position(), n.position());
-            (positional(o) && positional(n) && from != to)
-                .then(|| format!("{}: position {from} -> {to}", o.name()))
+            (positional(o) && positional(n) && from != to).then(|| ParamDetail {
+                detail: format!("{}: position {from} -> {to}", o.name()),
+                parameter: o.name().to_string(),
+                change: Some((from.to_string(), to.to_string())),
+            })
         })
     }
 
     /// Parameters whose kind changed in one of Griffe's incompatible directions. A new parameter
     /// of an unknown kind is never compared, since it may be either of two kinds. An old one of an
     /// unknown kind is compared only in the directions that break whichever kind it has.
-    pub(crate) fn kind_changed(&self) -> Vec<String> {
+    pub(crate) fn kind_changed(&self) -> Vec<ParamDetail> {
         self.details(|o, n| {
             let (from, to) = (Self::kind(o), Self::kind(n));
-            self.kind_breaks(o, n)
-                .then(|| format!("{}: {from} -> {to}", o.name()))
+            self.kind_breaks(o, n).then(|| ParamDetail {
+                detail: format!("{}: {from} -> {to}", o.name()),
+                parameter: o.name().to_string(),
+                change: Some((from.to_string(), to.to_string())),
+            })
         })
     }
 
@@ -109,26 +151,35 @@ impl<'a> ParamChange<'a> {
     }
 
     /// Optional in the old function, required in the new one.
-    pub(crate) fn became_required(&self) -> Vec<String> {
+    pub(crate) fn became_required(&self) -> Vec<ParamDetail> {
         self.old
             .iter()
             .filter(|o| {
                 o.is_optional() && Self::named(self.new, o.name()).any(|n| !n.is_optional())
             })
-            .map(|o| o.name().to_string())
+            .map(|o| ParamDetail::named(o.name()))
             .collect()
     }
 
     /// Optional in both, neither variadic, with a different default text.
-    pub(crate) fn default_changed(&self) -> Vec<String> {
+    pub(crate) fn default_changed(&self) -> Vec<ParamDetail> {
         let plain = |p: &Param| {
             p.is_optional() && !matches!(Self::kind(p), "variadic" | "keyword_variadic")
         };
         self.details(|o, n| {
             let (before, after) = (o.default_text(), n.default_text());
-            (plain(o) && plain(n) && before != after).then(|| {
-                let (before, after) = (before.unwrap_or(""), after.unwrap_or(""));
-                format!("{}: {before} -> {after}", o.name())
+            (plain(o) && plain(n) && before != after).then(|| ParamDetail {
+                detail: format!(
+                    "{}: {} -> {}",
+                    o.name(),
+                    before.unwrap_or(""),
+                    after.unwrap_or("")
+                ),
+                parameter: o.name().to_string(),
+                change: Some((
+                    before.unwrap_or("(none)").to_string(),
+                    after.unwrap_or("(none)").to_string(),
+                )),
             })
         })
     }
@@ -136,26 +187,30 @@ impl<'a> ParamChange<'a> {
     /// Annotated in both with different annotation text. Widening to `| None`, `Optional[...]` or
     /// a union that keeps the old members keeps every argument the old annotation accepted, so it
     /// is not reported.
-    pub(crate) fn type_changed(&self) -> Vec<String> {
+    pub(crate) fn type_changed(&self) -> Vec<ParamDetail> {
         self.details(|o, n| {
             let (from, to) = (o.type_text()?, n.type_text()?);
             let change = Annotation::between(from, to)?;
             let widened = change.widens() || change.widens_union();
-            (!widened).then(|| format!("{}: {from} -> {to}", o.name()))
+            (!widened).then(|| ParamDetail {
+                detail: format!("{}: {from} -> {to}", o.name()),
+                parameter: o.name().to_string(),
+                change: Some((from.to_string(), to.to_string())),
+            })
         })
     }
 
     /// Required new parameters whose name did not exist before.
-    pub(crate) fn added_required(&self) -> Vec<String> {
+    pub(crate) fn added_required(&self) -> Vec<ParamDetail> {
         self.new
             .iter()
             .filter(|n| !n.is_optional() && Self::named(self.old, n.name()).next().is_none())
-            .map(|n| n.name().to_string())
+            .map(|n| ParamDetail::named(n.name()))
             .collect()
     }
 
     /// The details `grade` reports on each old parameter and every new parameter of its name.
-    fn details(&self, grade: impl Fn(&Param, &Param) -> Option<String>) -> Vec<String> {
+    fn details(&self, grade: impl Fn(&Param, &Param) -> Option<ParamDetail>) -> Vec<ParamDetail> {
         self.old
             .iter()
             .flat_map(|o| Self::named(self.new, o.name()).filter_map(|n| grade(o, n)))

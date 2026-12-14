@@ -14,6 +14,7 @@ impl Compare for EnumConstantRemoved {
         id: "ENUM_CONSTANT_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::DeclarationRemoved],
         message: "{kind} {symbol} was removed",
     };
 

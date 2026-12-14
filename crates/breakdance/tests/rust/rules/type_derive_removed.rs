@@ -18,4 +18,13 @@ fn a_struct_losing_a_derived_trait_is_breaking() {
         "sample_api::shapes::Point",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "parent.removed"),
+            ("kind", "struct"),
+            ("name", "Point"),
+            ("before", "Clone"),
+        ],
+    );
 }

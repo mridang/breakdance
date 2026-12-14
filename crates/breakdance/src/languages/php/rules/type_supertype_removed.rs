@@ -18,6 +18,7 @@ impl Compare for TypeSupertypeRemoved {
         id: "TYPE_SUPERTYPE_REMOVED",
         severity: Severity::Breaking,
         category: Category::Supertype,
+        codes: &[Code::ParentRemoved],
         message: "{symbol} no longer has the ancestor {detail}",
     };
 
@@ -38,6 +39,7 @@ impl Compare for TypeSupertypeRemoved {
                 .ancestors(name)
                 .into_iter()
                 .filter(|ancestor| !kept.contains(change.old().key_of(ancestor).as_ref()))
+                .map(|ancestor| Graded::new(ancestor.clone()).before(ancestor))
                 .collect()
         })
     }

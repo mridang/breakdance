@@ -17,10 +17,11 @@ impl Compare for ConstantValueRemoved {
         id: "CONSTANT_VALUE_REMOVED",
         severity: Severity::Breaking,
         category: Category::Value,
+        codes: &[Code::ValueRemoved],
         message: "{kind} {symbol} is no longer a compile-time constant",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.lost_constants()
+        change.lost_constants(|hit, pair| hit.before(pair.old.value_text().unwrap_or("(none)")))
     }
 }

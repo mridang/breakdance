@@ -50,6 +50,10 @@ impl fmt::Display for Annotation<'_> {
             Level::Error => "error",
             Level::Warning | Level::Note => "warning",
         };
+        let title = issue.facts.as_ref().map_or_else(
+            || issue.rule.clone(),
+            |facts| format!("{} {}", facts.code.as_str(), facts.name),
+        );
         let properties: Vec<String> = [
             issue
                 .file
@@ -60,7 +64,7 @@ impl fmt::Display for Annotation<'_> {
                 .as_ref()
                 .and(issue.line)
                 .map(|line| format!("line={line}")),
-            Some(format!("title={}", Annotation::escape(&issue.rule, true))),
+            Some(format!("title={}", Annotation::escape(&title, true))),
         ]
         .into_iter()
         .flatten()

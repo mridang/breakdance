@@ -6,6 +6,8 @@ use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::param::Param;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::taxonomy::Code;
 
 /// Breaking rule: a parameter of a public function or method has a different type in the new
 /// snapshot, matched by its position.
@@ -31,6 +33,7 @@ impl Compare for ParameterTypeChanged {
         id: "PARAMETER_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ParameterTypeChanged, Code::ParameterPassingChanged],
         message: "public {symbol} changed parameter {detail}",
     };
 
@@ -46,8 +49,7 @@ impl Compare for ParameterTypeChanged {
                     .filter_map(move |param| {
                         pair.new
                             .parameter_at(param.position())
-                            .and_then(|counterpart| Self::changed(param, counterpart))
-                            .map(|detail| Hit::about(pair.new, detail))
+                            .and_then(|counterpart| Self::changed(pair.new, param, counterpart))
                     })
                     .collect::<Vec<_>>()
             })
@@ -56,18 +58,31 @@ impl Compare for ParameterTypeChanged {
 }
 
 impl ParameterTypeChanged {
-    /// The detail of the change from `param` to its counterpart: the type change when the written
-    /// type differs, otherwise the change of passing (positional to variadic and back).
-    fn changed(param: &Param, counterpart: &Param) -> Option<String> {
+    /// The hit for the change from `param` to its counterpart in `symbol`: the type change when the
+    /// written type differs, otherwise the change of passing (positional to variadic and back).
+    fn changed(symbol: &Symbol, param: &Param, counterpart: &Param) -> Option<Hit> {
         if param.type_differs_from(counterpart) {
-            Some(param.change_detail(counterpart))
+            Some(
+                Hit::about(symbol, param.change_detail(counterpart))
+                    .code(Code::ParameterTypeChanged)
+                    .parameter(param.name())
+                    .change(param.written_type(), counterpart.written_type()),
+            )
         } else if param.kind() != counterpart.kind() {
-            Some(format!(
-                "{}: {} -> {}",
-                param.name(),
-                param.kind(),
-                counterpart.kind()
-            ))
+            Some(
+                Hit::about(
+                    symbol,
+                    format!(
+                        "{}: {} -> {}",
+                        param.name(),
+                        param.kind(),
+                        counterpart.kind()
+                    ),
+                )
+                .code(Code::ParameterPassingChanged)
+                .parameter(param.name())
+                .change(param.kind(), counterpart.kind()),
+            )
         } else {
             None
         }

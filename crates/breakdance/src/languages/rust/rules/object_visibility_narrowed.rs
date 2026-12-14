@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 use crate::ir::vocab::Visibility;
 
 /// A public item became crate-visible only, from `pub` to `pub(crate)`.
@@ -18,6 +19,7 @@ impl Compare for ObjectVisibilityNarrowed {
         id: "OBJECT_VISIBILITY_NARROWED",
         severity: Severity::Breaking,
         category: Category::Narrowed,
+        codes: &[Code::AccessReduced],
         message: "public {symbol} was narrowed to {detail}",
     };
 
@@ -27,7 +29,7 @@ impl Compare for ObjectVisibilityNarrowed {
             .public_symbols()
             .filter_map(|old| change.new().get(old.qualified()))
             .filter(|new| new.visibility() == Some(Visibility::Internal))
-            .map(|new| Hit::about(new, "pub(crate)".to_string()))
+            .map(|new| Hit::about(new, "pub(crate)".to_string()).change("pub", "pub(crate)"))
             .collect()
     }
 }

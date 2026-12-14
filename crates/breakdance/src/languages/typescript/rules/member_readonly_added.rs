@@ -14,13 +14,14 @@ impl Compare for MemberReadonlyAdded {
         id: "MEMBER_READONLY_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::ModifierAdded],
         message: "{symbol} became readonly",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.grouped_hits(|pair| {
             (pair.both_are(Group::Property) && pair.gained(Modifier::Readonly))
-                .then(|| pair.new.hit("readonly"))
+                .then(|| pair.new.hit("readonly").modifier("read-only"))
         })
     }
 }

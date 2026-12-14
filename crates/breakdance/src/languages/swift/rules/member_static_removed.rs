@@ -16,12 +16,14 @@ impl Compare for MemberStaticRemoved {
         id: "MEMBER_STATIC_REMOVED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierRemoved],
         message: "public {symbol} became an instance member",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.changed(|pair| {
-            pair.new.is_method_or_property() && pair.old.is_static() && !pair.new.is_static()
+            (pair.new.is_method_or_property() && pair.old.is_static() && !pair.new.is_static())
+                .then(|| Hit::at(pair.new).modifier("static"))
         })
     }
 }

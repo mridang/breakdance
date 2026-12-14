@@ -14,6 +14,7 @@ impl Compare for EnumMemberValueChanged {
         id: "ENUM_MEMBER_VALUE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Value,
+        codes: &[Code::ValueChanged],
         message: "enum member {symbol} changed value: {detail}",
     };
 
@@ -23,7 +24,8 @@ impl Compare for EnumMemberValueChanged {
             .into_iter()
             .filter_map(|pair| {
                 let (from, to) = (pair.old.value()?, pair.new.value()?);
-                Literal::changed(from, to).then(|| Hit::about(pair.new, format!("{from} -> {to}")))
+                Literal::changed(from, to)
+                    .then(|| Hit::about(pair.new, format!("{from} -> {to}")).change(from, to))
             })
             .collect()
     }

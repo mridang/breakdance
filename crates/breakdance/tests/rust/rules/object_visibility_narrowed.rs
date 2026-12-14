@@ -16,4 +16,14 @@ fn a_public_function_made_crate_only_is_breaking() {
         "sample_api::leaks",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "access.reduced"),
+            ("kind", "function"),
+            ("name", "leaks"),
+            ("before", "pub"),
+            ("after", "pub(crate)"),
+        ],
+    );
 }

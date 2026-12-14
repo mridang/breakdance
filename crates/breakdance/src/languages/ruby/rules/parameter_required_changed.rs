@@ -16,6 +16,7 @@ impl Compare for ParameterRequiredChanged {
         id: "PARAMETER_REQUIRED_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ParameterMadeRequired],
         message: "public {kind} {symbol} parameter {param} became required",
     };
 
@@ -23,7 +24,11 @@ impl Compare for ParameterRequiredChanged {
         RubyChange::of(change).callable_hits(|pair| {
             let pairs = pair.same_named().into_iter();
             let required = pairs.filter(|(o, n)| o.is_optional() && !n.is_optional());
-            required.map(move |(o, _)| RubyChange::hit(pair).with("param", o.name()))
+            required.map(move |(o, _)| {
+                RubyChange::hit(pair)
+                    .with("param", o.name())
+                    .parameter(o.name())
+            })
         })
     }
 }

@@ -19,14 +19,16 @@ impl Compare for ClassFinalAdded {
         id: "CLASS_FINAL_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "public {symbol} became final",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.changed(|pair| {
-            pair.new.is_kind(SymbolKind::Class)
+            (pair.new.is_kind(SymbolKind::Class)
                 && pair.old.is_open()
-                && pair.gained_modifier("final")
+                && pair.gained_modifier("final"))
+            .then(|| Hit::at(pair.new).modifier("final"))
         })
     }
 }

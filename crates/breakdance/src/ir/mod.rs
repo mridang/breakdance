@@ -10,4 +10,5 @@ pub mod render;
 pub mod rule;
 pub mod rules;
 pub mod schema;
+pub mod taxonomy;
 pub mod vocab;

@@ -3,6 +3,7 @@
 use super::facts::WrittenType;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public trait lost a supertrait it had.
 ///
@@ -19,6 +20,7 @@ impl Compare for TraitSupertraitRemoved {
         id: "TRAIT_SUPERTRAIT_REMOVED",
         severity: Severity::Breaking,
         category: Category::Supertype,
+        codes: &[Code::ParentRemoved],
         message: "public trait {symbol} lost supertrait {detail}",
     };
 
@@ -29,7 +31,7 @@ impl Compare for TraitSupertraitRemoved {
             .flat_map(|p| {
                 p.lost_relations("extends", WrittenType::key)
                     .into_iter()
-                    .map(move |text| Hit::about(p.new, text.to_string()))
+                    .map(move |text| Hit::about(p.new, text.to_string()).before(text))
             })
             .collect()
     }

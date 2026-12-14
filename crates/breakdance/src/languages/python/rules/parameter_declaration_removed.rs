@@ -15,10 +15,11 @@ impl Compare for ParameterDeclarationRemoved {
         id: "PARAMETER_DECLARATION_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::ParameterRemoved],
         message: "parameter {detail} was removed from {symbol}",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        PyChange::of(change).param_hits(ParamChange::removed)
+        PyChange::of(change).param_hits(Code::ParameterRemoved, ParamChange::removed)
     }
 }

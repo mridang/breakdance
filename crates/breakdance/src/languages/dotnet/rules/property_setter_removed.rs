@@ -7,6 +7,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Catches a property whose public or protected setter is removed or made private.
 ///
@@ -23,10 +24,16 @@ impl Compare for PropertySetterRemoved {
         id: "PROPERTY_SETTER_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::ModifierAdded],
         message: "{kind} {symbol} lost its setter",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_pairs(|pair| pair.old.has_api_setter() && !pair.new.has_api_setter())
+        change
+            .api_pairs()
+            .into_iter()
+            .filter(|pair| pair.old.has_api_setter() && !pair.new.has_api_setter())
+            .map(|pair| Hit::at(pair.new).modifier("read-only"))
+            .collect()
     }
 }

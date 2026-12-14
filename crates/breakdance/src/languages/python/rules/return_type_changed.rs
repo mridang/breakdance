@@ -18,17 +18,22 @@ impl Compare for ReturnTypeChanged {
         id: "RETURN_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ReturnTypeChanged],
         message: "return type of {symbol} changed: {detail}",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         PyChange::of(change).hits(MemberPair::is_function, |pair| {
             match (pair.old.returns(), pair.new.returns()) {
-                (Some(old), None) => Some(format!("{old} -> (none)")),
+                (Some(old), None) => {
+                    vec![Hit::about(pair.new, format!("{old} -> (none)")).change(old, "(none)")]
+                }
                 (Some(old), Some(new)) => Annotation::between(old, new)
                     .filter(|change| !change.narrows())
-                    .map(|_| format!("{old} -> {new}")),
-                (None, _) => None,
+                    .map_or_else(Vec::new, |_| {
+                        vec![Hit::about(pair.new, format!("{old} -> {new}")).change(old, new)]
+                    }),
+                (None, _) => vec![],
             }
         })
     }

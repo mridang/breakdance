@@ -17,6 +17,7 @@ impl Compare for GenericConstraintAdded {
         id: "GENERIC_CONSTRAINT_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::TypeGenericsChanged],
         message: "public {kind} {symbol} type parameter {name} gained constraint {bound}",
     };
 
@@ -24,7 +25,12 @@ impl Compare for GenericConstraintAdded {
         change.pair_hits(|pair| {
             pair.gained_bounds_by_name()
                 .into_iter()
-                .map(move |(name, bound)| Hit::at(pair.new).with("name", name).with("bound", bound))
+                .map(move |(name, bound)| {
+                    Hit::at(pair.new)
+                        .change("(none)", format!("{name}: {bound}"))
+                        .with("name", name)
+                        .with("bound", bound)
+                })
         })
     }
 }

@@ -17,6 +17,7 @@ impl Compare for PropertyInternalAdded {
         id: "PROPERTY_INTERNAL_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::AccessReduced],
         message: "{symbol} became {detail}",
     };
 

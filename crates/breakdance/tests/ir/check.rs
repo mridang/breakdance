@@ -42,7 +42,7 @@ fn a_removed_public_symbol_is_one_breaking_finding_and_exit_1() {
         "{}",
         lines[0]
     );
-    assert!(lines[0].ends_with("public Function example.com/lib.NewClient was removed"));
+    assert!(lines[0].ends_with("The function NewClient was removed. Code that uses it fails."));
 }
 
 #[test]

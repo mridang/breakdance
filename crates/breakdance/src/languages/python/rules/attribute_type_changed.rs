@@ -14,6 +14,7 @@ impl Compare for AttributeTypeChanged {
         id: "ATTRIBUTE_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::TypeChanged],
         message: "attribute {symbol} changed type: {detail}",
     };
 
@@ -25,7 +26,8 @@ impl Compare for AttributeTypeChanged {
             .filter_map(|pair| {
                 let (from, to) = (pair.old.type_text()?, pair.new.type_text()?);
                 let change = Annotation::between(from, to)?;
-                (!change.widens()).then(|| Hit::about(pair.new, format!("{from} -> {to}")))
+                (!change.widens())
+                    .then(|| Hit::about(pair.new, format!("{from} -> {to}")).change(from, to))
             })
             .collect()
     }

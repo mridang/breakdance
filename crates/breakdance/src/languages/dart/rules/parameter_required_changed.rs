@@ -13,13 +13,15 @@ impl Compare for ParameterRequiredChanged {
         id: "PARAMETER_REQUIRED_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ParameterMadeRequired],
         message: "public {symbol} made the parameter {detail} required",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        DartChange::of(change).param_hits(|o, n| {
+        DartChange::of(change).param_facts(|pair, o, n| {
             let same = o.position() == n.position() && o.name() == n.name();
-            (same && o.is_optional() && !n.is_optional()).then(|| n.name().to_string())
+            (same && o.is_optional() && !n.is_optional())
+                .then(|| Hit::about(pair.new, n.name().to_string()).parameter(n.name()))
         })
     }
 }

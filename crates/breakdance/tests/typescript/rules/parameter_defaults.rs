@@ -15,9 +15,16 @@ fn parameter_changed_default_reports_the_old_and_new_default() {
     };
     let findings = run(&ParameterDefaultChanged, &call("1"), &call("2"));
     assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].facts.code, Code::DefaultChanged);
+    assert_eq!(findings[0].facts.kind, "method");
+    assert_eq!(findings[0].facts.name, "send");
+    assert_eq!(findings[0].facts.owner.as_deref(), Some("Client"));
+    assert_eq!(findings[0].facts.parameter.as_deref(), Some("retries"));
+    assert_eq!(findings[0].facts.before.as_deref(), Some("1"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("2"));
     assert_eq!(
         findings[0].message,
-        "Client.send parameter default changed: retries: 1 -> 2"
+        "The default of retries in the method send changed from 1 to 2. Calls that omit it behave differently."
     );
 }
 
@@ -33,8 +40,14 @@ fn parameter_changed_kind_reports_a_fixed_parameter_made_rest() {
     rest.signature.as_mut().unwrap().params[0].kind = ModelParamKind::Variadic;
     let findings = run(&ParameterKindChanged, &old, &client(rest));
     assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].facts.code, Code::ParameterPassingChanged);
+    assert_eq!(findings[0].facts.kind, "method");
+    assert_eq!(findings[0].facts.name, "send");
+    assert_eq!(findings[0].facts.parameter.as_deref(), Some("items"));
+    assert_eq!(findings[0].facts.before.as_deref(), Some("positional"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("variadic"));
     assert_eq!(
         findings[0].message,
-        "Client.send parameter items changed kind"
+        "The parameter items of the method send is now passed as variadic, not positional. Calls written for the old form can fail."
     );
 }

@@ -1,7 +1,9 @@
 //! Whether a method binds its receiver: the scope a method is compared by.
 
 use super::py_change::MemberPair;
+use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::taxonomy::Code;
 
 /// What a method binds its first argument to. A method is instance-bound unless it is a
 /// `staticmethod` (modifier `static`) or a `classmethod` (the adapter keeps that word as a raw
@@ -29,11 +31,25 @@ impl Scope {
         }
     }
 
-    /// The scope change of a method pair as `old -> new`, when the scope changed and `wanted`
-    /// accepts the new scope.
-    pub(crate) fn change(pair: &MemberPair<'_>, wanted: fn(Scope) -> bool) -> Option<String> {
+    /// The hit of a method pair whose scope changed, when `wanted` accepts the new scope. The hit
+    /// names the modifier the change adds or removes: `static` when the static word appears or
+    /// goes, `classmethod` for a change between an instance and a classmethod. Its before and
+    /// after are the scope words.
+    pub(crate) fn change(pair: &MemberPair<'_>, wanted: fn(Scope) -> bool) -> Option<Hit> {
         let (old, new) = (Scope::of(pair.old), Scope::of(pair.new));
-        (old != new && wanted(new)).then(|| format!("{} -> {}", old.word(), new.word()))
+        (old != new && wanted(new)).then(|| {
+            let (code, modifier) = match (old, new) {
+                (_, Scope::Static) => (Code::ModifierAdded, "static"),
+                (Scope::Static, _) => (Code::ModifierRemoved, "static"),
+                (Scope::Instance, _) => (Code::ModifierAdded, "classmethod"),
+                _ => (Code::ModifierRemoved, "classmethod"),
+            };
+            let (before, after) = (old.word(), new.word());
+            Hit::about(pair.new, format!("{before} -> {after}"))
+                .code(code)
+                .modifier(modifier)
+                .change(before, after)
+        })
     }
 
     /// The word a finding prints for the scope.

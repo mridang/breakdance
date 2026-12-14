@@ -19,8 +19,14 @@ fn return_changed_type_reports_the_old_and_new_text() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "Box.size return type changed: string -> number"
+        "The method size now returns number, not string. Code that expects string fails."
     );
+    assert_eq!(findings[0].facts.code, Code::ReturnTypeChanged);
+    assert_eq!(findings[0].facts.kind, "method");
+    assert_eq!(findings[0].facts.name, "size");
+    assert_eq!(findings[0].facts.owner.as_deref(), Some("Box"));
+    assert_eq!(findings[0].facts.before.as_deref(), Some("string"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("number"));
 }
 
 #[test]

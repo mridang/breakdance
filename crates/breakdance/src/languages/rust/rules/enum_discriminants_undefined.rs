@@ -3,6 +3,7 @@
 use super::facts::Discriminants;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public enum that had defined discriminants no longer does.
 ///
@@ -22,6 +23,7 @@ impl Compare for EnumDiscriminantsUndefined {
         id: "ENUM_DISCRIMINANTS_UNDEFINED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ValueRemoved],
         message: "public {symbol} lost defined discriminants: {detail}",
     };
 
@@ -33,8 +35,14 @@ impl Compare for EnumDiscriminantsUndefined {
                 let before = Discriminants::of(change.old(), p.old);
                 let after = Discriminants::of(change.new(), p.new);
                 let causes = after.causes();
+                let values = before.values();
+                let values = if values.is_empty() {
+                    "(implicit)".to_string()
+                } else {
+                    values
+                };
                 (before.defined() && !causes.is_empty())
-                    .then(|| Hit::about(p.new, causes.join(", ")))
+                    .then(|| Hit::about(p.new, causes.join(", ")).before(values))
             })
             .collect()
     }

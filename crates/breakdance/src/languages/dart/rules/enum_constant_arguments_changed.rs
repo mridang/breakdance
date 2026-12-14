@@ -18,16 +18,19 @@ impl Compare for EnumConstantArgumentsChanged {
         id: "ENUM_CONSTANT_ARGUMENTS_CHANGED",
         severity: Severity::Breaking,
         category: Category::Value,
+        codes: &[Code::ValueChanged],
         message: "public {symbol} changed its constructor arguments",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        DartChange::of(change).hits(|pair| {
-            let changed = matches!(
-                (pair.old.value_text(), pair.new.value_text()),
-                (Some(o), Some(n)) if o != n
-            );
-            (pair.new.is_kind(SymbolKind::EnumMember) && changed).then(|| "arguments".to_string())
+        DartChange::of(change).facts_of(|pair| {
+            let member = pair.new.is_kind(SymbolKind::EnumMember);
+            match (pair.old.value_text(), pair.new.value_text()) {
+                (Some(o), Some(n)) if member && o != n => {
+                    Some(Hit::about(pair.new, "arguments".to_string()).change(o, n))
+                }
+                _ => None,
+            }
         })
     }
 }

@@ -13,10 +13,20 @@ impl Compare for FieldTypeChanged {
         id: "FIELD_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::TypeChanged],
         message: "{kind} {symbol} changed type",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_members(&FIELDS, |pair| pair.type_changed())
+        change.changed_members(
+            &FIELDS,
+            |pair| pair.type_changed(),
+            |hit, pair| {
+                hit.change(
+                    pair.old.type_text().unwrap_or("(none)"),
+                    pair.new.type_text().unwrap_or("(none)"),
+                )
+            },
+        )
     }
 }

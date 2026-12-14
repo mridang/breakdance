@@ -5,6 +5,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Breaking rule: a public function or method has more parameters in the new snapshot.
 ///
@@ -26,6 +27,7 @@ impl Compare for ParameterRequiredAdded {
         id: "PARAMETER_REQUIRED_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::ParameterAdded],
         message: "public {symbol} added required parameter {detail}",
     };
 
@@ -38,8 +40,14 @@ impl Compare for ParameterRequiredAdded {
                     && pair.new.params().len() > pair.old.params().len()
             })
             .map(|pair| {
-                let detail = pair.new.describe_params_from(pair.old.params().len());
-                Hit::about(pair.new, detail)
+                let from = pair.old.params().len();
+                let detail = pair.new.describe_params_from(from);
+                let added = pair.new.params()[from..]
+                    .iter()
+                    .map(|param| param.name())
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                Hit::about(pair.new, detail).parameter(added)
             })
             .collect()
     }

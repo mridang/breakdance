@@ -14,12 +14,15 @@ impl Compare for MethodNowAbstract {
         id: "METHOD_NOW_ABSTRACT",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "{kind} {symbol} became abstract",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_members(&[SymbolKind::Method], |pair| {
-            pair.gained_modifier("abstract")
-        })
+        change.changed_members(
+            &[SymbolKind::Method],
+            |pair| pair.gained_modifier("abstract"),
+            |hit, _| hit.modifier("abstract"),
+        )
     }
 }

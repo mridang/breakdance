@@ -30,7 +30,8 @@ pub fn fixture() -> Snapshot {
     serde_json::from_str(FIXTURE).unwrap()
 }
 
-/// Loads both sides into one database and runs every .NET rule.
+/// Loads both sides into one database and runs every .NET rule. Every finding must fill the
+/// fields its change code needs, and its code must be one the rule declares.
 pub fn run(old: &Snapshot, new: &Snapshot) -> Vec<Finding> {
     let mut conn = Connection::open_in_memory().unwrap();
     let pair = SnapshotPair {
@@ -39,7 +40,26 @@ pub fn run(old: &Snapshot, new: &Snapshot) -> Vec<Finding> {
     };
     rules()
         .iter()
-        .flat_map(|rule| rule.check(&conn, pair).unwrap())
+        .flat_map(|rule| {
+            let codes = rule.codes();
+            rule.check(&conn, pair)
+                .unwrap()
+                .into_iter()
+                .inspect(move |finding| {
+                    assert!(
+                        finding.facts.missing().is_empty(),
+                        "{} lacks {:?}",
+                        finding.rule,
+                        finding.facts.missing()
+                    );
+                    assert!(
+                        codes.contains(&finding.facts.code),
+                        "{} reports {:?}, which it does not declare",
+                        finding.rule,
+                        finding.facts.code
+                    );
+                })
+        })
         .collect()
 }
 

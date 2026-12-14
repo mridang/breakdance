@@ -75,14 +75,25 @@ pub fn run(rule: &impl Rule, old: &Snapshot, new: &Snapshot) -> Vec<Finding> {
     let mut conn = Connection::open_in_memory().unwrap();
     let old_id = load(&mut conn, old).unwrap();
     let new_id = load(&mut conn, new).unwrap();
-    rule.check(
-        &conn,
-        SnapshotPair {
-            old: old_id,
-            new: new_id,
-        },
-    )
-    .unwrap()
+    let findings = rule
+        .check(
+            &conn,
+            SnapshotPair {
+                old: old_id,
+                new: new_id,
+            },
+        )
+        .unwrap();
+    for finding in &findings {
+        assert!(
+            finding.facts.missing().is_empty(),
+            "{}: missing {:?}",
+            rule.id(),
+            finding.facts.missing()
+        );
+        assert!(rule.codes().contains(&finding.facts.code), "{}", rule.id());
+    }
+    findings
 }
 
 pub use super::snapshots::{alias, base, without};

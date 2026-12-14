@@ -58,6 +58,7 @@ const SPEC: RuleSpec = RuleSpec {
     id: "METHOD_THROWS_REMOVED",
     severity: Severity::Breaking,
     category: Category::Removed,
+    codes: &[Code::ErrorRemoved],
     message: "{kind} {symbol} {detail}",
 };
 
@@ -89,6 +90,10 @@ impl Rule for MethodThrowsRemoved {
         SPEC.message
     }
 
+    fn codes(&self) -> &'static [Code] {
+        SPEC.codes
+    }
+
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
         let change = Change::load(conn, pair)?;
         let before = thrown_by_symbol(conn, pair.old)?;
@@ -112,7 +117,7 @@ impl Rule for MethodThrowsRemoved {
                         let detail = format!(
                             "no longer throws {exception}, so a caller that catches it stops compiling"
                         );
-                        Hit::about(pair.old, detail)
+                        Hit::about(pair.old, detail).before(exception)
                     })
                     .collect::<Vec<_>>()
             })

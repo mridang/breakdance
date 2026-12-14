@@ -6,6 +6,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 use crate::ir::vocab::SymbolKind;
 
 /// Catches a field that gains the `readonly` modifier.
@@ -22,12 +23,16 @@ impl Compare for MemberReadonlyAdded {
         id: "MEMBER_READONLY_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::ModifierAdded],
         message: "{kind} {symbol} became readonly",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_pairs(|pair| {
-            pair.new.is_kind(SymbolKind::Field) && pair.gained_modifier("readonly")
-        })
+        change
+            .api_pairs()
+            .into_iter()
+            .filter(|pair| pair.new.is_kind(SymbolKind::Field) && pair.gained_modifier("readonly"))
+            .map(|pair| Hit::at(pair.new).modifier("read-only"))
+            .collect()
     }
 }

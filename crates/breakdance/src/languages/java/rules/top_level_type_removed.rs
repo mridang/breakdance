@@ -15,6 +15,7 @@ impl Compare for TopLevelTypeRemoved {
         id: "TOP_LEVEL_TYPE_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::DeclarationRemoved],
         message: "public {kind} {symbol} was removed",
     };
 

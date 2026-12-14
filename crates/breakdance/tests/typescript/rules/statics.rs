@@ -11,7 +11,15 @@ fn member_became_static_reports_the_property() {
     x.modifiers.push("static".into());
     let findings = run(&MemberStaticAdded, &old, &snapshot(vec![class("Point"), x]));
     assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0].message, "Point.x became static");
+    assert_eq!(
+        findings[0].message,
+        "The property x is now static. Code that uses it through an instance can fail."
+    );
+    assert_eq!(findings[0].facts.code, Code::ModifierAdded);
+    assert_eq!(findings[0].facts.kind, "property");
+    assert_eq!(findings[0].facts.name, "x");
+    assert_eq!(findings[0].facts.owner.as_deref(), Some("Point"));
+    assert_eq!(findings[0].facts.modifier.as_deref(), Some("static"));
 }
 
 #[test]
@@ -22,5 +30,13 @@ fn member_became_instance_reports_the_static_member_that_lost_static() {
     let new = snapshot(vec![class("Point"), property("Point", "x", false, false)]);
     let findings = run(&MemberStaticRemoved, &old, &new);
     assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0].message, "Point.x became an instance member");
+    assert_eq!(
+        findings[0].message,
+        "The property x is no longer static. Code that depends on it being static fails."
+    );
+    assert_eq!(findings[0].facts.code, Code::ModifierRemoved);
+    assert_eq!(findings[0].facts.kind, "property");
+    assert_eq!(findings[0].facts.name, "x");
+    assert_eq!(findings[0].facts.owner.as_deref(), Some("Point"));
+    assert_eq!(findings[0].facts.modifier.as_deref(), Some("static"));
 }

@@ -14,6 +14,7 @@ impl Compare for AttributeFinalAdded {
         id: "ATTRIBUTE_FINAL_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "attribute {symbol} became final",
     };
 
@@ -23,7 +24,7 @@ impl Compare for AttributeFinalAdded {
             .into_iter()
             .filter(|pair| pair.is_attribute() && py.in_class(pair))
             .filter(|pair| !pair.old.has_modifier("final") && pair.new.has_modifier("final"))
-            .map(|pair| Hit::named(pair.new))
+            .map(|pair| Hit::named(pair.new).modifier("final"))
             .collect()
     }
 }

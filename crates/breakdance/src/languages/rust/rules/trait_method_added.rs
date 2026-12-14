@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A method without a default body was added to a public trait.
 ///
@@ -17,6 +18,7 @@ impl Compare for TraitMethodAdded {
         id: "TRAIT_METHOD_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::MemberRequirementAdded],
         message: "public trait {symbol} gained required method {detail}",
     };
 

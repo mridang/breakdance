@@ -4,6 +4,7 @@ use super::facts::{Transition, same_written};
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// The result a callable yields, as the snapshot spells it. A callable with no written return type
 /// yields `()`. An async callable yields the future of its written result, `impl Future<Output =
@@ -89,6 +90,7 @@ impl Compare for ReturnTypeChanged {
         id: "RETURN_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ReturnTypeChanged],
         message: "public {symbol} changed result type: {detail}",
     };
 
@@ -99,7 +101,7 @@ impl Compare for ReturnTypeChanged {
             .filter_map(|p| {
                 let (before, after) = Self::compared(p.old, p.new)?;
                 Transition::between(None, Some(&before), Some(&after))
-                    .map(|t| Hit::about(p.new, t.describe()))
+                    .map(|t| Hit::about(p.new, t.describe()).change(t.before(), t.after()))
             })
             .collect()
     }

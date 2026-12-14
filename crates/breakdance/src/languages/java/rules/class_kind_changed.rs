@@ -15,6 +15,7 @@ impl Compare for ClassKindChanged {
         id: "CLASS_KIND_CHANGED",
         severity: Severity::Breaking,
         category: Category::Kind,
+        codes: &[Code::DeclarationKindChanged],
         message: "public {kind} {symbol} changed to another kind of type",
     };
 
@@ -24,6 +25,8 @@ impl Compare for ClassKindChanged {
             let (old, new) = (pair.old, pair.new);
             old.is_type() && new.is_type() && !old.shares_kind(new, &TYPES)
         });
-        change.report(found.map(|pair| pair.old).collect())
+        fill_pairs(found.collect(), |hit, pair| {
+            hit.change(pair.old.source_kind(), pair.new.source_kind())
+        })
     }
 }

@@ -16,12 +16,14 @@ impl Compare for DiscardableResultRemoved {
         id: "DISCARDABLE_RESULT_REMOVED",
         severity: Severity::Review,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "public {kind} {symbol} lost @discardableResult",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.callable_hits(|pair| {
-            (pair.old.is_discardable() && !pair.new.is_discardable()).then(|| Hit::at(pair.new))
+            (pair.old.is_discardable() && !pair.new.is_discardable())
+                .then(|| Hit::at(pair.new).modifier("must-use"))
         })
     }
 }

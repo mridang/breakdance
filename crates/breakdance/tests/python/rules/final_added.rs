@@ -20,7 +20,10 @@ fn a_class_that_gains_final_is_one_finding() {
     let findings = run(&ClassFinalAdded, &with(&[], &[]), &with(&["final"], &[]));
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "pkg.C");
-    assert_eq!(findings[0].message, "class pkg.C became final");
+    assert_eq!(
+        findings[0].message,
+        "The class C is now final. Code that extends or overrides it fails."
+    );
 }
 
 #[test]
@@ -38,7 +41,10 @@ fn a_method_that_gains_final_is_one_finding() {
     let findings = run(&MethodFinalAdded, &with(&[], &[]), &with(&[], &["final"]));
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "pkg.C.m");
-    assert_eq!(findings[0].message, "method pkg.C.m became final");
+    assert_eq!(
+        findings[0].message,
+        "The method m is now final. Code that extends or overrides it fails."
+    );
 }
 
 #[test]
@@ -49,4 +55,15 @@ fn a_method_already_final_gives_no_finding() {
         &with(&[], &["final"]),
     );
     assert!(findings.is_empty());
+}
+
+#[test]
+fn final_findings_name_the_final_modifier() {
+    use breakdance::ir::taxonomy::Code;
+    let class_findings = run(&ClassFinalAdded, &with(&[], &[]), &with(&["final"], &[]));
+    assert_eq!(class_findings[0].facts.code, Code::ModifierAdded);
+    assert_eq!(class_findings[0].facts.modifier.as_deref(), Some("final"));
+    let method_findings = run(&MethodFinalAdded, &with(&[], &[]), &with(&[], &["final"]));
+    assert_eq!(method_findings[0].facts.code, Code::ModifierAdded);
+    assert_eq!(method_findings[0].facts.modifier.as_deref(), Some("final"));
 }

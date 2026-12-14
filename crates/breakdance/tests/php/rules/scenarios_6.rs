@@ -16,14 +16,14 @@ pub(crate) fn scenarios_6() -> Vec<Scenario> {
             ))],
             vec![callable("A", "m", Vis::Public, vec![], None)],
             "A::m",
-            "return of A::m changed by-reference: by-reference -> by-value",
+            "The method A::m changed how it returns its result, from by-reference to by-value. Code that relies on the old form fails.",
         ),
         (
             "RETURN_TYPE_CHANGED",
             vec![callable("A", "m", Vis::Public, vec![], Some("int"))],
             vec![callable("A", "m", Vis::Public, vec![], Some("string"))],
             "A::m",
-            "return type of A::m changed: int -> string",
+            "The method A::m now returns string, not int. Code that expects int fails.",
         ),
         (
             "METHOD_ABSTRACT_ADDED",
@@ -34,7 +34,7 @@ pub(crate) fn scenarios_6() -> Vec<Scenario> {
                 s
             }],
             "A::m",
-            "method A::m became abstract",
+            "The method A::m is now abstract. Code that creates or calls it directly fails, and subclasses must implement it.",
         ),
         (
             "PARAMETER_DECLARATION_REMOVED",
@@ -56,7 +56,7 @@ pub(crate) fn scenarios_6() -> Vec<Scenario> {
                 None,
             )],
             "A::m",
-            "parameter of A::m removed: x",
+            "The parameter x of the method A::m was removed. Calls that pass it fail.",
         ),
         (
             "PARAMETER_REQUIRED_ADDED",
@@ -78,7 +78,7 @@ pub(crate) fn scenarios_6() -> Vec<Scenario> {
                 None,
             )],
             "A::m",
-            "required parameter added to A::m: y",
+            "The method A::m has a new parameter y. Calls written for the old signature can fail.",
         ),
     ]
 }

@@ -19,6 +19,7 @@ mod tests;
 
 use crate::check::report::Finding as LeakFinding;
 use crate::ir::rule::{Finding as IrFinding, Severity};
+use crate::ir::taxonomy::Facts;
 use anyhow::{Context, Result, bail};
 use std::{
     fs::{self, File},
@@ -63,6 +64,8 @@ pub struct Issue {
     pub file: Option<String>,
     /// The line in `file`, when it is known.
     pub line: Option<i64>,
+    /// The structured description of the change, when the finding has one.
+    pub facts: Option<Facts>,
 }
 
 /// What one command found, in the shared shape and in the command's own shape.
@@ -160,13 +163,11 @@ impl From<&LeakFinding> for Issue {
         Self {
             rule: finding.rule.clone(),
             level: Level::Error,
-            message: format!(
-                "public symbol {} exposes {} (origin: {}); path: {path}{hint}",
-                finding.symbol, finding.exposed, finding.origin
-            ),
+            message: format!("{} Path: {path}{hint}", finding.facts.sentence()),
             symbol: finding.symbol.clone(),
             file: finding.file.clone(),
             line: finding.line.map(i64::from),
+            facts: Some(finding.facts.clone()),
         }
     }
 }
@@ -185,6 +186,7 @@ impl From<&IrFinding> for Issue {
             symbol: finding.symbol.clone(),
             file: finding.file.clone(),
             line: finding.line,
+            facts: Some(finding.facts.clone()),
         }
     }
 }

@@ -6,6 +6,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Catches an API member that becomes `abstract`, so every subclass must now implement it.
 ///
@@ -22,10 +23,16 @@ impl Compare for ObjectAbstractAdded {
         id: "OBJECT_ABSTRACT_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::ModifierAdded],
         message: "{kind} {symbol} became abstract",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_pairs(|pair| pair.gained_modifier("abstract"))
+        change
+            .api_pairs()
+            .into_iter()
+            .filter(|pair| pair.gained_modifier("abstract"))
+            .map(|pair| Hit::at(pair.new).modifier("abstract"))
+            .collect()
     }
 }

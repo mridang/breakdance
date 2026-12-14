@@ -25,7 +25,7 @@ fn a_concrete_method_of_an_abc_that_becomes_abstract_is_one_finding() {
     assert_eq!(findings[0].symbol, "pkg.C.m");
     assert_eq!(
         findings[0].message,
-        "method pkg.C.m became abstract: abstract base class pkg.C"
+        "The method m is now abstract. Code that creates or calls it directly fails, and subclasses must implement it."
     );
 }
 
@@ -47,4 +47,18 @@ fn a_method_already_abstract_gives_no_finding() {
         &with(&["ABC"], &["abstract"]),
     );
     assert!(findings.is_empty());
+}
+
+#[test]
+fn an_abstract_method_finding_names_the_abstract_modifier() {
+    use breakdance::ir::taxonomy::Code;
+    let findings = run(
+        &MethodAbstractAdded,
+        &with(&["ABC"], &[]),
+        &with(&["ABC"], &["abstract"]),
+    );
+    assert_eq!(findings[0].facts.code, Code::ModifierAdded);
+    assert_eq!(findings[0].facts.modifier.as_deref(), Some("abstract"));
+    assert_eq!(findings[0].facts.name, "m");
+    assert_eq!(findings[0].facts.kind, "method");
 }

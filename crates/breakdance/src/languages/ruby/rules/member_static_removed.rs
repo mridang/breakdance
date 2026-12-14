@@ -18,10 +18,15 @@ impl Compare for MemberStaticRemoved {
         id: "MEMBER_STATIC_REMOVED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierRemoved],
         message: "public {kind} {symbol} became an instance member",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        RubyChange::of(change).scope_changes(".")
+        RubyChange::of(change)
+            .scope_changes(".")
+            .into_iter()
+            .map(|hit| hit.modifier("static"))
+            .collect()
     }
 }

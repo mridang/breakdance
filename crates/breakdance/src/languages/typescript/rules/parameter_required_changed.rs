@@ -14,6 +14,7 @@ impl Compare for ParameterRequiredChanged {
         id: "PARAMETER_REQUIRED_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ParameterMadeRequired],
         message: "{symbol} parameter {detail} became required",
     };
 
@@ -22,7 +23,7 @@ impl Compare for ParameterRequiredChanged {
             let params = pair.same_position_params().into_iter();
             params
                 .filter(|(old, new)| old.is_optional() && !new.is_optional())
-                .map(move |(_, new)| pair.new.hit(new.name()))
+                .map(move |(_, new)| pair.new.hit(new.name()).parameter(new.name()))
         })
     }
 }

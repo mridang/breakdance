@@ -14,10 +14,11 @@ impl Compare for ParameterRequiredAdded {
         id: "PARAMETER_REQUIRED_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::ParameterAdded],
         message: "required parameter {detail} was added to {symbol}",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        PyChange::of(change).param_hits(ParamChange::added_required)
+        PyChange::of(change).param_hits(Code::ParameterAdded, ParamChange::added_required)
     }
 }

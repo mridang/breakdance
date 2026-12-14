@@ -15,13 +15,14 @@ impl Compare for MemberStaticAdded {
         id: "MEMBER_STATIC_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "{symbol} became static",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.grouped_hits(|pair| {
             (pair.both_satisfy(Group::is_member_group) && pair.gained(Modifier::Static))
-                .then(|| pair.new.hit(""))
+                .then(|| pair.new.hit("").modifier("static"))
         })
     }
 }

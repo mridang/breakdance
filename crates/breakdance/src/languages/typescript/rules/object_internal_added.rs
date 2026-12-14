@@ -18,13 +18,18 @@ impl Compare for ObjectInternalAdded {
         id: "OBJECT_INTERNAL_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::AccessReduced],
         message: "{kind} {symbol} is now marked {detail}",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.paired_hits(|pair| {
             let marked = !pair.old.is_internal() && pair.new.is_internal();
-            marked.then(|| pair.new.hit("@internal"))
+            marked.then(|| {
+                pair.new
+                    .hit("@internal")
+                    .change(pair.old.visibility_word(), "internal")
+            })
         })
     }
 }

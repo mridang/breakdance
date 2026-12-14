@@ -12,7 +12,14 @@ fn a_return_type_changing_is_a_finding() {
         method("Client", "name", ModelVisibility::Public, vec![]),
         "Integer",
     )]);
-    assert_eq!(run("RETURN_TYPE_CHANGED", &old, &new).len(), 1);
+    let found = run("RETURN_TYPE_CHANGED", &old, &new);
+    assert_eq!(found.len(), 1);
+    let fact = &found[0].facts;
+    assert_eq!(fact.code, Code::ReturnTypeChanged);
+    assert_eq!((fact.kind.as_str(), fact.name.as_str()), ("method", "name"));
+    assert_eq!(fact.owner.as_deref(), Some("Client"));
+    assert_eq!(fact.before.as_deref(), Some("String"));
+    assert_eq!(fact.after.as_deref(), Some("Integer"));
 }
 
 #[test]

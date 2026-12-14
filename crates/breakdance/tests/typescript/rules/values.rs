@@ -17,5 +17,12 @@ fn constant_value_changed_reports_the_old_and_new_value() {
         &snapshot(vec![after]),
     );
     assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0].message, "LIMIT value changed: 10 -> 20");
+    assert_eq!(
+        findings[0].message,
+        "The value of the constant LIMIT changed from 10 to 20. Programs behave differently."
+    );
+    assert_eq!(findings[0].facts.code, Code::ValueChanged);
+    assert_eq!(findings[0].facts.name, "LIMIT");
+    assert_eq!(findings[0].facts.before.as_deref(), Some("10"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("20"));
 }

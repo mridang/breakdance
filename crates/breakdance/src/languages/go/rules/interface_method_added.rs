@@ -7,6 +7,7 @@ use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::side::Side;
 use crate::ir::rules::core::spec::RuleSpec;
 use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::taxonomy::Code;
 use std::collections::BTreeSet;
 
 /// Breaking rule: a public interface has an exported method in the new snapshot that it did not
@@ -35,6 +36,7 @@ impl Compare for InterfaceMethodAdded {
         id: "INTERFACE_METHOD_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::MemberRequirementAdded],
         message: "public {symbol} gained method {detail}",
     };
 
@@ -51,7 +53,9 @@ impl Compare for InterfaceMethodAdded {
                     .filter(move |name| {
                         name.starts_with(char::is_uppercase) && !before.contains(name)
                     })
-                    .map(move |name| Hit::about(pair.new, name))
+                    .map(move |name| {
+                        Hit::about(pair.new, name.clone()).member_named("method", name)
+                    })
                     .collect::<Vec<_>>()
             })
             .collect()

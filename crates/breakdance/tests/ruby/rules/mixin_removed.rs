@@ -6,20 +6,35 @@ use super::fixtures::*;
 fn an_included_module_that_is_no_longer_included_is_a_finding() {
     let old = snapshot(vec![related(class("Client", None), "includes", "Util")]);
     let new = snapshot(vec![class("Client", None)]);
+    let found = run("MIXIN_REMOVED", &old, &new);
     assert_eq!(
-        messages(&run("MIXIN_REMOVED", &old, &new)),
-        ["public Class Client no longer includes Util"]
+        messages(&found),
+        [
+            "The class Client no longer extends or implements Util. Code that uses it that way fails."
+        ]
     );
+    let fact = &found[0].facts;
+    assert_eq!(fact.code, Code::ParentRemoved);
+    assert_eq!(
+        (fact.kind.as_str(), fact.name.as_str()),
+        ("class", "Client")
+    );
+    assert_eq!(fact.before.as_deref(), Some("Util"));
 }
 
 #[test]
 fn an_extended_module_that_is_no_longer_extended_is_a_finding() {
     let old = snapshot(vec![related(class("Client", None), "extends", "Helpers")]);
     let new = snapshot(vec![class("Client", None)]);
+    let found = run("MIXIN_REMOVED", &old, &new);
     assert_eq!(
-        messages(&run("MIXIN_REMOVED", &old, &new)),
-        ["public Class Client no longer extends Helpers"]
+        messages(&found),
+        [
+            "The class Client no longer extends or implements Helpers. Code that uses it that way fails."
+        ]
     );
+    assert_eq!(found[0].facts.code, Code::ParentRemoved);
+    assert_eq!(found[0].facts.before.as_deref(), Some("Helpers"));
 }
 
 #[test]
@@ -46,10 +61,20 @@ fn a_module_that_is_still_listed_is_not_a_finding() {
 fn an_include_that_becomes_an_extend_is_a_finding() {
     let old = snapshot(vec![related(class("Client", None), "includes", "Util")]);
     let new = snapshot(vec![related(class("Client", None), "extends", "Util")]);
+    let found = run("MIXIN_REMOVED", &old, &new);
     assert_eq!(
-        messages(&run("MIXIN_REMOVED", &old, &new)),
-        ["public Class Client no longer includes Util"]
+        messages(&found),
+        [
+            "The class Client no longer extends or implements Util. Code that uses it that way fails."
+        ]
     );
+    let fact = &found[0].facts;
+    assert_eq!(fact.code, Code::ParentRemoved);
+    assert_eq!(
+        (fact.kind.as_str(), fact.name.as_str()),
+        ("class", "Client")
+    );
+    assert_eq!(fact.before.as_deref(), Some("Util"));
 }
 
 #[test]

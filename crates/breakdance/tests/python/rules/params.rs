@@ -5,7 +5,7 @@ use super::testing::{package, param, run};
 use breakdance::languages::python::parser::adapt_html;
 use breakdance::languages::python::rules::{
     parameter_declaration_removed::*, parameter_kind_changed::*, parameter_order_changed::*,
-    parameter_required_changed::*,
+    parameter_required_added::*, parameter_required_changed::*,
 };
 use breakdance::model::ParamKind as Model;
 
@@ -15,7 +15,10 @@ fn removing_a_parameter_is_one_finding_named_by_it() {
     let new = package(vec![f(vec![param("a", Model::Positional, false, None)])]);
     let findings = run(&ParameterDeclarationRemoved, &old, &new);
     assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0].message, "parameter b was removed from pkg.f");
+    assert_eq!(
+        findings[0].message,
+        "The parameter b of the function f was removed. Calls that pass it fail."
+    );
 }
 
 #[test]
@@ -41,7 +44,7 @@ fn swapping_positional_parameters_moves_both() {
     assert_eq!(findings.len(), 2);
     assert_eq!(
         findings[0].message,
-        "parameter a: position 0 -> 1 of pkg.f moved"
+        "The parameter a of the function f moved from position 0 to 1. Positional calls fail."
     );
 }
 
@@ -64,7 +67,7 @@ fn a_positional_only_parameter_made_keyword_only_changes_kind() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "parameter a: positional_only -> keyword_only of pkg.f changed kind"
+        "The parameter a of the function f is now passed as keyword_only, not positional_only. Calls written for the old form can fail."
     );
 }
 
@@ -91,7 +94,10 @@ fn an_optional_parameter_that_becomes_required_is_one_finding() {
     let new = package(vec![f(vec![param("a", Model::Positional, false, None)])]);
     let findings = run(&ParameterRequiredChanged, &old, &new);
     assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0].message, "parameter a of pkg.f became required");
+    assert_eq!(
+        findings[0].message,
+        "The parameter a of the function f is now required. Calls without it fail."
+    );
 }
 
 #[test]
@@ -148,4 +154,51 @@ fn a_positional_parameter_made_variadic_is_breaking() {
     let old = adapt_html(&[&function_page("a(x)")]).unwrap();
     let new = adapt_html(&[&function_page("a(*x)")]).unwrap();
     assert!(!run(&ParameterKindChanged, &old, &new).is_empty());
+}
+
+#[test]
+fn each_parameter_rule_names_its_parameter_and_the_values_it_changed() {
+    use breakdance::ir::taxonomy::Code;
+    let old = package(vec![two_positional()]);
+    let new = package(vec![f(vec![param("a", Model::Positional, false, None)])]);
+    let removed = run(&ParameterDeclarationRemoved, &old, &new);
+    assert_eq!(removed[0].facts.code, Code::ParameterRemoved);
+    assert_eq!(removed[0].facts.parameter.as_deref(), Some("b"));
+
+    let swapped = package(vec![f(vec![
+        param("b", Model::Positional, false, None),
+        param("a", Model::Positional, false, None),
+    ])]);
+    let moved = run(&ParameterOrderChanged, &old, &swapped);
+    assert_eq!(moved[0].facts.code, Code::ParameterMoved);
+    assert_eq!(moved[0].facts.parameter.as_deref(), Some("a"));
+    assert_eq!(moved[0].facts.before.as_deref(), Some("0"));
+    assert_eq!(moved[0].facts.after.as_deref(), Some("1"));
+
+    let keyword = package(vec![f(vec![param("a", Model::KeywordOnly, false, None)])]);
+    let kind = run(
+        &ParameterKindChanged,
+        &package(vec![f(vec![param("a", Model::Positional, false, None)])]),
+        &keyword,
+    );
+    assert_eq!(kind[0].facts.code, Code::ParameterPassingChanged);
+    assert_eq!(kind[0].facts.before.as_deref(), Some("positional"));
+    assert_eq!(kind[0].facts.after.as_deref(), Some("keyword_only"));
+
+    let optional = package(vec![f(vec![param("a", Model::Positional, true, None)])]);
+    let required = package(vec![f(vec![param("a", Model::Positional, false, None)])]);
+    let made = run(&ParameterRequiredChanged, &optional, &required);
+    assert_eq!(made[0].facts.code, Code::ParameterMadeRequired);
+    assert_eq!(made[0].facts.parameter.as_deref(), Some("a"));
+
+    let added = run(
+        &ParameterRequiredAdded,
+        &package(vec![f(vec![param("a", Model::Positional, false, None)])]),
+        &package(vec![f(vec![
+            param("a", Model::Positional, false, None),
+            param("b", Model::Positional, false, None),
+        ])]),
+    );
+    assert_eq!(added[0].facts.code, Code::ParameterAdded);
+    assert_eq!(added[0].facts.parameter.as_deref(), Some("b"));
 }

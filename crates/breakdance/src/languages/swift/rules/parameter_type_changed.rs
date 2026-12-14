@@ -18,6 +18,7 @@ impl Compare for ParameterTypeChanged {
         id: "PARAMETER_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ParameterTypeChanged],
         message: "public {symbol} parameter {name} changed type from {from} to {to}",
     };
 
@@ -26,6 +27,9 @@ impl Compare for ParameterTypeChanged {
             param.old.type_differs_from(param.new).then(|| {
                 param
                     .hit()
+                    .parameter(param.new.name())
+                    .code(Code::ParameterTypeChanged)
+                    .change(param.old.written_type(), param.new.written_type())
                     .with("from", param.old.written_type())
                     .with("to", param.new.written_type())
             })

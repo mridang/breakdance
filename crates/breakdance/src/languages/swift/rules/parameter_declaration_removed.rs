@@ -18,14 +18,17 @@ impl Compare for ParameterDeclarationRemoved {
         id: "PARAMETER_DECLARATION_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::ParameterRemoved],
         message: "public {symbol} parameter {name} was removed",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.callable_hits(|pair| {
-            pair.removed_params()
-                .into_iter()
-                .map(move |param| Hit::at(pair.new).with("name", param.name()))
+            pair.removed_params().into_iter().map(move |param| {
+                Hit::at(pair.new)
+                    .parameter(param.name())
+                    .with("name", param.name())
+            })
         })
     }
 }

@@ -13,10 +13,15 @@ impl Compare for FieldFinalAdded {
         id: "FIELD_FINAL_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "{kind} {symbol} became final",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_members(&[SymbolKind::Field], |pair| pair.gained_modifier("final"))
+        change.changed_members(
+            &[SymbolKind::Field],
+            |pair| pair.gained_modifier("final"),
+            |hit, _| hit.modifier("final"),
+        )
     }
 }

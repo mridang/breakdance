@@ -13,7 +13,7 @@ fn a_function_that_becomes_an_attribute_is_one_finding() {
     assert_eq!(findings[0].symbol, "pkg.f");
     assert_eq!(
         findings[0].message,
-        "pkg.f changed kind (function -> attribute)"
+        "f changed kind from function to attribute. Code that relies on the old kind fails."
     );
 }
 
@@ -35,4 +35,15 @@ fn an_unchanged_parameter_list_gives_no_finding() {
         None,
     )]);
     assert!(run(&ObjectKindChanged, &old, &old).is_empty());
+}
+
+#[test]
+fn a_kind_change_carries_the_griffe_kinds_before_and_after() {
+    use breakdance::ir::taxonomy::Code;
+    let old = package(vec![function("pkg.f", Kind::Function, "pkg", vec![], None)]);
+    let new = package(vec![member("pkg.f", Kind::Field, "pkg")]);
+    let findings = run(&ObjectKindChanged, &old, &new);
+    assert_eq!(findings[0].facts.code, Code::DeclarationKindChanged);
+    assert_eq!(findings[0].facts.before.as_deref(), Some("function"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("attribute"));
 }

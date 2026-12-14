@@ -18,7 +18,7 @@ fn an_enum_member_with_a_different_number_is_one_finding() {
     assert_eq!(findings[0].symbol, "pkg.Color.RED");
     assert_eq!(
         findings[0].message,
-        "enum member pkg.Color.RED changed value: 1 -> 2"
+        "The value of the enum_case RED changed from 1 to 2. Programs behave differently."
     );
 }
 
@@ -30,4 +30,13 @@ fn an_enum_member_with_the_same_number_written_another_way_gives_no_finding() {
 #[test]
 fn an_enum_member_whose_value_is_not_a_literal_gives_no_finding() {
     assert!(run(&EnumMemberValueChanged, &with("auto()"), &with("1")).is_empty());
+}
+
+#[test]
+fn a_changed_enum_value_carries_the_old_and_new_value() {
+    use breakdance::ir::taxonomy::Code;
+    let findings = run(&EnumMemberValueChanged, &with("1"), &with("2"));
+    assert_eq!(findings[0].facts.code, Code::ValueChanged);
+    assert_eq!(findings[0].facts.before.as_deref(), Some("1"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("2"));
 }

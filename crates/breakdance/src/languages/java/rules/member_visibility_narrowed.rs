@@ -1,7 +1,6 @@
 //! The MEMBER_VISIBILITY_NARROWED breakage rule, one of the Java rules over the IR.
 
 use super::prelude::*;
-use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::vocab::Visibility;
 
 /// Catches a public or protected method, constructor, field, constant or enum constant of a public
@@ -17,6 +16,7 @@ impl Compare for MemberVisibilityNarrowed {
         id: "MEMBER_VISIBILITY_NARROWED",
         severity: Severity::Breaking,
         category: Category::Narrowed,
+        codes: &[Code::AccessReduced],
         message: "{kind} {symbol} became less accessible",
     };
 
@@ -44,7 +44,15 @@ impl Compare for MemberVisibilityNarrowed {
                 && reachable
                 && new.is_some_and(|new| old.shares_kind(new, &kinds) && old.narrows_to(new))
         });
-        let found: Vec<&Symbol> = found.map(|(old, _)| old).collect();
-        change.report(found)
+        let pairs = found.filter_map(|(old, _)| {
+            let new = change.new().get(old.qualified())?;
+            Some(SymbolPair { old, new })
+        });
+        fill_pairs(pairs.collect(), |hit, pair| {
+            hit.change(
+                pair.old.visibility_text().unwrap_or("(none)"),
+                pair.new.visibility_text().unwrap_or("(none)"),
+            )
+        })
     }
 }

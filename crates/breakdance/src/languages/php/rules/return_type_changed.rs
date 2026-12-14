@@ -17,6 +17,7 @@ impl Compare for ReturnTypeChanged {
         id: "RETURN_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::ReturnTypeChanged],
         message: "return type of {symbol} changed: {detail}",
     };
 
@@ -27,9 +28,9 @@ impl Compare for ReturnTypeChanged {
                 .returns()
                 .filter(|_| PhpChange::is_callable(pair.old))?;
             match pair.new.returns() {
-                None => Some(format!("{old} -> no type")),
+                None => Some(Graded::new(format!("{old} -> no type")).change(old, "(none)")),
                 Some(new) if !old.eq_ignore_ascii_case(new) && !PhpChange::is_null_of(old, new) => {
-                    Some(format!("{old} -> {new}"))
+                    Some(Graded::new(format!("{old} -> {new}")).change(old, new))
                 }
                 Some(_) => None,
             }

@@ -19,6 +19,7 @@ impl Compare for ArgumentLabelChanged {
         id: "ARGUMENT_LABEL_CHANGED",
         severity: Severity::Breaking,
         category: Category::Signature,
+        codes: &[Code::ParameterRenamed],
         message: "public {symbol} parameter {name} label changed from {from} to {to}",
     };
 
@@ -42,6 +43,8 @@ impl Compare for ArgumentLabelChanged {
                     };
                     breaking.then(|| {
                         Hit::at(pair.new)
+                            .parameter(current.name())
+                            .change(from.as_str(), to.as_str())
                             .with("name", current.name())
                             .with("from", from.as_str())
                             .with("to", to.as_str())

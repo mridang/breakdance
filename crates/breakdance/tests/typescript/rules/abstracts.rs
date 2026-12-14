@@ -12,7 +12,14 @@ fn class_became_abstract_reports_the_class() {
     base.modifiers.push("abstract".into());
     let findings = run(&ClassAbstractAdded, &old, &snapshot(vec![base]));
     assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0].message, "Base became abstract");
+    assert_eq!(
+        findings[0].message,
+        "The class Base is now abstract. Code that creates or calls it directly fails, and subclasses must implement it."
+    );
+    assert_eq!(findings[0].facts.code, Code::ModifierAdded);
+    assert_eq!(findings[0].facts.kind, "class");
+    assert_eq!(findings[0].facts.name, "Base");
+    assert_eq!(findings[0].facts.modifier.as_deref(), Some("abstract"));
 }
 
 #[test]
@@ -22,7 +29,15 @@ fn method_became_abstract_reports_the_method() {
     send.modifiers.push("abstract".into());
     let findings = run(&MethodAbstractAdded, &old, &client(send));
     assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0].message, "Client.send became abstract");
+    assert_eq!(
+        findings[0].message,
+        "The method send is now abstract. Code that creates or calls it directly fails, and subclasses must implement it."
+    );
+    assert_eq!(findings[0].facts.code, Code::ModifierAdded);
+    assert_eq!(findings[0].facts.kind, "method");
+    assert_eq!(findings[0].facts.name, "send");
+    assert_eq!(findings[0].facts.owner.as_deref(), Some("Client"));
+    assert_eq!(findings[0].facts.modifier.as_deref(), Some("abstract"));
 }
 
 #[test]
@@ -39,6 +54,10 @@ fn an_abstract_member_added_to_an_abstract_class_reports_the_member() {
     );
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].rule, "CLASS_REQUIREMENT_ADDED");
+    assert_eq!(findings[0].facts.code, Code::MemberRequirementAdded);
+    assert_eq!(findings[0].facts.kind, "method");
+    assert_eq!(findings[0].facts.name, "describe");
+    assert_eq!(findings[0].facts.owner.as_deref(), Some("Plugin"));
 }
 
 #[test]

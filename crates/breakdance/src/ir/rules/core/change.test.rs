@@ -5,6 +5,7 @@ use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::query::symbol_row::SymbolRow;
 use crate::ir::rules::core::shape::Shape;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 use std::collections::BTreeSet;
 
 fn function(returns: Option<&str>) -> Symbol {
@@ -94,11 +95,6 @@ fn added_bounds_match_type_parameters_by_position_and_name() {
     assert_eq!(bounds(&bounded), 1);
     assert_eq!(bounds(&renamed), 0);
     assert_eq!(bounds(&more), 0);
-    let pair = SymbolPair {
-        old: &old,
-        new: &renamed,
-    };
-    assert!(pair.type_param_names_changed());
 }
 
 #[test]
@@ -144,41 +140,6 @@ fn return_types_differ_only_when_both_symbols_have_signatures() {
     assert!(dropped.returns_differ());
 }
 
-fn return_change(before: Option<&str>, after: Option<&str>) -> Option<String> {
-    let (old, new) = (function(before), function(after));
-    SymbolPair {
-        old: &old,
-        new: &new,
-    }
-    .return_change()
-}
-
-#[test]
-fn an_unchanged_return_type_is_not_a_change() {
-    assert_eq!(return_change(Some("int"), Some("int")), None);
-}
-
-#[test]
-fn a_changed_return_type_is_shown_as_old_to_new() {
-    assert_eq!(
-        return_change(Some("int"), Some("int64")),
-        Some("int -> int64".to_string())
-    );
-}
-
-#[test]
-fn a_dropped_return_type_is_shown_as_none() {
-    assert_eq!(
-        return_change(Some("int"), None),
-        Some("int -> (none)".to_string())
-    );
-}
-
-#[test]
-fn a_symbol_that_never_returned_anything_is_not_a_change() {
-    assert_eq!(return_change(None, Some("int")), None);
-}
-
 fn declared(id: i64, qualified: &str, source_kind: &str, parent: Option<&str>) -> Symbol {
     let row = SymbolRow {
         id,
@@ -218,7 +179,7 @@ fn change() -> Change {
         declared(9, "c::Kind::B", "enum_case", Some("c::Kind")),
         declared(11, "c::Extra", "struct", None),
     ]);
-    Change { old, new }
+    Change::of(old, new)
 }
 
 #[test]
@@ -258,12 +219,16 @@ fn a_member_hit_names_the_container_and_is_located_at_the_member() {
         id: "ENUM_VARIANT_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::MemberAdded],
         message: "{symbol} gained {detail}",
     };
     let change = change();
     let finding = change.added_members(&["enum"])[0].hit().into_finding(&spec);
     assert_eq!(finding.symbol, "c::Kind");
-    assert_eq!(finding.message, "c::Kind gained B");
+    assert_eq!(
+        finding.message,
+        "c::Kind has a new enum_case B. Code that matches or builds every member fails."
+    );
     assert_eq!(finding.file.as_deref(), Some("c::Kind::B.rs"));
     assert_eq!(finding.line, Some(9));
 }
@@ -419,7 +384,7 @@ fn publication() -> Change {
         ],
         &["c::a", "c::b", "c::hidden"],
     );
-    Change { old, new }
+    Change::of(old, new)
 }
 
 #[test]
@@ -467,10 +432,7 @@ fn placed(qualified: &str, parent: Option<&str>, file: Option<&str>, line: Optio
 
 /// The change from `old` to `new`.
 fn moved(old: Vec<Symbol>, new: Vec<Symbol>) -> Change {
-    Change {
-        old: side(old),
-        new: side(new),
-    }
+    Change::of(side(old), side(new))
 }
 
 #[test]

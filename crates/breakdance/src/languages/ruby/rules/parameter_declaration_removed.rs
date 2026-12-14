@@ -18,13 +18,14 @@ impl Compare for ParameterDeclarationRemoved {
         id: "PARAMETER_DECLARATION_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::ParameterRemoved],
         message: "public {kind} {symbol} lost parameter {param}",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         RubyChange::of(change).callable_hits(|pair| {
             let removed = pair.removed_params().into_iter();
-            removed.map(move |name| RubyChange::hit(pair).with("param", name))
+            removed.map(move |name| RubyChange::hit(pair).with("param", name).parameter(name))
         })
     }
 }

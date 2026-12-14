@@ -14,6 +14,7 @@ impl Compare for ConstructorDeclarationRemoved {
         id: "CONSTRUCTOR_DECLARATION_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::DeclarationRemoved],
         message: "public {kind} {symbol} was removed",
     };
 

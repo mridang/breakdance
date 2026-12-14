@@ -3,6 +3,7 @@
 use super::facts::{Transition, same_under_defaults};
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public field, constant or static changed its written type.
 ///
@@ -18,6 +19,7 @@ impl Compare for MemberTypeChanged {
         id: "MEMBER_TYPE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Type,
+        codes: &[Code::TypeChanged],
         message: "public {symbol} changed type: {detail}",
     };
 
@@ -31,7 +33,8 @@ impl Compare for MemberTypeChanged {
                 if same_under_defaults(container, before.unwrap_or(""), after.unwrap_or("")) {
                     return None;
                 }
-                Transition::between(None, before, after).map(|t| Hit::about(p.new, t.describe()))
+                Transition::between(None, before, after)
+                    .map(|t| Hit::about(p.new, t.describe()).change(t.before(), t.after()))
             })
             .collect()
     }

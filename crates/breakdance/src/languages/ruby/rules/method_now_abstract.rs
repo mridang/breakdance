@@ -15,6 +15,7 @@ const SPEC: RuleSpec = RuleSpec {
     id: "METHOD_NOW_ABSTRACT",
     severity: Severity::Breaking,
     category: Category::Modifier,
+    codes: &[Code::ModifierAdded],
     message: "{kind} {symbol} {detail}",
 };
 
@@ -46,6 +47,10 @@ impl Rule for MethodNowAbstract {
         SPEC.message
     }
 
+    fn codes(&self) -> &'static [Code] {
+        SPEC.codes
+    }
+
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
         let change = Change::load(conn, pair)?;
         let before = thrown_by_symbol(conn, pair.old)?;
@@ -66,7 +71,7 @@ impl Rule for MethodNowAbstract {
             })
             .map(|pair| {
                 let detail = "is now abstract: it raises NotImplementedError, so subclasses must override it";
-                Hit::about(pair.old, detail.to_string())
+                Hit::about(pair.old, detail.to_string()).modifier("abstract")
             })
             .collect();
         Ok(Hit::distinct(hits)

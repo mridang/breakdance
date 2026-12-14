@@ -18,4 +18,13 @@ fn dropping_non_exhaustive_from_an_enum_is_reported_for_review() {
         "sample_api::shapes::Kind",
         Severity::Review,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "modifier.removed"),
+            ("kind", "enum"),
+            ("name", "Kind"),
+            ("modifier", "non-exhaustive"),
+        ],
+    );
 }

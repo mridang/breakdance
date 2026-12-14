@@ -3,6 +3,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 use crate::ir::vocab::Visibility;
 
 /// Reports every public symbol of the old snapshot that the new snapshot no longer declares. The
@@ -14,6 +15,7 @@ impl Compare for ObjectDeclarationRemoved {
         id: "OBJECT_DECLARATION_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::DeclarationRemoved],
         message: "public {kind} {symbol} was removed",
     };
 

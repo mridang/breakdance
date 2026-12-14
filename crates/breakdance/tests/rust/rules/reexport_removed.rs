@@ -24,9 +24,18 @@ fn a_re_export_name_removed_from_an_item_is_breaking() {
         "sample_api::shapes::Point",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "declaration.removed"),
+            ("kind", "re-export"),
+            ("name", "sample_api::shapes::Sq"),
+            ("owner", "sample_api::shapes::Point"),
+        ],
+    );
     assert_eq!(
         found[0].message,
-        "public sample_api::shapes::Point is no longer re-exported as sample_api::shapes::Sq"
+        "The re-export sample_api::shapes::Sq was removed. Code that uses it fails."
     );
 }
 

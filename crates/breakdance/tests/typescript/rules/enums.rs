@@ -24,6 +24,9 @@ fn a_member_added_to_an_enum_reports_the_member() {
     );
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].rule, "ENUM_CASE_ADDED");
+    assert_eq!(findings[0].facts.code, Code::MemberAdded);
+    assert_eq!(findings[0].facts.name, "Ap");
+    assert_eq!(findings[0].facts.owner.as_deref(), Some("Region"));
 }
 
 #[test]

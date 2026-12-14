@@ -17,6 +17,7 @@ impl Compare for ParameterRequiredAdded {
         id: "PARAMETER_REQUIRED_ADDED",
         severity: Severity::Breaking,
         category: Category::Added,
+        codes: &[Code::ParameterAdded],
         message: "public {symbol} gained required parameter {name}",
     };
 
@@ -25,7 +26,11 @@ impl Compare for ParameterRequiredAdded {
             pair.added_params()
                 .into_iter()
                 .filter(|param| !param.is_optional() && !param.is_variadic())
-                .map(move |param| Hit::at(pair.new).with("name", param.name()))
+                .map(move |param| {
+                    Hit::at(pair.new)
+                        .parameter(param.name())
+                        .with("name", param.name())
+                })
         })
     }
 }

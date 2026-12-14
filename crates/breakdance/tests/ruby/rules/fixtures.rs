@@ -1,6 +1,7 @@
 //! Snapshot builders and the rule runner the Ruby rule tests share, through the public rules and IR
 //! APIs.
 
+pub use breakdance::ir::taxonomy::Code;
 pub use breakdance::model::{
     Kind, Param, ParamKind as ModelParam, Signature, Snapshot, Supertype, Symbol, TypeRef,
     Visibility as ModelVisibility,

@@ -48,7 +48,10 @@ fn a_function_that_gains_its_first_result_is_reported() {
     let new = function("m.F", Some("bool"));
     assert_eq!(
         messages(old, new),
-        ["public m.F changed result type: (none) -> bool".to_string()]
+        [
+            "The function F now returns bool, and returned nothing before. Code that calls it can fail."
+                .to_string()
+        ]
     );
 }
 
@@ -58,7 +61,7 @@ fn a_function_whose_result_type_changes_is_reported() {
     let new = function("m.F", Some("string"));
     assert_eq!(
         messages(old, new),
-        ["public m.F changed result type: int -> string".to_string()]
+        ["The function F now returns string, not int. Code that expects int fails.".to_string()]
     );
 }
 

@@ -16,10 +16,14 @@ impl Compare for ObjectKindChanged {
         id: "OBJECT_KIND_CHANGED",
         severity: Severity::Breaking,
         category: Category::Kind,
+        codes: &[Code::DeclarationKindChanged],
         message: "{symbol} changed kind ({detail})",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        PyChange::of(change).hits(MemberPair::kind_changed, |pair| [pair.kind_transition()])
+        PyChange::of(change).hits(MemberPair::kind_changed, |pair| {
+            let (before, after) = pair.kinds();
+            vec![Hit::about(pair.new, format!("{before} -> {after}")).change(before, after)]
+        })
     }
 }

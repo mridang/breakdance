@@ -2,6 +2,7 @@
 
 use super::builders::*;
 use super::support::*;
+use breakdance::ir::taxonomy::Code;
 use breakdance::languages::java::rules::class_static_changed::ClassStaticChanged;
 use breakdance::languages::java::rules::field_final_added::FieldFinalAdded;
 use breakdance::languages::java::rules::field_static_added::FieldStaticAdded;
@@ -117,4 +118,136 @@ fn a_nested_class_that_keeps_its_static_modifier_is_not_reported() {
     let old = snapshot(vec![container("public"), inner()]);
     let new = snapshot(vec![container("public"), inner()]);
     assert!(run(&ClassStaticChanged, &old, &new).is_empty());
+}
+
+#[test]
+fn a_method_that_becomes_abstract_reports_the_modifier() {
+    let old = snapshot(vec![container("public"), method("p.C#m()", "public", &[])]);
+    let new = snapshot(vec![
+        container("public"),
+        method("p.C#m()", "public", &["abstract"]),
+    ]);
+    let found = run(&MethodNowAbstract, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::ModifierAdded);
+    assert_eq!(facts.modifier.as_deref(), Some("abstract"));
+    assert_eq!(facts.kind, "method");
+    assert_eq!(facts.name, "m");
+    assert_eq!(facts.owner.as_deref(), Some(C));
+}
+
+#[test]
+fn a_method_that_becomes_static_reports_the_modifier() {
+    let old = snapshot(vec![container("public"), method("p.C#m()", "public", &[])]);
+    let new = snapshot(vec![
+        container("public"),
+        method("p.C#m()", "public", &["static"]),
+    ]);
+    let found = run(&MethodStaticAdded, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::ModifierAdded);
+    assert_eq!(facts.modifier.as_deref(), Some("static"));
+    assert_eq!(facts.name, "m");
+}
+
+#[test]
+fn a_static_method_that_stops_being_static_reports_the_removed_modifier() {
+    let old = snapshot(vec![
+        container("public"),
+        method("p.C#m()", "public", &["static"]),
+    ]);
+    let new = snapshot(vec![container("public"), method("p.C#m()", "public", &[])]);
+    let found = run(&MethodStaticRemoved, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::ModifierRemoved);
+    assert_eq!(facts.modifier.as_deref(), Some("static"));
+    assert_eq!(facts.name, "m");
+}
+
+#[test]
+fn a_field_that_becomes_static_reports_the_modifier() {
+    let old = snapshot(vec![
+        container("public"),
+        sym("p.C.f", "field", "public", Some(C), &[]),
+    ]);
+    let new = snapshot(vec![
+        container("public"),
+        sym("p.C.f", "field", "public", Some(C), &["static"]),
+    ]);
+    let found = run(&FieldStaticAdded, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::ModifierAdded);
+    assert_eq!(facts.modifier.as_deref(), Some("static"));
+    assert_eq!(facts.kind, "field");
+    assert_eq!(facts.name, "f");
+    assert_eq!(facts.owner.as_deref(), Some(C));
+}
+
+#[test]
+fn a_static_field_that_stops_being_static_reports_the_removed_modifier() {
+    let old = snapshot(vec![
+        container("public"),
+        sym("p.C.f", "field", "public", Some(C), &["static"]),
+    ]);
+    let new = snapshot(vec![
+        container("public"),
+        sym("p.C.f", "field", "public", Some(C), &[]),
+    ]);
+    let found = run(&FieldStaticRemoved, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::ModifierRemoved);
+    assert_eq!(facts.modifier.as_deref(), Some("static"));
+    assert_eq!(facts.name, "f");
+}
+
+#[test]
+fn a_field_that_becomes_final_reports_the_modifier() {
+    let old = snapshot(vec![
+        container("public"),
+        sym("p.C.f", "field", "public", Some(C), &[]),
+    ]);
+    let new = snapshot(vec![
+        container("public"),
+        sym("p.C.f", "field", "public", Some(C), &["final"]),
+    ]);
+    let found = run(&FieldFinalAdded, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::ModifierAdded);
+    assert_eq!(facts.modifier.as_deref(), Some("final"));
+    assert_eq!(facts.name, "f");
+}
+
+#[test]
+fn a_nested_class_that_becomes_static_reports_the_added_modifier() {
+    let old = snapshot(vec![
+        container("public"),
+        sym("p.C.N", "class", "public", Some(C), &[]),
+    ]);
+    let new = snapshot(vec![
+        container("public"),
+        sym("p.C.N", "class", "public", Some(C), &["static"]),
+    ]);
+    let found = run(&ClassStaticChanged, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::ModifierAdded);
+    assert_eq!(facts.modifier.as_deref(), Some("static"));
+    assert_eq!(facts.kind, "class");
+    assert_eq!(facts.name, "N");
+}
+
+#[test]
+fn a_nested_class_that_stops_being_static_reports_the_removed_modifier() {
+    let old = snapshot(vec![
+        container("public"),
+        sym("p.C.N", "class", "public", Some(C), &["static"]),
+    ]);
+    let new = snapshot(vec![
+        container("public"),
+        sym("p.C.N", "class", "public", Some(C), &[]),
+    ]);
+    let found = run(&ClassStaticChanged, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::ModifierRemoved);
+    assert_eq!(facts.modifier.as_deref(), Some("static"));
+    assert_eq!(facts.name, "N");
 }

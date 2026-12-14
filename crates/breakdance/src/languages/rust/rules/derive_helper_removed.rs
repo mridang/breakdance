@@ -3,6 +3,7 @@
 use super::facts::Extension;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A derive macro stops declaring one of its helper attributes.
 ///
@@ -18,6 +19,7 @@ impl Compare for DeriveHelperRemoved {
         id: "DERIVE_HELPER_REMOVED",
         severity: Severity::Breaking,
         category: Category::Signature,
+        codes: &[Code::DeclarationRemoved],
         message: "public {symbol} {detail}",
     };
 
@@ -33,10 +35,9 @@ impl Compare for DeriveHelperRemoved {
                     .filter(|name| !after.contains(name))
                     .collect();
                 (!lost.is_empty()).then(|| {
-                    Hit::about(
-                        p.new,
-                        format!("no longer declares helper {}", lost.join(", ")),
-                    )
+                    let names = lost.join(", ");
+                    Hit::about(p.new, format!("no longer declares helper {names}"))
+                        .member_named("derive helper", names)
                 })
             })
             .collect()

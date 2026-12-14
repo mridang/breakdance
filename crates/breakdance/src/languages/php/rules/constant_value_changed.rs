@@ -16,12 +16,13 @@ impl Compare for ConstantValueChanged {
         id: "CONSTANT_VALUE_CHANGED",
         severity: Severity::Breaking,
         category: Category::Value,
+        codes: &[Code::ValueChanged],
         message: "constant {symbol} changed value: {detail}",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
         PhpChange::of(change).attribute_hits(SymbolKind::Constant, |_, (_, old), (_, new)| {
-            (old != new).then(|| format!("{old} -> {new}"))
+            (old != new).then(|| Graded::new(format!("{old} -> {new}")).change(old, new))
         })
     }
 }

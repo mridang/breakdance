@@ -2,6 +2,7 @@
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
 
 /// A public function or method dropped parameters from the end of its list.
 ///
@@ -17,6 +18,7 @@ impl Compare for ParameterDeclarationRemoved {
         id: "PARAMETER_DECLARATION_REMOVED",
         severity: Severity::Breaking,
         category: Category::Removed,
+        codes: &[Code::ParameterRemoved],
         message: "public {symbol} lost parameter {detail}",
     };
 
@@ -29,7 +31,9 @@ impl Compare for ParameterDeclarationRemoved {
                     .params()
                     .iter()
                     .skip(p.new.params().len())
-                    .map(move |param| Hit::about(p.new, param.name().to_string()))
+                    .map(move |param| {
+                        Hit::about(p.new, param.name().to_string()).parameter(param.name())
+                    })
             })
             .collect()
     }

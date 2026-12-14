@@ -13,10 +13,15 @@ impl Compare for MethodStaticAdded {
         id: "METHOD_STATIC_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "{kind} {symbol} became static",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_members(&[SymbolKind::Method], |pair| pair.gained_modifier("static"))
+        change.changed_members(
+            &[SymbolKind::Method],
+            |pair| pair.gained_modifier("static"),
+            |hit, _| hit.modifier("static"),
+        )
     }
 }

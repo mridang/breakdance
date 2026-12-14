@@ -13,6 +13,7 @@ impl Compare for ClassFinalAdded {
         id: "CLASS_FINAL_ADDED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded],
         message: "class {symbol} became final",
     };
 
@@ -22,7 +23,7 @@ impl Compare for ClassFinalAdded {
             .into_iter()
             .filter(|pair| pair.is_class())
             .filter(|pair| !pair.old.has_modifier("final") && pair.new.has_modifier("final"))
-            .map(|pair| Hit::named(pair.new))
+            .map(|pair| Hit::named(pair.new).modifier("final"))
             .collect()
     }
 }

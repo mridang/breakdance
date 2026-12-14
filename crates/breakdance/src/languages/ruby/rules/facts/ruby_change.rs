@@ -65,9 +65,13 @@ impl<'a> RubyChange<'a> {
         Hit::at(pair.old).located_at(pair.new)
     }
 
-    /// Like `hit`, with the `{from}` and `{to}` values of the message.
+    /// Like `hit`, with the `{from}` and `{to}` values of the message, which are also the old and
+    /// the new text of the change.
     pub(crate) fn transition(pair: SymbolPair<'_>, from: &str, to: &str) -> Hit {
-        Self::hit(pair).with("from", from).with("to", to)
+        Self::hit(pair)
+            .with("from", from)
+            .with("to", to)
+            .change(from, to)
     }
 
     /// A hit at each public symbol of the old snapshot, in load order, that the new snapshot no

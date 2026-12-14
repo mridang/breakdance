@@ -49,7 +49,7 @@ fn a_type_that_drops_an_interface_method_is_flagged() {
     assert_eq!(findings[0].symbol, "example.com/lib.T");
     assert_eq!(
         findings[0].message,
-        "public example.com/lib.T no longer implements example.com/lib.I"
+        "The struct T no longer extends or implements example.com/lib.I. Code that uses it that way fails."
     );
 }
 
@@ -168,7 +168,76 @@ fn an_interface_that_embeds_an_interface_gains_its_methods() {
     assert!(
         findings.iter().any(|f| f.rule == "INTERFACE_METHOD_ADDED"
             && f.severity == Severity::Breaking
-            && f.message == "public example.com/apidiff_embed.Sizer gained method Name"),
+            && f.message == "example.com/apidiff_embed.Sizer now requires the method Name. Every implementation must add it."),
         "{findings:?}"
     );
+}
+
+#[test]
+fn a_type_that_drops_an_interface_reports_the_interface_as_its_old_parent() {
+    let old = make_snapshot(vec![
+        make_symbol(
+            "example.com/lib.I",
+            Kind::Interface,
+            Some("example.com/lib"),
+        ),
+        make_symbol("example.com/lib.T", Kind::Struct, Some("example.com/lib")),
+        make_symbol(
+            "example.com/lib.T.M",
+            Kind::Method,
+            Some("example.com/lib.T"),
+        ),
+        make_symbol(
+            "example.com/lib.I.M",
+            Kind::Method,
+            Some("example.com/lib.I"),
+        ),
+    ]);
+    let new = make_snapshot(vec![
+        make_symbol(
+            "example.com/lib.I",
+            Kind::Interface,
+            Some("example.com/lib"),
+        ),
+        make_symbol(
+            "example.com/lib.I.M",
+            Kind::Method,
+            Some("example.com/lib.I"),
+        ),
+        make_symbol("example.com/lib.T", Kind::Struct, Some("example.com/lib")),
+    ]);
+    let facts = &run("TYPE_INTERFACE_REMOVED", &old, &new)[0].facts;
+    assert_eq!(facts.code, Code::ParentRemoved);
+    assert_eq!(facts.kind, "struct");
+    assert_eq!(facts.name, "T");
+    assert_eq!(facts.before.as_deref(), Some("example.com/lib.I"));
+}
+
+#[test]
+fn an_exported_method_added_to_an_interface_reports_the_method_as_the_member() {
+    let interface = |methods: &[&str]| {
+        let mut out = vec![make_symbol(
+            "example.com/lib.I",
+            Kind::Interface,
+            Some("example.com/lib"),
+        )];
+        for m in methods {
+            out.push(make_symbol(
+                &format!("example.com/lib.I.{m}"),
+                Kind::Method,
+                Some("example.com/lib.I"),
+            ));
+        }
+        out
+    };
+    let facts = &run(
+        "INTERFACE_METHOD_ADDED",
+        &make_snapshot(interface(&["M"])),
+        &make_snapshot(interface(&["M", "N"])),
+    )[0]
+    .facts;
+    assert_eq!(facts.code, Code::MemberRequirementAdded);
+    assert_eq!(facts.owner.as_deref(), Some("example.com/lib.I"));
+    assert_eq!(facts.kind, "method");
+    assert_eq!(facts.name, "N");
 }

@@ -2,6 +2,7 @@
 
 use super::builders::*;
 use super::support::*;
+use breakdance::ir::taxonomy::Code;
 use breakdance::languages::java::rules::class_visibility_narrowed::ClassVisibilityNarrowed;
 use breakdance::languages::java::rules::top_level_type_removed::TopLevelTypeRemoved;
 use breakdance::languages::java::rules::type_supertype_removed::TypeSupertypeRemoved;
@@ -90,4 +91,42 @@ fn a_top_level_type_that_is_still_declared_is_not_reported() {
     let old = snapshot(vec![class("p.A", "public", &[])]);
     let new = snapshot(vec![class("p.A", "public", &["final"])]);
     assert!(run(&TopLevelTypeRemoved, &old, &new).is_empty());
+}
+
+#[test]
+fn a_public_class_that_narrows_reports_the_old_and_new_access() {
+    let old = snapshot(vec![container("public")]);
+    let new = snapshot(vec![container("internal")]);
+    let found = run(&ClassVisibilityNarrowed, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::AccessReduced);
+    assert_eq!(facts.before.as_deref(), Some("public"));
+    assert_eq!(facts.after.as_deref(), Some("internal"));
+    assert_eq!(facts.name, "C");
+}
+
+#[test]
+fn a_removed_top_level_type_reports_its_kind_and_name() {
+    let old = snapshot(vec![class("p.A", "public", &[])]);
+    let new = snapshot(vec![]);
+    let found = run(&TopLevelTypeRemoved, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::DeclarationRemoved);
+    assert_eq!(facts.kind, "class");
+    assert_eq!(facts.name, "A");
+}
+
+#[test]
+fn a_removed_supertype_reports_the_dropped_supertype() {
+    let old = snapshot(vec![with_supers(
+        class("p.A", "public", &[]),
+        "extends",
+        &["p.Base"],
+    )]);
+    let new = snapshot(vec![class("p.A", "public", &[])]);
+    let found = run(&TypeSupertypeRemoved, &old, &new);
+    let facts = &found[0].facts;
+    assert_eq!(facts.code, Code::ParentRemoved);
+    assert_eq!(facts.before.as_deref(), Some("p.Base"));
+    assert_eq!(facts.name, "A");
 }

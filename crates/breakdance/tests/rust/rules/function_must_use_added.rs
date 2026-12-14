@@ -18,9 +18,18 @@ fn a_public_function_gaining_must_use_is_reported_for_review() {
         "sample_api::leaks",
         Severity::Review,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "modifier.added"),
+            ("kind", "function"),
+            ("name", "leaks"),
+            ("modifier", "must-use"),
+        ],
+    );
     assert_eq!(
         found[0].message,
-        "public sample_api::leaks gained #[must_use]"
+        "The function leaks must now have its result used. Callers that ignore it get a warning."
     );
 }
 

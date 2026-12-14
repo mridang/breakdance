@@ -18,6 +18,15 @@ fn a_trait_gaining_a_sealing_supertrait_is_breaking() {
         "sample_api::Shape",
         Severity::Breaking,
     );
+    assert_facts(
+        &found[0],
+        &[
+            ("change", "modifier.added"),
+            ("kind", "trait"),
+            ("name", "Shape"),
+            ("modifier", "sealed"),
+        ],
+    );
 }
 
 /// Benchmark case `pub_api_sealed_trait_became_unconditionally_sealed`: the `#[doc(hidden)]` module

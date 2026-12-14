@@ -14,6 +14,7 @@ impl Compare for ParameterKindChanged {
         id: "PARAMETER_KIND_CHANGED",
         severity: Severity::Breaking,
         category: Category::Signature,
+        codes: &[Code::ParameterPassingChanged],
         message: "{symbol} parameter {detail} changed kind",
     };
 
@@ -22,7 +23,12 @@ impl Compare for ParameterKindChanged {
             let params = pair.same_position_params().into_iter();
             params
                 .filter(|(old, new)| old.is_rest() != new.is_rest())
-                .map(move |(_, new)| pair.new.hit(new.name()))
+                .map(move |(old, new)| {
+                    pair.new
+                        .hit(new.name())
+                        .parameter(new.name())
+                        .change(old.kind(), new.kind())
+                })
         })
     }
 }

@@ -18,7 +18,10 @@ fn a_property_that_becomes_read_only_is_one_finding() {
     let findings = run(&PropertyReadonlyAdded, &with(false), &with(true));
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "pkg.C.p");
-    assert_eq!(findings[0].message, "Property pkg.C.p became read-only");
+    assert_eq!(
+        findings[0].message,
+        "The property p is now read-only. Code that writes to it fails."
+    );
 }
 
 #[test]
@@ -45,10 +48,22 @@ fn a_field_that_becomes_read_only_is_one_finding() {
     let findings = run(&PropertyReadonlyAdded, &field(false), &field(true));
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "pkg.D.a");
-    assert_eq!(findings[0].message, "Field pkg.D.a became read-only");
+    assert_eq!(
+        findings[0].message,
+        "The field a is now read-only. Code that writes to it fails."
+    );
 }
 
 #[test]
 fn a_field_already_read_only_gives_no_finding() {
     assert!(run(&PropertyReadonlyAdded, &field(true), &field(true)).is_empty());
+}
+
+#[test]
+fn a_read_only_property_names_the_read_only_modifier() {
+    use breakdance::ir::taxonomy::Code;
+    let findings = run(&PropertyReadonlyAdded, &with(false), &with(true));
+    assert_eq!(findings[0].facts.code, Code::ModifierAdded);
+    assert_eq!(findings[0].facts.modifier.as_deref(), Some("read-only"));
+    assert_eq!(findings[0].facts.name, "p");
 }

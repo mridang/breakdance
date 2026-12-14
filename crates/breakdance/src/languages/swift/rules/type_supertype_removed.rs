@@ -19,6 +19,7 @@ impl Compare for TypeSupertypeRemoved {
         id: "TYPE_SUPERTYPE_REMOVED",
         severity: Severity::Breaking,
         category: Category::Supertype,
+        codes: &[Code::ParentRemoved],
         message: "public {symbol} removed conformance to {conformance}",
     };
 
@@ -26,7 +27,7 @@ impl Compare for TypeSupertypeRemoved {
         change.pair_hits(|pair| {
             pair.lost_supertypes()
                 .into_iter()
-                .map(move |ty| Hit::at(pair.new).with("conformance", ty))
+                .map(move |ty| Hit::at(pair.new).before(ty).with("conformance", ty))
         })
     }
 }

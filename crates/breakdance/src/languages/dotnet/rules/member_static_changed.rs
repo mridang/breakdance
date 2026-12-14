@@ -6,6 +6,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::taxonomy::Code;
 
 /// Catches an API member that changes between `static` and instance.
 ///
@@ -22,10 +23,23 @@ impl Compare for MemberStaticChanged {
         id: "MEMBER_STATIC_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ModifierAdded, Code::ModifierRemoved],
         message: "{kind} {symbol} changed between static and instance",
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change.changed_pairs(|pair| pair.toggled_modifier("static"))
+        change
+            .api_pairs()
+            .into_iter()
+            .filter(|pair| pair.toggled_modifier("static"))
+            .map(|pair| {
+                let hit = Hit::at(pair.new).modifier("static");
+                if pair.gained_modifier("static") {
+                    hit.code(Code::ModifierAdded)
+                } else {
+                    hit.code(Code::ModifierRemoved)
+                }
+            })
+            .collect()
     }
 }

@@ -18,6 +18,7 @@ impl Compare for ParameterRequiredChanged {
         id: "PARAMETER_REQUIRED_CHANGED",
         severity: Severity::Breaking,
         category: Category::Modifier,
+        codes: &[Code::ParameterMadeRequired],
         message: "parameter of {symbol} became required: {detail}",
     };
 
@@ -27,7 +28,7 @@ impl Compare for ParameterRequiredChanged {
             (0..old.len().min(new.len()))
                 .filter(|&at| !old[at].is_variadic() && !old.must_pass(at))
                 .filter(|&at| new.must_pass(at))
-                .map(|at| new[at].name().to_string())
+                .map(|at| Graded::new(new[at].name()).parameter(new[at].name()))
         })
     }
 }

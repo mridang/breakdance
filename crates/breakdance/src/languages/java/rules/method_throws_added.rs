@@ -33,6 +33,7 @@ const SPEC: RuleSpec = RuleSpec {
     id: "METHOD_THROWS_ADDED",
     severity: Severity::Breaking,
     category: Category::Added,
+    codes: &[Code::ErrorAdded],
     message: "{kind} {symbol} {detail}",
 };
 
@@ -61,6 +62,10 @@ impl Rule for MethodThrowsAdded {
         SPEC.message
     }
 
+    fn codes(&self) -> &'static [Code] {
+        SPEC.codes
+    }
+
     fn check(&self, conn: &Connection, pair: SnapshotPair) -> Result<Vec<Finding>> {
         let change = Change::load(conn, pair)?;
         let before = thrown_by_symbol(conn, pair.old)?;
@@ -77,7 +82,7 @@ impl Rule for MethodThrowsAdded {
                     .into_iter()
                     .map(|exception| {
                         let detail = format!("now throws {exception}, which callers must catch");
-                        Hit::about(pair.old, detail)
+                        Hit::about(pair.old, detail).after(exception)
                     })
                     .collect::<Vec<_>>()
             })
