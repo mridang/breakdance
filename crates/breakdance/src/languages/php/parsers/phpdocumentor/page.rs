@@ -39,7 +39,11 @@ const SIGNATURE: Section = Section::new(
             ".phpdocumentor-signature__argument__name",
             Read::Text,
         ),
-        Field::within("type", ".phpdocumentor-signature__argument__type", TYPE),
+        Field::within(
+            "type",
+            ".phpdocumentor-signature__argument__type, .phpdocumentor-signature__argument__return-type",
+            TYPE,
+        ),
     ]),
 )]);
 

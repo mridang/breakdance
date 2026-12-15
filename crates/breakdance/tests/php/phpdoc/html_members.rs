@@ -133,3 +133,26 @@ fn a_property_that_becomes_readonly_through_its_class_is_breaking() {
         "{findings:?}"
     );
 }
+
+#[test]
+fn html_parameter_type_is_read_from_the_return_type_class_of_phpdocumentor_3_8() {
+    let member = r#"<article class="phpdocumentor-element -method -public">
+<h4 class="phpdocumentor-element__name" id="method_run">run()<a
+href="classes/Demo-Lib-Client.html#method_run" class="headerlink"></a></h4>
+<code class="phpdocumentor-code phpdocumentor-signature"><span
+class="phpdocumentor-signature__visibility">public</span> <span
+class="phpdocumentor-signature__name">run</span><span>(</span><span
+class="phpdocumentor-signature__argument"><span
+class="phpdocumentor-signature__argument__return-type">int&nbsp;</span><span
+class="phpdocumentor-signature__argument__name">$x</span></span><span>)</span></code>
+</article>"#;
+    let page = class_page("Demo-Lib-Client", "class", member);
+    let s = adapt_html(&[&page]).unwrap();
+    let run = s
+        .symbols
+        .iter()
+        .find(|x| x.id == "Demo\\Lib\\Client::run()")
+        .expect("method run");
+    let p = &run.signature.as_ref().unwrap().params[0];
+    assert_eq!(p.ty.as_ref().unwrap().text, "int");
+}

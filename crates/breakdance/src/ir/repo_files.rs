@@ -95,6 +95,24 @@ impl RepoFiles {
         }
     }
 
+    /// The listed file a source link names. The link's path starts after the first segment of its
+    /// ref, so a ref with slashes, such as a branch `fix/x`, leaves its other segments in front of
+    /// the path. Up to `LINKED_REF_SEGMENTS` of them are dropped, the longest path that is listed
+    /// winning.
+    fn linked(&self, stated: &str) -> Option<&str> {
+        let mut rest = stated;
+        for _ in 0..=Self::LINKED_REF_SEGMENTS {
+            if let Some(file) = self.files.iter().find(|f| *f == rest) {
+                return Some(file);
+            }
+            rest = rest.split_once('/')?.1;
+        }
+        None
+    }
+
+    /// The most segments of a ref that a source link's path can start with after its first.
+    const LINKED_REF_SEGMENTS: usize = 3;
+
     /// The one listed file the location names. A path from a source link must be listed as it
     /// stands. Any other path must be the end of exactly one file, or of exactly one file in a
     /// folder named after `package`.
@@ -102,7 +120,7 @@ impl RepoFiles {
         let stated = location.file.replace('\\', "/");
         let stated = stated.trim_start_matches("./");
         if location.linked {
-            return self.files.iter().find(|f| *f == stated).map(String::as_str);
+            return self.linked(stated);
         }
         let path = root.join(stated);
         let suffix = format!("/{path}");
