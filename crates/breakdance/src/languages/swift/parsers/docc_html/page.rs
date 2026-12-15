@@ -70,6 +70,7 @@ pub(crate) fn read(text: &str) -> Option<DocPage> {
         tokens: tokens(code),
         platforms: own.list("platforms").to_vec(),
         deprecated: own.flag("deprecated"),
+        synthesized: false,
         requirement: own.text("requirement").map(String::from),
         source: own.text("source").map(String::from),
         prose: own
