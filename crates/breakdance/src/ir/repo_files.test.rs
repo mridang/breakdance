@@ -204,6 +204,44 @@ fn no_file_is_reported_unless_exactly_one_matches() {
         ("go", "p", "p.F", "sub/x.go", "x.go\n"),
         ("ruby", "p", "A", "/home/ci/repo/lib/a.rb", "lib/a.rb\n"),
         ("dart", "p", "A", "lib/a.dart", ""),
+        ("dotnet", "Lib", "Lib.Box", "Box.cs", "a/Box.cs\nb/Box.cs\n"),
+        ("dotnet", "Lib", "Lib.Box", "Box.cs", "src/Lib/Other.cs\n"),
+        (
+            "python",
+            "pkg",
+            "pkg.mod.f",
+            "pkg/mod.py",
+            "src/pkg/mod.py\nvendor/pkg/mod.py\n",
+        ),
+        (
+            "python",
+            "pkg",
+            "pkg.mod.f",
+            "pkg/mod.py",
+            "src/other/mod.py\n",
+        ),
+        (
+            "typescript",
+            "a",
+            "a.f",
+            "index.ts",
+            "packages/b/index.ts\npackages/c/index.ts\n",
+        ),
+        ("typescript", "a", "a.f", "index.ts", "packages/a/main.ts\n"),
+        (
+            "swift",
+            "M",
+            "M.S",
+            "Sources/M/S.swift",
+            "a/Sources/M/S.swift\nb/Sources/M/S.swift\n",
+        ),
+        (
+            "swift",
+            "M",
+            "M.S",
+            "Sources/M/S.swift",
+            "Sources/N/S.swift\n",
+        ),
     ];
     for (language, package, id, stated, files) in cases {
         assert_eq!(
@@ -240,4 +278,20 @@ fn a_source_root_narrows_a_stated_path_and_leaves_a_linked_one() {
         resolved("doc.go\n", linked, Some("sub")),
         Some(("doc.go".into(), Some(7)))
     );
+}
+
+#[test]
+fn a_dart_symbol_with_no_source_link_takes_the_listed_file_of_its_library() {
+    let bare = |language: &str| {
+        let mut bare = snapshot(language, "pkg", "package:pkg/src/a.dart#f", "x", false);
+        bare.symbols[0].location = None;
+        bare
+    };
+    let files = "pkgs/x/lib/src/a.dart\n";
+    assert_eq!(
+        resolved(files, bare("dart"), None),
+        Some(("pkgs/x/lib/src/a.dart".into(), None))
+    );
+    assert_eq!(resolved("lib/b.dart\n", bare("dart"), None), None);
+    assert_eq!(resolved(files, bare("java"), None), None);
 }

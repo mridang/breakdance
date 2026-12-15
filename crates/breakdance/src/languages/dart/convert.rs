@@ -404,10 +404,7 @@ impl<'a> Conversion<'a> {
                 });
                 let owner = ancestors
                     .filter_map(|p| by_id.get(p))
-                    .find(|parent| parent.location.is_some());
-                let Some(owner) = owner else {
-                    return Some((Self::library_file(&s.id)?, true));
-                };
+                    .find(|parent| parent.location.is_some())?;
                 let location = Location {
                     line: None,
                     ..owner.location.clone()?
@@ -430,18 +427,6 @@ impl<'a> Conversion<'a> {
                 None => s,
             })
             .collect()
-    }
-
-    /// The file of the library an id such as `package:pkg/src_a.dart#f` names, which the
-    /// package URI places under `lib/`. None for an id of another form.
-    fn library_file(id: &str) -> Option<Location> {
-        let (library, _) = id.strip_prefix("package:")?.split_once('#')?;
-        let (_, path) = library.split_once('/')?;
-        Some(Location {
-            file: format!("lib/{path}"),
-            line: None,
-            linked: false,
-        })
     }
 
     /// An object without its null fields.
