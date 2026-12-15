@@ -317,3 +317,54 @@ fn a_hit_located_nowhere_has_no_side() {
         .into_finding(&SPEC);
     assert_eq!(finding.side, None);
 }
+
+fn removed_case() -> Symbol {
+    let row = SymbolRow {
+        id: 1,
+        qualified: "pkg.Category#BOOK".into(),
+        name: "BOOK".into(),
+        kind: None,
+        source_kind: "enum_case".into(),
+        visibility: Some("public".into()),
+        internal: false,
+        deprecated: false,
+        parent_id: None,
+        parent_name: Some("pkg.Category".into()),
+        value: None,
+        type_text: None,
+        file: None,
+        line: None,
+    };
+    Symbol::new(row, None, false, Vec::new())
+}
+
+fn removal(language: &str) -> String {
+    const REMOVED: RuleSpec = RuleSpec {
+        id: "OBJECT_DECLARATION_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Removed,
+        codes: &[Code::DeclarationRemoved],
+        message: "public {kind} {symbol} was removed",
+    };
+    let symbol = removed_case();
+    Hit::named(&symbol)
+        .placed(&change(vec![], vec![]).in_language(language))
+        .into_finding(&REMOVED)
+        .message
+}
+
+#[test]
+fn a_removed_java_enum_constant_is_called_an_enum_constant() {
+    assert_eq!(
+        removal("java"),
+        "The enum constant BOOK was removed. Code that uses it fails."
+    );
+}
+
+#[test]
+fn an_enum_case_of_another_language_keeps_its_kind_word() {
+    assert_eq!(
+        removal("swift"),
+        "The enum_case BOOK was removed. Code that uses it fails."
+    );
+}

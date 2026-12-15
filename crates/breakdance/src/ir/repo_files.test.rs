@@ -338,3 +338,22 @@ fn a_source_link_whose_ref_has_slashes_names_the_listed_file_after_the_ref() {
         None
     );
 }
+
+#[test]
+fn a_rust_symbol_re_exported_from_another_crate_is_matched_in_that_crates_folder() {
+    let mut snapshot = snapshot(
+        "rust",
+        "tornas",
+        "tornas::systemd::restart_me",
+        "src/systemd.rs",
+        false,
+    );
+    snapshot.symbols[0]
+        .ext
+        .insert("location_crate".into(), "service".into());
+    let files = "crates/service/src/systemd.rs\ncrates/tornas/src/systemd.rs\n";
+    assert_eq!(
+        resolved(files, snapshot, None),
+        Some(("crates/service/src/systemd.rs".to_string(), Some(7)))
+    );
+}

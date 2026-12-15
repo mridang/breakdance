@@ -585,3 +585,32 @@ fn a_python_symbol_is_never_placed_at_an_ancestor() {
     };
     assert_eq!(change.locate("pkg.f"), None);
 }
+
+#[test]
+fn a_typescript_module_name_with_a_dot_is_not_split_into_a_namespace() {
+    let side = || {
+        side(vec![
+            declared(1, "services/auth.service", "module", None),
+            declared(
+                2,
+                "services/auth.service.default",
+                "class",
+                Some("services/auth.service"),
+            ),
+            declared(
+                3,
+                "services/auth.service.default.login",
+                "method",
+                Some("services/auth.service.default"),
+            ),
+        ])
+    };
+    let change = Change {
+        language: "typescript".into(),
+        ..Change::of(side(), side())
+    };
+    assert_eq!(
+        change.namespace("services/auth.service.default.login"),
+        None
+    );
+}

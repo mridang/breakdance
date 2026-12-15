@@ -189,6 +189,15 @@ fn removing_several_parameters_names_them_all() {
 }
 
 #[test]
+fn a_typescript_module_name_keeps_its_dots() {
+    assert_eq!(namespace_in("typescript", "services/auth.service"), None);
+    assert_eq!(
+        namespace_in("java", "com.acme.Client"),
+        Some("com.acme".to_string())
+    );
+}
+
+#[test]
 fn a_symbol_named_like_its_kind_is_named_once() {
     let mut added = Facts::new(Code::ParameterAdded, "constructor", "constructor");
     added.parameter = Some("image".into());

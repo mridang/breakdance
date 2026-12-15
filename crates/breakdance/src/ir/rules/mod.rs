@@ -90,6 +90,36 @@ pub fn unexplained(
     }
 }
 
+/// The findings with each repeat of an earlier one left out, for the languages whose
+/// documentation lists a declaration under every path that reaches it: a TypeScript entry point
+/// that re-exports a symbol, a subtype that inherits a property, a Rust module that re-exports
+/// another crate's. Such a repeat has the same rule, message, name, file, line and side as the
+/// first finding, so it says nothing new. Other languages keep every finding.
+pub fn distinct(language: &str, findings: Vec<super::rule::Finding>) -> Vec<super::rule::Finding> {
+    if !matches!(language, "typescript" | "rust") {
+        return findings;
+    }
+    let mut seen = std::collections::HashSet::new();
+    findings
+        .into_iter()
+        .filter(|f| {
+            let key = format!(
+                "{:?}",
+                (
+                    f.rule,
+                    f.severity,
+                    &f.message,
+                    &f.facts.name,
+                    &f.file,
+                    f.line,
+                    f.side
+                )
+            );
+            f.file.is_none() || seen.insert(key)
+        })
+        .collect()
+}
+
 /// The id, severity and message of the complete comparison, as `ir rules` lists them.
 pub fn unexplained_spec() -> (&'static str, &'static str, &'static str) {
     let spec = core::unexplained::SPEC;
