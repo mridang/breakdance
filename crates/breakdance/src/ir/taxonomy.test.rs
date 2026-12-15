@@ -230,7 +230,10 @@ fn a_removed_parent_that_breaks_callers_says_the_code_fails() {
     assert_eq!(
         facts.sentence(),
         "The class Circle no longer extends or implements IShape. Code that uses it that way fails."
-||||||| cc2069c
+    );
+}
+
+#[test]
 fn a_symbol_named_like_its_kind_is_named_once() {
     let mut added = Facts::new(Code::ParameterAdded, "constructor", "constructor");
     added.parameter = Some("image".into());
