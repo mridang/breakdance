@@ -26,6 +26,11 @@ impl RepoFiles {
         Self { files }
     }
 
+    /// Whether the repository has a file at exactly this path.
+    pub fn contains(&self, path: &str) -> bool {
+        self.files.iter().any(|file| file == path)
+    }
+
     /// The snapshot with every location renamed to a listed file, and every location that
     /// matches no file, or more than one, removed. `root` is put in front of a path that no
     /// source link gave before it is matched.

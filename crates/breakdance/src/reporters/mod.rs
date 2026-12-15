@@ -18,7 +18,8 @@ pub use root::SourceRoot;
 mod tests;
 
 use crate::check::report::Finding as LeakFinding;
-use crate::ir::rule::{Finding as IrFinding, Severity};
+use crate::ir::repo_files::RepoFiles;
+use crate::ir::rule::{Finding as IrFinding, Origin, Severity};
 use crate::ir::taxonomy::Facts;
 use anyhow::{Context, Result, bail};
 use std::{
@@ -64,6 +65,8 @@ pub struct Issue {
     pub file: Option<String>,
     /// The line in `file`, when it is known.
     pub line: Option<i64>,
+    /// The snapshot `file` and `line` belong to, when the finding says so.
+    pub side: Option<Origin>,
     /// The structured description of the change, when the finding has one.
     pub facts: Option<Facts>,
 }
@@ -151,6 +154,33 @@ impl Report {
     }
 }
 
+impl Report {
+    /// The same report with the issues placed where a pull request can show them. Annotations
+    /// attach only to files of the head commit and to its lines, so an issue located in the base
+    /// snapshot keeps its file only when `head` lists it, and never its line. The command's own
+    /// findings, which the console and json reporters print, stay as they are.
+    pub fn annotatable(self, head: Option<&RepoFiles>) -> Self {
+        let issues = self
+            .issues
+            .into_iter()
+            .map(|issue| match issue.side {
+                Some(Origin::Base) => {
+                    let file = issue
+                        .file
+                        .filter(|file| head.is_some_and(|head| head.contains(file)));
+                    Issue {
+                        file,
+                        line: None,
+                        ..issue
+                    }
+                }
+                _ => issue,
+            })
+            .collect();
+        Self { issues, ..self }
+    }
+}
+
 impl From<&LeakFinding> for Issue {
     /// A leak is an error: the policy the check ran does not allow the exposed type.
     fn from(finding: &LeakFinding) -> Self {
@@ -167,6 +197,7 @@ impl From<&LeakFinding> for Issue {
             symbol: finding.symbol.clone(),
             file: finding.file.clone(),
             line: finding.line.map(i64::from),
+            side: None,
             facts: Some(finding.facts.clone()),
         }
     }
@@ -186,6 +217,7 @@ impl From<&IrFinding> for Issue {
             symbol: finding.symbol.clone(),
             file: finding.file.clone(),
             line: finding.line,
+            side: finding.side,
             facts: Some(finding.facts.clone()),
         }
     }

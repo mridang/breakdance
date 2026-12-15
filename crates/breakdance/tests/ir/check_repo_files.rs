@@ -137,3 +137,49 @@ fn a_removed_symbol_with_no_listed_file_has_no_side() {
     assert!(finding["file"].is_null());
     assert!(finding["side"].is_null());
 }
+
+/// Checks a removal with the github reporter against the head `list` and the `base` list, and
+/// returns the annotation printed.
+fn annotation(name: &str, list: &str, base: &str) -> String {
+    let dir = scratch(name);
+    let db = dir.join("store.db");
+    import("rust", &snapshot(&dir, "old.json", true), &db);
+    import("rust", &snapshot(&dir, "new.json", false), &db);
+    let (old, new) = (
+        format!("{}#1", path_str(&db)),
+        format!("{}#2", path_str(&db)),
+    );
+    let (head_list, base_list) = (dir.join("files.txt"), dir.join("base.txt"));
+    fs::write(&head_list, list).unwrap();
+    fs::write(&base_list, base).unwrap();
+    let o = run(&[
+        "ir",
+        "check",
+        &old,
+        &new,
+        "--language",
+        "rust",
+        "--reporter",
+        "github",
+        "--repo-files",
+        &path_str(&head_list),
+        "--repo-files-base",
+        &path_str(&base_list),
+    ]);
+    assert_eq!(code(&o), 1, "{}", stderr(&o));
+    stdout(&o)
+}
+
+#[test]
+fn an_annotation_of_a_removed_symbol_names_the_file_the_head_still_has_without_a_line() {
+    let out = annotation("repo-files-annotate-kept", CRATES, CRATES);
+    assert!(out.contains("file=src/mago/src/lib.rs"), "{out}");
+    assert!(!out.contains("line="), "{out}");
+}
+
+#[test]
+fn an_annotation_of_a_removed_symbol_names_no_file_the_head_lacks() {
+    let out = annotation("repo-files-annotate-gone", "README.md\n", CRATES);
+    assert!(!out.contains("file="), "{out}");
+    assert!(!out.contains("line="), "{out}");
+}

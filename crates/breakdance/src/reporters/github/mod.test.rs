@@ -49,6 +49,7 @@ fn messages_escape_percent_and_line_breaks() {
         symbol: "s".into(),
         file: None,
         line: None,
+        side: None,
         facts: None,
     };
     assert_eq!(
@@ -66,6 +67,7 @@ fn properties_also_escape_colons_and_commas() {
         symbol: "s".into(),
         file: Some("dir,x:y.go".into()),
         line: Some(3),
+        side: None,
         facts: None,
     };
     assert_eq!(
@@ -83,6 +85,7 @@ fn a_note_is_a_warning_annotation() {
         symbol: "s".into(),
         file: None,
         line: None,
+        side: None,
         facts: None,
     };
     assert_eq!(Annotation(&issue).to_string(), "::warning title=r::m");
