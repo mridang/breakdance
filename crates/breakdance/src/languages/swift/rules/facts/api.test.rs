@@ -220,3 +220,75 @@ fn a_method_of_an_open_class_gaining_a_defaulted_parameter_is_no_successor() {
     let change = Change::of(side(old), side(new));
     assert_eq!(change.unpublished_without_successors().len(), 1);
 }
+
+const VERSION: &str = "Core.Version";
+const GE: &str = "Core.Version.>=(_:_:)";
+
+/// A public operator `>=` of `Version` whose parameters have the given written types, marked as
+/// inherited when `inherited` is set.
+fn operator(types: &[&str], inherited: bool) -> Symbol {
+    let row = SymbolRow {
+        id: 1,
+        qualified: GE.into(),
+        name: ">=".into(),
+        kind: Some("Method".into()),
+        source_kind: "method".into(),
+        visibility: Some("public".into()),
+        internal: false,
+        deprecated: false,
+        parent_id: None,
+        parent_name: Some(VERSION.into()),
+        value: None,
+        type_text: None,
+        file: None,
+        line: None,
+    };
+    let params = types
+        .iter()
+        .zip(0..)
+        .map(|(ty, at)| Param::new(at, "_".to_string(), Some(ty.to_string())))
+        .collect();
+    let attributes = BTreeMap::from([("ext.synthesized".to_string(), inherited.to_string())]);
+    let shape = Shape::new(Vec::new(), Vec::new(), Vec::new(), attributes);
+    Symbol::new(row, Some(None), false, params).with_shape(shape)
+}
+
+/// The change from an old `>=` to a new one, each with its container.
+fn operator_change(old: Symbol, new: Symbol) -> Change {
+    Change::of(
+        side(vec![container(VERSION, "struct"), old]),
+        side(vec![container(VERSION, "struct"), new]),
+    )
+}
+
+#[test]
+fn an_overload_left_with_only_the_inherited_operator_is_removed() {
+    let change = operator_change(
+        operator(&["Version", "String"], false),
+        operator(&["Self", "Self"], true),
+    );
+    assert!(change.pairs_with_successors().is_empty());
+    let gone = change.unpublished_without_successors();
+    assert_eq!(gone.len(), 1);
+    assert_eq!(gone[0].qualified(), GE);
+}
+
+#[test]
+fn an_inherited_operator_with_the_same_parameters_is_no_removal() {
+    let change = operator_change(
+        operator(&["Version", "Version"], false),
+        operator(&["Self", "Self"], true),
+    );
+    assert_eq!(change.pairs_with_successors().len(), 1);
+    assert!(change.unpublished_without_successors().is_empty());
+}
+
+#[test]
+fn a_declared_operator_with_other_parameters_is_no_removal() {
+    let change = operator_change(
+        operator(&["Version", "String"], false),
+        operator(&["Version", "Int"], false),
+    );
+    assert_eq!(change.pairs_with_successors().len(), 1);
+    assert!(change.unpublished_without_successors().is_empty());
+}

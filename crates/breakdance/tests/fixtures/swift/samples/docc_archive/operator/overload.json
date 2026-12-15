@@ -1,0 +1,296 @@
+{
+  "schemaVersion": {
+    "patch": 0,
+    "minor": 3,
+    "major": 0
+  },
+  "identifier": {
+    "url": "doc://lib/documentation/Lib/V/_=(_:_:)",
+    "interfaceLanguage": "swift"
+  },
+  "kind": "symbol",
+  "variants": [
+    {
+      "paths": [
+        "/documentation/lib/v/_=(_:_:)"
+      ],
+      "traits": [
+        {
+          "interfaceLanguage": "swift"
+        }
+      ]
+    }
+  ],
+  "hierarchy": {
+    "paths": [
+      [
+        "doc://lib/documentation/Lib",
+        "doc://lib/documentation/Lib/V"
+      ]
+    ]
+  },
+  "primaryContentSections": [
+    {
+      "declarations": [
+        {
+          "tokens": [
+            {
+              "text": "static",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "text"
+            },
+            {
+              "text": "func",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "text"
+            },
+            {
+              "text": ">=",
+              "kind": "identifier"
+            },
+            {
+              "text": " ",
+              "kind": "text"
+            },
+            {
+              "text": "(",
+              "kind": "text"
+            },
+            {
+              "text": "lhs",
+              "kind": "internalParam"
+            },
+            {
+              "text": ": ",
+              "kind": "text"
+            },
+            {
+              "preciseIdentifier": "s:3Lib1VV",
+              "identifier": "doc://lib/documentation/Lib/V",
+              "text": "V",
+              "kind": "typeIdentifier"
+            },
+            {
+              "text": ", ",
+              "kind": "text"
+            },
+            {
+              "text": "rhs",
+              "kind": "internalParam"
+            },
+            {
+              "text": ": ",
+              "kind": "text"
+            },
+            {
+              "preciseIdentifier": "s:SS",
+              "text": "String",
+              "kind": "typeIdentifier"
+            },
+            {
+              "text": ") -> ",
+              "kind": "text"
+            },
+            {
+              "preciseIdentifier": "s:Sb",
+              "text": "Bool",
+              "kind": "typeIdentifier"
+            }
+          ],
+          "platforms": [
+            "macOS"
+          ],
+          "languages": [
+            "swift"
+          ]
+        }
+      ],
+      "kind": "declarations"
+    }
+  ],
+  "metadata": {
+    "symbolKind": "op",
+    "title": ">=(_:_:)",
+    "role": "symbol",
+    "roleHeading": "Operator",
+    "fragments": [
+      {
+        "text": "static",
+        "kind": "keyword"
+      },
+      {
+        "text": " ",
+        "kind": "text"
+      },
+      {
+        "text": "func",
+        "kind": "keyword"
+      },
+      {
+        "text": " ",
+        "kind": "text"
+      },
+      {
+        "text": ">=",
+        "kind": "identifier"
+      },
+      {
+        "text": " ",
+        "kind": "text"
+      },
+      {
+        "text": "(",
+        "kind": "text"
+      },
+      {
+        "text": "V",
+        "kind": "typeIdentifier",
+        "preciseIdentifier": "s:3Lib1VV"
+      },
+      {
+        "text": ", ",
+        "kind": "text"
+      },
+      {
+        "text": "String",
+        "kind": "typeIdentifier",
+        "preciseIdentifier": "s:SS"
+      },
+      {
+        "text": ") -> ",
+        "kind": "text"
+      },
+      {
+        "text": "Bool",
+        "kind": "typeIdentifier",
+        "preciseIdentifier": "s:Sb"
+      }
+    ],
+    "externalID": "s:3Lib1VV2geoiySbAC_SStFZ",
+    "modules": [
+      {
+        "name": "Lib"
+      }
+    ]
+  },
+  "abstract": [
+    {
+      "text": "With a string.",
+      "type": "text"
+    }
+  ],
+  "sections": [],
+  "references": {
+    "doc://lib/documentation/Lib": {
+      "url": "/documentation/lib",
+      "identifier": "doc://lib/documentation/Lib",
+      "type": "topic",
+      "abstract": [],
+      "title": "Lib",
+      "role": "collection",
+      "kind": "symbol"
+    },
+    "doc://lib/documentation/Lib/V/_=(_:_:)": {
+      "kind": "symbol",
+      "identifier": "doc://lib/documentation/Lib/V/_=(_:_:)",
+      "title": ">=(_:_:)",
+      "url": "/documentation/lib/v/_=(_:_:)",
+      "abstract": [
+        {
+          "text": "With a string.",
+          "type": "text"
+        }
+      ],
+      "type": "topic",
+      "role": "symbol",
+      "fragments": [
+        {
+          "text": "static",
+          "kind": "keyword"
+        },
+        {
+          "text": " ",
+          "kind": "text"
+        },
+        {
+          "text": "func",
+          "kind": "keyword"
+        },
+        {
+          "text": " ",
+          "kind": "text"
+        },
+        {
+          "text": ">=",
+          "kind": "identifier"
+        },
+        {
+          "text": " ",
+          "kind": "text"
+        },
+        {
+          "text": "(",
+          "kind": "text"
+        },
+        {
+          "text": "V",
+          "preciseIdentifier": "s:3Lib1VV",
+          "kind": "typeIdentifier"
+        },
+        {
+          "text": ", ",
+          "kind": "text"
+        },
+        {
+          "text": "String",
+          "preciseIdentifier": "s:SS",
+          "kind": "typeIdentifier"
+        },
+        {
+          "text": ") -> ",
+          "kind": "text"
+        },
+        {
+          "text": "Bool",
+          "preciseIdentifier": "s:Sb",
+          "kind": "typeIdentifier"
+        }
+      ]
+    },
+    "doc://lib/documentation/Lib/V": {
+      "navigatorTitle": [
+        {
+          "kind": "identifier",
+          "text": "V"
+        }
+      ],
+      "title": "V",
+      "abstract": [],
+      "fragments": [
+        {
+          "kind": "keyword",
+          "text": "struct"
+        },
+        {
+          "kind": "text",
+          "text": " "
+        },
+        {
+          "kind": "identifier",
+          "text": "V"
+        }
+      ],
+      "role": "symbol",
+      "identifier": "doc://lib/documentation/Lib/V",
+      "kind": "symbol",
+      "type": "topic",
+      "url": "/documentation/lib/v"
+    }
+  }
+}

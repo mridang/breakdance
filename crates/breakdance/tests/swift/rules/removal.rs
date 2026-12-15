@@ -1,7 +1,7 @@
 //! Removal tests for the Swift adapter: a member or a type that a non-vended target no longer
 //! declares is not a breaking change for any consumer.
 
-use crate::common::html_findings;
+use crate::common::{html_findings, json_findings};
 use breakdance::ir::rule::Severity;
 
 /// A DocC page of the target `Qux`: one breadcrumb per `hrefs` entry, the eyebrow, the title and
@@ -102,4 +102,30 @@ fn changes_to_a_target_no_product_vends_are_not_breaking() {
         findings.iter().all(|f| f.severity != Severity::Breaking),
         "{findings:?}"
     );
+}
+
+const MODULE: &str = include_str!("../../fixtures/swift/samples/docc_archive/operator/module.json");
+const TYPE: &str = include_str!("../../fixtures/swift/samples/docc_archive/operator/type.json");
+const OVERLOAD: &str =
+    include_str!("../../fixtures/swift/samples/docc_archive/operator/overload.json");
+const INHERITED: &str =
+    include_str!("../../fixtures/swift/samples/docc_archive/operator/inherited.json");
+
+#[test]
+fn removing_an_operator_overload_that_the_protocol_also_requires_is_one_removal() {
+    let findings = json_findings(
+        &[MODULE, TYPE, OVERLOAD, INHERITED],
+        &[MODULE, TYPE, INHERITED],
+    );
+    let rows: Vec<(&str, &str)> = findings
+        .iter()
+        .map(|f| (f.rule.as_str(), f.facts.name.as_str()))
+        .collect();
+    assert_eq!(rows, [("OBJECT_DECLARATION_REMOVED", ">=")]);
+}
+
+#[test]
+fn keeping_an_operator_overload_next_to_the_inherited_one_is_no_change() {
+    let both = [MODULE, TYPE, OVERLOAD, INHERITED];
+    assert!(json_findings(&both, &both).is_empty());
 }

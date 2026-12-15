@@ -25,6 +25,8 @@ pub(crate) struct DocPage {
     platforms: Vec<String>,
     /// Whether the page shows the deprecation badge.
     deprecated: bool,
+    /// Whether the page documents a member the type only inherits, which DocC synthesizes.
+    synthesized: bool,
     /// The requirement badge's text: `Required` or `Optional`.
     requirement: Option<String>,
     /// The declaration's source link, when the page has one.
@@ -53,6 +55,8 @@ pub(crate) struct Parts {
     pub(crate) platforms: Vec<String>,
     /// Whether the page shows the deprecation badge.
     pub(crate) deprecated: bool,
+    /// Whether the page documents a member the type only inherits.
+    pub(crate) synthesized: bool,
     /// The requirement badge's text, when the page has one.
     pub(crate) requirement: Option<String>,
     /// The declaration's source link, when the page has one.
@@ -107,6 +111,7 @@ impl DocPage {
             tokens: parts.tokens,
             platforms: parts.platforms,
             deprecated: parts.deprecated,
+            synthesized: parts.synthesized,
             requirement: parts.requirement,
             source: parts.source,
             prose: parts.prose,
@@ -276,6 +281,11 @@ impl DocPage {
     /// Whether the page shows the deprecation badge after its title.
     pub(crate) fn deprecated(&self) -> bool {
         self.deprecated
+    }
+
+    /// Whether the page documents a member that the type only inherits from a protocol.
+    pub(crate) fn synthesized(&self) -> bool {
+        self.synthesized
     }
 
     /// The `Conforms To` and `Inherits From` entries, in page order: the relationship kind, the

@@ -63,6 +63,7 @@ impl SwiftChange for Change {
         let mut pairs: Vec<SymbolPair<'_>> = self
             .public_pairs_by_name()
             .into_iter()
+            .filter(|pair| !is_replaced_by_inherited(pair))
             .chain(successors)
             .collect();
         pairs.sort_by(|a, b| a.old.qualified().cmp(b.old.qualified()));
@@ -70,10 +71,19 @@ impl SwiftChange for Change {
     }
 
     fn unpublished_without_successors(&self) -> Vec<&Symbol> {
-        self.unpublished_by_name()
+        let replaced = self
+            .public_pairs_by_name()
+            .into_iter()
+            .filter(is_replaced_by_inherited)
+            .map(|pair| pair.old);
+        let mut gone: Vec<&Symbol> = self
+            .unpublished_by_name()
             .into_iter()
             .filter(|old| successor_of(self, old).is_none())
-            .collect()
+            .chain(replaced)
+            .collect();
+        gone.sort_by(|a, b| a.qualified().cmp(b.qualified()));
+        gone
     }
 
     fn pair_hits<'a, H: IntoIterator<Item = Hit>>(
@@ -129,6 +139,30 @@ impl SwiftChange for Change {
             side.is_public(qualified) && side.get(qualified).is_some_and(|s| s.is_kind(kind))
         })
     }
+}
+
+/// Whether a declared old callable shares its name with a member the new type only inherits, and
+/// the parameter types differ. DocC names an operator overload and the protocol's own operator by
+/// one path, so `static func >= (lhs: V, rhs: String)` and the inherited `>= (lhs: Self, rhs: Self)`
+/// meet in one pair. Removing the overload leaves the inherited operator, which is a different
+/// callable, so it is a removal and not a change of parameter types. `Self` stands for the type
+/// that inherits the member.
+fn is_replaced_by_inherited(pair: &SymbolPair<'_>) -> bool {
+    let (old, new) = (pair.old, pair.new);
+    if old.is_synthesized() || !new.is_synthesized() || !old.is_callable() {
+        return false;
+    }
+    let owner = new
+        .parent()
+        .and_then(|parent| parent.rsplit('.').next())
+        .unwrap_or("");
+    let written = |param: &Param| param.written_type().replace("Self", owner);
+    let (before, after) = (old.params(), new.params());
+    before.len() != after.len()
+        || before
+            .iter()
+            .zip(after)
+            .any(|(was, now)| written(was) != written(now))
 }
 
 /// The new callable that takes over a public old callable whose qualified name is gone. Swift names

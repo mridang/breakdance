@@ -40,6 +40,7 @@ pub(crate) fn read(text: &str) -> Option<DocPage> {
         tokens: tokens(&doc),
         platforms: availability(platforms),
         deprecated: platforms.iter().any(|p| flag(p, "deprecated")),
+        synthesized: text_of(meta, "externalID").is_some_and(|id| id.contains("::SYNTHESIZED::")),
         requirement: flag(meta, "required").then(|| "Required".to_string()),
         source: meta
             .pointer("/remoteSource/url")
