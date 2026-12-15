@@ -15,11 +15,12 @@ pub const USAGE: &str = "usage:
   breakdance ir import <language> <input>... [--format html] --db <file.db>
     (writes the snapshot of the inputs into the normalised IR tables and prints its id)
   breakdance ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> \
-  [--reporter <name>[:<path>]]... [--source-root <dir>] [--repo-files <list>]
+  [--reporter <name>[:<path>]]... [--source-root <dir>] [--repo-files <list>] [--repo-files-base <list>]
     (runs every rule registered for the language and reports the findings with the
      selected reporters; exit 1 when a finding is breaking; --repo-files names a text file with
      one repository file path per line, and each reported file is then the one listed file the
-     documentation points at, or none)
+     documentation points at, or none; --repo-files-base lists the files of the old snapshot's revision, which
+     a symbol that was removed is placed in, and defaults to --repo-files)
   breakdance ir rules --language <language>
     (lists the rules registered for the language)
 

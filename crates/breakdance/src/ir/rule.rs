@@ -75,6 +75,39 @@ pub struct SnapshotPair {
     pub new: i64,
 }
 
+/// The snapshot a finding's file and line belong to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Origin {
+    /// The old snapshot, for a symbol that no longer exists.
+    Base,
+    /// The new snapshot, for a symbol that still exists.
+    Head,
+}
+
+impl Origin {
+    /// The word the machine-readable outputs carry: `base` or `head`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Origin::Base => "base",
+            Origin::Head => "head",
+        }
+    }
+}
+
+/// A file and line, and the snapshot they belong to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Placement {
+    pub file: String,
+    pub line: Option<i64>,
+    pub origin: Origin,
+}
+
+impl Placement {
+    pub(crate) fn new(file: String, line: Option<i64>, origin: Origin) -> Self {
+        Self { file, line, origin }
+    }
+}
+
 /// One thing a rule found.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
@@ -84,6 +117,9 @@ pub struct Finding {
     pub symbol: String,
     pub file: Option<String>,
     pub line: Option<i64>,
+    /// The snapshot `file` and `line` belong to: the new one for a symbol that still exists, the
+    /// old one for a removed symbol. None when the finding has no file.
+    pub side: Option<Origin>,
     pub message: String,
     /// The structured description of the change.
     pub facts: Facts,

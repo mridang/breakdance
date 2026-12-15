@@ -99,6 +99,19 @@ fn a_symbol_without_a_location_takes_its_ancestors_file() {
         bare("a.m.p", "a.m"),
         bare("d.f", "d"),
         bare("x.f", "x"),
+        Symbol::new("pkg", Kind::Package, "pkg"),
+        Symbol {
+            location: Some(Location {
+                linked: true,
+                file: "lib/pkg.dart".into(),
+                line: None,
+            }),
+            ..Symbol::new("package:pkg/pkg.dart", Kind::Package, "pkg")
+        },
+        Symbol {
+            parent: Some("package:pkg/pkg.dart".into()),
+            ..Symbol::new("package:pkg/pkg.dart#top", Kind::Function, "top")
+        },
     ];
     let out = Conversion::located(symbols);
     let at = |id: &str| {
@@ -111,6 +124,7 @@ fn a_symbol_without_a_location_takes_its_ancestors_file() {
     assert_eq!(at("a.m.p"), Some(("lib/a.m.dart".into(), None, false)));
     assert_eq!(at("d.f"), Some(("lib/d.dart".into(), None, true)));
     assert_eq!(at("x.f"), None);
+    assert_eq!(at("package:pkg/pkg.dart#top"), None);
 }
 
 #[test]

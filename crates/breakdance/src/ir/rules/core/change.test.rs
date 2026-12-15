@@ -1,7 +1,7 @@
 //! Unit tests for `change`, kept beside the code they check.
 
 use super::*;
-use crate::ir::rule::{Category, Severity};
+use crate::ir::rule::{Category, Origin, Placement, Severity};
 use crate::ir::rules::core::query::symbol_row::SymbolRow;
 use crate::ir::rules::core::shape::Shape;
 use crate::ir::rules::core::spec::RuleSpec;
@@ -442,13 +442,13 @@ fn a_symbol_the_new_snapshot_declares_with_a_location_is_placed_there() {
         vec![placed("m", None, Some("new.rs"), Some(2))],
     );
     assert_eq!(
-        change.nearest_location("m"),
-        Some(("new.rs".to_string(), Some(2)))
+        change.locate("m"),
+        Some(Placement::new("new.rs".into(), Some(2), Origin::Head))
     );
 }
 
 #[test]
-fn a_removed_method_is_placed_at_its_class_in_the_new_snapshot() {
+fn a_removed_method_is_placed_at_its_own_line_in_the_old_snapshot() {
     let change = moved(
         vec![
             placed("C", None, Some("c.rs"), Some(1)),
@@ -457,13 +457,13 @@ fn a_removed_method_is_placed_at_its_class_in_the_new_snapshot() {
         vec![placed("C", None, Some("c2.rs"), Some(3))],
     );
     assert_eq!(
-        change.nearest_location("C::m"),
-        Some(("c2.rs".to_string(), Some(3)))
+        change.locate("C::m"),
+        Some(Placement::new("c.rs".into(), Some(5), Origin::Base))
     );
 }
 
 #[test]
-fn an_ancestor_without_a_location_is_climbed_past_to_a_file_only_module() {
+fn a_removed_symbol_keeps_its_own_old_location_below_ancestors_without_one() {
     let change = moved(
         vec![
             placed("mod", None, Some("mod.rs"), None),
@@ -476,13 +476,13 @@ fn an_ancestor_without_a_location_is_climbed_past_to_a_file_only_module() {
         ],
     );
     assert_eq!(
-        change.nearest_location("mod::T::m"),
-        Some(("mod.rs".to_string(), None))
+        change.locate("mod::T::m"),
+        Some(Placement::new("t.rs".into(), Some(4), Origin::Base))
     );
 }
 
 #[test]
-fn a_symbol_with_no_located_ancestor_is_placed_where_the_old_snapshot_declared_it() {
+fn a_removed_symbol_without_a_location_is_placed_at_its_old_ancestor() {
     let change = moved(
         vec![
             placed("C", None, None, None),
@@ -491,8 +491,8 @@ fn a_symbol_with_no_located_ancestor_is_placed_where_the_old_snapshot_declared_i
         vec![placed("C", None, None, None)],
     );
     assert_eq!(
-        change.nearest_location("C::m"),
-        Some(("c.rs".to_string(), Some(5)))
+        change.locate("C::m"),
+        Some(Placement::new("c.rs".into(), Some(5), Origin::Base))
     );
 }
 
@@ -502,8 +502,8 @@ fn a_symbol_located_nowhere_has_no_location() {
         vec![placed("C::m", Some("C"), None, None)],
         vec![placed("C", None, None, None)],
     );
-    assert_eq!(change.nearest_location("C::m"), None);
-    assert_eq!(change.nearest_location("unknown"), None);
+    assert_eq!(change.locate("C::m"), None);
+    assert_eq!(change.locate("unknown"), None);
 }
 
 #[test]
@@ -515,5 +515,61 @@ fn a_cycle_of_parents_ends_the_ancestor_walk() {
             placed("q", Some("p"), None, None),
         ],
     );
-    assert_eq!(change.nearest_location("p"), None);
+    assert_eq!(change.locate("p"), None);
+}
+
+#[test]
+fn a_removed_symbol_with_no_old_location_falls_back_to_its_ancestor_in_the_new_snapshot() {
+    let change = moved(
+        vec![placed("C::m", Some("C"), None, None)],
+        vec![placed("C", None, Some("c.rs"), Some(3))],
+    );
+    assert_eq!(
+        change.locate("C::m"),
+        Some(Placement::new("c.rs".into(), Some(3), Origin::Head))
+    );
+}
+
+#[test]
+fn a_symbol_the_new_snapshot_declares_without_a_location_is_placed_at_its_new_ancestor() {
+    let change = moved(
+        vec![placed("C::m", Some("C"), Some("old.rs"), Some(9))],
+        vec![
+            placed("C", None, Some("c.rs"), Some(3)),
+            placed("C::m", Some("C"), None, None),
+        ],
+    );
+    assert_eq!(
+        change.locate("C::m"),
+        Some(Placement::new("c.rs".into(), Some(3), Origin::Head))
+    );
+}
+
+#[test]
+fn a_dart_symbol_takes_the_package_its_id_names() {
+    let change = Change {
+        package: Some("second".into()),
+        language: "dart".into(),
+        ..moved(vec![], vec![])
+    };
+    assert_eq!(
+        change.package("package:first/first.dart#f"),
+        Some("first".to_string())
+    );
+    assert_eq!(change.package("odd"), Some("second".to_string()));
+}
+
+#[test]
+fn a_python_symbol_is_never_placed_at_an_ancestor() {
+    let change = Change {
+        language: "python".into(),
+        ..moved(
+            vec![placed("pkg.f", Some("pkg"), None, None)],
+            vec![
+                placed("pkg", None, Some("pkg/__init__.py"), None),
+                placed("pkg.f", Some("pkg"), None, None),
+            ],
+        )
+    };
+    assert_eq!(change.locate("pkg.f"), None);
 }

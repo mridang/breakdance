@@ -24,6 +24,7 @@ pub(crate) fn finding_json(f: &Finding) -> serde_json::Value {
         "symbol": f.symbol,
         "file": f.file,
         "line": f.line,
+        "side": f.side.map(|side| side.as_str()),
         "message": f.message,
     });
     if let Some(map) = object.as_object_mut() {

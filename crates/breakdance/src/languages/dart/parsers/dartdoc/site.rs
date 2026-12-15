@@ -211,18 +211,10 @@ impl Site {
         found.cloned()
     }
 
-    /// Where the entry library is, and whether that is derived rather than linked: its page's
-    /// source link, else the file its breadcrumb names under `lib/`, with no line.
-    pub(crate) fn library_location(&self) -> (Location, bool) {
-        let derived = || Location {
-            linked: false,
-            file: format!("lib/{}", self.file),
-            line: None,
-        };
-        match &self.located {
-            Some(location) => (location.clone(), false),
-            None => (derived(), true),
-        }
+    /// Where the entry library is: the file its page's source link names. None without a link,
+    /// since the breadcrumb names no folder and the library may export symbols declared elsewhere.
+    pub(crate) fn library_location(&self) -> Option<Location> {
+        self.located.clone()
     }
 
     /// The declaration pages of every library, in page order.

@@ -29,6 +29,7 @@ pub(super) fn check(args: &[String]) -> Result<bool> {
     let mut language: Option<&String> = None;
     let mut format: Option<&str> = None;
     let mut repo_files: Option<&String> = None;
+    let mut base_files: Option<&String> = None;
     let mut reporter_specs: Vec<String> = Vec::new();
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -42,6 +43,9 @@ pub(super) fn check(args: &[String]) -> Result<bool> {
             }
             "--repo-files" => {
                 repo_files = Some(it.next().context("--repo-files needs a file")?);
+            }
+            "--repo-files-base" => {
+                base_files = Some(it.next().context("--repo-files-base needs a file")?);
             }
             "--source-root" => {
                 it.next().context("--source-root needs a directory")?;
@@ -58,12 +62,12 @@ pub(super) fn check(args: &[String]) -> Result<bool> {
     let reporters = Reporters::select(format, &reporter_specs)?;
     let rules = rules::for_language(language).with_context(|| unknown_language(language))?;
 
-    let repo_files = repo_files
-        .map(|path| {
-            let list = fs::read_to_string(path).with_context(|| format!("reading {path}"))?;
-            anyhow::Ok(RepoFiles::parse(&list))
-        })
-        .transpose()?;
+    let read_list = |path: &String| {
+        let list = fs::read_to_string(path).with_context(|| format!("reading {path}"))?;
+        anyhow::Ok(RepoFiles::parse(&list))
+    };
+    let repo_files = repo_files.map(read_list).transpose()?;
+    let base_files = base_files.map(read_list).transpose()?;
     let root = SourceRoot::from_args(args);
     let mut old = read_side(old_ref)?;
     let mut new = read_side(new_ref)?;
@@ -78,7 +82,7 @@ pub(super) fn check(args: &[String]) -> Result<bool> {
     // A resolved path starts at the repository root, so the source root is not joined again.
     let root = match &repo_files {
         Some(files) => {
-            old = files.resolve(old, &root);
+            old = base_files.as_ref().unwrap_or(files).resolve(old, &root);
             new = files.resolve(new, &root);
             SourceRoot::default()
         }

@@ -281,17 +281,60 @@ fn a_source_root_narrows_a_stated_path_and_leaves_a_linked_one() {
 }
 
 #[test]
-fn a_dart_symbol_with_no_source_link_takes_the_listed_file_of_its_library() {
-    let bare = |language: &str| {
-        let mut bare = snapshot(language, "pkg", "package:pkg/src/a.dart#f", "x", false);
+fn a_dart_symbol_with_no_source_link_has_no_file_even_when_its_library_is_listed() {
+    let mut bare = snapshot("dart", "pkg", "package:pkg/src/a.dart#f", "x", false);
+    bare.symbols[0].location = None;
+    assert_eq!(resolved("pkgs/x/lib/src/a.dart\n", bare, None), None);
+}
+
+#[test]
+fn a_go_constant_with_no_source_link_takes_the_only_file_of_its_package_folder() {
+    let constant = |language: &str, kind: Kind| {
+        let mut bare = snapshot(language, "ex.com/m", "ex.com/m/sub.Version", "x", false);
         bare.symbols[0].location = None;
+        bare.symbols[0].kind = kind;
+        bare.symbols[0].parent = Some("ex.com/m/sub".into());
         bare
     };
-    let files = "pkgs/x/lib/src/a.dart\n";
+    let one = "sub/a.go\nsub/a_test.go\nother/b.go\n";
     assert_eq!(
-        resolved(files, bare("dart"), None),
-        Some(("pkgs/x/lib/src/a.dart".into(), None))
+        resolved(one, constant("go", Kind::Constant), None),
+        Some(("sub/a.go".into(), None))
     );
-    assert_eq!(resolved("lib/b.dart\n", bare("dart"), None), None);
-    assert_eq!(resolved(files, bare("java"), None), None);
+    assert_eq!(
+        resolved(one, constant("go", Kind::Variable), None),
+        Some(("sub/a.go".into(), None))
+    );
+    assert_eq!(
+        resolved("mod/sub/a.go\n", constant("go", Kind::Constant), None),
+        Some(("mod/sub/a.go".into(), None))
+    );
+    assert_eq!(
+        resolved("sub/a.go\nsub/b.go\n", constant("go", Kind::Constant), None),
+        None
+    );
+    assert_eq!(
+        resolved("other/a.go\n", constant("go", Kind::Constant), None),
+        None
+    );
+    assert_eq!(resolved(one, constant("go", Kind::Function), None), None);
+    assert_eq!(resolved(one, constant("java", Kind::Constant), None), None);
+}
+
+#[test]
+fn a_source_link_whose_ref_has_slashes_names_the_listed_file_after_the_ref() {
+    let linked = |file: &str| snapshot("dotnet", "Lib", "Lib.Box", file, true);
+    let files = "packages/lib/src/Box.cs\nsrc/Box.cs\n";
+    assert_eq!(
+        resolved(files, linked("php/audit/packages/lib/src/Box.cs"), None),
+        Some(("packages/lib/src/Box.cs".into(), Some(7)))
+    );
+    assert_eq!(
+        resolved(files, linked("a/b/c/d/e/packages/lib/src/Box.cs"), None),
+        None
+    );
+    assert_eq!(
+        resolved("README.md\n", linked("ref/x/other/Box.cs"), None),
+        None
+    );
 }

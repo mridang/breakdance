@@ -19,7 +19,7 @@ breakdance import <language> <input>... [-o snapshot.json]
 breakdance check <snapshot.json>... [--policy policy.toml] [--reporter <name>[:<path>]]... [--all-reaching]
 breakdance verify <input>... <language> [--format html|json] [--examples N]
 breakdance ir import <language> <input>... [--format html|json] --db <file.db>
-breakdance ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> [--reporter <name>[:<path>]]... [--source-root <dir>] [--repo-files <list>]
+breakdance ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> [--reporter <name>[:<path>]]... [--source-root <dir>] [--repo-files <list>] [--repo-files-base <list>]
 breakdance ir rules --language <language>
 ```
 
@@ -87,6 +87,7 @@ Every finding has the same flat fields, whatever the language or the command. Th
 - `parameter`: the parameter that changed, when one did.
 - `modifier`: the modifier word that was added or removed, such as `final`.
 - `before` and `after`: the old and new value, type or name, when the change has two.
+- `file`, `line` and `side` (`ir check` only): where the symbol is declared, and the snapshot that is true of, `head` or `base` (see below).
 
 The `rule` field is still the rule id, such as `CONSTANT_VALUE_CHANGED`. Rule ids did not change. The `message` field is a sentence built from these fields with fixed wording for each change code. A `check` finding also adds the path, and the policy line that would allow a dependency. `ir check` objects keep their `severity` and `message` fields as well.
 
@@ -111,14 +112,15 @@ Each code has a default impact, and a modifier word can set its own. Every code 
 
 ### Where findings are placed
 
-Each finding is attached to a file, and to a line where the documentation gives one, so SARIF results and GitHub annotations land on the code. A breaking change is placed at the nearest location that still exists, in this order:
+Each finding is attached to a file, and to a line where the documentation gives one, so SARIF results and GitHub annotations land on the code. The `side` field of an `ir check` finding says which snapshot the `file` and `line` belong to: `head` (the new snapshot) or `base` (the old one), and `null` when the finding has no file. A finding is placed in this order:
 
-1. the symbol itself in the new snapshot, for a symbol that changed or was added;
-2. its nearest ancestor that the new snapshot declares with a location, so a method removed from a class lands on the class, and a type removed from a module lands on the module;
-3. the symbol in the old snapshot;
-4. no location.
+1. a symbol that the new snapshot declares is placed at its own location there, with `side` set to `head`, even when the rule compared it with the old symbol, so a changed method gets the line it has now;
+2. failing that, at its nearest ancestor that the new snapshot declares with a location, and then at the symbol in the old snapshot;
+3. a symbol that only the old snapshot declares, such as a removed method, is placed at its own location in the old snapshot, with `side` set to `base`, and not at its class: a removed method in another file than its type gets that file and its own line;
+4. failing that, at its nearest ancestor with a location in the old snapshot, and then in the new one;
+5. no location.
 
-A rule that already names a location keeps it while the symbol still exists in the new snapshot. A leak found by `check` is placed where the public symbol that exposes it is declared, or at that symbol's nearest ancestor with a location. Some documentation formats name a file but no line; such a finding is attached to the file only: SARIF gives the file without a `region`, and GitHub gets `file=` without `line=`.
+A finding with `side` set to `base` names a file as it was in the old revision, so link it to the old commit. Give `--repo-files-base <list>` the file names of the old revision, in the same form as `--repo-files`, so that a file the new revision no longer has still matches. Without it the `--repo-files` list is used for both. A leak found by `check` is placed where the public symbol that exposes it is declared, or at that symbol's nearest ancestor with a location. Some documentation formats name a file but no line; such a finding is attached to the file only: SARIF gives the file without a `region`, and GitHub gets `file=` without `line=`.
 
 For TypeScript, .NET, Go, Dart and Swift, a source link in the documentation of the form `…/blob/<ref>/<path>#L<line>` gives the path from the repository root, and breakdance reports that path. The ref must be a single segment (a commit, a tag or a branch without `/`), or a Go submodule tag such as `sub/v1.2.3`. Every other path is relative to the package that was documented. When that package is not at the root of the repository, give `--source-root <dir>` to `check` or `ir check`, and every reported path that does not already start with `<dir>` gets it in front, `/`-separated and without `./`, so it matches the repository root as GitHub and SARIF expect:
 
@@ -139,9 +141,9 @@ git ls-files > files.txt
 breakdance ir check old.db#1 new.db#1 --language rust --repo-files files.txt --reporter github
 ```
 
-A .NET page without a "View Source" link and DocC output built without `--source-service` name no file at all, so their findings have none. dartdoc output without `linkToSource` gives the file of the library that exports the symbol.
+A DocFX "View Source" link names the file from the repository root, but a branch with slashes, such as `fix/x`, leaves part of its name in front of the path; with `--repo-files` that part is dropped when the rest is a listed file. phpDocumentor names each file from the folder it ran in, so a file is found by `--repo-files` as for the other languages. A .NET page without a "View Source" link and DocC output built without `--source-service` name no file at all, so their findings have none. dartdoc output without `linkToSource` names no file either, because a library page is not a file: a symbol that dartdoc documents without a source link has no file. A Python symbol that pdoc documents on a package page has no file for the same reason, since the package may re-export it from another file. A Go constant or variable, which pkgsite and gopages link no source for, takes the only non-test `.go` file of its package folder in `--repo-files`, and has no file when the folder holds none or several.
 
-GitHub shows an annotation inline only when its line is part of the pull request's diff. Every other annotation still appears in the summary of the check run, so a finding about a line the pull request did not touch, such as a removed method placed on its class, is listed there instead.
+GitHub shows an annotation inline only when its line is part of the pull request's diff. Every other annotation still appears in the summary of the check run, so a finding about a line the pull request did not touch, such as a removed method placed on its own line in the old revision, is listed there instead. The `github` and `sarif` reporters write the file and line as they are, whichever snapshot they belong to; read `side` from the JSON output to link a `base` finding to the old commit.
 
 `--format text|json` still works as a deprecated alias: `text` means `console` and `json` means `json`. Use `--reporter` in new scripts. Giving both `--format` and `--reporter` is a usage error.
 

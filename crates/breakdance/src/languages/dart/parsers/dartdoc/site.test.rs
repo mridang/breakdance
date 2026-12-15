@@ -161,13 +161,11 @@ fn a_member_is_located_by_its_page() {
     assert_eq!(at("save"), None);
 }
 
-/// A library page without a source link is located, derived, in the file its breadcrumb names.
+/// A library page without a source link has no location: its breadcrumb is not a file.
 #[test]
-fn a_library_without_a_link_is_located_by_its_file() {
+fn a_library_without_a_link_has_no_location() {
     let site = Site::read(&[&library("demo")]).ok();
-    let located = site.map(|s| s.library_location());
-    let located = located.map(|(l, derived)| (l.file, l.line, derived));
-    assert_eq!(located, Some(("lib/demo.dart".into(), None, true)));
+    assert_eq!(site.map(|s| s.library_location()), Some(None));
 }
 
 /// The library page of `name` in the package `package`, in a directory named after it.
