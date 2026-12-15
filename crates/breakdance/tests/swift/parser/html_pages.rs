@@ -85,4 +85,10 @@ fn a_member_of_a_nested_type_is_named_under_its_containers_once() {
             "Lib.Renderer.Style.quality"
         ]
     );
+    let member = s
+        .symbols
+        .iter()
+        .find(|x| x.id.ends_with("quality"))
+        .unwrap();
+    assert_eq!(member.parent.as_deref(), Some("Lib.Renderer.Style"));
 }
