@@ -8,7 +8,7 @@ use super::symbol::Symbol;
 use super::type_param::TypeParam;
 use crate::ir::rule::{Origin, Placement, SnapshotPair};
 use crate::ir::schema;
-use crate::ir::taxonomy::namespace_of;
+use crate::ir::taxonomy::namespace_in;
 use crate::ir::vocab::SymbolKind;
 use anyhow::Result;
 use rusqlite::Connection;
@@ -107,8 +107,7 @@ impl Change {
                 None => break,
             }
         }
-        let name = current.qualified();
-        namespace_of(name)
+        namespace_in(&self.language, current.qualified())
     }
 
     /// The snapshot before the change.
