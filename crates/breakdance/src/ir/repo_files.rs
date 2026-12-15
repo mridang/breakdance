@@ -152,8 +152,9 @@ impl RepoFiles {
 fn owner(language: &str, package: &str, symbol: &Symbol) -> String {
     match language {
         "rust" | "python" => {
+            let declared = symbol.ext.get("location_crate").and_then(|v| v.as_str());
             let root = symbol.id.split([':', '.']).next().unwrap_or("");
-            folded(root)
+            folded(declared.unwrap_or(root))
         }
         _ => {
             let mut segments = package.rsplit(['/', '\\']);

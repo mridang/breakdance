@@ -58,15 +58,29 @@ fn a_parent_directory_leaves_the_source_directory() {
     assert_eq!(location.map(|l| l.file), Some("gen/out.rs".to_string()));
 }
 
-/// A source link into another crate's sources gives no location.
+/// A source link into another crate's sources gives no location of the crate, and none at all
+/// for the standard library's.
 #[test]
 fn a_link_into_another_crate_gives_no_location() {
     let std = "https://doc.rust-lang.org/1.96.0/src/core/any.rs.html#141";
     assert!(Source(std).location("demo").is_none());
+    assert!(Source(std).located().is_none());
     assert!(
         Source("../src/other/lib.rs.html#1")
             .location("demo")
             .is_none()
+    );
+}
+
+/// A link into another documented crate's sources names that crate with its file and line.
+#[test]
+fn a_link_into_a_documented_crate_names_the_crate_and_the_location() {
+    let (krate, location) = Source("../../src/service/systemd.rs.html#58")
+        .located()
+        .unwrap();
+    assert_eq!(
+        (krate, location.file.as_str(), location.line),
+        ("service", "src/systemd.rs", Some(58))
     );
 }
 

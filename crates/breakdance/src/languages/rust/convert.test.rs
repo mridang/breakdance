@@ -113,3 +113,29 @@ fn a_function_with_no_attribute_in_its_source_gains_no_modifier() {
         .unwrap();
     assert!(!make.modifiers.iter().any(|m| m == "must_use"));
 }
+
+/// The page of a function `demo::systemd::restart_me`, a re-export of `service::systemd`, so its
+/// heading links the sources of the crate `service`.
+const RESTART: &str = concat!(
+    r#"<!DOCTYPE html><html><head><meta name="generator" content="rustdoc">"#,
+    r#"<title>restart_me in demo::systemd - Rust</title></head>"#,
+    r#"<body class="rustdoc fn"><main>"#,
+    r#"<section id="main-content" class="content"><div class="main-heading">"#,
+    r#"<span class="sub-heading"><a class="src" href="../../src/service/systemd.rs.html#58">"#,
+    r#"Source</a></span></div><pre class="rust item-decl"><code>pub fn restart_me()</code>"#,
+    r#"</pre></section></main></body></html>"#
+);
+
+/// An item that another crate declares is located in that crate's file, and marked with the crate.
+#[test]
+fn a_re_exported_item_is_located_where_the_other_crate_declares_it() {
+    let snapshot = adapt_html(&[CRATE, RESTART]).unwrap();
+    let item = snapshot
+        .symbols
+        .iter()
+        .find(|s| s.id == "demo::systemd::restart_me")
+        .unwrap();
+    let at = item.location.clone().unwrap();
+    assert_eq!((at.file.as_str(), at.line), ("src/systemd.rs", Some(58)));
+    assert_eq!(item.ext.get("location_crate"), Some(&"service".into()));
+}
