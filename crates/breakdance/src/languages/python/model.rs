@@ -72,6 +72,7 @@ impl Place {
         match self {
             Place::Exact(location) => location.clone(),
             Place::File(file) | Place::Derived(file) => Location {
+                linked: false,
                 file: file.clone(),
                 line: None,
             },

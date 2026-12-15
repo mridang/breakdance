@@ -47,6 +47,10 @@ pub struct Location {
     /// 1-based line, or none when the source names only the file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub line: Option<u32>,
+    /// Whether the path was read from a full source link, so it already starts at the
+    /// repository root.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub linked: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

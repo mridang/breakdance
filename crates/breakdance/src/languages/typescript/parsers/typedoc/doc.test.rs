@@ -86,7 +86,7 @@ fn a_linked_definition_gives_the_path_and_line_of_the_link() {
         r#"<ul><li>Defined in <a
 href="https://github.com/o/r/blob/0a1b2c3d4e/src/index.ts#L320">index.ts:320</a></li></ul>"#,
     );
-    assert_eq!(read.as_deref(), Some("Defined in src/index.ts:320"));
+    assert_eq!(read.as_deref(), Some("Linked in src/index.ts:320"));
 }
 
 #[test]
@@ -112,4 +112,20 @@ fn a_relation_note_keeps_its_text() {
 href="https://github.com/o/r/blob/0a1b2c3d4e/src/a.ts#L1">A.x</a></li></ul>"#,
     );
     assert_eq!(read.as_deref(), Some("Inherited from A.x"));
+}
+
+#[test]
+fn a_location_says_whether_a_link_gave_its_path() {
+    let cases = [
+        ("Linked in src/a.ts:3", true),
+        ("Defined in src/a.ts:3", false),
+    ];
+    for (text, linked) in cases {
+        let found = Doc::location_of(text).unwrap();
+        assert_eq!(
+            (found.file.as_str(), found.linked),
+            ("src/a.ts", linked),
+            "{text}"
+        );
+    }
 }

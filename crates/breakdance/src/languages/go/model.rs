@@ -159,6 +159,7 @@ impl Object {
             dir => format!("{dir}/{file}"),
         };
         Some(Location {
+            linked: false,
             file,
             line: source.line(),
         })

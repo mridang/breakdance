@@ -1,0 +1,297 @@
+use super::*;
+use crate::model::{Kind, SCHEMA_VERSION, SourceInfo};
+
+fn snapshot(language: &str, package: &str, id: &str, file: &str, linked: bool) -> Snapshot {
+    let location = Location {
+        file: file.into(),
+        line: Some(7),
+        linked,
+    };
+    Snapshot {
+        schema_version: SCHEMA_VERSION,
+        language: language.into(),
+        package: package.into(),
+        source: SourceInfo {
+            tool: "t".into(),
+            tool_version: None,
+            format_version: None,
+        },
+        symbols: vec![Symbol {
+            location: Some(location),
+            ..Symbol::new(id, Kind::Function, "f")
+        }],
+        unresolved: vec![],
+    }
+}
+
+fn resolved(files: &str, snapshot: Snapshot, root: Option<&str>) -> Option<(String, Option<u32>)> {
+    let resolved = RepoFiles::parse(files).resolve(snapshot, &SourceRoot::new(root));
+    let location = resolved.symbols.into_iter().next()?.location?;
+    Some((location.file, location.line))
+}
+
+const CRATES: &str = "src/alejandra/src/lib.rs\nsrc/mago/src/lib.rs\nsrc/rumdl/src/lib.rs\n\
+src/stylua/src/lib.rs\n";
+
+#[test]
+fn a_stated_path_resolves_to_the_listed_file_it_ends() {
+    let cases = [
+        (
+            "java",
+            "com.example",
+            "com.example.Foo",
+            "com/example/Foo.java",
+            "app/src/main/java/com/example/Foo.java",
+        ),
+        ("dotnet", "Lib", "Lib.Box", "Box.cs", "src/Lib/Box.cs"),
+        (
+            "php",
+            "acme/box",
+            "Acme\\Box",
+            "src/Box.php",
+            "packages/box/src/Box.php",
+        ),
+        ("python", "pkg", "pkg.mod.f", "pkg/mod.py", "src/pkg/mod.py"),
+        (
+            "ruby",
+            "x",
+            "Outer::Client",
+            "lib/outer/client.rb",
+            "gem/lib/outer/client.rb",
+        ),
+        (
+            "typescript",
+            "@s/a",
+            "a.f",
+            "src/index.ts",
+            "packages/a/src/index.ts",
+        ),
+        (
+            "go",
+            "github.com/o/r",
+            "github.com/o/r/sub.F",
+            "sub/foo.go",
+            "go/sub/foo.go",
+        ),
+        (
+            "rust",
+            "app",
+            "app::f",
+            "src/lib.rs",
+            "crates/app/src/lib.rs",
+        ),
+        (
+            "swift",
+            "M",
+            "M.S",
+            "Sources/M/S.swift",
+            "pkg/Sources/M/S.swift",
+        ),
+        (
+            "dart",
+            "x",
+            "x.Api",
+            "lib/src/api.dart",
+            "pkgs/x/lib/src/api.dart",
+        ),
+    ];
+    for (language, package, id, stated, file) in cases {
+        let files = format!("README.md\n./{file}\n\nother/{stated}.bak\n");
+        assert_eq!(
+            resolved(&files, snapshot(language, package, id, stated, false), None),
+            Some((file.to_string(), Some(7))),
+            "{language}"
+        );
+    }
+}
+
+#[test]
+fn several_matches_are_told_apart_by_the_folder_of_the_package() {
+    let go = "a/foo/sub/x.go\nb/bar/sub/x.go\n";
+    let cases = [
+        (
+            "rust",
+            "alejandra",
+            "dprint_plugin_mago::f",
+            "src/lib.rs",
+            CRATES,
+            "src/mago/src/lib.rs",
+        ),
+        (
+            "rust",
+            "alejandra",
+            "rumdl::f",
+            "src/lib.rs",
+            CRATES,
+            "src/rumdl/src/lib.rs",
+        ),
+        (
+            "python",
+            "a, b",
+            "my_pkg.mod.f",
+            "mod.py",
+            "my-pkg/mod.py\nother/mod.py\n",
+            "my-pkg/mod.py",
+        ),
+        (
+            "go",
+            "github.com/o/bar",
+            "x.F",
+            "sub/x.go",
+            go,
+            "b/bar/sub/x.go",
+        ),
+        (
+            "go",
+            "github.com/o/foo/v2",
+            "x.F",
+            "sub/x.go",
+            go,
+            "a/foo/sub/x.go",
+        ),
+        (
+            "typescript",
+            "@s/bar",
+            "f",
+            "sub/x.go",
+            go,
+            "b/bar/sub/x.go",
+        ),
+        (
+            "rust",
+            "p",
+            "my_core::f",
+            "src/lib.rs",
+            "my-core/src/lib.rs\ncore/src/lib.rs\n",
+            "my-core/src/lib.rs",
+        ),
+    ];
+    for (language, package, id, stated, files, file) in cases {
+        assert_eq!(
+            resolved(files, snapshot(language, package, id, stated, false), None),
+            Some((file.to_string(), Some(7))),
+            "{id} in {package}"
+        );
+    }
+}
+
+#[test]
+fn no_file_is_reported_unless_exactly_one_matches() {
+    let cases = [
+        ("rust", "p", "other::f", "src/lib.rs", CRATES),
+        (
+            "rust",
+            "p",
+            "app::f",
+            "src/lib.rs",
+            "src/lib.rs\ncrates/x/src/lib.rs\n",
+        ),
+        (
+            "rust",
+            "p",
+            "mago::f",
+            "src/lib.rs",
+            "a/mago/src/lib.rs\nb/mago/src/lib.rs\n",
+        ),
+        (
+            "java",
+            "com",
+            "com.Foo",
+            "com/Foo.java",
+            "src/main/java/com/Foo.java\nsrc/test/java/com/Foo.java\n",
+        ),
+        ("php", "p", "A", "Box.php", "src/Toolbox.php\n"),
+        ("go", "p", "p.F", "sub/x.go", "x.go\n"),
+        ("ruby", "p", "A", "/home/ci/repo/lib/a.rb", "lib/a.rb\n"),
+        ("dart", "p", "A", "lib/a.dart", ""),
+        ("dotnet", "Lib", "Lib.Box", "Box.cs", "a/Box.cs\nb/Box.cs\n"),
+        ("dotnet", "Lib", "Lib.Box", "Box.cs", "src/Lib/Other.cs\n"),
+        (
+            "python",
+            "pkg",
+            "pkg.mod.f",
+            "pkg/mod.py",
+            "src/pkg/mod.py\nvendor/pkg/mod.py\n",
+        ),
+        (
+            "python",
+            "pkg",
+            "pkg.mod.f",
+            "pkg/mod.py",
+            "src/other/mod.py\n",
+        ),
+        (
+            "typescript",
+            "a",
+            "a.f",
+            "index.ts",
+            "packages/b/index.ts\npackages/c/index.ts\n",
+        ),
+        ("typescript", "a", "a.f", "index.ts", "packages/a/main.ts\n"),
+        (
+            "swift",
+            "M",
+            "M.S",
+            "Sources/M/S.swift",
+            "a/Sources/M/S.swift\nb/Sources/M/S.swift\n",
+        ),
+        (
+            "swift",
+            "M",
+            "M.S",
+            "Sources/M/S.swift",
+            "Sources/N/S.swift\n",
+        ),
+    ];
+    for (language, package, id, stated, files) in cases {
+        assert_eq!(
+            resolved(files, snapshot(language, package, id, stated, false), None),
+            None,
+            "{stated} in {files}"
+        );
+    }
+}
+
+#[test]
+fn a_path_from_a_source_link_must_be_listed_as_it_stands() {
+    let files = "doc.go\nsub/doc.go\n";
+    let linked = snapshot("go", "r", "r.F", "doc.go", true);
+    assert_eq!(
+        resolved(files, linked, None),
+        Some(("doc.go".into(), Some(7)))
+    );
+    let gone = snapshot("go", "r", "r.F", "doc.go", true);
+    assert_eq!(resolved("sub/doc.go\n", gone, None), None);
+}
+
+#[test]
+fn a_source_root_narrows_a_stated_path_and_leaves_a_linked_one() {
+    let stated = snapshot("rust", "p", "x::f", "src/lib.rs", false);
+    assert_eq!(
+        resolved(CRATES, stated, Some("src/mago")),
+        Some(("src/mago/src/lib.rs".into(), Some(7)))
+    );
+    let elsewhere = snapshot("rust", "p", "x::f", "src/lib.rs", false);
+    assert_eq!(resolved(CRATES, elsewhere, Some("nowhere")), None);
+    let linked = snapshot("go", "r", "r.F", "doc.go", true);
+    assert_eq!(
+        resolved("doc.go\n", linked, Some("sub")),
+        Some(("doc.go".into(), Some(7)))
+    );
+}
+
+#[test]
+fn a_dart_symbol_with_no_source_link_takes_the_listed_file_of_its_library() {
+    let bare = |language: &str| {
+        let mut bare = snapshot(language, "pkg", "package:pkg/src/a.dart#f", "x", false);
+        bare.symbols[0].location = None;
+        bare
+    };
+    let files = "pkgs/x/lib/src/a.dart\n";
+    assert_eq!(
+        resolved(files, bare("dart"), None),
+        Some(("pkgs/x/lib/src/a.dart".into(), None))
+    );
+    assert_eq!(resolved("lib/b.dart\n", bare("dart"), None), None);
+    assert_eq!(resolved(files, bare("java"), None), None);
+}

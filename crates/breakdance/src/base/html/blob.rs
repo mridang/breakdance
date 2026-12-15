@@ -17,7 +17,11 @@ pub fn blob_location(href: &str) -> Option<Location> {
         .and_then(|l| l.split(|c: char| !c.is_ascii_digit()).next())
         .and_then(|digits| digits.parse().ok())
         .filter(|line| *line > 0);
-    (!file.is_empty()).then_some(Location { file, line })
+    (!file.is_empty()).then_some(Location {
+        linked: true,
+        file,
+        line,
+    })
 }
 
 /// How many leading segments still belong to the ref: those up to the version of a submodule

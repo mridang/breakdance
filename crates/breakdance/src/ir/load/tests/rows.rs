@@ -28,6 +28,7 @@ fn location_becomes_file_and_line_columns() {
         .position(|s| s.id == "example.com/lib.NewClient")
         .unwrap();
     snap.symbols[target].location = Some(model::Location {
+        linked: false,
         file: "client.go".into(),
         line: Some(12),
     });

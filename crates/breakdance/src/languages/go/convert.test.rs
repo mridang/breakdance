@@ -96,6 +96,27 @@ fn fields_inherit_the_file_of_their_type() {
     assert!(find("ex.com/m").location.is_none());
 }
 
+/// A field takes its type's file together with whether a source link named it.
+#[test]
+fn fields_of_a_linked_type_are_linked_too() {
+    let pages = [page(
+        "ex.com/m",
+        "<h3 id=\"T\" data-kind=\"type\">type <a class=\"Documentation-source\" \
+         href=\"https://github.com/o/r/blob/v1/m/t.go#L5\">T</a></h3><pre>type T struct {\n\tX int\n}</pre>",
+    )];
+    let snapshot = Conversion::new(&pages).snapshot();
+    let x = snapshot
+        .symbols
+        .iter()
+        .find(|s| s.id == "ex.com/m.T.X")
+        .unwrap();
+    let at = x.location.clone().unwrap();
+    assert_eq!(
+        (at.file.as_str(), at.line, at.linked),
+        ("m/t.go", None, true)
+    );
+}
+
 /// A sealed interface carries the `sealed` modifier, so a change that seals it is visible.
 #[test]
 fn a_sealed_interface_is_marked_sealed() {

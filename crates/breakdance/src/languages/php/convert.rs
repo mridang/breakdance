@@ -11,7 +11,7 @@ use super::parsers::phpdocumentor::page::{Argument, Article, Page};
 use super::types::Types;
 use crate::base::convert::{Ext, Scope, SnapshotBuilder};
 use crate::model::{
-    Kind, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype, Symbol, TypeRef,
+    Kind, Location, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype, Symbol, TypeRef,
     Unresolved, Visibility,
 };
 use serde_json::{Map, Value};
@@ -120,6 +120,7 @@ impl Conversion {
             modifiers: Self::modifiers(&[abstracted, flags[1]]),
             type_params,
             supertypes: self.supertypes(page, &scope),
+            location: Self::location(page.file(), page.line()),
             ..doc.apply(false, Symbol::new(&name, model, Types::short(&name)))
         };
         let ext = Ext::new()
@@ -133,6 +134,18 @@ impl Conversion {
         });
         let class = Self::flagged(ext, &flags).apply(class);
         once(class).chain(members).collect()
+    }
+
+    /// The place a `found in` aside names, when it names a file.
+    fn location(file: Option<&str>, line: Option<u64>) -> Option<Location> {
+        let file = file
+            .map(|f| f.trim_start_matches("./"))
+            .filter(|f| !f.is_empty())?;
+        Some(Location {
+            file: file.to_string(),
+            line: line.and_then(|line| u32::try_from(line).ok()),
+            linked: false,
+        })
     }
 
     /// The `ext` entries of a member article: its visibility, its summary as a docblock and its
@@ -185,6 +198,7 @@ impl Conversion {
             modifiers: Self::modifiers(&flags),
             value: default.or(constant.then_some("")).map(Self::literal),
             ty: ty.clone(),
+            location: Self::location(article.found_file(), article.line()),
             ..doc.apply(article.deprecated(), Symbol::new(id, kind, name))
         };
         let ext = Self::member_ext(article, Some(article.visibility()));
@@ -231,6 +245,7 @@ impl Conversion {
                 throws: doc.throws(&self.types, ns, &scope),
             }),
             type_params,
+            location: Self::location(article.found_file(), article.line()),
             ..doc.apply(article.deprecated(), base)
         };
         let parse = |ty| self.json(self.types.parse(ty, Some(ns), None, &scope));

@@ -1,6 +1,7 @@
 use super::insert;
 use super::types::insert_type;
 use super::{map_modifier, map_relation};
+use crate::ir::LINKED_ATTRIBUTE;
 use crate::ir::schema::{IrAttribute, IrModifier, IrRelation};
 use crate::model;
 use anyhow::Result;
@@ -79,7 +80,12 @@ pub(super) fn insert_attributes(
         .iter()
         .map(|(key, value)| serde_json::to_string(value).map(|text| (format!("ext.{key}"), text)))
         .collect::<Result<Vec<_>, _>>()?;
-    for (key, value) in annotations.chain(extras) {
+    let linked = symbol
+        .location
+        .as_ref()
+        .filter(|location| location.linked)
+        .map(|_| (LINKED_ATTRIBUTE.to_string(), "true".to_string()));
+    for (key, value) in annotations.chain(extras).chain(linked) {
         let mut stmt = Query::insert();
         stmt.into_table(IrAttribute::Table)
             .columns([IrAttribute::SymbolId, IrAttribute::Key, IrAttribute::Value])

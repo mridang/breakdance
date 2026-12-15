@@ -30,6 +30,7 @@ fn a_module_holding_modules_or_at_the_top_is_a_package() {
 #[test]
 fn a_member_takes_its_containers_file_without_the_line() {
     let exact = Place::Exact(Location {
+        linked: false,
         file: "src/pkg/mod.py".into(),
         line: Some(12),
     });
@@ -63,6 +64,7 @@ fn objects_take_the_named_place_else_the_derived_or_inherited_one() {
     let places = BTreeMap::from([(
         "pkg.mod.C".to_string(),
         Place::Exact(Location {
+            linked: false,
             file: "src/pkg/mod.py".into(),
             line: Some(4),
         }),

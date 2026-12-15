@@ -79,7 +79,14 @@ impl Namespace {
             Some(file) => (file.to_string(), false),
             None => (self.derived_file(), true),
         };
-        (Location { file, line: None }, derived)
+        (
+            Location {
+                linked: false,
+                file,
+                line: None,
+            },
+            derived,
+        )
     }
 
     /// The file the gem layout convention gives the namespace: each segment of its name in snake
@@ -297,7 +304,11 @@ impl<'a> Block<'a> {
     pub(crate) fn location(&self) -> Option<Location> {
         let file = self.file()?.trim_start_matches("./").to_string();
         let line = self.line().and_then(|line| u32::try_from(line).ok());
-        Some(Location { file, line })
+        Some(Location {
+            linked: false,
+            file,
+            line,
+        })
     }
 
     /// The parameters the heading lists after the name.

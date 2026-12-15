@@ -136,6 +136,7 @@ const SOURCED: &str = r#"<html><body><article class="content wrap" data-uid="Lib
 fn view_source_links_give_locations() {
     let page = TypePage::read(SOURCED).unwrap();
     let at = |line| Location {
+        linked: true,
         file: "src/Lib/Box.cs".into(),
         line: Some(line),
     };
@@ -151,6 +152,7 @@ fn view_source_links_give_locations() {
 fn source_links_name_a_file_and_line() {
     let place = TypePage::place("https://github.com/o/r/blob/v1/Box.cs#L7");
     let expected = Location {
+        linked: true,
         file: "Box.cs".into(),
         line: Some(7),
     };

@@ -161,6 +161,7 @@ impl ClassPage {
     /// and top-level type name give, with no line, flagged as derived.
     pub(crate) fn location(&self) -> (Location, bool) {
         let derived = || Location {
+            linked: false,
             file: self.file.clone(),
             line: None,
         };
@@ -281,6 +282,7 @@ impl<'a> Item<'a> {
         let (folder, stem) = page.rsplit_once('/').unwrap_or(("", page));
         let top = stem.strip_suffix(".html")?.split('.').next()?;
         Some(Location {
+            linked: false,
             file: ClassPage::path(folder, top),
             line: Some(line.parse().ok()?),
         })

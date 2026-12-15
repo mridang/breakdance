@@ -1,5 +1,6 @@
 use super::children::{Children, of};
 use super::types::from_word;
+use crate::ir::LINKED_ATTRIBUTE;
 use crate::ir::schema::SymbolRow;
 use crate::model::{Deprecation, Location, Supertype, Symbol, TypeParam};
 use anyhow::{Context, Result, bail};
@@ -55,8 +56,10 @@ pub(super) fn symbol(children: &Children, row: &SymbolRow) -> Result<Symbol> {
             .with_context(|| format!("ext value of {} is not JSON", attr.key))?;
         ext.insert(attr.key["ext.".len()..].to_string(), value);
     }
+    let linked = attributes.iter().any(|a| a.key == LINKED_ATTRIBUTE);
     let location = match (&row.file, row.line) {
         (Some(file), line) => Some(Location {
+            linked,
             file: file.clone(),
             line: line
                 .map(u32::try_from)

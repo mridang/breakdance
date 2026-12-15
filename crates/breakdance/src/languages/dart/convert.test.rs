@@ -79,6 +79,7 @@ fn a_symbol_without_a_location_takes_its_ancestors_file() {
         let symbol = Symbol {
             parent: parent.map(String::from),
             location: Some(Location {
+                linked: false,
                 file: format!("lib/{id}.dart"),
                 line,
             }),

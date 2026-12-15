@@ -127,6 +127,7 @@ fn symbols_without_source_links_carry_a_derived_location() {
     let name = r#"<span class="element-name">Box</span>"#;
     let snapshot = snapshot(&[("Class Box", "demo.util", name, details)]);
     let derived = Some(Location {
+        linked: false,
         file: "demo/util/Box.java".into(),
         line: None,
     });
@@ -144,6 +145,7 @@ fn a_source_link_gives_an_exact_location() {
     let snapshot = snapshot(&[("Class Box", "demo.util", name, "")]);
     let symbol = &snapshot.symbols[0];
     let exact = Location {
+        linked: false,
         file: "demo/util/Box.java".into(),
         line: Some(12),
     };

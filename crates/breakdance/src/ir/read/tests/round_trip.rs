@@ -19,6 +19,7 @@ fn a_file_only_location_round_trips_without_a_line() {
             .enumerate()
             .map(|(i, symbol)| crate::model::Symbol {
                 location: (i == fetch).then(|| Location {
+                    linked: false,
                     file: "client.go".into(),
                     line: None,
                 }),
@@ -28,6 +29,19 @@ fn a_file_only_location_round_trips_without_a_line() {
         ..snap
     };
     assert_eq!(round_trip(&file_only), file_only);
+}
+
+#[test]
+fn a_location_read_from_a_source_link_stays_marked() {
+    let snap = rich();
+    let fetch = index_of(&snap, "example.com/lib.Client.Fetch");
+    let mut linked = snap;
+    linked.symbols[fetch].location = Some(Location {
+        linked: true,
+        file: "client.go".into(),
+        line: Some(3),
+    });
+    assert_eq!(round_trip(&linked), linked);
 }
 
 #[test]

@@ -116,3 +116,15 @@ fn the_record_keys_the_page_with_the_archive_scheme() {
         "json:Lib/Mode/fast()"
     );
 }
+
+#[test]
+fn the_remote_source_of_the_metadata_gives_the_location() {
+    let json = r#"{"identifier":{"url":"doc://M/documentation/M/S"},"metadata":{
+"roleHeading":"Structure","title":"S","remoteSource":{"fileName":"S.swift",
+"url":"https://github.com/o/r/blob/main/pkg/Sources/M/S.swift#L4"}}}"#;
+    let location = read(json).unwrap().location().unwrap();
+    assert_eq!(
+        (location.file.as_str(), location.line, location.linked),
+        ("pkg/Sources/M/S.swift", Some(4), true)
+    );
+}

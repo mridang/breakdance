@@ -3,6 +3,7 @@
 
 mod check;
 mod check_errors;
+mod check_repo_files;
 mod check_usage;
 mod import;
 mod rules;

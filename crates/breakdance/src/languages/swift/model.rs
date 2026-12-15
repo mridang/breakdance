@@ -266,7 +266,11 @@ impl DocPage {
         let line = numbers
             .filter_map(|n| n.parse::<u32>().ok())
             .find(|line| *line > 0);
-        file.ends_with(".swift").then_some(Location { file, line })
+        file.ends_with(".swift").then_some(Location {
+            linked: false,
+            file,
+            line,
+        })
     }
 
     /// Whether the page shows the deprecation badge after its title.

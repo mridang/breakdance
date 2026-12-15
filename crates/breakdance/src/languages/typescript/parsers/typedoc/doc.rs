@@ -5,6 +5,10 @@ use crate::base::html::spec::Values;
 use crate::base::html::{Node, blob_location};
 use crate::model::{Deprecation, Location};
 
+/// What a source text starts with when its path was read from a source link, in place of
+/// `Defined in `.
+const LINKED: &str = "Linked in ";
+
 /// The doc comment of a page or a signature: its text, deprecation, labels and sources.
 #[derive(Clone, Copy)]
 pub(crate) struct Doc<'a> {
@@ -75,21 +79,28 @@ impl<'a> Doc<'a> {
         let text = item.text();
         let linked = text.starts_with("Defined in ").then(|| {
             let location = blob_location(item.first("a")?.attr("href")?)?;
-            Some(format!("Defined in {}:{}", location.file, location.line?))
+            Some(format!("{LINKED}{}:{}", location.file, location.line?))
         });
         Some(linked.flatten().unwrap_or(text))
     }
 
     /// The first `Defined in file:line` the sources state.
     pub(crate) fn location(&self) -> Option<Location> {
-        self.values.list("sources").iter().find_map(|text| {
-            let (file, line) = text.strip_prefix("Defined in ")?.rsplit_once(':')?;
-            let line = line.trim().parse().ok()?;
-            let file = file.trim().replace('\\', "/");
-            Some(Location {
-                file,
-                line: Some(line),
-            })
+        let sources = self.values.list("sources");
+        sources.iter().find_map(|text| Self::location_of(text))
+    }
+
+    /// The place one source text names.
+    pub(crate) fn location_of(text: &str) -> Option<Location> {
+        let linked = text.strip_prefix(LINKED);
+        let stated = linked.or_else(|| text.strip_prefix("Defined in "))?;
+        let (file, line) = stated.rsplit_once(':')?;
+        let line = line.trim().parse().ok()?;
+        let file = file.trim().replace('\\', "/");
+        Some(Location {
+            file,
+            line: Some(line),
+            linked: linked.is_some(),
         })
     }
 
