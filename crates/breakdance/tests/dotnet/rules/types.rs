@@ -64,7 +64,11 @@ fn removing_a_base_type_is_parent_removed() {
     assert_eq!(finding.facts.code, Code::ParentRemoved);
     assert_eq!(finding.facts.name, "Client");
     assert_eq!(finding.facts.before.as_deref(), Some(TRANSPORT));
-    assert!(finding.message.contains("Review code that uses it that way"));
+    assert!(
+        finding
+            .message
+            .contains("Review code that uses it that way")
+    );
     assert!(!finding.message.contains("fails"));
 }
 
