@@ -51,3 +51,17 @@ fn a_lost_discardable_result_gives_the_must_use_modifier() {
     assert_eq!(finding.facts.kind, "method");
     assert_eq!(finding.facts.name, "fetch");
 }
+
+#[test]
+fn a_function_that_now_returns_nothing_gives_no_finding() {
+    let mut new = base();
+    sym(&mut new, FETCH).signature.as_mut().unwrap().returns = None;
+    assert!(run("DISCARDABLE_RESULT_REMOVED", &discardable(base()), &new).is_empty());
+}
+
+#[test]
+fn a_function_that_now_returns_void_gives_no_finding() {
+    let mut new = base();
+    sym(&mut new, FETCH).signature.as_mut().unwrap().returns = Some(ty("Void"));
+    assert!(run("DISCARDABLE_RESULT_REMOVED", &discardable(base()), &new).is_empty());
+}
