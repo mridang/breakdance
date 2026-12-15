@@ -103,3 +103,62 @@ fn a_rule_has_one_severity_in_every_language() {
         }
     }
 }
+
+fn finding(symbol: &str, file: Option<&str>, line: Option<i64>) -> super::super::rule::Finding {
+    use super::super::rule::{Finding, Origin, Severity};
+    use super::super::taxonomy::{Code, Facts};
+    Finding {
+        rule: "OBJECT_DECLARATION_REMOVED",
+        severity: Severity::Breaking,
+        symbol: symbol.to_string(),
+        file: file.map(String::from),
+        line,
+        side: file.map(|_| Origin::Head),
+        message: "The property p was removed.".into(),
+        facts: Facts::new(Code::DeclarationRemoved, "property", "p"),
+    }
+}
+
+#[test]
+fn a_typescript_symbol_found_under_two_paths_at_one_place_is_reported_once() {
+    let findings = vec![
+        finding("pkg.report.Summary.p", Some("src/report.ts"), Some(34)),
+        finding("Summary.p", Some("src/report.ts"), Some(34)),
+        finding("Other.p", Some("src/report.ts"), Some(40)),
+    ];
+    let kept = distinct("typescript", findings);
+    let symbols: Vec<&str> = kept.iter().map(|f| f.symbol.as_str()).collect();
+    assert_eq!(symbols, ["pkg.report.Summary.p", "Other.p"]);
+}
+
+#[test]
+fn a_rust_item_found_under_two_paths_at_one_place_is_reported_once() {
+    let findings = vec![
+        finding(
+            "service::systemd::f",
+            Some("crates/service/src/systemd.rs"),
+            Some(58),
+        ),
+        finding(
+            "tornas::systemd::f",
+            Some("crates/service/src/systemd.rs"),
+            Some(58),
+        ),
+    ];
+    assert_eq!(distinct("rust", findings).len(), 1);
+}
+
+#[test]
+fn findings_without_a_file_are_never_merged() {
+    let findings = vec![finding("a.p", None, None), finding("b.p", None, None)];
+    assert_eq!(distinct("typescript", findings).len(), 2);
+}
+
+#[test]
+fn another_language_keeps_every_finding() {
+    let findings = vec![
+        finding("a.p", Some("A.java"), Some(3)),
+        finding("b.p", Some("A.java"), Some(3)),
+    ];
+    assert_eq!(distinct("java", findings).len(), 2);
+}

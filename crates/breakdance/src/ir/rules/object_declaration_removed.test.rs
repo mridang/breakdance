@@ -86,7 +86,7 @@ fn a_removed_top_level_symbol_keeps_its_own_line_in_the_old_snapshot() {
 }
 
 #[test]
-fn a_removed_symbol_with_no_surviving_ancestor_keeps_its_old_location() {
+fn a_removed_owner_is_reported_without_its_members() {
     let found = findings(
         vec![
             declared(1, "C", "class", None, "c.rs", 1),
@@ -94,11 +94,5 @@ fn a_removed_symbol_with_no_surviving_ancestor_keeps_its_old_location() {
         ],
         vec![declared(3, "D", "class", None, "d.rs", 9)],
     );
-    assert_eq!(
-        located(&found),
-        [
-            ("C", Some("c.rs"), Some(1)),
-            ("C::m", Some("c.rs"), Some(5)),
-        ]
-    );
+    assert_eq!(located(&found), [("C", Some("c.rs"), Some(1))]);
 }

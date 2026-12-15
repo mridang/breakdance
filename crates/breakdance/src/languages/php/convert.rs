@@ -40,8 +40,13 @@ impl Conversion {
         let (kept, repeated) = Self::unique(classes, |page| page.name().unwrap_or_default());
         let conversion = Self::new(kept.iter().filter_map(|page| page.name()).collect());
         let functions = files.iter().flat_map(|page| page.functions());
+        let mut functions: Vec<Symbol> = functions
+            .map(|f| conversion.callable(f, &Scope::default()))
+            .collect();
+        functions.sort_by_key(|function| function.location.is_none());
+        let (functions, _) = Self::unique(functions, |function| function.id.clone());
         let symbols = kept.iter().flat_map(|page| conversion.class(page));
-        let symbols = symbols.chain(functions.map(|f| conversion.callable(f, &Scope::default())));
+        let symbols = symbols.chain(functions);
         let dropped = repeated.into_iter().map(|page| Unresolved {
             symbol: page.name(),
             reason: "duplicate class entry in the dump ignored".into(),

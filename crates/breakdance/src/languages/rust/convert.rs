@@ -49,7 +49,10 @@ impl<'a> Conversion<'a> {
     /// The snapshot of the crate whose root page is `root`. Each re-export of the crate's own item
     /// is listed on the first symbol of its target's id, or noted when no page documents it.
     pub(crate) fn snapshot(&self, root: &RustPage) -> Snapshot {
-        let read = self.pages.iter().flat_map(Self::page);
+        let read = self.pages.iter().flat_map(|page| {
+            let read = Self::page(page).into_iter();
+            read.map(move |item| item.map(|symbol| Self::placed(symbol, page)))
+        });
         let (symbols, gaps): (Vec<Read>, Vec<Read>) = read.partition(Result::is_ok);
         let symbols: Vec<Symbol> = symbols
             .into_iter()
@@ -87,6 +90,17 @@ impl<'a> Conversion<'a> {
             .notes(notes.chain(gaps.into_iter().filter_map(Result::err)))
             .suffix_duplicates(|s, _| format!("{}#{}", s.id, kind(s)))
             .build()
+    }
+
+    /// The symbol, marked with the crate its location is in when its page re-exports another
+    /// crate's module, so the location is matched against that crate's folder.
+    fn placed(symbol: Symbol, page: &RustPage) -> Symbol {
+        match page.declared_in() {
+            Some(krate) if symbol.location.is_some() => {
+                Ext::new().text("location_crate", krate).apply(symbol)
+            }
+            _ => symbol,
+        }
     }
 
     /// The crate's own items the module pages re-export: each target, with its exported path.
