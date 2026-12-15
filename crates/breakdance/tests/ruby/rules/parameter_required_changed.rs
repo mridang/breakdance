@@ -44,3 +44,29 @@ fn an_optional_parameter_of_a_private_method_becoming_required_is_not_a_finding(
     )]);
     assert!(run("PARAMETER_REQUIRED_CHANGED", &old, &new).is_empty());
 }
+
+#[test]
+fn an_optional_parameter_becoming_required_beside_an_added_required_one_is_a_finding() {
+    let old = snapshot(vec![method(
+        "Client",
+        "run",
+        ModelVisibility::Public,
+        vec![
+            param("ratio", ModelParam::Positional, false),
+            param("precision", ModelParam::Positional, true),
+        ],
+    )]);
+    let new = snapshot(vec![method(
+        "Client",
+        "run",
+        ModelVisibility::Public,
+        vec![
+            param("ratio", ModelParam::Positional, false),
+            param("precision", ModelParam::Positional, false),
+            param("locale", ModelParam::Positional, false),
+        ],
+    )]);
+    let found = run("PARAMETER_REQUIRED_CHANGED", &old, &new);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].facts.parameter.as_deref(), Some("precision"));
+}
