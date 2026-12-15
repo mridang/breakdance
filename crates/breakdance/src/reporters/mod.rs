@@ -268,7 +268,7 @@ impl Kind {
     }
 
     /// Where the reporter writes when the user gives no path.
-    pub fn default_destination(self) -> Destination {
+    fn default_destination(self) -> Destination {
         match self {
             Kind::Sarif => Destination::File(PathBuf::from(sarif::DEFAULT_FILE)),
             Kind::Console | Kind::Github | Kind::Json => Destination::Stdout,

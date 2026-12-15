@@ -64,7 +64,7 @@ pub(super) fn check(args: &[String]) -> Result<bool> {
 
     let read_list = |path: &String| {
         let list = fs::read_to_string(path).with_context(|| format!("reading {path}"))?;
-        anyhow::Ok(RepoFiles::parse(&list))
+        anyhow::Ok(RepoFiles::parse(list.clone()))
     };
     let repo_files = repo_files.map(read_list).transpose()?;
     let base_files = base_files.map(read_list).transpose()?;

@@ -16,7 +16,7 @@ pub struct RepoFiles {
 
 impl RepoFiles {
     /// The files listed one per line. Empty lines and a leading `./` are dropped.
-    pub fn parse(list: &str) -> Self {
+    pub fn parse(list: String) -> Self {
         let files = list
             .lines()
             .map(|line| line.trim_start_matches("./"))
