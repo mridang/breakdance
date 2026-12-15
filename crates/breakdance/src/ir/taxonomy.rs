@@ -407,6 +407,12 @@ impl Facts {
             {
                 "The parameters {parameter} of the {kind} {name} were removed. Calls that pass them fail."
             }
+            Code::ParentRemoved if self.impact == Impact::Implementers => {
+                "The {kind} {name} no longer extends or implements {before}. Review code that uses it that way, since it may no longer compile."
+            }
+            Code::ParentChanged if self.impact == Impact::Implementers => {
+                "The {kind} {name} changed its parent types from {before} to {after}. Review code that uses the old parent."
+            }
             Code::DefaultChanged if self.parameter.is_none() => {
                 "The default of the {kind} {name} changed from {before} to {after}. Code that relies on it behaves differently."
             }

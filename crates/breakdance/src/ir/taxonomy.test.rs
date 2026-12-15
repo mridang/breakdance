@@ -196,3 +196,39 @@ fn a_typescript_module_name_keeps_its_dots() {
         Some("com.acme".to_string())
     );
 }
+
+#[test]
+fn a_removed_parent_that_needs_review_says_to_review_the_code() {
+    let mut facts = Facts::new(Code::ParentRemoved, "class", "Circle");
+    facts.before = Some("IShape".into());
+    facts.impact = Impact::Implementers;
+
+    assert_eq!(
+        facts.sentence(),
+        "The class Circle no longer extends or implements IShape. Review code that uses it that way, since it may no longer compile."
+    );
+}
+
+#[test]
+fn a_changed_parent_that_needs_review_says_to_review_the_code() {
+    let mut facts = Facts::new(Code::ParentChanged, "class", "Circle");
+    facts.before = Some("extends A".into());
+    facts.after = Some("implements A".into());
+    facts.impact = Impact::Implementers;
+
+    assert_eq!(
+        facts.sentence(),
+        "The class Circle changed its parent types from extends A to implements A. Review code that uses the old parent."
+    );
+}
+
+#[test]
+fn a_removed_parent_that_breaks_callers_says_the_code_fails() {
+    let mut facts = Facts::new(Code::ParentRemoved, "class", "Circle");
+    facts.before = Some("IShape".into());
+
+    assert_eq!(
+        facts.sentence(),
+        "The class Circle no longer extends or implements IShape. Code that uses it that way fails."
+    );
+}
