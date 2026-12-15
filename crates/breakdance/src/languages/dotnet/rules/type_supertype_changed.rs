@@ -7,7 +7,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
-use crate::ir::taxonomy::Code;
+use crate::ir::taxonomy::{Code, Impact};
 use std::collections::BTreeSet;
 
 /// Flags a type whose base type or list of interfaces changes.
@@ -17,6 +17,10 @@ use std::collections::BTreeSet;
 /// Why it needs review: a new interface may add members that implementers must provide (those are
 /// caught by `INTERFACE_MEMBER_ADDED`), and a removed one breaks code that relies on the
 /// conversion.
+///
+/// The rule only asks for a review, so the sentence of a removed or changed supertype says to
+/// review the code that uses it and not that the code fails: the interface may still come from the
+/// base type that stays.
 ///
 /// Exceptions: types whose base list is the same on both sides, including the order of the
 /// interfaces.
@@ -55,8 +59,14 @@ impl Compare for TypeSupertypeChanged {
                 let hit = Hit::at(pair.new);
                 match (lost.is_empty(), gained.is_empty()) {
                     (true, _) => hit.code(Code::ParentAdded).after(gained.join(", ")),
-                    (_, true) => hit.code(Code::ParentRemoved).before(lost.join(", ")),
-                    _ => hit.code(Code::ParentChanged).change(all(old), all(new)),
+                    (_, true) => hit
+                        .code(Code::ParentRemoved)
+                        .before(lost.join(", "))
+                        .impact(Impact::Implementers),
+                    _ => hit
+                        .code(Code::ParentChanged)
+                        .change(all(old), all(new))
+                        .impact(Impact::Implementers),
                 }
             })
             .collect()
