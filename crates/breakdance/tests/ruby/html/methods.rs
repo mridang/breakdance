@@ -1,7 +1,7 @@
 //! HTML tests for methods: signatures from the heading, singleton and attribute members, and
 //! visibility and alias entries.
 
-use crate::common::{INNER, html_snap, sym};
+use crate::common::{INNER, REPORT_ERROR, html_snap, sym};
 use breakdance::languages::ruby::parser::adapt_html;
 use breakdance::model::*;
 use serde_json::json;
@@ -79,4 +79,12 @@ fn html_reads_visibility_aliases_writers_and_see_tags() {
     );
     let build = sym(&s, "Outer::Inner.build").signature.as_ref().unwrap();
     assert!(build.returns.as_ref().unwrap().text.contains("Array"));
+}
+
+#[test]
+fn html_reads_a_predicate_method_as_public_though_its_summary_link_is_escaped() {
+    let s = adapt_html(&[REPORT_ERROR]).unwrap();
+    let valid = sym(&s, "ReportError#valid?");
+    assert_eq!(valid.visibility, Visibility::Public);
+    assert_eq!(valid.location.as_ref().and_then(|l| l.line), Some(9));
 }
