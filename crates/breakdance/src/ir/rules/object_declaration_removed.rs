@@ -6,7 +6,7 @@ use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 use crate::ir::taxonomy::Code;
 use crate::ir::vocab::Visibility;
 
-/// Reports every public symbol of the old snapshot that the new snapshot no longer declares. The
+/// Reports every public symbol of the old snapshot that the new snapshot no longer declares, except a member whose owner is gone too, as the owner's finding covers it. The
 /// finding is placed at the nearest location that still exists, as the `Compare` core places it.
 pub struct ObjectDeclarationRemoved;
 
@@ -26,6 +26,11 @@ impl Compare for ObjectDeclarationRemoved {
             .iter()
             .filter(|symbol| symbol.visibility() == Some(Visibility::Public))
             .filter(|symbol| !change.new().declares(symbol.qualified()))
+            .filter(|symbol| {
+                symbol
+                    .parent()
+                    .is_none_or(|owner| change.new().declares(owner))
+            })
             .map(Hit::at)
             .collect()
     }

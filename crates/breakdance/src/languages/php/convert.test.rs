@@ -183,3 +183,29 @@ fn a_quoted_value_is_not_escaped_again() {
     );
     assert_eq!(Conversion::literal("\"a b\""), "\"a b\"");
 }
+
+#[test]
+fn a_function_listed_on_several_pages_is_kept_once_and_with_its_file() {
+    let function = |found: &str| {
+        Page::read(&format!(
+            r#"<html><body><article class="phpdocumentor-element -function">
+<h4 class="phpdocumentor-element__name">gone</h4>{found}
+<a class="headerlink" href="namespaces/N1.html#function_gone"></a>
+<code class="phpdocumentor-code phpdocumentor-signature"><span
+class="phpdocumentor-signature__name">gone</span>()</code></article></body></html>"#
+        ))
+    };
+    let pages = [
+        function(""),
+        function(&found_in("src/f.php", 3)),
+        function(""),
+    ];
+    let snapshot = Conversion::pages(&pages);
+    let kept: Vec<&Symbol> = snapshot
+        .symbols
+        .iter()
+        .filter(|s| s.name == "gone")
+        .collect();
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].location.as_ref().unwrap().file, "src/f.php");
+}
