@@ -33,12 +33,17 @@ impl Namespace {
         })
     }
 
-    /// The kind and name a heading such as `Class: Rich` gives. The name is one word; any other
-    /// heading names no class or module.
+    /// The kind and name a heading such as `Class: Rich` gives. YARD titles the page of a class
+    /// that inherits from an exception class `Exception: Name`, which is a class too. The name is
+    /// one word; any other heading names no class or module.
     pub(crate) fn title(heading: &str) -> Option<(&'static str, String)> {
-        let (kind, name) = [("class", "Class: "), ("module", "Module: ")]
-            .into_iter()
-            .find_map(|(kind, prefix)| Some((kind, heading.strip_prefix(prefix)?.trim())))?;
+        let (kind, name) = [
+            ("class", "Class: "),
+            ("class", "Exception: "),
+            ("module", "Module: "),
+        ]
+        .into_iter()
+        .find_map(|(kind, prefix)| Some((kind, heading.strip_prefix(prefix)?.trim())))?;
         (!name.is_empty() && !name.contains(' ')).then(|| (kind, name.to_string()))
     }
 
@@ -193,8 +198,37 @@ impl Namespace {
             .children_of("summary")
             .into_iter()
             .rfind(|entry| {
-                entry.values.text("href").map(|h| h.trim_start_matches('#')) == Some(anchor)
+                entry
+                    .values
+                    .text("href")
+                    .is_some_and(|href| Self::unescaped(href.trim_start_matches('#')) == anchor)
             })
+    }
+
+    /// The text with each `%XX` escape decoded: YARD escapes the anchor of a summary link, so
+    /// `valid?` is linked as `valid%3F`, while the heading's own id keeps the question mark. A
+    /// malformed escape is kept as written.
+    fn unescaped(text: &str) -> String {
+        let bytes = text.as_bytes();
+        let hex = |at: usize| {
+            let pair = std::str::from_utf8(bytes.get(at + 1..at + 3)?).ok()?;
+            u8::from_str_radix(pair, 16).ok()
+        };
+        let mut decoded = Vec::with_capacity(bytes.len());
+        let mut at = 0;
+        while at < bytes.len() {
+            match (bytes[at], hex(at)) {
+                (b'%', Some(byte)) => {
+                    decoded.push(byte);
+                    at += 3;
+                }
+                (byte, _) => {
+                    decoded.push(byte);
+                    at += 1;
+                }
+            }
+        }
+        String::from_utf8_lossy(&decoded).into_owned()
     }
 }
 

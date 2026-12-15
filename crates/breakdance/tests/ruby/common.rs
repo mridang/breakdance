@@ -5,6 +5,7 @@ use breakdance::model::{Snapshot, Symbol};
 
 pub const RICH: &str = include_str!("../fixtures/ruby/samples/yard-html/Rich.html");
 pub const UTIL: &str = include_str!("../fixtures/ruby/samples/yard-html/Util.html");
+pub const REPORT_ERROR: &str = include_str!("../fixtures/ruby/samples/yard-html/ReportError.html");
 pub const INNER: &str = include_str!("../fixtures/ruby/samples/yard-html/Outer/Inner.html");
 
 /// Adapts the Rich and Util YARD pages into one snapshot.

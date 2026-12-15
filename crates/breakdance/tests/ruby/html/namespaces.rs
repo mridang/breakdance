@@ -1,6 +1,7 @@
 //! HTML tests for namespaces: fields, notes, constants and the list of what the pages lack.
 
-use crate::common::{html_snap, sym};
+use crate::common::{REPORT_ERROR, html_snap, sym};
+use breakdance::languages::ruby::parser::adapt_html;
 use breakdance::model::*;
 use serde_json::json;
 
@@ -53,5 +54,16 @@ fn html_lists_what_the_pages_lack() {
         s.unresolved
             .iter()
             .any(|u| u.reason.contains("--protected --private"))
+    );
+}
+
+#[test]
+fn html_reads_the_page_of_an_exception_class_as_a_class() {
+    let s = adapt_html(&[REPORT_ERROR]).unwrap();
+    let error = sym(&s, "ReportError");
+    assert_eq!(error.kind, Kind::Class);
+    assert_eq!(
+        error.docs.as_deref(),
+        Some("Raised when a report is broken.")
     );
 }
