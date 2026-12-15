@@ -119,7 +119,7 @@ fn removing_an_operator_overload_that_the_protocol_also_requires_is_one_removal(
     );
     let rows: Vec<(&str, &str)> = findings
         .iter()
-        .map(|f| (f.rule.as_str(), f.facts.name.as_str()))
+        .map(|f| (f.rule, f.facts.name.as_str()))
         .collect();
     assert_eq!(rows, [("OBJECT_DECLARATION_REMOVED", ">=")]);
 }

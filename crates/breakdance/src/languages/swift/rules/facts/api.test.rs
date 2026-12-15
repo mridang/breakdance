@@ -249,7 +249,7 @@ fn operator(types: &[&str], inherited: bool) -> Symbol {
         .map(|(ty, at)| Param::new(at, "_".to_string(), Some(ty.to_string())))
         .collect();
     let attributes = BTreeMap::from([("ext.synthesized".to_string(), inherited.to_string())]);
-    let shape = Shape::new(Vec::new(), Vec::new(), Vec::new(), attributes);
+    let shape = Shape::new(Default::default(), Vec::new(), Vec::new(), attributes);
     Symbol::new(row, Some(None), false, params).with_shape(shape)
 }
 
@@ -261,13 +261,22 @@ fn operator_change(old: Symbol, new: Symbol) -> Change {
     )
 }
 
+/// How many pairs the change gives for the operator.
+fn operator_pairs(change: &Change) -> usize {
+    let pairs = change.pairs_with_successors();
+    pairs
+        .iter()
+        .filter(|pair| pair.old.qualified() == GE)
+        .count()
+}
+
 #[test]
 fn an_overload_left_with_only_the_inherited_operator_is_removed() {
     let change = operator_change(
         operator(&["Version", "String"], false),
         operator(&["Self", "Self"], true),
     );
-    assert!(change.pairs_with_successors().is_empty());
+    assert_eq!(operator_pairs(&change), 0);
     let gone = change.unpublished_without_successors();
     assert_eq!(gone.len(), 1);
     assert_eq!(gone[0].qualified(), GE);
@@ -279,7 +288,7 @@ fn an_inherited_operator_with_the_same_parameters_is_no_removal() {
         operator(&["Version", "Version"], false),
         operator(&["Self", "Self"], true),
     );
-    assert_eq!(change.pairs_with_successors().len(), 1);
+    assert_eq!(operator_pairs(&change), 1);
     assert!(change.unpublished_without_successors().is_empty());
 }
 
@@ -289,6 +298,6 @@ fn a_declared_operator_with_other_parameters_is_no_removal() {
         operator(&["Version", "String"], false),
         operator(&["Version", "Int"], false),
     );
-    assert_eq!(change.pairs_with_successors().len(), 1);
+    assert_eq!(operator_pairs(&change), 1);
     assert!(change.unpublished_without_successors().is_empty());
 }

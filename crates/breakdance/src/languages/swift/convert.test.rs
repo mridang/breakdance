@@ -209,7 +209,9 @@ fn a_synthesized_page_is_recorded_as_inherited() {
     let inherited = [page("s:SLsE2geoiySbx_xtFZ::SYNTHESIZED::s:3Lib4ModeV")];
     let declared = [page("s:3Lib4ModeV2geoiySbAC_SStFZ")];
     let flag = |pages: &[DocPage]| {
-        let symbols = Conversion::new(pages, Generator::DoccArchive).snapshot(&[]).symbols;
+        let symbols = Conversion::new(pages, Generator::DoccArchive)
+            .snapshot(&[])
+            .symbols;
         symbols[0].ext.get("synthesized").cloned()
     };
     assert_eq!(flag(&inherited), Some(json!(true)));
