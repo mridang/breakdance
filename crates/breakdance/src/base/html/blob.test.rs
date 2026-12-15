@@ -58,3 +58,15 @@ fn a_link_of_another_form_gives_nothing() {
         assert_eq!(at(href), None, "{href}");
     }
 }
+
+#[test]
+fn a_pull_request_ref_is_not_part_of_the_path() {
+    let links = [
+        "https://github.com/o/r/blob/refs/pull/12/merge/src/A.cs/#L5",
+        "https://github.com/o/r/blob/pull/12/merge/src/A.cs/#L5",
+        "https://github.com/o/r/blob/pull/12/head/src/A.cs#L5",
+    ];
+    for href in links {
+        assert_eq!(at(href), file("src/A.cs", Some(5)), "{href}");
+    }
+}

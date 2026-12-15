@@ -11,7 +11,8 @@ pub fn blob_location(href: &str) -> Option<Location> {
     let (path, fragment) = rest.split_once('#').unwrap_or((rest, ""));
     let path = path.split('?').next().unwrap_or(path).trim_end_matches('/');
     let segments: Vec<&str> = path.split('/').collect();
-    let file = segments[tag_end(head, &segments)..].join("/");
+    let start = tag_end(head, &segments).max(pull_end(head, &segments));
+    let file = segments[start..].join("/");
     let line = fragment
         .strip_prefix('L')
         .and_then(|l| l.split(|c: char| !c.is_ascii_digit()).next())
@@ -22,6 +23,26 @@ pub fn blob_location(href: &str) -> Option<Location> {
         file,
         line,
     })
+}
+
+/// How many leading segments belong to a pull request's ref, `pull/N/merge` or `pull/N/head`,
+/// which GitHub Actions gives as `refs/pull/N/merge`: DocFX builds its links from that ref, so
+/// the ref spills into the path. Zero for any other ref.
+fn pull_end(head: &str, segments: &[&str]) -> usize {
+    let words: Vec<&str> = std::iter::once(head)
+        .chain(segments.iter().copied())
+        .collect();
+    let at = match words.as_slice() {
+        ["refs", "pull", ..] => 1,
+        ["pull", ..] => 0,
+        _ => return 0,
+    };
+    match &words[at..] {
+        ["pull", number, "merge" | "head", ..] if number.bytes().all(|b| b.is_ascii_digit()) => {
+            at + 3 - 1
+        }
+        _ => 0,
+    }
 }
 
 /// How many leading segments still belong to the ref: those up to the version of a submodule

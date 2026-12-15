@@ -173,3 +173,13 @@ fn a_symbol_of_a_page_that_names_no_file_has_no_location() {
     let snapshot = Conversion::pages(&[class_page("C", "")]);
     assert!(snapshot.symbols.iter().all(|s| s.location.is_none()));
 }
+
+/// A value phpDocumentor already shows in quotes is kept, not quoted and escaped again.
+#[test]
+fn a_quoted_value_is_not_escaped_again() {
+    assert_eq!(
+        Conversion::literal("'build/coverage/clover.xml'"),
+        "'build/coverage/clover.xml'"
+    );
+    assert_eq!(Conversion::literal("\"a b\""), "\"a b\"");
+}

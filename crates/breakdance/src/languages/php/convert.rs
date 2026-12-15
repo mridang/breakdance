@@ -366,8 +366,12 @@ impl Conversion {
 
     /// A default or constant value as PHP source text: `null` and the booleans (which
     /// phpDocumentor writes as `\null`), a number, the value of an integer expression such as
-    /// `101 + 5`, or else the text quoted. A float JSON cannot hold is `null`.
+    /// `101 + 5`, or else the text quoted. Text already in quotes is kept as written. A float JSON cannot hold is `null`.
     fn literal(src: &str) -> String {
+        let quoted = |q: char| src.len() >= 2 && src.starts_with(q) && src.ends_with(q);
+        if quoted('\'') || quoted('"') {
+            return src.to_string();
+        }
         let keyword = src.trim_start_matches('\\');
         let float = src.parse::<f64>().map(serde_json::Number::from_f64);
         match (keyword, src.parse::<i64>(), float, Self::sum(src)) {
