@@ -101,6 +101,10 @@ pub(super) fn check(args: &[String]) -> Result<bool> {
     findings.extend(unexplained);
 
     let breaking = findings.iter().any(|f| f.severity == Severity::Breaking);
-    reporters.run(&Report::ir(findings).rooted(&root))?;
+    reporters.run(
+        &Report::ir(findings)
+            .rooted(&root)
+            .annotatable(repo_files.as_ref()),
+    )?;
     Ok(breaking)
 }

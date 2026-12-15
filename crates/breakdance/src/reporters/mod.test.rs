@@ -302,6 +302,7 @@ fn a_report_turns_leaks_into_errors_without_a_location() {
             symbol: "demo.lib.Client#headers()".into(),
             file: None,
             line: None,
+            side: None,
             facts: Some(Fixture::dependency_leak().facts),
         }]
     );
@@ -386,4 +387,59 @@ fn a_destination_creates_missing_parent_directories() {
         written,
         "breaking\tOBJECT_DECLARATION_REMOVED\t-\tpublic Function p.f was removed\n"
     );
+}
+
+/// A finding located in the old snapshot, as a removed symbol is.
+fn removed(file: &str, line: i64) -> IrFinding {
+    IrFinding {
+        side: Some(Origin::Base),
+        ..Fixture::breaking(Some(file), Some(line))
+    }
+}
+
+fn located(report: &Report) -> Vec<(Option<&str>, Option<i64>)> {
+    report
+        .issues
+        .iter()
+        .map(|issue| (issue.file.as_deref(), issue.line))
+        .collect()
+}
+
+#[test]
+fn an_issue_of_the_base_keeps_a_head_file_but_never_its_line() {
+    let head = RepoFiles::parse("src/a.go\n");
+    let report = Report::ir(vec![removed("src/a.go", 9)]).annotatable(Some(&head));
+    assert_eq!(located(&report), [(Some("src/a.go"), None)]);
+}
+
+#[test]
+fn an_issue_of_the_base_loses_a_file_the_head_does_not_have() {
+    let head = RepoFiles::parse("src/a.go\n");
+    let report = Report::ir(vec![removed("src/gone.go", 9)]).annotatable(Some(&head));
+    assert_eq!(located(&report), [(None, None)]);
+}
+
+#[test]
+fn an_issue_of_the_base_has_no_location_without_a_head_list() {
+    let report = Report::ir(vec![removed("src/a.go", 9)]).annotatable(None);
+    assert_eq!(located(&report), [(None, None)]);
+}
+
+#[test]
+fn an_issue_of_the_head_keeps_its_file_and_line() {
+    let head = RepoFiles::parse("src/a.go\n");
+    let report =
+        Report::ir(vec![Fixture::breaking(Some("src/b.go"), Some(4))]).annotatable(Some(&head));
+    assert_eq!(located(&report), [(Some("src/b.go"), Some(4))]);
+}
+
+#[test]
+fn the_findings_of_the_command_keep_a_base_location() {
+    let head = RepoFiles::parse("src/a.go\n");
+    let report = Report::ir(vec![removed("src/gone.go", 9)]).annotatable(Some(&head));
+    let Native::Ir(findings) = &report.native else {
+        panic!("an ir report keeps ir findings");
+    };
+    assert_eq!(findings[0].file.as_deref(), Some("src/gone.go"));
+    assert_eq!(findings[0].line, Some(9));
 }
