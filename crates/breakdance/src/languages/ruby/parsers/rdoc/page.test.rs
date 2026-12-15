@@ -111,3 +111,47 @@ fn included_modules_are_read_from_the_sidebar() {
     ));
     assert_eq!(ns.mixins("Includes:"), vec!["Demo::Mix", "Demo::Util"]);
 }
+
+/// A method block that names its source file and line, as RDoc's source toggle does.
+fn method(name: &str, file: &str) -> String {
+    format!(
+        "<div id=\"method-i-{name}\" class=\"method-detail\"><div class=\"method-heading\">\
+         <span class=\"method-name\">{name}</span></div><div class=\"method-source-code\">\
+         <pre><span class=\"ruby-comment\"># File {file}, line 3</span></pre></div></div>"
+    )
+}
+
+/// A class whose page names no file takes the one file its methods all name, not a guessed path.
+#[test]
+fn a_class_takes_the_file_its_methods_name() {
+    let body = format!(
+        "{}{}",
+        method("a", "lib/widget.rb"),
+        method("b", "lib/widget.rb")
+    );
+    let (location, derived) = namespace(&page(&body)).location();
+    assert_eq!(location.file, "lib/widget.rb");
+    assert!(!derived);
+}
+
+/// With methods in several files, the one the gem layout path ends with is the class's file.
+#[test]
+fn a_class_prefers_the_method_file_its_layout_path_ends_with() {
+    let body = format!(
+        "{}{}",
+        method("a", "demo/widget.rb"),
+        method("b", "lib/other.rb")
+    );
+    let (location, derived) = namespace(&page(&body)).location();
+    assert_eq!(location.file, "demo/widget.rb");
+    assert!(!derived);
+}
+
+/// With methods in several unrelated files, the file stays the derived one.
+#[test]
+fn a_class_with_methods_in_unrelated_files_keeps_the_derived_file() {
+    let body = format!("{}{}", method("a", "lib/x.rb"), method("b", "lib/y.rb"));
+    let (location, derived) = namespace(&page(&body)).location();
+    assert_eq!(location.file, "lib/demo/widget.rb");
+    assert!(derived);
+}

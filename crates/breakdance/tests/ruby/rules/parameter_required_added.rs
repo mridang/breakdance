@@ -116,3 +116,26 @@ fn a_required_parameter_added_to_a_private_method_is_not_a_finding() {
     )]);
     assert!(run("PARAMETER_REQUIRED_ADDED", &old, &new).is_empty());
 }
+
+#[test]
+fn a_required_parameter_added_after_a_defaulted_one_names_the_new_parameter() {
+    let old = snapshot(vec![method(
+        "Client",
+        "initialize",
+        ModelVisibility::Public,
+        vec![param("options", ModelParam::Positional, true)],
+    )]);
+    let new = snapshot(vec![method(
+        "Client",
+        "initialize",
+        ModelVisibility::Public,
+        vec![
+            param("options", ModelParam::Positional, false),
+            param("theme", ModelParam::Positional, false),
+        ],
+    )]);
+    let found = run("PARAMETER_REQUIRED_ADDED", &old, &new);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].facts.parameter.as_deref(), Some("theme"));
+    assert!(run("PARAMETER_REQUIRED_CHANGED", &old, &new).is_empty());
+}

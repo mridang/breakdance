@@ -77,7 +77,10 @@ impl Namespace {
             .filter(|file| !file.is_empty());
         let (file, derived) = match named {
             Some(file) => (file.to_string(), false),
-            None => (self.derived_file(), true),
+            None => match self.member_file() {
+                Some(file) => (file, false),
+                None => (self.derived_file(), true),
+            },
         };
         (
             Location {
@@ -87,6 +90,28 @@ impl Namespace {
             },
             derived,
         )
+    }
+
+    /// The file the namespace's own members name as their source, when the page names none: the
+    /// member file the gem layout convention's file ends with, else the only file they all name.
+    /// Members in several other files prove no single file, so the page gives none.
+    fn member_file(&self) -> Option<String> {
+        let mut files: Vec<&str> = self
+            .blocks()
+            .iter()
+            .filter_map(|block| block.file())
+            .map(|file| file.trim_start_matches("./"))
+            .collect();
+        files.sort_unstable();
+        files.dedup();
+        let derived = self.derived_file();
+        let confirmed = files
+            .iter()
+            .find(|file| derived == **file || derived.ends_with(&format!("/{file}")));
+        match (confirmed, files.as_slice()) {
+            (Some(file), _) | (None, [file]) => Some((*file).to_string()),
+            _ => None,
+        }
     }
 
     /// The file the gem layout convention gives the namespace: each segment of its name in snake
