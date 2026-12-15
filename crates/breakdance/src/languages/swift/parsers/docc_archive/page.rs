@@ -41,7 +41,10 @@ pub(crate) fn read(text: &str) -> Option<DocPage> {
         platforms: availability(platforms),
         deprecated: platforms.iter().any(|p| flag(p, "deprecated")),
         requirement: flag(meta, "required").then(|| "Required".to_string()),
-        source: None,
+        source: meta
+            .pointer("/remoteSource/url")
+            .and_then(Value::as_str)
+            .map(String::from),
         prose: prose(&doc, refs),
         relations: relations(&doc, refs),
     })
