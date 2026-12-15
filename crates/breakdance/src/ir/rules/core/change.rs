@@ -221,8 +221,14 @@ impl Change {
     /// where the old snapshot declared it. A symbol only the old snapshot declares is placed at
     /// its own location in the old snapshot, else at its nearest located ancestor there, else at
     /// its nearest located ancestor in the new snapshot. None when none of them has a location.
+    /// A Python symbol is never placed at an ancestor.
     pub(crate) fn locate(&self, qualified: &str) -> Option<Placement> {
-        let limit = self.depth_limit();
+        // A Python symbol whose page names no file has none: the file of its module or package
+        // is only the layout's guess, and a package re-exports symbols that other files define.
+        let limit = match self.language.as_str() {
+            "python" => 0,
+            _ => self.depth_limit(),
+        };
         let head = |(file, line)| Placement::new(file, line, Origin::Head);
         let base = |(file, line)| Placement::new(file, line, Origin::Base);
         if self.new.declares(qualified) {

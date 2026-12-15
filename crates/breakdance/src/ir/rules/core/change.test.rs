@@ -558,3 +558,18 @@ fn a_dart_symbol_takes_the_package_its_id_names() {
     );
     assert_eq!(change.package("odd"), Some("second".to_string()));
 }
+
+#[test]
+fn a_python_symbol_is_never_placed_at_an_ancestor() {
+    let change = Change {
+        language: "python".into(),
+        ..moved(
+            vec![placed("pkg.f", Some("pkg"), None, None)],
+            vec![
+                placed("pkg", None, Some("pkg/__init__.py"), None),
+                placed("pkg.f", Some("pkg"), None, None),
+            ],
+        )
+    };
+    assert_eq!(change.locate("pkg.f"), None);
+}

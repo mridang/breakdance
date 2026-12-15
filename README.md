@@ -87,7 +87,7 @@ Every finding has the same flat fields, whatever the language or the command. Th
 - `parameter`: the parameter that changed, when one did.
 - `modifier`: the modifier word that was added or removed, such as `final`.
 - `before` and `after`: the old and new value, type or name, when the change has two.
-- `file`, `line` and `side`: where the symbol is declared, and the snapshot that is true of, `head` or `base` (see below).
+- `file`, `line` and `side` (`ir check` only): where the symbol is declared, and the snapshot that is true of, `head` or `base` (see below).
 
 The `rule` field is still the rule id, such as `CONSTANT_VALUE_CHANGED`. Rule ids did not change. The `message` field is a sentence built from these fields with fixed wording for each change code. A `check` finding also adds the path, and the policy line that would allow a dependency. `ir check` objects keep their `severity` and `message` fields as well.
 
@@ -143,7 +143,7 @@ breakdance ir check old.db#1 new.db#1 --language rust --repo-files files.txt --r
 
 A .NET page without a "View Source" link and DocC output built without `--source-service` name no file at all, so their findings have none. dartdoc output without `linkToSource` names no file either, because a library page is not a file: a symbol that dartdoc documents without a source link has no file. A Python symbol that pdoc documents on a package page has no file for the same reason, since the package may re-export it from another file. A Go constant or variable, which pkgsite and gopages link no source for, takes the only non-test `.go` file of its package folder in `--repo-files`, and has no file when the folder holds none or several.
 
-GitHub shows an annotation inline only when its line is part of the pull request's diff. Every other annotation still appears in the summary of the check run, so a finding about a line the pull request did not touch, such as a removed method placed on its class, is listed there instead.
+GitHub shows an annotation inline only when its line is part of the pull request's diff. Every other annotation still appears in the summary of the check run, so a finding about a line the pull request did not touch, such as a removed method placed on its own line in the old revision, is listed there instead. The `github` and `sarif` reporters write the file and line as they are, whichever snapshot they belong to; read `side` from the JSON output to link a `base` finding to the old commit.
 
 `--format text|json` still works as a deprecated alias: `text` means `console` and `json` means `json`. Use `--reporter` in new scripts. Giving both `--format` and `--reporter` is a usage error.
 
