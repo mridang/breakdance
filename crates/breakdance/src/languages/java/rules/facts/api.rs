@@ -126,6 +126,8 @@ impl Api for Change {
     fn removed(&self, keep: impl Fn(&Symbol, bool) -> bool) -> Vec<(&Symbol, &Symbol)> {
         self.old()
             .public_symbols()
+            // A container that is gone is reported once, as itself, not once for each member.
+            .filter(|container| self.new().declares(container.qualified()))
             .flat_map(|container| {
                 let name = container.qualified();
                 let after = self.new().signatures(name);
@@ -181,3 +183,7 @@ pub(crate) fn fill_pairs<'a>(
         .map(|pair| fill(Hit::at(pair.old), pair))
         .collect()
 }
+
+#[cfg(test)]
+#[path = "api.test.rs"]
+mod tests;
