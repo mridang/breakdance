@@ -411,9 +411,14 @@ impl Facts {
             }
             code => code.template(),
         };
+        // A constructor is named `constructor`, so the kind and the name would say it twice.
+        let template = match self.kind == self.name {
+            true => template.replace("{kind} {name}", "{name}"),
+            false => template.to_string(),
+        };
         let text = |value: &Option<String>| value.clone().unwrap_or_default();
         render(
-            template,
+            &template,
             &[
                 ("kind", &self.kind),
                 ("name", &self.name),
