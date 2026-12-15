@@ -88,3 +88,23 @@ fn the_gem_layout_snake_cases_each_segment() {
     assert_eq!(Namespace::snake("Rich"), "rich");
     assert_eq!(Namespace::snake("URI"), "uri");
 }
+
+/// YARD titles the page of a class that inherits from an exception class `Exception:`, and it
+/// is a class.
+#[test]
+fn an_exception_title_names_a_class() {
+    assert_eq!(
+        Namespace::title("Exception: MinitestPlus::ReportError"),
+        Some(("class", "MinitestPlus::ReportError".to_string()))
+    );
+}
+
+/// An escaped anchor is read as the id it escapes, and a malformed escape is kept.
+#[test]
+fn an_escaped_anchor_is_decoded() {
+    assert_eq!(
+        Namespace::unescaped("skip_full%3F-instance_method"),
+        "skip_full?-instance_method"
+    );
+    assert_eq!(Namespace::unescaped("100%-x%zz%3"), "100%-x%zz%3");
+}

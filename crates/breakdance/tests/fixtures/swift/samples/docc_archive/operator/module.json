@@ -1,0 +1,92 @@
+{
+  "kind": "symbol",
+  "schemaVersion": {
+    "minor": 3,
+    "major": 0,
+    "patch": 0
+  },
+  "variants": [
+    {
+      "traits": [
+        {
+          "interfaceLanguage": "swift"
+        }
+      ],
+      "paths": [
+        "/documentation/lib"
+      ]
+    }
+  ],
+  "identifier": {
+    "url": "doc://lib/documentation/Lib",
+    "interfaceLanguage": "swift"
+  },
+  "hierarchy": {
+    "paths": [
+      []
+    ]
+  },
+  "sections": [],
+  "metadata": {
+    "role": "collection",
+    "roleHeading": "Framework",
+    "externalID": "Lib",
+    "modules": [
+      {
+        "name": "Lib"
+      }
+    ],
+    "title": "Lib",
+    "symbolKind": "module"
+  },
+  "topicSections": [
+    {
+      "anchor": "Structures",
+      "generated": true,
+      "title": "Structures",
+      "identifiers": [
+        "doc://lib/documentation/Lib/V"
+      ]
+    }
+  ],
+  "references": {
+    "doc://lib/documentation/Lib/V": {
+      "navigatorTitle": [
+        {
+          "kind": "identifier",
+          "text": "V"
+        }
+      ],
+      "title": "V",
+      "abstract": [],
+      "fragments": [
+        {
+          "kind": "keyword",
+          "text": "struct"
+        },
+        {
+          "kind": "text",
+          "text": " "
+        },
+        {
+          "kind": "identifier",
+          "text": "V"
+        }
+      ],
+      "role": "symbol",
+      "identifier": "doc://lib/documentation/Lib/V",
+      "kind": "symbol",
+      "type": "topic",
+      "url": "/documentation/lib/v"
+    },
+    "doc://lib/documentation/Lib": {
+      "url": "/documentation/lib",
+      "identifier": "doc://lib/documentation/Lib",
+      "type": "topic",
+      "abstract": [],
+      "title": "Lib",
+      "role": "collection",
+      "kind": "symbol"
+    }
+  }
+}

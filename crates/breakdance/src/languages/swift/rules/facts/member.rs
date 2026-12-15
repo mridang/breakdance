@@ -30,6 +30,10 @@ pub(crate) trait Member {
 
     /// Whether the callable is marked `@discardableResult`, so callers may drop its result.
     fn is_discardable(&self) -> bool;
+
+    /// Whether the member is one the type only inherits from a protocol, which DocC synthesizes a
+    /// page for.
+    fn is_synthesized(&self) -> bool;
 }
 
 impl Member for Symbol {
@@ -69,5 +73,9 @@ impl Member for Symbol {
 
     fn is_discardable(&self) -> bool {
         self.shape().attribute("ext.discardable_result") == Some("true")
+    }
+
+    fn is_synthesized(&self) -> bool {
+        self.shape().attribute("ext.synthesized") == Some("true")
     }
 }

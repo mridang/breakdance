@@ -3,7 +3,7 @@
 use breakdance::ir::load::load;
 use breakdance::ir::rule::{Finding, SnapshotPair};
 use breakdance::ir::rules;
-use breakdance::languages::swift::parser::adapt_html;
+use breakdance::languages::swift::parser::{adapt_html, adapt_json};
 use breakdance::model::*;
 
 /// A rendered DocC page: breadcrumb `crumbs`, eyebrow, title, the badge after the title, and
@@ -63,10 +63,20 @@ pub fn html_symbol<'a>(s: &'a Snapshot, id: &str) -> &'a Symbol {
 /// Every finding of the Swift rules and of the complete comparison, with each side read from its
 /// DocC pages: the path `ir import --format html` and `ir check` take.
 pub fn html_findings(old: &[&str], new: &[&str]) -> Vec<Finding> {
+    findings(&adapt_html(old).unwrap(), &adapt_html(new).unwrap())
+}
+
+/// The same as `html_findings`, with each side read from its DocC archive documents.
+pub fn json_findings(old: &[&str], new: &[&str]) -> Vec<Finding> {
+    findings(&adapt_json(old).unwrap(), &adapt_json(new).unwrap())
+}
+
+/// Every finding of the Swift rules and of the complete comparison of two snapshots.
+fn findings(old: &Snapshot, new: &Snapshot) -> Vec<Finding> {
     let mut conn = rusqlite::Connection::open_in_memory().unwrap();
     let pair = SnapshotPair {
-        old: load(&mut conn, &adapt_html(old).unwrap()).unwrap(),
-        new: load(&mut conn, &adapt_html(new).unwrap()).unwrap(),
+        old: load(&mut conn, old).unwrap(),
+        new: load(&mut conn, new).unwrap(),
     };
     let mut findings = Vec::new();
     for rule in rules::for_language("swift").unwrap() {
