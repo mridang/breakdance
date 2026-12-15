@@ -144,26 +144,39 @@ impl DocPage {
         })
     }
 
-    /// The canonical path of a page. A member's title carries its container (`Mode.fast`), so that
-    /// prefix is dropped from the name; the breadcrumb is split at its dots, the name is not.
+    /// The canonical path of a page. A member's title carries its container (`Mode.fast`), and a
+    /// nested type's title carries its containers (`Outer.Inner`), so that prefix is dropped from
+    /// each name; the breadcrumb is split at its dots, the name is not.
     pub(crate) fn canonical(ancestors: &[String], title: &str) -> Vec<String> {
-        let containers = ancestors.get(1..).unwrap_or_default();
+        let mut path: Vec<String> = vec![];
+        for (at, ancestor) in ancestors.iter().enumerate() {
+            let name = match at {
+                0 => ancestor.as_str(),
+                _ => Self::unprefixed(&path[1..], ancestor),
+            };
+            path.extend(
+                name.split('.')
+                    .filter(|part| !part.is_empty())
+                    .map(String::from),
+            );
+        }
+        let name = Self::unprefixed(path.get(1..).unwrap_or_default(), title);
+        path.push(name.to_string());
+        path
+    }
+
+    /// The title without the containers it starts with: all of them joined by dots, else the
+    /// innermost one.
+    fn unprefixed<'t>(containers: &[String], title: &'t str) -> &'t str {
         let prefixes = [
             containers.join("."),
             containers.last().cloned().unwrap_or_default(),
         ];
-        let name = prefixes
+        prefixes
             .iter()
             .filter(|p| !p.is_empty())
             .find_map(|p| title.strip_prefix(&format!("{p}.")))
-            .unwrap_or(title);
-        ancestors
-            .iter()
-            .flat_map(|a| a.split('.'))
-            .filter(|part| !part.is_empty())
-            .map(String::from)
-            .chain(once(name.to_string()))
-            .collect()
+            .unwrap_or(title)
     }
 
     /// The key of a URL or href: the lowercase, percent-decoded path below `documentation/`, or
