@@ -1,6 +1,6 @@
 //! Unit tests for `convert`, kept beside the private code they check.
 
-use super::super::parsers::docc_html;
+use super::super::parsers::{docc_archive, docc_html};
 use super::*;
 
 /// A page of kind `eyebrow` titled `title` under `ancestors`, at `url`, with `extra` in its body.
@@ -154,4 +154,41 @@ fn discardable_result_is_recorded_as_a_flag() {
     let snapshot = Conversion::new(&pages, Generator::DoccHtml).snapshot(&[]);
     assert_eq!(snapshot.symbols[0].ext["discardable_result"], json!(true));
     assert!(!snapshot.symbols[1].ext.contains_key("discardable_result"));
+}
+
+/// A method document `fast()` whose url ends with `suffix`, linked to a source line when `line`
+/// is given.
+fn method_doc(suffix: &str, line: Option<u32>) -> DocPage {
+    let source = line.map_or(String::new(), |n| {
+        format!(
+            r#","remoteSource": {{"url": "https://github.com/o/r/blob/abc/Sources/Lib/Mode.swift#L{n}"}}"#
+        )
+    });
+    let text = format!(
+        r#"{{"identifier": {{"url": "doc://Lib/documentation/Lib/Mode/fast(){suffix}", "interfaceLanguage": "swift"}},
+        "metadata": {{"title": "fast()", "roleHeading": "Instance Method", "role": "symbol",
+        "symbolKind": "method"{source}}},
+        "hierarchy": {{"paths": [["doc://Lib/documentation/Lib", "doc://Lib/documentation/Lib/Mode"]]}},
+        "references": {{}}, "primaryContentSections": []}}"#
+    );
+    docc_archive::page::read(&text).expect("a page")
+}
+
+#[test]
+/// Overloads that share one id keep the one whose page names a source line, whichever sorts last.
+fn an_unlocated_twin_does_not_hide_the_line_of_an_overload() {
+    for pages in [
+        [method_doc("-a1", Some(103)), method_doc("", None)],
+        [method_doc("", None), method_doc("-a1", Some(103))],
+    ] {
+        let conversion = Conversion::new(&pages, Generator::DoccArchive);
+        let snapshot = conversion.snapshot(&[]);
+        let found: Vec<_> = snapshot
+            .symbols
+            .iter()
+            .filter(|s| s.id.ends_with("fast()"))
+            .collect();
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].location.as_ref().and_then(|l| l.line), Some(103));
+    }
 }

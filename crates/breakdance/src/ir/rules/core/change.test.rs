@@ -482,7 +482,7 @@ fn a_removed_symbol_keeps_its_own_old_location_below_ancestors_without_one() {
 }
 
 #[test]
-fn a_removed_symbol_without_a_location_is_placed_at_its_old_ancestor() {
+fn a_removed_symbol_with_a_location_is_placed_at_it() {
     let change = moved(
         vec![
             placed("C", None, None, None),
@@ -493,6 +493,21 @@ fn a_removed_symbol_without_a_location_is_placed_at_its_old_ancestor() {
     assert_eq!(
         change.locate("C::m"),
         Some(Placement::new("c.rs".into(), Some(5), Origin::Base))
+    );
+}
+
+#[test]
+fn a_removed_symbol_without_a_location_is_placed_at_the_file_of_its_old_ancestor() {
+    let change = moved(
+        vec![
+            placed("C", None, Some("c.rs"), Some(1)),
+            placed("C::m", Some("C"), None, None),
+        ],
+        vec![placed("C", None, Some("new.rs"), Some(9))],
+    );
+    assert_eq!(
+        change.locate("C::m"),
+        Some(Placement::new("c.rs".into(), None, Origin::Base))
     );
 }
 
@@ -519,15 +534,12 @@ fn a_cycle_of_parents_ends_the_ancestor_walk() {
 }
 
 #[test]
-fn a_removed_symbol_with_no_old_location_falls_back_to_its_ancestor_in_the_new_snapshot() {
+fn a_removed_symbol_with_no_old_location_is_never_placed_at_the_new_ancestor() {
     let change = moved(
         vec![placed("C::m", Some("C"), None, None)],
         vec![placed("C", None, Some("c.rs"), Some(3))],
     );
-    assert_eq!(
-        change.locate("C::m"),
-        Some(Placement::new("c.rs".into(), Some(3), Origin::Head))
-    );
+    assert_eq!(change.locate("C::m"), None);
 }
 
 #[test]

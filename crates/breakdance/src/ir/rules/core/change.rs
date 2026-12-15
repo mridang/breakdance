@@ -219,8 +219,9 @@ impl Change {
     /// Where the named symbol is declared, and in which snapshot. A symbol the new snapshot
     /// declares is placed there: at its own location, else at its nearest ancestor with one, else
     /// where the old snapshot declared it. A symbol only the old snapshot declares is placed at
-    /// its own location in the old snapshot, else at its nearest located ancestor there, else at
-    /// its nearest located ancestor in the new snapshot. None when none of them has a location.
+    /// its own location in the old snapshot, else at the file of its nearest located ancestor
+    /// there, and never at the new snapshot, whose ancestor is not where the symbol was. None when
+    /// none of them has a location.
     /// A Python symbol is never placed at an ancestor.
     pub(crate) fn locate(&self, qualified: &str) -> Option<Placement> {
         // A Python symbol whose page names no file has none: the file of its module or package
@@ -240,11 +241,13 @@ impl Change {
         } else {
             self.old
                 .located(qualified)
-                .or_else(|| Self::ancestor_location(&self.old, &self.old, qualified, limit))
-                .map(base)
                 .or_else(|| {
-                    Self::ancestor_location(&self.new, &self.old, qualified, limit).map(head)
+                    // An ancestor's line is the ancestor's, not the member's, so only its file
+                    // is taken.
+                    Self::ancestor_location(&self.old, &self.old, qualified, limit)
+                        .map(|(file, _)| (file, None))
                 })
+                .map(base)
         }
     }
 
