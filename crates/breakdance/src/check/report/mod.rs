@@ -1,6 +1,6 @@
 //! Findings and their text / JSON rendering.
 
-use crate::ir::taxonomy::{Code, Facts, namespace_of};
+use crate::ir::taxonomy::{Code, Facts, namespace_in};
 use crate::model::{Kind, Location, Snapshot, Symbol};
 use serde::{Serialize, Serializer};
 use std::collections::HashMap;
@@ -64,6 +64,7 @@ impl Finding {
 /// Finds where the symbols of one snapshot are declared, falling back to the nearest ancestor
 /// that has a location.
 pub struct Locator<'a> {
+    language: &'a str,
     symbols: HashMap<&'a str, &'a Symbol>,
 }
 
@@ -71,6 +72,7 @@ impl<'a> Locator<'a> {
     /// A locator over the symbols of `snapshot`. Of two symbols with one id, the first is kept.
     pub fn new(snapshot: &'a Snapshot) -> Self {
         Self {
+            language: &snapshot.language,
             symbols: snapshot
                 .symbols
                 .iter()
@@ -117,7 +119,7 @@ impl<'a> Locator<'a> {
                 None => break,
             }
         }
-        namespace_of(&current.id)
+        namespace_in(self.language, &current.id)
     }
 
     /// The location of the symbol with this id, or of its nearest ancestor with one. None when

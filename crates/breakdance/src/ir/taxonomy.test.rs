@@ -187,3 +187,12 @@ fn removing_several_parameters_names_them_all() {
         "The parameters a, b of the method run were removed. Calls that pass them fail."
     );
 }
+
+#[test]
+fn a_typescript_module_name_keeps_its_dots() {
+    assert_eq!(namespace_in("typescript", "services/auth.service"), None);
+    assert_eq!(
+        namespace_in("java", "com.acme.Client"),
+        Some("com.acme".to_string())
+    );
+}

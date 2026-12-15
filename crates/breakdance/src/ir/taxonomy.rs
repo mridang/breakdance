@@ -269,6 +269,16 @@ pub(crate) fn namespace_of(name: &str) -> Option<String> {
         .map(str::to_string)
 }
 
+/// The namespace of a symbol of `language` by its name alone. A TypeScript module is named by the
+/// path of its file, which can hold dots (`services/auth.service`), so no part of that name is a
+/// namespace and the whole name stays the module.
+pub(crate) fn namespace_in(language: &str, name: &str) -> Option<String> {
+    if language == "typescript" {
+        return None;
+    }
+    namespace_of(name)
+}
+
 /// The structured description of one finding.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Facts {
