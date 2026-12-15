@@ -63,7 +63,8 @@ pub(crate) trait Reshaped<'a> {
     fn removed_params(self) -> Vec<&'a str>;
 
     /// Names of required parameters the new side asks for that the old side did not require: the
-    /// first extra required positional, then each newly required keyword.
+    /// first required positional the old side had no parameter of that name for, then each newly
+    /// required keyword.
     fn added_required(self) -> Vec<&'a str>;
 
     /// Parameters whose declared type text differs, as (name, old type, new type). Positionals are
@@ -100,7 +101,16 @@ impl<'a> Reshaped<'a> for SymbolPair<'a> {
             found.filter(|p| !p.is_optional()).collect()
         };
         let (before, after) = (required(self.old), required(self.new));
-        let positional = after.get(before.len()).copied();
+        let known: Vec<&str> = self
+            .old
+            .passed_as(&POSITIONAL)
+            .iter()
+            .map(|p| p.name())
+            .collect();
+        let extra = after.len() > before.len();
+        let positional = after
+            .into_iter()
+            .find(|p| extra && !known.contains(&p.name()));
         let old_keywords = self.old.passed_as(&KEYWORD);
         let keywords = self.new.passed_as(&KEYWORD).into_iter().filter(|kw| {
             let was_required = old_keywords
