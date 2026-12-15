@@ -51,6 +51,15 @@ impl Change {
         }
     }
 
+    /// The same change read as a change of `language`, for tests.
+    #[cfg(test)]
+    pub(crate) fn in_language(self, language: &str) -> Change {
+        Change {
+            language: language.into(),
+            ..self
+        }
+    }
+
     /// The package of the new snapshot. A Python snapshot with several roots names none, so there
     /// the package is the symbol's own root. A Dart snapshot can hold several packages, so there
     /// it is the package the symbol's id names, as in `package:pkg/lib.dart#f`.
@@ -108,6 +117,11 @@ impl Change {
             }
         }
         namespace_in(&self.language, current.qualified())
+    }
+
+    /// The language of the snapshots, as the old one records it.
+    pub(crate) fn language(&self) -> &str {
+        &self.language
     }
 
     /// The snapshot before the change.

@@ -19,6 +19,7 @@ struct Given {
     owner: Option<String>,
     namespace: Option<String>,
     package: Option<String>,
+    language: String,
     parameter: Option<String>,
     modifier: Option<String>,
     before: Option<String>,
@@ -234,6 +235,7 @@ impl Hit {
     /// it. When the change finds no location for the symbol, the hit keeps its own.
     pub(crate) fn placed(mut self, change: &Change) -> Hit {
         self.given.package = change.package(&self.subject);
+        self.given.language = change.language().to_string();
         self.given.namespace = change.namespace(&self.subject);
         if self
             .given
@@ -290,7 +292,15 @@ impl Hit {
         facts.parameter = given.parameter;
         facts.before = given.before;
         facts.after = given.after;
-        let message = facts.sentence();
+        // The model calls a Java enum constant a case, which no Java reader says.
+        let message = match (given.language.as_str(), facts.kind.as_str()) {
+            ("java", "enum_case") => Facts {
+                kind: "enum constant".into(),
+                ..facts.clone()
+            }
+            .sentence(),
+            _ => facts.sentence(),
+        };
         Finding {
             rule: spec.id,
             severity: spec.severity,
