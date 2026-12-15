@@ -26,3 +26,20 @@ fn constant_value_changed_reports_the_old_and_new_value() {
     assert_eq!(findings[0].facts.before.as_deref(), Some("10"));
     assert_eq!(findings[0].facts.after.as_deref(), Some("20"));
 }
+
+#[test]
+fn constant_value_changed_names_a_value_typedoc_does_not_print() {
+    let mut before = member(None, "FetchImpl", Kind::Constant);
+    before.value = Some("...".into());
+    let mut after = member(None, "FetchImpl", Kind::Constant);
+    after.value = Some("'FetchImpl'".into());
+    let findings = run(
+        &ConstantValueChanged,
+        &snapshot(vec![before]),
+        &snapshot(vec![after]),
+    );
+    assert_eq!(
+        findings[0].message,
+        "The value of the constant FetchImpl changed from a computed value to 'FetchImpl'. Programs behave differently."
+    );
+}
