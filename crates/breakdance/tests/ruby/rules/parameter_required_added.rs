@@ -137,5 +137,7 @@ fn a_required_parameter_added_after_a_defaulted_one_names_the_new_parameter() {
     let found = run("PARAMETER_REQUIRED_ADDED", &old, &new);
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].facts.parameter.as_deref(), Some("theme"));
-    assert!(run("PARAMETER_REQUIRED_CHANGED", &old, &new).is_empty());
+    let made = run("PARAMETER_REQUIRED_CHANGED", &old, &new);
+    assert_eq!(made.len(), 1);
+    assert_eq!(made[0].facts.parameter.as_deref(), Some("options"));
 }

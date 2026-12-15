@@ -8,7 +8,9 @@ use super::prelude::*;
 /// became required`.
 ///
 /// It breaks users because calls that omit the parameter raise `ArgumentError`. Exceptions: a
-/// parameter that is required on both sides, a new optional parameter, and a callable that also gained a required parameter (reported as that addition), are not reported.
+/// parameter that is required on both sides and a new optional parameter are not reported. A
+/// callable that also gained a required parameter is still reported here, since the caller has two
+/// changes to make: pass the new parameter and the one that lost its default.
 pub(crate) struct ParameterRequiredChanged;
 
 impl Compare for ParameterRequiredChanged {
@@ -22,11 +24,8 @@ impl Compare for ParameterRequiredChanged {
 
     fn hits(change: &Change) -> Vec<Hit> {
         RubyChange::of(change).callable_hits(|pair| {
-            // A callable that also gained a required parameter breaks every old call already.
-            let covered = !pair.added_required().is_empty();
             let pairs = pair.same_named().into_iter();
-            let required =
-                pairs.filter(move |(o, n)| !covered && o.is_optional() && !n.is_optional());
+            let required = pairs.filter(|(o, n)| o.is_optional() && !n.is_optional());
             required.map(move |(o, _)| {
                 RubyChange::hit(pair)
                     .with("param", o.name())
