@@ -366,8 +366,10 @@ fn a_path_that_a_file_ends_with_is_not_read_without_its_first_folder() {
     assert_eq!(
         resolved(files, both, None),
         Some(("src/my-aws/compute.py".into(), Some(7)))
-||||||| 22aabfc
+    );
+}
 
+#[test]
 fn a_rust_symbol_re_exported_from_another_crate_is_matched_in_that_crates_folder() {
     let mut snapshot = snapshot(
         "rust",
