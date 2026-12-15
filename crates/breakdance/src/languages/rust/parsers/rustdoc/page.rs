@@ -325,7 +325,16 @@ impl RustPage {
 
     /// Where the page's item or module is defined, from its heading's source link.
     pub(crate) fn location(&self) -> Option<Location> {
-        Source(self.own("source")?).location(self.krate())
+        Source(self.own("source")?)
+            .located()
+            .map(|(_, location)| location)
+    }
+
+    /// The workspace crate whose sources the page's item is defined in, when that is not the
+    /// page's own crate: the page is a re-export of another crate's module.
+    pub(crate) fn declared_in(&self) -> Option<&str> {
+        let (declaring, _) = Source(self.own("source")?).located()?;
+        (declaring != self.krate()).then_some(declaring)
     }
 
     /// The re-exports a module page lists, each with the name it exports and the path its link
@@ -393,14 +402,22 @@ impl<'a> Element<'a> {
 #[derive(Clone, Copy)]
 pub(crate) struct Source<'a>(pub(crate) &'a str);
 
-impl Source<'_> {
+impl<'a> Source<'a> {
     /// The file and first line the link points at in the sources of `krate`; none for a link
-    /// into another crate's sources. Rustdoc writes paths relative to the crate root's directory,
-    /// which is `src/` in a package, and spells a parent directory `up`.
+    /// into another crate's sources.
     pub(crate) fn location(self, krate: &str) -> Option<Location> {
+        let (declaring, location) = self.located()?;
+        (declaring == krate).then_some(location)
+    }
+
+    /// The crate whose sources the link points into, with the file and first line there; none
+    /// for a link that does not point into the sources of a crate documented next to the page,
+    /// such as one into the standard library's. Rustdoc writes paths relative to the crate
+    /// root's directory, which is `src/` in a package, and spells a parent directory `up`.
+    pub(crate) fn located(self) -> Option<(&'a str, Location)> {
         let (path, anchor) = self.0.split_once('#')?;
         let path = path.trim_start_matches("../").strip_prefix("src/")?;
-        let path = path.strip_prefix(krate)?.strip_prefix('/')?;
+        let (krate, path) = path.split_once('/')?;
         let path = path.strip_suffix(".html")?;
         let line: u32 = anchor.split('-').next()?.parse().ok()?;
         let segments = path
@@ -409,11 +426,14 @@ impl Source<'_> {
                 "up" => kept[..kept.len().saturating_sub(1)].to_vec(),
                 _ => kept.into_iter().chain([segment]).collect(),
             });
-        Some(Location {
-            linked: false,
-            file: segments.join("/"),
-            line: Some(line),
-        })
+        Some((
+            krate,
+            Location {
+                linked: false,
+                file: segments.join("/"),
+                line: Some(line),
+            },
+        ))
     }
 }
 

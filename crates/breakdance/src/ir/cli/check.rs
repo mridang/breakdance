@@ -99,6 +99,7 @@ pub(super) fn check(args: &[String]) -> Result<bool> {
     }
     let unexplained = rules::unexplained(language, &scratch, pair, &findings)?;
     findings.extend(unexplained);
+    let findings = rules::distinct(language, findings);
 
     let breaking = findings.iter().any(|f| f.severity == Severity::Breaking);
     reporters.run(&Report::ir(findings).rooted(&root).annotatable())?;
