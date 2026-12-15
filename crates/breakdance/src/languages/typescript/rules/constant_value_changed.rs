@@ -9,6 +9,18 @@ use super::prelude::*;
 /// Exceptions: a value that is not recorded on one side, and values of other groups.
 pub struct ConstantValueChanged;
 
+/// What TypeDoc prints for a value it will not write out, such as `Symbol('Name')`.
+const UNPRINTED: &str = "...";
+
+/// The value as a reader should see it: TypeDoc's `...` stands for a computed value, and a
+/// sentence that says it changed from three dots tells the reader nothing.
+pub(crate) fn readable(value: &str) -> &str {
+    match value == UNPRINTED {
+        true => "a computed value",
+        false => value,
+    }
+}
+
 impl Compare for ConstantValueChanged {
     const SPEC: RuleSpec = RuleSpec {
         id: "CONSTANT_VALUE_CHANGED",
@@ -22,7 +34,14 @@ impl Compare for ConstantValueChanged {
         change.grouped_hits(|pair| {
             pair.changed_texts(Symbol::value_text)
                 .filter(|_| pair.both_are(Group::Value))
-                .map(|(old, new)| pair.new.hit(format!("{old} -> {new}")).change(old, new))
+                .map(|(old, new)| {
+                    let (old, new) = (readable(old), readable(new));
+                    pair.new.hit(format!("{old} -> {new}")).change(old, new)
+                })
         })
     }
 }
+
+#[cfg(test)]
+#[path = "constant_value_changed.test.rs"]
+mod tests;
