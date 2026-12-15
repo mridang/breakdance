@@ -338,3 +338,33 @@ fn a_source_link_whose_ref_has_slashes_names_the_listed_file_after_the_ref() {
         None
     );
 }
+
+#[test]
+fn a_path_that_starts_with_the_checkout_folder_names_the_file_without_it() {
+    let files = "compute.py\naddons/cloudfront.py\n";
+    let top = snapshot(
+        "python",
+        "my_aws",
+        "my_aws.compute.C",
+        "my-aws/compute.py",
+        false,
+    );
+    assert_eq!(
+        resolved(files, top, None),
+        Some(("compute.py".into(), Some(7)))
+    );
+    let missing = snapshot("python", "my_aws", "my_aws.x.C", "my-aws/other.py", false);
+    assert_eq!(resolved(files, missing, None), None);
+    let go = snapshot("go", "r", "r.F", "r/compute.py", false);
+    assert_eq!(resolved(files, go, None), None);
+}
+
+#[test]
+fn a_path_that_a_file_ends_with_is_not_read_without_its_first_folder() {
+    let files = "src/my-aws/compute.py\ncompute.py\n";
+    let both = snapshot("python", "p", "p.compute.C", "my-aws/compute.py", false);
+    assert_eq!(
+        resolved(files, both, None),
+        Some(("src/my-aws/compute.py".into(), Some(7)))
+    );
+}

@@ -45,7 +45,9 @@ impl RepoFiles {
                 let stated = symbol.location.clone();
                 let location = match &stated {
                     Some(location) => {
-                        let file = self.matching(location, &name, root).map(str::to_string);
+                        let file = self
+                            .matching(location, &language, &name, root)
+                            .map(str::to_string);
                         file.map(|file| Location {
                             file,
                             ..location.clone()
@@ -120,30 +122,53 @@ impl RepoFiles {
 
     /// The one listed file the location names. A path from a source link must be listed as it
     /// stands. Any other path must be the end of exactly one file, or of exactly one file in a
-    /// folder named after `package`.
-    fn matching(&self, location: &Location, package: &str, root: &SourceRoot) -> Option<&str> {
+    /// folder named after `package`. A Python path that no file ends with is read once more without
+    /// its first folder.
+    fn matching(
+        &self,
+        location: &Location,
+        language: &str,
+        package: &str,
+        root: &SourceRoot,
+    ) -> Option<&str> {
         let stated = location.file.replace('\\', "/");
         let stated = stated.trim_start_matches("./");
         if location.linked {
             return self.linked(stated);
         }
-        let path = root.join(stated);
+        let found = self.ending(&root.join(stated));
+        match found.as_slice() {
+            [(file, _)] => Some(file),
+            [] if language == "python" => self.without_checkout_folder(stated, root),
+            _ => in_package(&found, package),
+        }
+    }
+
+    /// The listed files that a path is, or the end of, each with the folders in front of it.
+    fn ending(&self, path: &str) -> Vec<(&str, &str)> {
         let suffix = format!("/{path}");
-        let found: Vec<(&str, &str)> = self
-            .files
+        self.files
             .iter()
             .filter_map(|file| {
                 let folders = match file.strip_suffix(&suffix) {
                     Some(folders) => folders,
-                    None => (*file == path).then_some("")?,
+                    None => (file == path).then_some("")?,
                 };
                 Some((file.as_str(), folders))
             })
-            .collect();
-        match found.as_slice() {
-            [(file, _)] => Some(file),
-            _ => in_package(&found, package),
-        }
+            .collect()
+    }
+
+    /// The listed file at the repository root that a path names once its first folder is dropped,
+    /// for a path that starts with the name of the checkout folder, as `my-aws/compute.py` does
+    /// for `compute.py`. Only a path that no file ends with is read this way.
+    fn without_checkout_folder(&self, stated: &str, root: &SourceRoot) -> Option<&str> {
+        let (_, rest) = stated.split_once('/')?;
+        let path = root.join(rest);
+        self.files
+            .iter()
+            .map(String::as_str)
+            .find(|file| *file == path)
     }
 }
 
