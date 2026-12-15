@@ -55,3 +55,40 @@ fn html_module_without_public_api_is_empty_and_no_pages_is_an_error() {
     assert_eq!(s.package, "Lib");
     assert!(adapt_html(&[]).is_err());
 }
+
+#[test]
+fn a_member_of_a_nested_type_is_named_under_its_containers_once() {
+    let outer = docc_page("lib/renderer", &["Lib"], "Enumeration", "Renderer", "", "");
+    let style = docc_page(
+        "lib/renderer/style",
+        &["Lib", "Renderer"],
+        "Structure",
+        "Renderer.Style",
+        "",
+        "",
+    );
+    let quality = docc_page(
+        "lib/renderer/style/quality",
+        &["Lib", "Renderer", "Renderer.Style"],
+        "Instance Property",
+        "quality",
+        "",
+        "",
+    );
+    let s = adapt_html(&[&outer, &style, &quality]).unwrap();
+    let ids: Vec<&str> = s.symbols.iter().map(|x| x.id.as_str()).collect();
+    assert_eq!(
+        ids,
+        [
+            "Lib.Renderer",
+            "Lib.Renderer.Style",
+            "Lib.Renderer.Style.quality"
+        ]
+    );
+    let member = s
+        .symbols
+        .iter()
+        .find(|x| x.id.ends_with("quality"))
+        .unwrap();
+    assert_eq!(member.parent.as_deref(), Some("Lib.Renderer.Style"));
+}

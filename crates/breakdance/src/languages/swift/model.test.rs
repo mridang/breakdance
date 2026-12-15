@@ -15,6 +15,36 @@ fn a_member_title_drops_its_container_prefix() {
 }
 
 #[test]
+/// The title of a nested type names its containers once, so a member of it takes no container
+/// twice.
+fn a_nested_type_names_its_containers_once() {
+    let outer = ["Lib".to_string(), "Renderer".to_string()];
+    assert_eq!(
+        DocPage::canonical(&outer, "Renderer.Style"),
+        ["Lib", "Renderer", "Style"]
+    );
+    let inner = [
+        "Lib".to_string(),
+        "Renderer".to_string(),
+        "Renderer.Style".to_string(),
+    ];
+    assert_eq!(
+        DocPage::canonical(&inner, "quality"),
+        ["Lib", "Renderer", "Style", "quality"]
+    );
+    let deep = [
+        inner[0].clone(),
+        inner[1].clone(),
+        "Renderer.Style".into(),
+        "Renderer.Style.Tone".into(),
+    ];
+    assert_eq!(
+        DocPage::canonical(&deep, "Renderer.Style.Tone.warm"),
+        ["Lib", "Renderer", "Style", "Tone", "warm"]
+    );
+}
+
+#[test]
 /// A URL key is the lowercase, percent-decoded path below `documentation/`.
 fn a_url_key_is_the_decoded_lowercase_path_below_documentation() {
     let key = DocPage::url_key("https://x/documentation/Lib/Mode%28%29/?x=1#y");

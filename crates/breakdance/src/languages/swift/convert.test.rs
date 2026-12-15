@@ -192,3 +192,28 @@ fn an_unlocated_twin_does_not_hide_the_line_of_an_overload() {
         assert_eq!(found[0].location.as_ref().and_then(|l| l.line), Some(103));
     }
 }
+
+#[test]
+/// A page whose external id names a synthesized symbol is recorded as inherited.
+fn a_synthesized_page_is_recorded_as_inherited() {
+    let page = |external_id: &str| {
+        let text = format!(
+            r#"{{"identifier": {{"url": "doc://Lib/documentation/Lib/Mode/_=(_:_:)", "interfaceLanguage": "swift"}},
+            "metadata": {{"title": ">=(_:_:)", "roleHeading": "Operator", "role": "symbol",
+            "symbolKind": "op", "externalID": "{external_id}"}},
+            "hierarchy": {{"paths": [["doc://Lib/documentation/Lib", "doc://Lib/documentation/Lib/Mode"]]}},
+            "references": {{}}, "primaryContentSections": []}}"#
+        );
+        docc_archive::page::read(&text).expect("a page")
+    };
+    let inherited = [page("s:SLsE2geoiySbx_xtFZ::SYNTHESIZED::s:3Lib4ModeV")];
+    let declared = [page("s:3Lib4ModeV2geoiySbAC_SStFZ")];
+    let flag = |pages: &[DocPage]| {
+        let symbols = Conversion::new(pages, Generator::DoccArchive)
+            .snapshot(&[])
+            .symbols;
+        symbols[0].ext.get("synthesized").cloned()
+    };
+    assert_eq!(flag(&inherited), Some(json!(true)));
+    assert_eq!(flag(&declared), None);
+}

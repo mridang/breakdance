@@ -196,3 +196,22 @@ fn a_typescript_module_name_keeps_its_dots() {
         Some("com.acme".to_string())
     );
 }
+
+#[test]
+fn a_symbol_named_like_its_kind_is_named_once() {
+    let mut added = Facts::new(Code::ParameterAdded, "constructor", "constructor");
+    added.parameter = Some("image".into());
+    assert_eq!(
+        added.sentence(),
+        "The constructor has a new parameter image. Calls written for the old signature can fail."
+    );
+    let mut changed = Facts::new(Code::ParameterTypeChanged, "constructor", "constructor");
+    changed.parameter = Some("_options".into());
+    changed.before = Some("Options".into());
+    changed.after = Some("Record<string, string>".into());
+    assert!(
+        changed
+            .sentence()
+            .starts_with("The parameter _options of the constructor changed from Options to")
+    );
+}

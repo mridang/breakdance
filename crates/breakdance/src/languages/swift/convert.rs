@@ -225,6 +225,7 @@ impl<'a> Conversion<'a> {
                 "discardable_result",
                 decl.annotations().iter().any(|a| a == "@discardableResult"),
             )
+            .flag("synthesized", page.synthesized())
     }
 
     /// The model kind of a page. A function outside any type is a function and a method inside
