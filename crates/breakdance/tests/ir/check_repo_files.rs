@@ -178,8 +178,8 @@ fn an_annotation_of_a_removed_symbol_names_the_file_the_head_still_has_without_a
 }
 
 #[test]
-fn an_annotation_of_a_removed_symbol_names_no_file_the_head_lacks() {
+fn an_annotation_of_a_removed_symbol_names_the_deleted_file_without_a_line() {
     let out = annotation("repo-files-annotate-gone", "README.md\n", CRATES);
-    assert!(!out.contains("file="), "{out}");
+    assert!(out.contains("file=src/mago/src/lib.rs"), "{out}");
     assert!(!out.contains("line="), "{out}");
 }

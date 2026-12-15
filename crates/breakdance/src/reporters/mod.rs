@@ -18,7 +18,6 @@ pub use root::SourceRoot;
 mod tests;
 
 use crate::check::report::Finding as LeakFinding;
-use crate::ir::repo_files::RepoFiles;
 use crate::ir::rule::{Finding as IrFinding, Origin, Severity};
 use crate::ir::taxonomy::Facts;
 use anyhow::{Context, Result, bail};
@@ -156,24 +155,20 @@ impl Report {
 
 impl Report {
     /// The same report with the issues placed where a pull request can show them. Annotations
-    /// attach only to files of the head commit and to its lines, so an issue located in the base
-    /// snapshot keeps its file only when `head` lists it, and never its line. The command's own
-    /// findings, which the console and json reporters print, stay as they are.
-    pub fn annotatable(self, head: Option<&RepoFiles>) -> Self {
+    /// attach to the lines of the head commit, so an issue located in the base snapshot keeps its
+    /// file but never its line. A file the head does not have was deleted or renamed by the pull
+    /// request, so it is part of the change and GitHub still shows the annotation on it; dropping
+    /// the file would make GitHub put the annotation on `.github`. The command's own findings,
+    /// which the console and json reporters print, stay as they are.
+    pub fn annotatable(self) -> Self {
         let issues = self
             .issues
             .into_iter()
             .map(|issue| match issue.side {
-                Some(Origin::Base) => {
-                    let file = issue
-                        .file
-                        .filter(|file| head.is_some_and(|head| head.contains(file)));
-                    Issue {
-                        file,
-                        line: None,
-                        ..issue
-                    }
-                }
+                Some(Origin::Base) => Issue {
+                    line: None,
+                    ..issue
+                },
                 _ => issue,
             })
             .collect();
