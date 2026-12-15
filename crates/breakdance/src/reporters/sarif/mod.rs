@@ -97,7 +97,7 @@ struct RuleEntry<'a> {
 #[serde(rename_all = "camelCase")]
 struct ResultEntry<'a> {
     rule_id: &'a str,
-    level: &'static str,
+    level: String,
     message: Text<'a>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     locations: Vec<Location<'a>>,

@@ -18,7 +18,7 @@ pub fn map_param_kind(kind: model::ParamKind) -> Option<ParamKind> {
         P::KeywordOnly => Some(ParamKind::KeywordOnly),
         P::Variadic => Some(ParamKind::VarPositional),
         P::KeywordVariadic => Some(ParamKind::VarKeyword),
-        P::Block | P::ByRef | P::Out => None,
+        P::Block | P::ByRef => None,
     }
 }
 

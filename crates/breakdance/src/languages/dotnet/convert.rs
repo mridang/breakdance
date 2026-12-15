@@ -435,7 +435,7 @@ impl<'a> Conversion<'a> {
                 let clr = Types::clr(&uid, scope);
                 let (kind, id) = match modifier.as_deref() {
                     Some(word @ ("ref" | "in")) => (ParamKind::ByRef, format!("{word} {clr}")),
-                    Some("out") => (ParamKind::Out, format!("out {clr}")),
+                    Some("out") => (ParamKind::ByRef, format!("out {clr}")),
                     Some("params") => (ParamKind::Variadic, clr),
                     _ => (ParamKind::Positional, clr),
                 };

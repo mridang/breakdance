@@ -34,5 +34,4 @@ pub enum ParamKind {
     KeywordVariadic,
     Block,
     ByRef,
-    Out,
 }

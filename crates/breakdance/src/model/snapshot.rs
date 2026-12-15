@@ -4,7 +4,7 @@ use super::symbol::Symbol;
 use serde::{Deserialize, Serialize};
 
 /// Version of the snapshot format.
-pub const SCHEMA_VERSION: u32 = 1;
+pub const SCHEMA_VERSION: u32 = 2;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 /// One analysed package: its symbols and the items the adapter could not map.

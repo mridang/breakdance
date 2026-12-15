@@ -41,12 +41,13 @@ pub enum Level {
 
 impl Level {
     /// The lower-case word SARIF uses for the level.
-    pub fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> String {
         match self {
             Level::Error => "error",
             Level::Warning => "warning",
             Level::Note => "note",
         }
+        .to_string()
     }
 }
 
@@ -244,8 +245,8 @@ pub enum Kind {
 
 impl Kind {
     /// Reads a reporter name, failing with the list of valid names.
-    pub fn parse(name: &str) -> Result<Self> {
-        match name {
+    pub fn parse(name: String) -> Result<Self> {
+        match name.as_str() {
             "console" => Ok(Kind::Console),
             "sarif" => Ok(Kind::Sarif),
             "github" => Ok(Kind::Github),
@@ -257,7 +258,7 @@ impl Kind {
     }
 
     /// The name the user types for the reporter.
-    pub fn name(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
             Kind::Console => "console",
             Kind::Sarif => "sarif",
@@ -334,7 +335,7 @@ impl Entry {
             Some((name, path)) => (name, Some(path)),
             None => (spec, None),
         };
-        let kind = Kind::parse(name)?;
+        let kind = Kind::parse(name.to_string())?;
         let destination = match path {
             None => kind.default_destination(),
             Some("") => bail!("{name} needs a path after the colon, such as {name}:<path>"),
@@ -391,7 +392,7 @@ impl Reporters {
             {
                 bail!(
                     "{} is listed twice for the same destination",
-                    entry.kind.name()
+                    entry.kind.label()
                 );
             }
             if entry.destination != Destination::Stdout
@@ -413,7 +414,7 @@ impl Reporters {
             .filter(|kind| *kind != Kind::Github)
             .collect();
         if others.len() > 1 {
-            let names: Vec<&str> = others.iter().map(|kind| kind.name()).collect();
+            let names: Vec<&str> = others.iter().map(|kind| kind.label()).collect();
             bail!(
                 "only one reporter may write to stdout, but {} do; give the others a path",
                 names.join(" and ")
