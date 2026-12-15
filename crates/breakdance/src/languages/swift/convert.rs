@@ -34,7 +34,18 @@ pub(crate) struct Conversion<'a> {
 impl<'a> Conversion<'a> {
     /// The conversion of the pages read from the input, in input order.
     pub(crate) fn new(pages: &'a [DocPage], generator: Generator) -> Self {
-        let kept: BTreeMap<String, &DocPage> = pages.iter().rev().map(|p| (p.key(), p)).collect();
+        // Overloads share one key; the first page wins, except that a page naming a source line
+        // is kept over a twin that names none, so an operator still points at its declaration.
+        let lined = |p: &DocPage| p.location().is_some_and(|l| l.line.is_some());
+        let mut kept: BTreeMap<String, &DocPage> = BTreeMap::new();
+        for page in pages {
+            match kept.get(&page.key()) {
+                Some(first) if lined(first) || !lined(page) => {}
+                _ => {
+                    kept.insert(page.key(), page);
+                }
+            }
+        }
         let symbols = kept.values().filter(|p| !p.is_module());
         let modules = pages
             .iter()
