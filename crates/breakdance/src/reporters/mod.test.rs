@@ -406,37 +406,26 @@ fn located(report: &Report) -> Vec<(Option<&str>, Option<i64>)> {
 }
 
 #[test]
-fn an_issue_of_the_base_keeps_a_head_file_but_never_its_line() {
-    let head = RepoFiles::parse("src/a.go\n");
-    let report = Report::ir(vec![removed("src/a.go", 9)]).annotatable(Some(&head));
+fn an_issue_of_the_base_keeps_its_file_but_never_its_line() {
+    let report = Report::ir(vec![removed("src/a.go", 9)]).annotatable();
     assert_eq!(located(&report), [(Some("src/a.go"), None)]);
 }
 
 #[test]
-fn an_issue_of_the_base_loses_a_file_the_head_does_not_have() {
-    let head = RepoFiles::parse("src/a.go\n");
-    let report = Report::ir(vec![removed("src/gone.go", 9)]).annotatable(Some(&head));
-    assert_eq!(located(&report), [(None, None)]);
-}
-
-#[test]
-fn an_issue_of_the_base_has_no_location_without_a_head_list() {
-    let report = Report::ir(vec![removed("src/a.go", 9)]).annotatable(None);
-    assert_eq!(located(&report), [(None, None)]);
+fn an_issue_of_the_base_keeps_a_file_the_head_does_not_have() {
+    let report = Report::ir(vec![removed("src/gone.go", 9)]).annotatable();
+    assert_eq!(located(&report), [(Some("src/gone.go"), None)]);
 }
 
 #[test]
 fn an_issue_of_the_head_keeps_its_file_and_line() {
-    let head = RepoFiles::parse("src/a.go\n");
-    let report =
-        Report::ir(vec![Fixture::breaking(Some("src/b.go"), Some(4))]).annotatable(Some(&head));
+    let report = Report::ir(vec![Fixture::breaking(Some("src/b.go"), Some(4))]).annotatable();
     assert_eq!(located(&report), [(Some("src/b.go"), Some(4))]);
 }
 
 #[test]
 fn the_findings_of_the_command_keep_a_base_location() {
-    let head = RepoFiles::parse("src/a.go\n");
-    let report = Report::ir(vec![removed("src/gone.go", 9)]).annotatable(Some(&head));
+    let report = Report::ir(vec![removed("src/gone.go", 9)]).annotatable();
     let Native::Ir(findings) = &report.native else {
         panic!("an ir report keeps ir findings");
     };
