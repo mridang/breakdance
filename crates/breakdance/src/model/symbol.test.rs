@@ -5,6 +5,7 @@ use super::*;
 #[test]
 fn a_location_with_a_line_serialises_as_it_always_has() {
     let location = Location {
+        linked: false,
         file: "src/a.ts".into(),
         line: Some(3),
     };
@@ -17,6 +18,7 @@ fn a_location_with_a_line_serialises_as_it_always_has() {
 #[test]
 fn a_file_only_location_leaves_the_line_out() {
     let location = Location {
+        linked: false,
         file: "README.md".into(),
         line: None,
     };

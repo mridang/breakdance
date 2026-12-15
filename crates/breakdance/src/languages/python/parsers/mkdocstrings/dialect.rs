@@ -208,6 +208,7 @@ impl PyDialect {
                 let line = object.values.list("line").first();
                 let place = match line.and_then(|l| l.parse::<u32>().ok()) {
                     Some(line) => Place::Exact(Location {
+                        linked: false,
                         file,
                         line: Some(line),
                     }),

@@ -364,7 +364,11 @@ impl DartPage {
         let line = numbers
             .filter_map(|n| n.parse::<u32>().ok())
             .find(|line| *line > 0);
-        file.ends_with(".dart").then_some(Location { file, line })
+        file.ends_with(".dart").then_some(Location {
+            linked: false,
+            file,
+            line,
+        })
     }
 }
 

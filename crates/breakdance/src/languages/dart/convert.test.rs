@@ -79,6 +79,7 @@ fn a_symbol_without_a_location_takes_its_ancestors_file() {
         let symbol = Symbol {
             parent: parent.map(String::from),
             location: Some(Location {
+                linked: false,
                 file: format!("lib/{id}.dart"),
                 line,
             }),
@@ -125,4 +126,16 @@ fn use_result_and_internal_come_from_their_annotations() {
     let result = described(&["useResult"]);
     assert_eq!(result.ext["use_result"], json!(true));
     assert!(described(&["visibleForTesting"]).internal);
+}
+
+#[test]
+fn a_symbol_with_no_located_ancestor_takes_the_file_its_library_names() {
+    let id = "package:pkg/src/a.dart#f";
+    let out = Conversion::located(vec![Symbol::new(id, Kind::Function, "f")]);
+    let location = out[0].location.clone().unwrap();
+    assert_eq!(
+        (location.file.as_str(), location.line),
+        ("lib/src/a.dart", None)
+    );
+    assert_eq!(out[0].ext["location.derived"], true);
 }

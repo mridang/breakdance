@@ -41,6 +41,7 @@ fn source_blocks_give_the_file_and_the_first_numbered_line() {
     let places = PyDialect::read_places(PAGE);
     let line = |file: &str, line| {
         Place::Exact(Location {
+            linked: false,
             file: file.into(),
             line: Some(line),
         })

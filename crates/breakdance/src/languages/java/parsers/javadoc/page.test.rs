@@ -180,6 +180,7 @@ fn a_source_link_gives_the_file_of_the_top_level_type_and_the_line() {
         class="element-name">stop</span></div></section></section>"#;
     let page = class_page("Class Outer.Box", linked, method).expect("a class page");
     let at = |line| Location {
+        linked: false,
         file: "demo/Outer.java".into(),
         line: Some(line),
     };
@@ -198,6 +199,7 @@ fn a_source_link_gives_the_file_of_the_top_level_type_and_the_line() {
 fn without_a_source_link_the_file_is_derived_from_the_name() {
     let page = class_page("Class Outer.Box", BOX, "").expect("a class page");
     let derived = Location {
+        linked: false,
         file: "demo/Outer.java".into(),
         line: None,
     };

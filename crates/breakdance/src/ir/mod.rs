@@ -7,8 +7,12 @@ pub mod load;
 pub mod migrate;
 pub mod read;
 pub mod render;
+pub mod repo_files;
 pub mod rule;
 pub mod rules;
 pub mod schema;
 pub mod taxonomy;
 pub mod vocab;
+
+/// The `ir_attribute` key that keeps [`crate::model::Location::linked`].
+pub(crate) const LINKED_ATTRIBUTE: &str = "location.linked";

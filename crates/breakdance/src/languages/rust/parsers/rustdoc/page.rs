@@ -410,6 +410,7 @@ impl Source<'_> {
                 _ => kept.into_iter().chain([segment]).collect(),
             });
         Some(Location {
+            linked: false,
             file: segments.join("/"),
             line: Some(line),
         })

@@ -67,7 +67,11 @@ impl Store {
                     for_removal: rm,
                 });
             }
-            s.location = file.map(|file| Location { file, line });
+            s.location = file.map(|file| Location {
+                linked: false,
+                file,
+                line,
+            });
             if let Some(e) = extra {
                 s.ext = serde_json::from_str(&e)?;
             }

@@ -32,6 +32,7 @@ pub fn make_symbol(id: &str, kind: Kind, parent: Option<&str>) -> ModelSymbol {
         docs: None,
         annotations: vec![],
         location: Some(Location {
+            linked: false,
             file: "lib.go".into(),
             line: Some(7),
         }),

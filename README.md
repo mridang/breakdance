@@ -19,7 +19,7 @@ breakdance import <language> <input>... [-o snapshot.json]
 breakdance check <snapshot.json>... [--policy policy.toml] [--reporter <name>[:<path>]]... [--all-reaching]
 breakdance verify <input>... <language> [--format html|json] [--examples N]
 breakdance ir import <language> <input>... [--format html|json] --db <file.db>
-breakdance ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> [--reporter <name>[:<path>]]...
+breakdance ir check <old.db>#<snapshot> <new.db>#<snapshot> --language <language> [--reporter <name>[:<path>]]... [--source-root <dir>] [--repo-files <list>]
 breakdance ir rules --language <language>
 ```
 
@@ -126,6 +126,20 @@ For TypeScript, .NET, Go, Dart and Swift, a source link in the documentation of 
 breakdance ir check old.db#1 new.db#2 --language go --source-root packages/client \
   --reporter github --reporter sarif:results.sarif
 ```
+
+Most documentation tools write paths relative to a package, a module or a crate, not to the repository. Give `ir check` the file names of the repository with `--repo-files <list>`, a text file with one path from the repository root per line, such as the output of `git ls-files`. breakdance reads only these names, never the files. Each location then becomes a listed file, or none:
+
+1. A path from a source link is kept when the list holds it exactly.
+2. Any other path, with `--source-root` in front of it, keeps the listed files that end with it. One such file is the answer.
+3. When several files end with it, breakdance keeps the one in a folder named after the crate or module of the symbol (Rust, Python), or after the package of the snapshot (every other language). A folder with the whole name wins over a folder with the last words of it, so the crate `dprint_plugin_mago` with `src/lib.rs` gives `src/mago/src/lib.rs`.
+4. When there is still not exactly one file, the finding has no file and no line. It can then take the location of an ancestor, as described above.
+
+```bash
+git ls-files > files.txt
+breakdance ir check old.db#1 new.db#1 --language rust --repo-files files.txt --reporter github
+```
+
+A .NET page without a "View Source" link and DocC output built without `--source-service` name no file at all, so their findings have none. dartdoc output without `linkToSource` gives the file of the library that exports the symbol.
 
 GitHub shows an annotation inline only when its line is part of the pull request's diff. Every other annotation still appears in the summary of the check run, so a finding about a line the pull request did not touch, such as a removed method placed on its class, is listed there instead.
 

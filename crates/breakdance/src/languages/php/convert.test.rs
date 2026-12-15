@@ -127,3 +127,49 @@ fn an_enum_case_is_read_as_a_public_constant_of_its_enum() {
     assert_eq!(symbol.kind, Kind::Constant);
     assert_eq!(symbol.visibility, Visibility::Public);
 }
+
+/// The `found in` aside of a page or an article.
+fn found_in(file: &str, line: u32) -> String {
+    format!(
+        r#"<aside class="phpdocumentor-element-found-in"><abbr
+class="phpdocumentor-element-found-in__file" title="{file}">x</abbr>:
+<span class="phpdocumentor-element-found-in__line">{line}</span></aside>"#
+    )
+}
+
+#[test]
+fn a_class_and_its_members_are_located_where_they_are_found() {
+    let page = Page::read(&format!(
+        r#"<html><body><article class="phpdocumentor-element -class">
+<h2 class="phpdocumentor-content__title">C</h2>{}
+<a href="classes/C.html" class="headerlink"></a></article>
+<article class="phpdocumentor-element -method">
+<h4 class="phpdocumentor-element__name">own</h4>{}
+<a class="headerlink" href="classes/C.html#method_own"></a>
+<code class="phpdocumentor-code phpdocumentor-signature"><span
+class="phpdocumentor-signature__name">own</span>()</code></article>
+<article class="phpdocumentor-element -method">
+<h4 class="phpdocumentor-element__name">borrowed</h4>{}
+<a class="headerlink" href="classes/C.html#method_borrowed"></a>
+<code class="phpdocumentor-code phpdocumentor-signature"><span
+class="phpdocumentor-signature__name">borrowed</span>()</code></article></body></html>"#,
+        found_in("src/C.php", 5),
+        found_in("src/C.php", 9),
+        found_in("src/T.php", 2),
+    ));
+    let snapshot = Conversion::pages(&[page]);
+    let at = |id: &str| {
+        let symbol = snapshot.symbols.iter().find(|s| s.id == id).unwrap();
+        let location = symbol.location.clone().unwrap();
+        (location.file, location.line)
+    };
+    assert_eq!(at("C"), ("src/C.php".to_string(), Some(5)));
+    assert_eq!(at("C::own()"), ("src/C.php".to_string(), Some(9)));
+    assert_eq!(at("C::borrowed()"), ("src/T.php".to_string(), Some(2)));
+}
+
+#[test]
+fn a_symbol_of_a_page_that_names_no_file_has_no_location() {
+    let snapshot = Conversion::pages(&[class_page("C", "")]);
+    assert!(snapshot.symbols.iter().all(|s| s.location.is_none()));
+}

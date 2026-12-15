@@ -87,6 +87,7 @@ fn snapshot(symbols: &[Entry]) -> Snapshot {
         .map(|(id, parent, location)| Symbol {
             parent: parent.map(String::from),
             location: location.map(|(file, line)| Location {
+                linked: false,
                 file: file.into(),
                 line,
             }),

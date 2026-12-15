@@ -302,8 +302,8 @@ impl<'a> Conversion<'a> {
             return symbol;
         };
         let location = Location {
-            file: container.file.clone(),
             line: None,
+            ..container.clone()
         };
         Ext::new().flag("location.derived", true).apply(Symbol {
             location: Some(location),

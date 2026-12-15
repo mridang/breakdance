@@ -10,6 +10,7 @@ pub(super) fn fetch_edits(mut snap: Snapshot, response: &TypeRef, generic: &Type
     });
     snap.symbols[fetch].annotations = vec!["@Cached(ttl=5)".into(), "@Audit".into()];
     snap.symbols[fetch].location = Some(Location {
+        linked: false,
         file: "client.go".into(),
         line: Some(7),
     });

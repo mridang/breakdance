@@ -55,6 +55,7 @@ const PAGE: PageSpec = PageSpec::new(
     Record::new(&[
         Field::within("stems", "a.headerlink", Read::With(Page::stem)).many(),
         Field::within("file", FOUND_IN, Read::With(Article::file)),
+        Field::within("line", FOUND_IN, Read::With(Article::found_line)),
         Field::within("summary", SUMMARY, Read::Text),
     ]),
     &[
@@ -65,6 +66,7 @@ const PAGE: PageSpec = PageSpec::new(
                 Field::itself("class", Read::Attr("class")),
                 Field::within("heading", ".phpdocumentor-element__name", Read::Text),
                 Field::within("summary", SUMMARY, Read::Text),
+                Field::within("file", FOUND_IN, Read::With(Article::file)),
                 Field::within("line", FOUND_IN, Read::With(Article::found_line)),
                 Field::within("labels", ".phpdocumentor-label", Read::Text).many(),
                 Field::within("link", "a.headerlink", Read::Attr("href")),
@@ -180,6 +182,11 @@ impl Page {
     /// The file the page names in its first `found in` aside.
     pub(crate) fn file(&self) -> Option<&str> {
         self.values.own.text("file")
+    }
+
+    /// The line of the page's `found in` aside.
+    pub(crate) fn line(&self) -> Option<u64> {
+        self.values.own.text("line")?.parse().ok()
     }
 
     /// The summary the page shows first, when it is not empty.
@@ -357,6 +364,11 @@ impl<'a> Article<'a> {
     /// The line the article's `found in` aside gives.
     pub(crate) fn line(&self) -> Option<u64> {
         self.field("line")?.parse().ok()
+    }
+
+    /// The file the article names, or else the file of its page.
+    pub(crate) fn found_file(&self) -> Option<&'a str> {
+        self.field("file").or_else(|| self.page.file())
     }
 
     /// One field of the article's signature.

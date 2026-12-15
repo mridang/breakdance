@@ -215,6 +215,7 @@ impl Site {
     /// source link, else the file its breadcrumb names under `lib/`, with no line.
     pub(crate) fn library_location(&self) -> (Location, bool) {
         let derived = || Location {
+            linked: false,
             file: format!("lib/{}", self.file),
             line: None,
         };

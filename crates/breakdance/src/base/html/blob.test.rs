@@ -23,6 +23,12 @@ fn a_blob_link_gives_the_path_from_the_repository_root() {
 }
 
 #[test]
+fn a_location_from_a_blob_link_is_marked_as_linked() {
+    let link = blob_location("https://github.com/o/r/blob/v1/a.go#L1");
+    assert!(link.is_some_and(|location| location.linked));
+}
+
+#[test]
 fn a_go_submodule_tag_is_not_part_of_the_path() {
     let href = "https://github.com/o/r/blob/sub/v1.2.3/sub/lib.go#L2";
     assert_eq!(at(href), file("sub/lib.go", Some(2)));

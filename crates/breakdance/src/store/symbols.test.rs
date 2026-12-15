@@ -24,6 +24,7 @@ fn located() -> Snapshot {
             at(
                 "p.A",
                 Some(Location {
+                    linked: false,
                     file: "a.go".into(),
                     line: Some(3),
                 }),
@@ -31,6 +32,7 @@ fn located() -> Snapshot {
             at(
                 "p.B",
                 Some(Location {
+                    linked: false,
                     file: "README.md".into(),
                     line: None,
                 }),
@@ -39,6 +41,7 @@ fn located() -> Snapshot {
             at(
                 "p.D",
                 Some(Location {
+                    linked: false,
                     file: "a.go".into(),
                     line: Some(9),
                 }),
