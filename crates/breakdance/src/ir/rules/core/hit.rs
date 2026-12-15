@@ -3,7 +3,7 @@
 use super::change::Change;
 use super::spec::RuleSpec;
 use super::symbol::Symbol;
-use crate::ir::rule::Finding;
+use crate::ir::rule::{Finding, Origin};
 use crate::ir::taxonomy::{Code, Facts, Impact};
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
@@ -55,6 +55,9 @@ pub(crate) struct Hit {
     detail: String,
     file: Option<String>,
     line: Option<i64>,
+    /// Whether `located_at` fixed the location, which `placed` then keeps.
+    pinned: bool,
+    side: Option<Origin>,
     extra: Vec<(&'static str, String)>,
     /// The qualified name of the symbol the hit is about, which `with_symbol` leaves alone, so
     /// `placed` can find the symbol in either snapshot.
@@ -72,6 +75,8 @@ impl Hit {
             detail,
             file,
             line,
+            pinned: false,
+            side: None,
             extra: Vec::new(),
             subject: symbol.qualified().to_string(),
             given: Given {
@@ -92,7 +97,13 @@ impl Hit {
     /// container the hit names.
     pub(crate) fn located_at(self, symbol: &Symbol) -> Hit {
         let (file, line) = symbol.location();
-        Hit { file, line, ..self }
+        Hit {
+            file,
+            line,
+            pinned: true,
+            side: Some(Origin::Head),
+            ..self
+        }
     }
 
     /// A hit about `symbol` with no detail, for a message that names only its own placeholders.
@@ -206,6 +217,8 @@ impl Hit {
         Hit {
             file: None,
             line: None,
+            pinned: false,
+            side: None,
             ..self
         }
     }
@@ -215,10 +228,10 @@ impl Hit {
         Hit { kind, ..self }
     }
 
-    /// The same hit, placed at the nearest location that still exists. A hit whose symbol the new
-    /// snapshot declares keeps the location its rule gave it; otherwise the change picks the
-    /// symbol in the new snapshot, its nearest located ancestor there, or the symbol in the old
-    /// snapshot. When none of them has a location, the hit keeps its own.
+    /// The same hit, placed where its symbol is declared. A symbol the new snapshot declares is
+    /// placed there, whatever location the rule read; a symbol only the old snapshot declares is
+    /// placed at its own location in the old one. A hit whose location `located_at` fixed keeps
+    /// it. When the change finds no location for the symbol, the hit keeps its own.
     pub(crate) fn placed(mut self, change: &Change) -> Hit {
         self.given.package = change.package(&self.subject);
         self.given.namespace = change.namespace(&self.subject);
@@ -230,16 +243,26 @@ impl Hit {
         {
             self.given.owner = None;
         }
-        if self.file.is_some() && change.new().declares(&self.subject) {
+        if self.pinned && self.file.is_some() {
             return self;
         }
-        match change.nearest_location(&self.subject) {
-            Some((file, line)) => Hit {
-                file: Some(file),
-                line,
+        match change.locate(&self.subject) {
+            Some(placement) => Hit {
+                file: Some(placement.file),
+                line: placement.line,
+                side: Some(placement.origin),
                 ..self
             },
-            None => self,
+            None => {
+                let origin = match change.new().declares(&self.subject) {
+                    true => Origin::Head,
+                    false => Origin::Base,
+                };
+                Hit {
+                    side: self.file.is_some().then_some(origin),
+                    ..self
+                }
+            }
         }
     }
 
@@ -276,6 +299,7 @@ impl Hit {
             symbol: self.symbol,
             file: self.file,
             line: self.line,
+            side: self.side,
         }
     }
 }

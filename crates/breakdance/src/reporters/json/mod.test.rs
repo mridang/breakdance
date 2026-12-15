@@ -22,6 +22,7 @@ fn ir_check_prints_the_ir_json_array_of_findings() {
             "symbol": "p.f",
             "file": "client.go",
             "line": 12,
+            "side": "head",
             "message": "public Function p.f was removed",
             "change": "declaration.removed",
             "impact": "callers",

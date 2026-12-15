@@ -1,7 +1,7 @@
 //! Unit tests for `hit`, kept beside the code they check.
 
 use super::*;
-use crate::ir::rule::{Category, Severity};
+use crate::ir::rule::{Category, Origin, Severity};
 use crate::ir::rules::core::query::symbol_row::SymbolRow;
 use crate::ir::rules::core::side::Side;
 use crate::ir::taxonomy::Code;
@@ -213,7 +213,7 @@ fn placed_at(hit: Hit, change: &Change) -> (Option<String>, Option<i64>) {
 }
 
 #[test]
-fn a_hit_whose_symbol_still_exists_keeps_the_location_its_rule_gave_it() {
+fn a_hit_whose_symbol_still_exists_is_placed_at_the_new_snapshot_even_when_the_rule_read_the_old() {
     let old = declared("C::m", Some("C"), Some("old.rs"), Some(1));
     let change = change(
         vec![declared("C::m", Some("C"), Some("old.rs"), Some(1))],
@@ -224,8 +224,8 @@ fn a_hit_whose_symbol_still_exists_keeps_the_location_its_rule_gave_it() {
         .change("Class", "Interface")
         .into_finding(&SPEC);
     assert_eq!(
-        (finding.file.as_deref(), finding.line),
-        (Some("old.rs"), Some(1))
+        (finding.file.as_deref(), finding.line, finding.side),
+        (Some("new.rs"), Some(2), Some(Origin::Head))
     );
     assert_eq!(
         finding.message,
@@ -247,7 +247,7 @@ fn an_unlocated_hit_is_placed_at_the_symbol_in_the_new_snapshot() {
 }
 
 #[test]
-fn a_hit_on_a_removed_method_lands_on_its_class() {
+fn a_hit_on_a_removed_method_lands_on_its_own_line_in_the_old_snapshot() {
     let old = declared("C::m", Some("C"), Some("c.rs"), Some(9));
     let change = change(
         vec![
@@ -262,18 +262,18 @@ fn a_hit_on_a_removed_method_lands_on_its_class() {
         .change("Class", "Interface")
         .into_finding(&SPEC);
     assert_eq!(
-        (finding.file.as_deref(), finding.line),
-        (Some("c.rs"), Some(3))
+        (finding.file.as_deref(), finding.line, finding.side),
+        (Some("c.rs"), Some(9), Some(Origin::Base))
     );
     assert_eq!(finding.symbol, "C.m");
 }
 
 #[test]
-fn a_hit_on_a_removed_symbol_without_a_located_ancestor_stays_at_the_old_symbol() {
+fn a_hit_on_a_removed_symbol_stays_at_the_old_symbol_whatever_the_new_ancestor_says() {
     let old = declared("C::m", Some("C"), Some("c.rs"), Some(9));
     let change = change(
         vec![declared("C::m", Some("C"), Some("c.rs"), Some(9))],
-        vec![declared("C", None, None, None)],
+        vec![declared("C", None, Some("c2.rs"), Some(3))],
     );
     assert_eq!(
         placed_at(Hit::at(&old), &change),
@@ -286,4 +286,34 @@ fn a_hit_located_nowhere_has_no_location() {
     let old = declared("C::m", Some("C"), None, None);
     let change = change(vec![declared("C::m", Some("C"), None, None)], vec![]);
     assert_eq!(placed_at(Hit::at(&old), &change), (None, None));
+}
+
+#[test]
+fn a_hit_located_at_a_member_keeps_that_location_on_the_head_side() {
+    let member = declared("C::m", Some("C"), Some("m.rs"), Some(4));
+    let container = declared("C", None, Some("c.rs"), Some(1));
+    let change = change(
+        vec![declared("C", None, Some("c.rs"), Some(1))],
+        vec![declared("C", None, Some("c.rs"), Some(1))],
+    );
+    let finding = Hit::at(&container)
+        .located_at(&member)
+        .placed(&change)
+        .change("Class", "Interface")
+        .into_finding(&SPEC);
+    assert_eq!(
+        (finding.file.as_deref(), finding.line, finding.side),
+        (Some("m.rs"), Some(4), Some(Origin::Head))
+    );
+}
+
+#[test]
+fn a_hit_located_nowhere_has_no_side() {
+    let old = declared("C::m", Some("C"), None, None);
+    let change = change(vec![declared("C::m", Some("C"), None, None)], vec![]);
+    let finding = Hit::at(&old)
+        .placed(&change)
+        .change("a", "b")
+        .into_finding(&SPEC);
+    assert_eq!(finding.side, None);
 }

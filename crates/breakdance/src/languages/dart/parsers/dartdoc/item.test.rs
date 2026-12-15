@@ -167,3 +167,13 @@ fn a_named_constructor_keeps_its_name_in_either_anchor_form() {
     let names: Vec<&str> = site.members(pages[0]).iter().map(Item::name).collect();
     assert_eq!(names, vec!["fromJson"]);
 }
+
+#[test]
+fn an_initializer_is_the_text_after_the_name_without_the_semicolon() {
+    let source = Source("static const String name =\n    'dart';");
+    assert_eq!(source.initializer("name").as_deref(), Some("'dart'"));
+    assert_eq!(source.initializer("other"), None);
+    assert_eq!(Source("const int limit;").initializer("limit"), None);
+    let longer = Source("const int maxLimit = 9;");
+    assert_eq!(longer.initializer("limit"), None);
+}

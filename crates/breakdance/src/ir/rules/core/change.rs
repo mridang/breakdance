@@ -6,7 +6,7 @@ use super::param::Param;
 use super::side::Side;
 use super::symbol::Symbol;
 use super::type_param::TypeParam;
-use crate::ir::rule::SnapshotPair;
+use crate::ir::rule::{Origin, Placement, SnapshotPair};
 use crate::ir::schema;
 use crate::ir::taxonomy::namespace_of;
 use crate::ir::vocab::SymbolKind;
@@ -52,8 +52,17 @@ impl Change {
     }
 
     /// The package of the new snapshot. A Python snapshot with several roots names none, so there
-    /// the package is the symbol's own root.
+    /// the package is the symbol's own root. A Dart snapshot can hold several packages, so there
+    /// it is the package the symbol's id names, as in `package:pkg/lib.dart#f`.
     pub(crate) fn package(&self, qualified: &str) -> Option<String> {
+        if self.language == "dart" {
+            let named = qualified
+                .strip_prefix("package:")
+                .and_then(|rest| rest.split('/').next());
+            if let Some(name) = named.filter(|name| !name.is_empty()) {
+                return Some(name.to_string());
+            }
+        }
         self.package.clone().or_else(|| {
             let root = qualified.split('.').next().unwrap_or(qualified);
             (self.language == "python" && !root.is_empty()).then(|| root.to_string())
@@ -207,31 +216,47 @@ impl Change {
             .collect()
     }
 
-    /// The nearest location that still exists for the named symbol, as a file and an optional
-    /// line: the symbol in the new snapshot, then its nearest ancestor in the new snapshot that
-    /// has a location, then the symbol in the old snapshot. None when none of them has one.
-    pub(crate) fn nearest_location(&self, qualified: &str) -> Option<(String, Option<i64>)> {
-        self.new
-            .located(qualified)
-            .or_else(|| self.ancestor_location(qualified, self.depth_limit()))
-            .or_else(|| self.old.located(qualified))
+    /// Where the named symbol is declared, and in which snapshot. A symbol the new snapshot
+    /// declares is placed there: at its own location, else at its nearest ancestor with one, else
+    /// where the old snapshot declared it. A symbol only the old snapshot declares is placed at
+    /// its own location in the old snapshot, else at its nearest located ancestor there, else at
+    /// its nearest located ancestor in the new snapshot. None when none of them has a location.
+    pub(crate) fn locate(&self, qualified: &str) -> Option<Placement> {
+        let limit = self.depth_limit();
+        let head = |(file, line)| Placement::new(file, line, Origin::Head);
+        let base = |(file, line)| Placement::new(file, line, Origin::Base);
+        if self.new.declares(qualified) {
+            self.new
+                .located(qualified)
+                .or_else(|| Self::ancestor_location(&self.new, &self.new, qualified, limit))
+                .map(head)
+                .or_else(|| self.old.located(qualified).map(base))
+        } else {
+            self.old
+                .located(qualified)
+                .or_else(|| Self::ancestor_location(&self.old, &self.old, qualified, limit))
+                .map(base)
+                .or_else(|| {
+                    Self::ancestor_location(&self.new, &self.old, qualified, limit).map(head)
+                })
+        }
     }
 
-    /// The location of the nearest ancestor of the named symbol that the new snapshot declares
-    /// with a location, climbing at most `steps` parents. Parents are read from the new snapshot
-    /// first and from the old one for a symbol it no longer declares.
-    fn ancestor_location(&self, qualified: &str, steps: usize) -> Option<(String, Option<i64>)> {
-        let parent = self
-            .new
-            .get(qualified)
-            .or_else(|| self.old.get(qualified))?
-            .parent()?;
+    /// The location of the nearest ancestor of the named symbol that `side` declares with a
+    /// location, climbing at most `steps` parents. The parents are read from `of`, which is the
+    /// snapshot that declares the symbol.
+    fn ancestor_location(
+        side: &Side,
+        of: &Side,
+        qualified: &str,
+        steps: usize,
+    ) -> Option<(String, Option<i64>)> {
+        let parent = of.get(qualified)?.parent()?;
         if steps == 0 {
             return None;
         }
-        self.new
-            .located(parent)
-            .or_else(|| self.ancestor_location(parent, steps - 1))
+        side.located(parent)
+            .or_else(|| Self::ancestor_location(side, of, parent, steps - 1))
     }
 
     /// The most parents an ancestor walk climbs: one per symbol of both snapshots, so a cycle of

@@ -59,11 +59,14 @@ impl Place {
     }
 
     /// The place a member without a source block of its own takes from its container: the
-    /// container's file, derived when the container's is.
-    pub(super) fn inner(&self) -> Self {
+    /// container's file, derived when the container's is. A package's `__init__.py` is no place
+    /// for a member whose page names none, since the package re-exports members that other files
+    /// define, so such a member has no place.
+    pub(super) fn inner(&self) -> Option<Self> {
         match self {
-            Place::Exact(location) => Place::File(location.file.clone()),
-            other => other.clone(),
+            Place::Exact(location) => Some(Place::File(location.file.clone())),
+            Place::Derived(file) if file.ends_with("__init__.py") => None,
+            other => Some(other.clone()),
         }
     }
 
@@ -243,7 +246,7 @@ impl Object {
                 let named = own.filter_map(|c| places.get(&format!("{path}.{}", c.name)));
                 Some(Place::module(path, package).confirmed(named.collect()))
             }
-            _ => container.map(Place::inner),
+            _ => container.and_then(Place::inner),
         });
         let named: BTreeMap<&str, &Entry<PySig>> =
             e.members.iter().map(|c| (c.name.as_str(), c)).collect();

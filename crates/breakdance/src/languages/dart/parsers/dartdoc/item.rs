@@ -219,6 +219,14 @@ impl<'a> Item<'a> {
         ((!ty.is_empty()).then_some(ty), init)
     }
 
+    /// The value of a constant, as the source its own page shows writes it. The arrow of a
+    /// constant shows no value for a string, so `field` gives none there.
+    pub(crate) fn declared_value(&self) -> Option<String> {
+        (self.role == Role::Constant).then_some(())?;
+        let source = self.site.source(self.owner, self.row.shown())?;
+        Source(source).initializer(self.name())
+    }
+
     /// The return type of a getter or method; a constructor returns its owner.
     pub(crate) fn returns(&self) -> Option<&'a str> {
         let shown = || self.row.returns().map(|t| t.text()).or(self.arrow());
@@ -296,6 +304,23 @@ impl<'a> Source<'a> {
             .split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '$'));
         let words: Vec<&str> = words.filter(|w| !w.is_empty()).collect();
         words.windows(2).any(|w| w[0] == keyword && w[1] == name)
+    }
+
+    /// The value a declaration assigns to `name`, as written: `'dart'` for `const String x =
+    /// 'dart';`. None when the source assigns nothing to it.
+    pub(crate) fn initializer(&self, name: &str) -> Option<String> {
+        let flat = self.0.split_whitespace().collect::<Vec<_>>().join(" ");
+        let head = format!("{name} = ");
+        let ident = |c: char| c.is_alphanumeric() || c == '_' || c == '$';
+        let at = flat
+            .match_indices(&head)
+            .find(|(at, _)| !flat[..*at].chars().next_back().is_some_and(ident))?
+            .0;
+        let value = flat[at + head.len()..]
+            .trim_end()
+            .trim_end_matches(';')
+            .trim();
+        (!value.is_empty()).then(|| value.to_string())
     }
 
     /// The parameter name of a setter's declaration, `set name(Type value)`.

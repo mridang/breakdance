@@ -30,6 +30,12 @@ fn snapshot(dir: &Path, name: &str, with_function: bool) -> PathBuf {
 
 /// Checks a removal against `list` and returns the file the finding reports.
 fn reported(name: &str, list: Option<&str>, extra: &[&str]) -> serde_json::Value {
+    found(name, list, None, extra)["file"].clone()
+}
+
+/// Checks a removal against `list`, and the old revision against `base` when it is given, and
+/// returns the finding.
+fn found(name: &str, list: Option<&str>, base: Option<&str>, extra: &[&str]) -> serde_json::Value {
     let dir = scratch(name);
     let db = dir.join("store.db");
     import("rust", &snapshot(&dir, "old.json", true), &db);
@@ -54,12 +60,18 @@ fn reported(name: &str, list: Option<&str>, extra: &[&str]) -> serde_json::Value
         fs::write(&files, list).unwrap();
         args.extend(["--repo-files", &files_arg]);
     }
+    let base_file = dir.join("base.txt");
+    let base_arg = path_str(&base_file);
+    if let Some(base) = base {
+        fs::write(&base_file, base).unwrap();
+        args.extend(["--repo-files-base", &base_arg]);
+    }
     args.extend(extra);
     let o = run(&args);
     assert_eq!(code(&o), 1, "{}", stderr(&o));
     let findings: serde_json::Value = serde_json::from_str(&stdout(&o)).unwrap();
     assert_eq!(findings.as_array().unwrap().len(), 1, "{findings}");
-    findings[0]["file"].clone()
+    findings[0].clone()
 }
 
 const CRATES: &str = "src/mago/src/lib.rs\nsrc/rumdl/src/lib.rs\n";
@@ -110,4 +122,18 @@ fn a_list_that_cannot_be_read_is_a_usage_failure() {
     ]);
     assert_eq!(code(&o), 2);
     assert!(stderr(&o).contains("reading"), "{}", stderr(&o));
+}
+
+#[test]
+fn a_removed_symbol_is_placed_in_the_listed_file_of_the_old_revision() {
+    let finding = found("repo-files-base", Some("README.md\n"), Some(CRATES), &[]);
+    assert_eq!(finding["file"], "src/mago/src/lib.rs");
+    assert_eq!(finding["side"], "base");
+}
+
+#[test]
+fn a_removed_symbol_with_no_listed_file_has_no_side() {
+    let finding = found("repo-files-no-side", Some("README.md\n"), None, &[]);
+    assert!(finding["file"].is_null());
+    assert!(finding["side"].is_null());
 }

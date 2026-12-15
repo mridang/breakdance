@@ -81,10 +81,9 @@ impl<'a> Conversion<'a> {
 
     /// The package symbol: the entry file and the libraries each type it names comes from.
     fn package(&self) -> Symbol {
-        let (location, derived) = self.site.library_location();
         let symbol = Symbol {
             visibility: Visibility::Public,
-            location: Some(location),
+            location: self.site.library_location(),
             ..Symbol::new(self.site.prefix(), Kind::Package, self.site.package())
         };
         let referenced: Map<String, Value> = (self.site.referenced().into_iter())
@@ -92,7 +91,6 @@ impl<'a> Conversion<'a> {
             .collect();
         Ext::new()
             .text("entry", format!("lib/{}", self.site.file()))
-            .flag(Self::DERIVED, derived)
             .value("exports", json!([]))
             .value("referencedTypes", Value::Object(referenced))
             .apply(symbol)
@@ -276,7 +274,7 @@ impl<'a> Conversion<'a> {
         Symbol {
             modifiers: Self::modifiers(&badges),
             ty: ty.map(|t| self.types.parse(t)),
-            value: init.map(String::from),
+            value: init.map(String::from).or_else(|| item.declared_value()),
             ..self.member(item, id, kind, parent)
         }
     }
@@ -391,8 +389,10 @@ impl<'a> Conversion<'a> {
     }
 
     /// The symbols with each one that has no location given the file of its nearest ancestor that
-    /// has one, with no line, and marked derived when that ancestor's file is. A member whose page
-    /// has no source link, or that has no page, has no location of its own.
+    /// has one, with no line, and marked derived when that ancestor's file is. The package is no
+    /// such ancestor: its file is the entry library's, and a symbol that library exports may be
+    /// declared in another. A member whose page has no source link, or that has no page, has no
+    /// location of its own.
     fn located(symbols: Vec<Symbol>) -> Vec<Symbol> {
         let by_id: BTreeMap<&str, &Symbol> = symbols.iter().map(|s| (s.id.as_str(), s)).collect();
         let inherited: Vec<Option<(Location, bool)>> = symbols
@@ -404,6 +404,7 @@ impl<'a> Conversion<'a> {
                 });
                 let owner = ancestors
                     .filter_map(|p| by_id.get(p))
+                    .filter(|parent| parent.kind != Kind::Package)
                     .find(|parent| parent.location.is_some())?;
                 let location = Location {
                     line: None,

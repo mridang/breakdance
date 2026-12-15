@@ -1,6 +1,6 @@
 use super::*;
 use crate::check::report::Finding as LeakFinding;
-use crate::ir::rule::{Finding as IrFinding, Severity};
+use crate::ir::rule::{Finding as IrFinding, Origin, Severity};
 use crate::ir::taxonomy::{Code, Facts};
 use std::cell::RefCell;
 
@@ -63,6 +63,7 @@ impl Fixture {
             symbol: "p.f".into(),
             file: file.map(str::to_string),
             line,
+            side: file.map(|_| Origin::Head),
             message: "public Function p.f was removed".into(),
             facts: Facts::new(Code::DeclarationRemoved, "function", "f"),
         }
@@ -76,6 +77,7 @@ impl Fixture {
             symbol: "p.g".into(),
             file: None,
             line: None,
+            side: None,
             message: "public Function p.g changed its parameters".into(),
             facts: Facts::new(Code::DeclarationRemoved, "function", "f"),
         }

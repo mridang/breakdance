@@ -5,7 +5,7 @@
 #[path = "repo_files.test.rs"]
 mod tests;
 
-use crate::model::{Location, Snapshot, Symbol};
+use crate::model::{Kind, Location, Snapshot, Symbol};
 use crate::reporters::SourceRoot;
 
 /// Every file of the repository, each by its path from the repository root.
@@ -37,23 +37,61 @@ impl RepoFiles {
             .into_iter()
             .map(|symbol| {
                 let name = owner(&language, &package, &symbol);
-                let stated = symbol
-                    .location
-                    .clone()
-                    .or_else(|| library_file(&language, &symbol.id));
-                let location = stated.as_ref().and_then(|location| {
-                    let file = self.matching(location, &name, root)?.to_string();
-                    Some(Location {
-                        file,
-                        ..location.clone()
-                    })
-                });
+                let stated = symbol.location.clone();
+                let location = match &stated {
+                    Some(location) => {
+                        let file = self.matching(location, &name, root).map(str::to_string);
+                        file.map(|file| Location {
+                            file,
+                            ..location.clone()
+                        })
+                    }
+                    None => self.only_go_file(&language, &package, &symbol, root),
+                };
                 Symbol { location, ..symbol }
             })
             .collect();
         Snapshot {
             symbols,
             ..snapshot
+        }
+    }
+
+    /// The only Go file of the package folder, for a constant or variable that pkgsite links no
+    /// source for. None when the folder holds none, or more than one, non-test `.go` file.
+    fn only_go_file(
+        &self,
+        language: &str,
+        module: &str,
+        symbol: &Symbol,
+        root: &SourceRoot,
+    ) -> Option<Location> {
+        if language != "go" || !matches!(symbol.kind, Kind::Constant | Kind::Variable) {
+            return None;
+        }
+        let path = symbol.parent.as_deref()?;
+        let folder = match path.strip_prefix(module)? {
+            "" => "",
+            rest => rest.strip_prefix('/')?,
+        };
+        let folder = root.join(folder);
+        let found: Vec<&str> = self
+            .files
+            .iter()
+            .filter(|file| file.ends_with(".go") && !file.ends_with("_test.go"))
+            .filter(|file| {
+                let dir = file.rsplit_once('/').map_or("", |(dir, _)| dir);
+                dir == folder || (!folder.is_empty() && dir.ends_with(&format!("/{folder}")))
+            })
+            .map(String::as_str)
+            .collect();
+        match found.as_slice() {
+            [file] => Some(Location {
+                file: (*file).to_string(),
+                line: None,
+                linked: true,
+            }),
+            _ => None,
         }
     }
 
@@ -84,18 +122,6 @@ impl RepoFiles {
             _ => in_package(&found, package),
         }
     }
-}
-
-/// The file of the library that a Dart id such as `package:pkg/src_a.dart#f` names, which the
-/// package URI places under `lib/`, for a symbol whose page links no source.
-fn library_file(language: &str, id: &str) -> Option<Location> {
-    let (library, _) = id.strip_prefix("package:")?.split_once('#')?;
-    let (_, path) = library.split_once('/')?;
-    (language == "dart").then(|| Location {
-        file: format!("lib/{path}"),
-        line: None,
-        linked: false,
-    })
 }
 
 /// The name whose folder holds the symbol's files: the root of the symbol's id where that names

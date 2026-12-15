@@ -89,3 +89,25 @@ class="language-dart">{code}</code></pre></section>"#
     );
     assert_eq!(get(&s, &format!("{id}.ceiling")).kind, Kind::Field);
 }
+
+#[test]
+fn a_constant_takes_its_value_from_the_source_its_page_shows() {
+    let api = page(
+        API_DESC,
+        r#"<h1><span class="kind-class">Api</span> class</h1>
+<section class="summary offset-anchor" id="constants"><dl class="properties">
+<dt id="name" class="constant"><span class="name"><a
+href="../demo_lib/Api/name-constant.html">name</a></span> <span
+class="signature">&#8594; const String</span></dt><dd>Name.</dd>
+</dl></section>"#,
+    );
+    let member = page(
+        "API docs for the name constant from the Api class, for the Dart programming language.",
+        r#"<h1><span class="kind-property">name</span> constant</h1>
+<section class="summary source-code" id="source"><pre class="language-dart"><code
+class="language-dart">static const String name = &#39;dart&#39;;</code></pre></section>"#,
+    );
+    let s = snap(&[library(""), api, member]);
+    let name = get(&s, "package:demo_lib/demo_lib.dart#Api.name");
+    assert_eq!(name.value.as_deref(), Some("'dart'"));
+}

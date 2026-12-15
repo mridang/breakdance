@@ -1,7 +1,7 @@
 use super::check::read_side;
 use super::output::{finding_json, finding_text};
 use super::rules::unknown_language;
-use crate::ir::rule::{Finding, Severity};
+use crate::ir::rule::{Finding, Origin, Severity};
 use crate::ir::taxonomy::{Code, Facts};
 
 fn finding(file: Option<&str>, line: Option<i64>) -> Finding {
@@ -11,6 +11,7 @@ fn finding(file: Option<&str>, line: Option<i64>) -> Finding {
         symbol: "p.f".into(),
         file: file.map(str::to_string),
         line,
+        side: file.map(|_| Origin::Base),
         message: "public Function p.f was removed".into(),
         facts: Facts::new(Code::DeclarationRemoved, "function", "f"),
     }
@@ -36,6 +37,14 @@ fn json_carries_every_documented_field() {
     }
     assert_eq!(value["severity"], "breaking");
     assert!(value["line"].is_null());
+}
+
+#[test]
+fn json_names_the_snapshot_the_location_belongs_to() {
+    let value = finding_json(&finding(Some("a.go"), Some(3)));
+    assert_eq!(value["side"], "base");
+    let value = finding_json(&finding(None, None));
+    assert!(value["side"].is_null());
 }
 
 #[test]

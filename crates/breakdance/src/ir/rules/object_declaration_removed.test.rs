@@ -62,7 +62,7 @@ fn located(findings: &[Finding]) -> Vec<(&str, Option<&str>, Option<i64>)> {
 }
 
 #[test]
-fn a_removed_member_lands_on_its_surviving_class() {
+fn a_removed_member_keeps_its_own_line_in_the_old_snapshot() {
     let found = findings(
         vec![
             declared(1, "C", "class", None, "c.rs", 1),
@@ -70,11 +70,11 @@ fn a_removed_member_lands_on_its_surviving_class() {
         ],
         vec![declared(3, "C", "class", None, "c2.rs", 3)],
     );
-    assert_eq!(located(&found), [("C::m", Some("c2.rs"), Some(3))]);
+    assert_eq!(located(&found), [("C::m", Some("c.rs"), Some(5))]);
 }
 
 #[test]
-fn a_removed_top_level_symbol_lands_on_its_surviving_module() {
+fn a_removed_top_level_symbol_keeps_its_own_line_in_the_old_snapshot() {
     let found = findings(
         vec![
             declared(1, "m", "module", None, "m.rs", 1),
@@ -82,7 +82,7 @@ fn a_removed_top_level_symbol_lands_on_its_surviving_module() {
         ],
         vec![declared(3, "m", "module", None, "m2.rs", 2)],
     );
-    assert_eq!(located(&found), [("m::f", Some("m2.rs"), Some(2))]);
+    assert_eq!(located(&found), [("m::f", Some("m.rs"), Some(4))]);
 }
 
 #[test]
