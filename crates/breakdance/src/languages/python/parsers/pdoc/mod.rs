@@ -5,8 +5,10 @@
 
 mod page;
 
+use crate::base::html::Entry;
 use crate::languages::python::convert::Converter;
 use crate::languages::python::model::Place;
+use crate::languages::python::model::PySig;
 use crate::languages::python::module_tree;
 use crate::model::Snapshot;
 use anyhow::{Result, ensure};
@@ -33,6 +35,39 @@ pub(in crate::languages::python) fn adapt_html(pages: &[&str]) -> Result<Snapsho
         !modules.is_empty(),
         "no pdoc module pages among the inputs (meta name=\"generator\" content=\"pdoc\")"
     );
-    let objects = module_tree::objects(modules, &BTreeMap::<String, Place>::new())?;
+    let places = packaged(&modules);
+    let objects = module_tree::objects(modules, &places)?;
     Ok(Converter::new(&objects).snapshot("pdoc (html)", HTML_MISSING))
 }
+
+/// The `__init__.py` of each package module, for every object its page lists. pdoc lists only
+/// what the module defines or exports, so these objects live in the package's own file, which
+/// the module's dotted path gives.
+fn packaged(modules: &[Entry<PySig>]) -> BTreeMap<String, Place> {
+    let mut places = BTreeMap::new();
+    for module in modules {
+        let package = module.members.iter().any(|m| m.kind == "module");
+        if package || !module.path.contains('.') {
+            let place = Place::module(&module.path, true);
+            module
+                .members
+                .iter()
+                .for_each(|m| owned(m, &place, &mut places));
+        }
+        places.extend(packaged(&module.members));
+    }
+    places
+}
+
+/// `place` for the entry and for each of its members, down to the members of a nested module.
+fn owned(entry: &Entry<PySig>, place: &Place, places: &mut BTreeMap<String, Place>) {
+    if entry.kind == "module" {
+        return;
+    }
+    places.insert(entry.path.clone(), place.clone());
+    entry.members.iter().for_each(|m| owned(m, place, places));
+}
+
+#[cfg(test)]
+#[path = "mod.test.rs"]
+mod tests;
