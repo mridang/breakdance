@@ -94,17 +94,64 @@ impl Origin {
     }
 }
 
-/// A file and line, and the snapshot they belong to.
+/// How closely a file and line point at the symbol a finding is about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Precision {
+    /// The symbol's own file and line.
+    Exact,
+    /// The line of a symbol that encloses it, such as the struct that holds a field.
+    Enclosing,
+    /// A file, with no line.
+    File,
+}
+
+impl Precision {
+    /// The word the JSON output carries: `exact`, `enclosing` or `file`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Precision::Exact => "exact",
+            Precision::Enclosing => "enclosing",
+            Precision::File => "file",
+        }
+    }
+
+    /// The precision of a symbol's own location, which has a line or names only a file.
+    pub(crate) fn own(line: Option<i64>) -> Precision {
+        match line {
+            Some(_) => Precision::Exact,
+            None => Precision::File,
+        }
+    }
+}
+
+/// A file and line, the snapshot they belong to, and how closely they point at the symbol.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Placement {
     pub file: String,
     pub line: Option<i64>,
     pub origin: Origin,
+    pub precision: Precision,
 }
 
 impl Placement {
+    /// The symbol's own location.
     pub(crate) fn new(file: String, line: Option<i64>, origin: Origin) -> Self {
-        Self { file, line, origin }
+        let precision = Precision::own(line);
+        Self {
+            file,
+            line,
+            origin,
+            precision,
+        }
+    }
+
+    /// The same location, taken from a symbol that encloses the one asked about.
+    pub(crate) fn enclosing(self) -> Self {
+        let precision = match self.line {
+            Some(_) => Precision::Enclosing,
+            None => Precision::File,
+        };
+        Self { precision, ..self }
     }
 }
 
@@ -120,6 +167,8 @@ pub struct Finding {
     /// The snapshot `file` and `line` belong to: the new one for a symbol that still exists, the
     /// old one for a removed symbol. None when the finding has no file.
     pub side: Option<Origin>,
+    /// How closely `file` and `line` point at the symbol. None when the finding has no file.
+    pub precision: Option<Precision>,
     pub message: String,
     /// The structured description of the change.
     pub facts: Facts,

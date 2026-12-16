@@ -64,6 +64,7 @@ impl Fixture {
             file: file.map(str::to_string),
             line,
             side: file.map(|_| Origin::Head),
+            precision: None,
             message: "public Function p.f was removed".into(),
             facts: Facts::new(Code::DeclarationRemoved, "function", "f"),
         }
@@ -78,6 +79,7 @@ impl Fixture {
             file: None,
             line: None,
             side: None,
+            precision: None,
             message: "public Function p.g changed its parameters".into(),
             facts: Facts::new(Code::DeclarationRemoved, "function", "f"),
         }
@@ -393,6 +395,7 @@ fn a_destination_creates_missing_parent_directories() {
 fn removed(file: &str, line: i64) -> IrFinding {
     IrFinding {
         side: Some(Origin::Base),
+        precision: None,
         ..Fixture::breaking(Some(file), Some(line))
     }
 }

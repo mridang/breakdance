@@ -497,7 +497,7 @@ fn a_removed_symbol_with_a_location_is_placed_at_it() {
 }
 
 #[test]
-fn a_removed_symbol_without_a_location_is_placed_at_the_file_of_its_old_ancestor() {
+fn a_removed_symbol_without_a_location_is_placed_at_the_line_of_its_old_ancestor() {
     let change = moved(
         vec![
             placed("C", None, Some("c.rs"), Some(1)),
@@ -507,7 +507,7 @@ fn a_removed_symbol_without_a_location_is_placed_at_the_file_of_its_old_ancestor
     );
     assert_eq!(
         change.locate("C::m"),
-        Some(Placement::new("c.rs".into(), None, Origin::Base))
+        Some(Placement::new("c.rs".into(), Some(1), Origin::Base).enclosing())
     );
 }
 
@@ -553,7 +553,203 @@ fn a_symbol_the_new_snapshot_declares_without_a_location_is_placed_at_its_new_an
     );
     assert_eq!(
         change.locate("C::m"),
-        Some(Placement::new("c.rs".into(), Some(3), Origin::Head))
+        Some(Placement::new("c.rs".into(), Some(3), Origin::Head).enclosing())
+    );
+}
+
+/// A symbol of the given kind, such as `Class`, inside `parent`.
+fn kinded(
+    qualified: &str,
+    kind: &str,
+    parent: Option<&str>,
+    file: Option<&str>,
+    line: Option<i64>,
+) -> Symbol {
+    let row = SymbolRow {
+        id: 1,
+        qualified: qualified.into(),
+        name: qualified.into(),
+        kind: Some(kind.into()),
+        source_kind: kind.into(),
+        visibility: Some("public".into()),
+        internal: false,
+        deprecated: false,
+        parent_id: None,
+        parent_name: parent.map(String::from),
+        value: None,
+        type_text: None,
+        file: file.map(String::from),
+        line,
+    };
+    Symbol::new(row, None, false, Vec::new())
+}
+
+#[test]
+fn a_file_without_a_line_takes_the_line_of_the_enclosing_type_in_that_file() {
+    for kind in [
+        "Class",
+        "Interface",
+        "Trait",
+        "Protocol",
+        "Struct",
+        "Enum",
+        "Union",
+        "Mixin",
+    ] {
+        let change = moved(
+            vec![],
+            vec![
+                kinded("T", kind, None, Some("t.rs"), Some(7)),
+                kinded("T.x", "Field", Some("T"), Some("t.rs"), None),
+            ],
+        );
+        assert_eq!(
+            change.locate("T.x"),
+            Some(Placement::new("t.rs".into(), Some(7), Origin::Head).enclosing()),
+            "{kind}"
+        );
+    }
+}
+
+#[test]
+fn a_file_without_a_line_climbs_past_a_variant_to_the_enum() {
+    let change = moved(
+        vec![],
+        vec![
+            kinded("E", "Enum", None, Some("e.rs"), Some(3)),
+            kinded("E::V", "EnumMember", Some("E"), Some("e.rs"), None),
+            kinded("E::V.x", "Field", Some("E::V"), Some("e.rs"), None),
+        ],
+    );
+    assert_eq!(
+        change.locate("E::V.x"),
+        Some(Placement::new("e.rs".into(), Some(3), Origin::Head).enclosing())
+    );
+}
+
+#[test]
+fn a_file_without_a_line_does_not_take_the_line_of_a_module_or_package() {
+    for kind in ["Package", "Module", "Namespace"] {
+        let change = moved(
+            vec![],
+            vec![
+                kinded("p", kind, None, Some("p.go"), Some(1)),
+                kinded("p.C", "Constant", Some("p"), Some("p.go"), None),
+            ],
+        );
+        assert_eq!(
+            change.locate("p.C"),
+            Some(Placement::new("p.go".into(), None, Origin::Head)),
+            "{kind}"
+        );
+    }
+}
+
+#[test]
+fn a_file_without_a_line_does_not_take_the_line_of_a_type_in_another_file() {
+    let change = moved(
+        vec![],
+        vec![
+            kinded("T", "Class", None, Some("t.rb"), Some(7)),
+            kinded("T::A", "Constant", Some("T"), Some("a.rb"), None),
+        ],
+    );
+    assert_eq!(
+        change.locate("T::A"),
+        Some(Placement::new("a.rb".into(), None, Origin::Head))
+    );
+}
+
+#[test]
+fn a_symbol_below_an_ancestor_with_only_a_file_is_placed_at_the_file() {
+    let change = moved(
+        vec![],
+        vec![
+            placed("C", None, Some("c.rs"), None),
+            placed("C::m", Some("C"), None, None),
+        ],
+    );
+    assert_eq!(
+        change.locate("C::m"),
+        Some(Placement::new("c.rs".into(), None, Origin::Head).enclosing())
+    );
+}
+
+#[test]
+fn a_removed_field_takes_the_line_its_type_had_in_the_old_snapshot() {
+    let change = moved(
+        vec![
+            kinded("T", "Struct", None, Some("t.rs"), Some(7)),
+            kinded("T.x", "Field", Some("T"), Some("t.rs"), None),
+        ],
+        vec![kinded("T", "Struct", None, Some("t.rs"), Some(40))],
+    );
+    assert_eq!(
+        change.locate("T.x"),
+        Some(Placement::new("t.rs".into(), Some(7), Origin::Base).enclosing())
+    );
+}
+
+#[test]
+fn a_removed_field_takes_no_line_from_a_type_that_has_one_only_in_the_new_snapshot() {
+    let change = moved(
+        vec![
+            kinded("T", "Struct", None, Some("t.rs"), None),
+            kinded("T.x", "Field", Some("T"), Some("t.rs"), None),
+        ],
+        vec![kinded("T", "Struct", None, Some("t.rs"), Some(40))],
+    );
+    assert_eq!(
+        change.locate("T.x"),
+        Some(Placement::new("t.rs".into(), None, Origin::Base))
+    );
+}
+
+#[test]
+fn a_removed_field_takes_no_line_from_an_old_type_in_another_file() {
+    let change = moved(
+        vec![
+            kinded("T", "Struct", None, Some("t.rs"), Some(7)),
+            kinded("T.x", "Field", Some("T"), Some("x.rs"), None),
+        ],
+        vec![kinded("T", "Struct", None, Some("x.rs"), Some(40))],
+    );
+    assert_eq!(
+        change.locate("T.x"),
+        Some(Placement::new("x.rs".into(), None, Origin::Base))
+    );
+}
+
+#[test]
+fn a_kept_field_takes_no_line_from_a_type_that_has_one_only_in_the_old_snapshot() {
+    let symbols = |line| {
+        vec![
+            kinded("T", "Struct", None, Some("t.rs"), line),
+            kinded("T.x", "Field", Some("T"), Some("t.rs"), None),
+        ]
+    };
+    let change = moved(symbols(Some(7)), symbols(None));
+    assert_eq!(
+        change.locate("T.x"),
+        Some(Placement::new("t.rs".into(), None, Origin::Head))
+    );
+}
+
+#[test]
+fn a_python_symbol_without_a_file_is_placed_at_its_class() {
+    let change = Change {
+        language: "python".into(),
+        ..moved(
+            vec![
+                kinded("pkg.C", "Class", None, Some("pkg/c.py"), Some(12)),
+                kinded("pkg.C.f", "Method", Some("pkg.C"), None, None),
+            ],
+            vec![],
+        )
+    };
+    assert_eq!(
+        change.locate("pkg.C.f"),
+        Some(Placement::new("pkg/c.py".into(), Some(12), Origin::Base).enclosing())
     );
 }
 

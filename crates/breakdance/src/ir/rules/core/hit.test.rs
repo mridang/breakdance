@@ -1,7 +1,7 @@
 //! Unit tests for `hit`, kept beside the code they check.
 
 use super::*;
-use crate::ir::rule::{Category, Origin, Severity};
+use crate::ir::rule::{Category, Origin, Precision, Severity};
 use crate::ir::rules::core::query::symbol_row::SymbolRow;
 use crate::ir::rules::core::side::Side;
 use crate::ir::taxonomy::Code;
@@ -385,4 +385,67 @@ fn an_enum_case_of_another_language_keeps_its_kind_word() {
         removal("swift"),
         "The enum_case BOOK was removed. Code that uses it fails."
     );
+}
+
+/// A hit about the container, pinned to a member declared at `file` and `line`, placed in a
+/// change whose new snapshot holds both.
+fn pinned_precision(file: Option<&str>, line: Option<i64>) -> (Option<i64>, Option<Precision>) {
+    let container = declared("C", None, Some("c.rs"), Some(1));
+    let member = declared("C::m", Some("C"), file, line);
+    let change = change(
+        vec![],
+        vec![
+            declared("C", None, Some("c.rs"), Some(1)),
+            declared("C::m", Some("C"), file, line),
+        ],
+    );
+    let finding = Hit::at(&container)
+        .located_at(&member)
+        .placed(&change)
+        .change("a", "b")
+        .into_finding(&SPEC);
+    (finding.line, finding.precision)
+}
+
+#[test]
+fn a_pinned_member_with_a_line_is_exact() {
+    assert_eq!(
+        pinned_precision(Some("c.rs"), Some(4)),
+        (Some(4), Some(Precision::Exact))
+    );
+}
+
+#[test]
+fn a_pinned_member_without_a_line_takes_the_line_of_its_type() {
+    assert_eq!(
+        pinned_precision(Some("c.rs"), None),
+        (Some(1), Some(Precision::Enclosing))
+    );
+}
+
+#[test]
+fn a_pinned_member_in_another_file_without_a_line_is_placed_at_the_file() {
+    assert_eq!(
+        pinned_precision(Some("m.rs"), None),
+        (None, Some(Precision::File))
+    );
+}
+
+#[test]
+fn a_pinned_member_without_a_location_is_placed_at_its_container() {
+    assert_eq!(
+        pinned_precision(None, None),
+        (Some(1), Some(Precision::Enclosing))
+    );
+}
+
+#[test]
+fn a_hit_located_nowhere_has_no_precision() {
+    let old = declared("C::m", Some("C"), None, None);
+    let change = change(vec![declared("C::m", Some("C"), None, None)], vec![]);
+    let finding = Hit::at(&old)
+        .placed(&change)
+        .change("a", "b")
+        .into_finding(&SPEC);
+    assert_eq!(finding.precision, None);
 }

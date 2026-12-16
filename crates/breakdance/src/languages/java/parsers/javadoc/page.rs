@@ -171,10 +171,16 @@ impl ClassPage {
     }
 
     /// Where a member of this type is declared: the place its source link gives, or else the
-    /// type's own location, flagged as derived when that one is.
+    /// file of the type, with no line, because the type's line is not the member's. The file is
+    /// flagged as derived when the type's is.
     pub(crate) fn member_location(&self, item: Item<'_>) -> (Location, bool) {
+        let of_type = || {
+            let (location, derived) = self.location();
+            let line = None;
+            (Location { line, ..location }, derived)
+        };
         item.location()
-            .map_or_else(|| self.location(), |location| (location, false))
+            .map_or_else(of_type, |location| (location, false))
     }
 
     /// The package-qualified name.

@@ -3,7 +3,7 @@
 use super::change::Change;
 use super::spec::RuleSpec;
 use super::symbol::Symbol;
-use crate::ir::rule::{Finding, Origin};
+use crate::ir::rule::{Finding, Origin, Precision};
 use crate::ir::taxonomy::{Code, Facts, Impact};
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
@@ -24,6 +24,10 @@ struct Given {
     modifier: Option<String>,
     before: Option<String>,
     after: Option<String>,
+    /// How closely the location points at the symbol, when something decided it.
+    precision: Option<Precision>,
+    /// The qualified name of the symbol `located_at` took the location from.
+    pinned_to: Option<String>,
 }
 
 impl PartialEq for Given {
@@ -103,6 +107,11 @@ impl Hit {
             line,
             pinned: true,
             side: Some(Origin::Head),
+            given: Given {
+                precision: Some(Precision::own(line)),
+                pinned_to: Some(symbol.qualified().to_string()),
+                ..self.given
+            },
             ..self
         }
     }
@@ -255,15 +264,23 @@ impl Hit {
             self.given.owner = None;
         }
         if self.pinned && self.file.is_some() {
-            return self;
+            return self.pinned_within(change);
         }
         match change.locate(&self.subject) {
-            Some(placement) => Hit {
-                file: Some(placement.file),
-                line: placement.line,
-                side: Some(placement.origin),
-                ..self
-            },
+            Some(placement) => {
+                // A hit pinned to a member without a location lands on its container.
+                let placement = match self.given.pinned_to {
+                    Some(_) => placement.enclosing(),
+                    None => placement,
+                };
+                self.given.precision = Some(placement.precision);
+                Hit {
+                    file: Some(placement.file),
+                    line: placement.line,
+                    side: Some(placement.origin),
+                    ..self
+                }
+            }
             None => {
                 let origin = match change.new().declares(&self.subject) {
                     true => Origin::Head,
@@ -275,6 +292,23 @@ impl Hit {
                 }
             }
         }
+    }
+
+    /// The same pinned hit, with a location that names only a file given the line of the type
+    /// that encloses the pinned symbol in that file, read from the snapshot it was pinned in.
+    fn pinned_within(mut self, change: &Change) -> Hit {
+        let placement = self
+            .given
+            .pinned_to
+            .as_deref()
+            .filter(|_| self.line.is_none())
+            .and_then(|name| change.locate_on(self.side?, name))
+            .filter(|placement| Some(&placement.file) == self.file.as_ref());
+        if let Some(placement) = placement {
+            self.line = placement.line;
+            self.given.precision = Some(placement.precision);
+        }
+        self
     }
 
     /// Turns the hit into a finding of the rule that declares `spec`, whose message is the
@@ -316,6 +350,10 @@ impl Hit {
             message,
             facts,
             symbol: self.symbol,
+            precision: self
+                .file
+                .as_ref()
+                .map(|_| given.precision.unwrap_or(Precision::own(self.line))),
             file: self.file,
             line: self.line,
             side: self.side,

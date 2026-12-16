@@ -87,7 +87,7 @@ Every finding has the same flat fields, whatever the language or the command. Th
 - `parameter`: the parameter that changed, when one did.
 - `modifier`: the modifier word that was added or removed, such as `final`.
 - `before` and `after`: the old and new value, type or name, when the change has two.
-- `file`, `line` and `side` (`ir check` only): where the symbol is declared, and the snapshot that is true of, `head` or `base` (see below).
+- `file`, `line`, `side` and `precision` (`ir check` only): where the symbol is declared, the snapshot that is true of, `head` or `base`, and whether the location is the symbol's own (`exact`), its enclosing symbol's line (`enclosing`) or a file alone (`file`). `precision` is left out when there is no file (see below).
 
 The `rule` field is still the rule id, such as `CONSTANT_VALUE_CHANGED`. Rule ids did not change. The `message` field is a sentence built from these fields with fixed wording for each change code. A `check` finding also adds the path, and the policy line that would allow a dependency. `ir check` objects keep their `severity` and `message` fields as well.
 
@@ -112,13 +112,16 @@ Each code has a default impact, and a modifier word can set its own. Every code 
 
 ### Where findings are placed
 
-Each finding is attached to a file, and to a line where the documentation gives one, so SARIF results and GitHub annotations land on the code. The `side` field of an `ir check` finding says which snapshot the `file` and `line` belong to: `head` (the new snapshot) or `base` (the old one), and `null` when the finding has no file. A finding is placed in this order:
+Each finding is attached to a file, and to a line where the documentation gives one for the symbol or for a symbol that encloses it, so SARIF results and GitHub annotations land on the code. The `side` field of an `ir check` finding says which snapshot the `file` and `line` belong to: `head` (the new snapshot) or `base` (the old one), and `null` when the finding has no file. The `precision` field says how closely they point at the symbol: `exact`, `enclosing` or `file`, and it is left out when the finding has no file.
 
-1. a symbol that the new snapshot declares is placed at its own location there, with `side` set to `head`, even when the rule compared it with the old symbol, so a changed method gets the line it has now;
-2. failing that, at its nearest ancestor that the new snapshot declares with a location, and then at the symbol in the old snapshot;
-3. a symbol that only the old snapshot declares, such as a removed method, is placed at its own location in the old snapshot, with `side` set to `base`, and not at its class: a removed method in another file than its type gets that file and its own line;
-4. failing that, at its nearest ancestor with a location in the old snapshot, and then in the new one;
-5. no location.
+A symbol that the new snapshot declares is looked up there, with `side` set to `head`, even when the rule compared it with the old symbol, so a changed method gets the line it has now. A symbol that only the old snapshot declares, such as a removed method, is looked up in the old snapshot, with `side` set to `base`, and never in the new one. Within that snapshot the finding is placed in this order:
+
+1. at the symbol's own file and line (`exact`);
+2. at the symbol's own file and the line of the type that encloses it, when that type is declared in the same file, as for a rustdoc field or variant (`enclosing`); a module or package gives no line;
+3. at the symbol's own file alone (`file`);
+4. with no file of its own, at its nearest ancestor with a location: that file and line (`enclosing`), or the file alone when the ancestor has no line (`file`). A Python symbol takes only a class this way, never a module or package.
+
+A symbol that the new snapshot declares and places nowhere is placed at its own location in the old snapshot, with `side` set to `base`. Failing all of this, the finding has no location.
 
 A removed Swift operator overload is the exception to the first rule: the new snapshot declares the operator that the type inherits under the same name, and the finding is placed at the overload in the old snapshot, with `side` set to `base`.
 

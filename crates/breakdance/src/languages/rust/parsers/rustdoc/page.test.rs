@@ -127,3 +127,25 @@ fn a_documented_method_in_a_toggle_is_a_member() {
         .collect();
     assert_eq!(ids, vec!["tymethod.name"]);
 }
+
+/// Only a source link whose range is one line places a member on a line. A range with as many
+/// lines as the declaration proves nothing: a doc comment and two fields on one line give the
+/// same count.
+#[test]
+fn a_member_has_a_line_only_when_the_item_link_names_one_line() {
+    for (anchor, line) in [
+        ("3", Some(3)),
+        ("3-3", Some(3)),
+        ("3-7", None),
+        ("3-6", None),
+    ] {
+        let html = format!(
+            r##"<!DOCTYPE html><html><head><meta name="generator" content="rustdoc">
+            <title>P in demo - Rust</title></head><body class="rustdoc struct"><main>
+            <div class="main-heading"><a class="src" href="../src/demo/lib.rs.html#{anchor}">Source</a></div>
+            </main></body></html>"##
+        );
+        let page = RustPage::read(&html).expect("a struct page");
+        assert_eq!(page.member_line().and_then(|at| at.line), line, "{anchor}");
+    }
+}
