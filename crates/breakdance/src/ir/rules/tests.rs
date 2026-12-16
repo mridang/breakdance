@@ -149,6 +149,27 @@ fn a_rust_item_found_under_two_paths_at_one_place_is_reported_once() {
 }
 
 #[test]
+fn a_typescript_member_requirement_found_under_two_owner_paths_is_reported_once() {
+    use super::super::taxonomy::{Code, Facts};
+    let required = |owner: &str| {
+        let mut f = finding(&format!("{owner}.p"), Some("src/report.ts"), Some(124));
+        f.message =
+            format!("{owner} now requires the property p. Every implementation must add it.");
+        f.facts = Facts::new(Code::MemberRequirementAdded, "property", "p");
+        f.facts.owner = Some(owner.to_string());
+        f
+    };
+    let findings = vec![
+        required("@scope/pkg.report.Saved"),
+        required("Saved"),
+        required("Other"),
+    ];
+    let kept = distinct("typescript", findings);
+    let symbols: Vec<&str> = kept.iter().map(|f| f.symbol.as_str()).collect();
+    assert_eq!(symbols, ["@scope/pkg.report.Saved.p", "Other.p"]);
+}
+
+#[test]
 fn findings_without_a_file_are_never_merged() {
     let findings = vec![finding("a.p", None, None), finding("b.p", None, None)];
     assert_eq!(distinct("typescript", findings).len(), 2);
