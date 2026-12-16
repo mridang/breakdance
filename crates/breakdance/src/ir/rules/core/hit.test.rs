@@ -326,9 +326,26 @@ fn a_hit_located_in_the_old_snapshot_keeps_that_location_on_the_base_side() {
 }
 
 #[test]
-fn a_hit_located_nowhere_has_no_side() {
+fn a_hit_located_nowhere_keeps_the_side_that_declares_its_symbol() {
+    let at = || declared("C::m", Some("C"), None, None);
+    let cases = [
+        (vec![at()], vec![], Some(Origin::Base)),
+        (vec![at()], vec![at()], Some(Origin::Head)),
+        (vec![], vec![at()], Some(Origin::Head)),
+    ];
+    for (old, new, side) in cases {
+        let finding = Hit::at(&at())
+            .placed(&change(old, new))
+            .change("a", "b")
+            .into_finding(&SPEC);
+        assert_eq!((finding.file, finding.side), (None, side));
+    }
+}
+
+#[test]
+fn a_hit_about_a_symbol_neither_snapshot_declares_has_no_side() {
     let old = declared("C::m", Some("C"), None, None);
-    let change = change(vec![declared("C::m", Some("C"), None, None)], vec![]);
+    let change = change(vec![], vec![]);
     let finding = Hit::at(&old)
         .placed(&change)
         .change("a", "b")

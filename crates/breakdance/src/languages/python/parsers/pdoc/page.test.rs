@@ -61,7 +61,10 @@ fn page_that_names_no_pdoc_is_not_read() {
 #[test]
 fn class_reads_its_bases_in_declaration_order() {
     let module = module();
-    assert_eq!(find(&module.members, "richpkg.Child").bases, ["Base", "Mixin"]);
+    assert_eq!(
+        find(&module.members, "richpkg.Child").bases,
+        ["Base", "Mixin"]
+    );
 }
 
 #[test]
@@ -164,13 +167,13 @@ fn objects_are_on_the_lines_the_module_source_declares_them_on() {
     let cases = [
         ("LIMIT", 6),
         ("plain", 10),
-        ("cached", 15),
+        ("cached", 16),
         ("Thing", 21),
         ("Thing.size", 24),
         ("Thing.__init__", 27),
         ("Thing.run", 31),
-        ("Thing.make", 35),
-        ("Thing.name", 40),
+        ("Thing.make", 36),
+        ("Thing.name", 41),
         ("Inner", 45),
         ("Inner.depth", 48),
     ];

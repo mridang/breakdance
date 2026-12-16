@@ -45,7 +45,7 @@ is breaking. `ir rules` lists those rules. The rules for each language are in `c
 
 - `console` (the default) prints human-readable lines, as the commands always have. Read it in a terminal.
 - `sarif` writes a SARIF 2.1.0 log for GitHub code scanning and other SARIF tools. Each result carries the fields listed below in its `properties`.
-- `github` prints GitHub Actions workflow commands (`::error` and `::warning`), so each finding shows as an annotation on the pull request. The title of each annotation is the change code and the name of the changed thing, such as `declaration.removed Parser`.
+- `github` prints GitHub Actions workflow commands (`::error` and `::warning`), so each finding that has a file shows as an annotation on the pull request. A finding with no file prints none, because GitHub would put it on `.github`; the other reporters still list it. The title of each annotation is the change code and the name of the changed thing, such as `declaration.removed Parser`.
 - `json` prints the findings as JSON, in the same shape that `--format json` printed before. Each finding also carries the fields listed below.
 
 The flag can repeat, and one value can list several reporters separated by commas. Several reporters can run at once, each to its own destination:
@@ -87,7 +87,7 @@ Every finding has the same flat fields, whatever the language or the command. Th
 - `parameter`: the parameter that changed, when one did.
 - `modifier`: the modifier word that was added or removed, such as `final`.
 - `before` and `after`: the old and new value, type or name, when the change has two.
-- `file`, `line`, `side` and `precision` (`ir check` only): where the symbol is declared, the snapshot that is true of, `head` or `base`, and whether the location is the symbol's own (`exact`), its enclosing symbol's line (`enclosing`) or a file alone (`file`). `precision` is left out when there is no file (see below).
+- `file`, `line`, `side` and `precision` (`ir check` only): where the symbol is declared, the snapshot that is true of, `head` or `base`, and whether the location is the symbol's own (`exact`), its enclosing symbol's line (`enclosing`) or a file alone (`file`). `precision` is left out when there is no file, and `side` is not (see below).
 
 The `rule` field is still the rule id, such as `CONSTANT_VALUE_CHANGED`. Rule ids did not change. The `message` field is a sentence built from these fields with fixed wording for each change code. A `check` finding also adds the path, and the policy line that would allow a dependency. `ir check` objects keep their `severity` and `message` fields as well.
 
@@ -112,7 +112,7 @@ Each code has a default impact, and a modifier word can set its own. Every code 
 
 ### Where findings are placed
 
-Each finding is attached to a file, and to a line where the documentation gives one for the symbol or for a symbol that encloses it, so SARIF results and GitHub annotations land on the code. The `side` field of an `ir check` finding says which snapshot the `file` and `line` belong to: `head` (the new snapshot) or `base` (the old one), and `null` when the finding has no file. The `precision` field says how closely they point at the symbol: `exact`, `enclosing` or `file`, and it is left out when the finding has no file.
+Each finding is attached to a file, and to a line where the documentation gives one for the symbol or for a symbol that encloses it, so SARIF results and GitHub annotations land on the code. The `side` field of an `ir check` finding says which snapshot the `file` and `line` belong to: `head` (the new snapshot) or `base` (the old one). A finding with no file keeps its `side`, so a removed symbol can still be linked to the old commit; `side` is `null` only when neither snapshot declares the symbol. The `precision` field says how closely they point at the symbol: `exact`, `enclosing` or `file`, and it is left out when the finding has no file.
 
 A symbol that the new snapshot declares is looked up there, with `side` set to `head`, even when the rule compared it with the old symbol, so a changed method gets the line it has now. A symbol that only the old snapshot declares, such as a removed method, is looked up in the old snapshot, with `side` set to `base`, and never in the new one. Within that snapshot the finding is placed in this order:
 
@@ -227,7 +227,7 @@ devbox run -- yard doc -o doc 'lib/**/*.rb' 'sig/**/*.rbs'
 devbox run -- rdoc -o doc --visibility=private lib sig
 breakdance import ruby doc --format html
 ```
-The import reads the directory's pages with the reader their generator names: `yard doc`'s default template, or RDoc 8's Aliki theme (Darkfish is not read, as RDoc 9 removes it). YARD 0.9.40+ puts RBS types on the page when it reads `sig/*.rbs`. RDoc shows the first RBS overload of each method and attribute type. Neither shows RBS-only overloads, and protected and private members appear only when the tool runs with its visibility flags (`--protected --private` for YARD, `--visibility=private` for RDoc). A YARD sample is in `crates/breakdance/tests/fixtures/ruby/samples/yard-html`.
+The import reads the directory's pages with the reader their generator names: `yard doc`'s default template, or RDoc 8's Aliki theme (Darkfish is not read, as RDoc 9 removes it). YARD 0.9.40+ puts RBS types on the page when it reads `sig/*.rbs`. RDoc shows the first RBS overload of each method and attribute type. RDoc's Aliki theme prints no value for a constant, so a constant whose value changed is not reported from RDoc output; YARD prints the value, and the change is reported from its output. Neither shows RBS-only overloads, and protected and private members appear only when the tool runs with its visibility flags (`--protected --private` for YARD, `--visibility=private` for RDoc). A YARD sample is in `crates/breakdance/tests/fixtures/ruby/samples/yard-html`.
 
 ### TypeScript
 ```bash

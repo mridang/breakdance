@@ -17,6 +17,7 @@ impl Reporter for Github {
         let rendered: String = report
             .issues
             .iter()
+            .filter(|issue| issue.file.is_some())
             .map(|issue| format!("{}\n", Annotation(issue)))
             .collect();
         out.write_all(rendered.as_bytes())?;

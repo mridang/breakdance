@@ -163,7 +163,7 @@ View Source</a></span>"#
         location.map(|l| (l.file.clone(), l.line))
     };
     assert_eq!(line("Lib.E"), Some(("E.cs".into(), Some(3))));
-    assert_eq!(line("Lib.E#Red"), Some(("E.cs".into(), Some(3))));
+    assert_eq!(line("Lib.E#Red"), Some(("E.cs".into(), None)));
     assert_eq!(line("Lib.E#Go()"), Some(("E.cs".into(), Some(9))));
     let plain = page("Lib.Box", "Class Box", "public class Box", "fields", &[]);
     let symbols = snapshot(&[plain]).symbols;

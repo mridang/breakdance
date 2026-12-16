@@ -282,14 +282,15 @@ impl Hit {
                 }
             }
             None => {
-                let origin = match change.new().declares(&self.subject) {
-                    true => Origin::Head,
-                    false => Origin::Base,
+                // A hit with no file still says which commit it is true of.
+                let side = if change.new().declares(&self.subject) {
+                    Some(Origin::Head)
+                } else if change.old().declares(&self.subject) || self.file.is_some() {
+                    Some(Origin::Base)
+                } else {
+                    None
                 };
-                Hit {
-                    side: self.file.is_some().then_some(origin),
-                    ..self
-                }
+                Hit { side, ..self }
             }
         }
     }

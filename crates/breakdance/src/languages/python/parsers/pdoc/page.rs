@@ -98,7 +98,7 @@ pub(super) fn read(text: &str) -> Option<Entry<PySig>> {
 
 /// The lines the page's objects are declared on, by dotted path. The page embeds the module's
 /// source with its line numbers: a class, function or property is where the text of its own source
-/// block is in that listing, starting at its first decorator, and a variable, which has no block,
+/// block is in that listing, on the `def` or `class` line below any decorators, and a variable, which has no block,
 /// is on the one line of the module or of its class's body that declares it. An object the listing
 /// does not hold, such as a re-export, and every object of a page built without source, has none.
 pub(super) fn lines(text: &str) -> BTreeMap<String, u32> {
@@ -128,7 +128,7 @@ pub(super) fn lines(text: &str) -> BTreeMap<String, u32> {
             continue;
         };
         let line = if object.child(".pdoc-code").is_some() {
-            blocks.get(id).map(Listing::first)
+            blocks.get(id).map(Listing::declaration)
         } else if !object.has(":scope > .attr.variable") {
             None
         } else {
@@ -309,3 +309,7 @@ fn annotation(text: Option<&str>) -> Option<String> {
         .filter(|t| !t.is_empty())
         .map(String::from)
 }
+
+#[cfg(test)]
+#[path = "page.test.rs"]
+mod tests;

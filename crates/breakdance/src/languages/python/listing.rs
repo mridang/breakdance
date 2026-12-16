@@ -41,8 +41,21 @@ impl Listing {
     }
 
     /// The number of the first line.
+    #[cfg(test)]
     pub(super) fn first(&self) -> u32 {
         self.first
+    }
+
+    /// The line of the `def` or `class` that this object's own listing declares it on: its first
+    /// line, or the line after its decorators. The first line when no such line is there.
+    pub(super) fn declaration(&self) -> u32 {
+        self.statements(self.indent())
+            .into_iter()
+            .find(|(_, text)| {
+                let text = text.strip_prefix("async ").unwrap_or(text);
+                text.starts_with("def ") || text.starts_with("class ")
+            })
+            .map_or(self.first, |(number, _)| number)
     }
 
     /// The indentation of the first line, in spaces.
@@ -91,25 +104,16 @@ impl Listing {
         }
     }
 
-    /// The first line of the `def` of `name` at `indent`: its first decorator when it has any, as
-    /// a source block starts. A later `def` of the name, such as a property's setter, is not read.
+    /// The line of the `def` of `name` at `indent`, below any decorators it has. A later `def` of the name, such as a property's setter, is not read.
     pub(super) fn function(&self, name: &str, indent: usize) -> Option<u32> {
-        let mut decorated: Option<u32> = None;
         for (number, text) in self.statements(indent) {
-            if text.starts_with('@') {
-                decorated.get_or_insert(number);
-                continue;
-            }
             let def = text.strip_prefix("async ").unwrap_or(text);
             let named = def
                 .strip_prefix("def ")
                 .and_then(|rest| rest.trim_start().strip_prefix(name))
                 .is_some_and(|rest| rest.trim_start().starts_with(['(', '[']));
             if named {
-                return Some(decorated.unwrap_or(number));
-            }
-            if !text.starts_with([')', ']', '}']) {
-                decorated = None;
+                return Some(number);
             }
         }
         None

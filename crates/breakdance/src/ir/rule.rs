@@ -165,7 +165,8 @@ pub struct Finding {
     pub file: Option<String>,
     pub line: Option<i64>,
     /// The snapshot `file` and `line` belong to: the new one for a symbol that still exists, the
-    /// old one for a removed symbol. None when the finding has no file.
+    /// old one for a removed symbol. A finding with no file has it too, when a snapshot declares
+    /// its symbol.
     pub side: Option<Origin>,
     /// How closely `file` and `line` point at the symbol. None when the finding has no file.
     pub precision: Option<Precision>,
