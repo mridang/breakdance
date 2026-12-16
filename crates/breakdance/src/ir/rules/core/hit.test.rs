@@ -308,6 +308,24 @@ fn a_hit_located_at_a_member_keeps_that_location_on_the_head_side() {
 }
 
 #[test]
+fn a_hit_located_in_the_old_snapshot_keeps_that_location_on_the_base_side() {
+    let old = declared("C::m", Some("C"), Some("old.rs"), Some(4));
+    let change = change(
+        vec![declared("C::m", Some("C"), Some("old.rs"), Some(4))],
+        vec![declared("C::m", Some("C"), Some("new.rs"), Some(9))],
+    );
+    let finding = Hit::at(&old)
+        .located_at_base(&old)
+        .placed(&change)
+        .change("a", "b")
+        .into_finding(&SPEC);
+    assert_eq!(
+        (finding.file.as_deref(), finding.line, finding.side),
+        (Some("old.rs"), Some(4), Some(Origin::Base))
+    );
+}
+
+#[test]
 fn a_hit_located_nowhere_has_no_side() {
     let old = declared("C::m", Some("C"), None, None);
     let change = change(vec![declared("C::m", Some("C"), None, None)], vec![]);

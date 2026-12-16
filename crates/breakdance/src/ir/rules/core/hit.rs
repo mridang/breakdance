@@ -107,6 +107,15 @@ impl Hit {
         }
     }
 
+    /// The same hit, located where `symbol` is declared in the old snapshot, for a symbol that is
+    /// gone although the new snapshot declares another one under its qualified name.
+    pub(crate) fn located_at_base(self, symbol: &Symbol) -> Hit {
+        Hit {
+            side: Some(Origin::Base),
+            ..self.located_at(symbol)
+        }
+    }
+
     /// A hit about `symbol` with no detail, for a message that names only its own placeholders.
     pub(crate) fn at(symbol: &Symbol) -> Hit {
         Hit::about(symbol, String::new())

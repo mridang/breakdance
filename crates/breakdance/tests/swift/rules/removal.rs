@@ -129,3 +129,29 @@ fn keeping_an_operator_overload_next_to_the_inherited_one_is_no_change() {
     let both = [MODULE, TYPE, OVERLOAD, INHERITED];
     assert!(json_findings(&both, &both).is_empty());
 }
+
+#[test]
+fn a_removed_operator_overload_is_placed_at_its_old_declaration() {
+    let overload = OVERLOAD.replacen(
+        r#""externalID""#,
+        r#""remoteSource":{"fileName":"V.swift","url":"https://github.com/o/r/blob/abc/Sources/Lib/V.swift#L7"},"externalID""#,
+        1,
+    );
+    let declared_type = TYPE.replacen(
+        r#""externalID""#,
+        r#""remoteSource":{"fileName":"V.swift","url":"https://github.com/o/r/blob/abc/Sources/Lib/V.swift#L1"},"externalID""#,
+        1,
+    );
+    let findings = json_findings(
+        &[MODULE, &declared_type, &overload, INHERITED],
+        &[MODULE, &declared_type, INHERITED],
+    );
+    let places: Vec<_> = findings
+        .iter()
+        .map(|f| (f.file.as_deref(), f.line, f.side.map(|s| s.as_str())))
+        .collect();
+    assert_eq!(
+        places,
+        [(Some("Sources/Lib/V.swift"), Some(7), Some("base"))]
+    );
+}

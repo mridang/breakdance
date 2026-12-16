@@ -120,6 +120,8 @@ Each finding is attached to a file, and to a line where the documentation gives 
 4. failing that, at its nearest ancestor with a location in the old snapshot, and then in the new one;
 5. no location.
 
+A removed Swift operator overload is the exception to the first rule: the new snapshot declares the operator that the type inherits under the same name, and the finding is placed at the overload in the old snapshot, with `side` set to `base`.
+
 A finding with `side` set to `base` names a file as it was in the old revision, so link it to the old commit. Give `--repo-files-base <list>` the file names of the old revision, in the same form as `--repo-files`, so that a file the new revision no longer has still matches. Without it the `--repo-files` list is used for both. A leak found by `check` is placed where the public symbol that exposes it is declared, or at that symbol's nearest ancestor with a location. Some documentation formats name a file but no line; such a finding is attached to the file only: SARIF gives the file without a `region`, and GitHub gets `file=` without `line=`.
 
 For TypeScript and Rust, a declaration that the documentation lists under more than one path, such as a symbol an entry point re-exports, a property a subtype inherits, or a module another crate re-exports, is reported once: a finding with the same rule, message, name, file, line and side as an earlier one is left out. A Rust item that a re-exported module declares in another crate of the workspace is placed in that crate's file.
