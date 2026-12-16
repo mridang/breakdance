@@ -45,3 +45,29 @@ fn gaining_a_superclass_or_an_object_superclass_is_not_a_finding() {
     let plain = snapshot(vec![class("Client", None)]);
     assert!(run("CLASS_SUPERCLASS_CHANGED", &plain, &new).is_empty());
 }
+
+#[test]
+fn a_superclass_narrowed_to_a_subclass_of_the_old_one_is_not_a_finding() {
+    let old = snapshot(vec![class("ReportError", Some("StandardError"))]);
+    let new = snapshot(vec![class("ReportError", Some("RuntimeError"))]);
+    assert!(run("CLASS_SUPERCLASS_CHANGED", &old, &new).is_empty());
+    let old = snapshot(vec![class("Client", Some("Base"))]);
+    let new = snapshot(vec![
+        class("Client", Some("Middle")),
+        class("Middle", Some("Base")),
+    ]);
+    assert!(run("CLASS_SUPERCLASS_CHANGED", &old, &new).is_empty());
+}
+
+#[test]
+fn a_superclass_widened_or_replaced_by_an_unrelated_one_is_a_finding() {
+    for (before, after) in [
+        ("RuntimeError", "StandardError"),
+        ("StandardError", "ScriptError"),
+        ("ArgumentError", "RuntimeError"),
+    ] {
+        let old = snapshot(vec![class("ReportError", Some(before))]);
+        let new = snapshot(vec![class("ReportError", Some(after))]);
+        assert_eq!(run("CLASS_SUPERCLASS_CHANGED", &old, &new).len(), 1);
+    }
+}

@@ -9,7 +9,8 @@ use super::prelude::*;
 ///
 /// It breaks users because inherited methods, constants and `is_a?` checks now come from a
 /// different class. Exceptions: gaining a superclass where there was none, and an `Object`
-/// superclass, are not reported.
+/// superclass, are not reported, and neither is a new superclass that inherits from the old one,
+/// such as `StandardError` replaced by `RuntimeError`, since the class is still the old one.
 pub(crate) struct ClassSuperclassChanged;
 
 impl Compare for ClassSuperclassChanged {
@@ -27,6 +28,12 @@ impl Compare for ClassSuperclassChanged {
             let before = pair.old.superclass().filter(|_| class)?;
             let after = pair.new.superclass();
             let to = after.as_deref().unwrap_or("none");
+            let narrowed = after
+                .as_deref()
+                .is_some_and(|after| RubyChange::of(change).is_subclass_of(after, &before));
+            if narrowed {
+                return None;
+            }
             (after.as_deref() != Some(before.as_str())).then(|| {
                 if after.is_some() {
                     RubyChange::transition(pair, &before, to).code(Code::ParentChanged)
