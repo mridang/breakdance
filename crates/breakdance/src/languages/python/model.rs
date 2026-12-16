@@ -20,6 +20,14 @@ pub(super) enum Place {
     /// The file a module's dotted path gives by Python's layout convention, for a module or a
     /// member of one whose page names no file.
     Derived(String),
+    /// A file known as `File` or `Derived`, with the line a source listing on the page declares
+    /// the object on.
+    Numbered {
+        /// The file and the line.
+        location: Location,
+        /// Whether the file is derived.
+        derived: bool,
+    },
 }
 
 impl Place {
@@ -53,7 +61,7 @@ impl Place {
     /// The file this place names.
     fn file(&self) -> &str {
         match self {
-            Place::Exact(location) => &location.file,
+            Place::Exact(location) | Place::Numbered { location, .. } => &location.file,
             Place::File(file) | Place::Derived(file) => file,
         }
     }
@@ -64,7 +72,11 @@ impl Place {
     /// define, so such a member has no place.
     pub(super) fn inner(&self) -> Option<Self> {
         match self {
-            Place::Exact(location) => Some(Place::File(location.file.clone())),
+            Place::Exact(location)
+            | Place::Numbered {
+                location,
+                derived: false,
+            } => Some(Place::File(location.file.clone())),
             Place::Derived(file) if file.ends_with("__init__.py") => None,
             other => Some(other.clone()),
         }
@@ -73,7 +85,7 @@ impl Place {
     /// The location a symbol records: no line when the page names none.
     pub(super) fn location(&self) -> Location {
         match self {
-            Place::Exact(location) => location.clone(),
+            Place::Exact(location) | Place::Numbered { location, .. } => location.clone(),
             Place::File(file) | Place::Derived(file) => Location {
                 linked: false,
                 file: file.clone(),
@@ -84,7 +96,27 @@ impl Place {
 
     /// Whether the file is derived from the module's dotted path rather than named by the page.
     pub(super) fn derived(&self) -> bool {
-        matches!(self, Place::Derived(_))
+        matches!(
+            self,
+            Place::Derived(_) | Place::Numbered { derived: true, .. }
+        )
+    }
+
+    /// This place on `line`. A place that already names a line keeps it.
+    pub(super) fn on(self, line: u32) -> Self {
+        let (file, derived) = match self {
+            Place::File(file) => (file, false),
+            Place::Derived(file) => (file, true),
+            placed => return placed,
+        };
+        Place::Numbered {
+            location: Location {
+                linked: false,
+                file,
+                line: Some(line),
+            },
+            derived,
+        }
     }
 }
 
@@ -265,6 +297,17 @@ impl Object {
             members,
             place,
         })
+    }
+
+    /// Puts each object below `path` that `lines` holds a line for on that line. `path` is this
+    /// object's dotted path, and `lines` is keyed by dotted path.
+    pub(super) fn number(&mut self, path: &str, lines: &BTreeMap<String, u32>) {
+        if let Some(line) = lines.get(path) {
+            self.place = self.place.take().map(|place| place.on(*line));
+        }
+        for (name, member) in &mut self.members {
+            member.number(&format!("{path}.{name}"), lines);
+        }
     }
 
     /// Whether the object carries `label`.

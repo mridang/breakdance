@@ -5,8 +5,10 @@
 
 use crate::base::html::spec::{Field, Member, PageSpec, Read, Record, Section};
 use crate::base::html::{Docs, Entry, Node, Page};
+use crate::languages::python::listing::Listing;
 use crate::languages::python::model::{ArgKind, Parameter, PySig};
 use crate::languages::python::signature::Callable;
+use std::collections::BTreeMap;
 
 /// The rendered docstring text of a module or object: paragraphs as blocks, preformatted text as
 /// written.
@@ -92,6 +94,88 @@ pub(super) fn read(text: &str) -> Option<Entry<PySig>> {
         ..Entry::new("module", path, vec![], PySig::default())
     };
     Some(module)
+}
+
+/// The lines the page's objects are declared on, by dotted path. The page embeds the module's
+/// source with its line numbers: a class, function or property is where the text of its own source
+/// block is in that listing, starting at its first decorator, and a variable, which has no block,
+/// is on the one line of the module or of its class's body that declares it. An object the listing
+/// does not hold, such as a re-export, and every object of a page built without source, has none.
+pub(super) fn lines(text: &str) -> BTreeMap<String, u32> {
+    let page = Page::parse(text);
+    let root = Node(page.root());
+    let mut lines = BTreeMap::new();
+    let Some(path) = PAGE
+        .read(root)
+        .and_then(|values| values.own.text("path").map(String::from))
+    else {
+        return lines;
+    };
+    let code = root.first("section.module-info .pdoc-code");
+    let Some(module) = code.and_then(listing) else {
+        return lines;
+    };
+    let objects = root.all("section[id], div.classattr[id]");
+    let blocks: BTreeMap<&str, Listing> = objects
+        .iter()
+        .filter_map(|object| {
+            let block = listing(object.child(".pdoc-code")?)?;
+            Some((object.attr("id")?, module.anchored(&block)?))
+        })
+        .collect();
+    for object in &objects {
+        let Some(id) = object.attr("id") else {
+            continue;
+        };
+        let line = if object.child(".pdoc-code").is_some() {
+            blocks.get(id).map(Listing::first)
+        } else if !object.has(":scope > .attr.variable") {
+            None
+        } else {
+            match id.rsplit_once('.') {
+                None => module.variable(id, 0),
+                Some((class, name)) => blocks
+                    .get(class)
+                    .and_then(|body| body.variable(name, body.indent() + 4)),
+            }
+        };
+        if let Some(line) = line {
+            lines.insert(format!("{path}.{}", placed(*object, id)), line);
+        }
+    }
+    lines
+}
+
+/// The path below the module that the object with `id` is read at. pdoc gives a nested class a
+/// section of its own, with the outer classes in its id, and the reader places that section by its
+/// last name.
+fn placed<'a>(object: Node<'_>, id: &'a str) -> &'a str {
+    let section = match object.tag() {
+        "section" => Some(object),
+        _ => object.parent(),
+    };
+    let outer = section
+        .and_then(|section| section.attr("id"))
+        .and_then(|section| section.rsplit_once('.'))
+        .map_or(0, |(outer, _)| outer.len() + 1);
+    id.get(outer..).unwrap_or(id)
+}
+
+/// The numbered lines of one highlighted pdoc source block. Each line is a span that opens with
+/// its number.
+fn listing(code: Node<'_>) -> Option<Listing> {
+    let spans = code.all("pre > span[id]");
+    let first = spans.first()?.first(".linenos")?.text().parse().ok()?;
+    let lines = spans
+        .iter()
+        .map(|span| {
+            let number = span.first(".linenos").map_or(String::new(), Node::raw_text);
+            let line = span.raw_text();
+            let line = line.strip_prefix(number.as_str()).unwrap_or(&line);
+            line.trim_end_matches(['\n', '\r']).to_string()
+        })
+        .collect();
+    Some(Listing::new(first, lines))
 }
 
 /// The docstring text, or none when the object has none.

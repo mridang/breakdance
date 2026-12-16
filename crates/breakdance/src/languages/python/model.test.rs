@@ -98,3 +98,20 @@ fn a_member_of_a_package_has_no_place_when_only_the_init_file_is_derived() {
     let named = Place::File("src/pkg/__init__.py".into());
     assert_eq!(named.inner(), Some(named.clone()));
 }
+
+#[test]
+fn a_line_is_added_to_a_named_and_to_a_derived_file() {
+    let named = Place::File("src/pkg/mod.py".into()).on(7);
+    assert_eq!(named.location().file, "src/pkg/mod.py");
+    assert_eq!(named.location().line, Some(7));
+    assert!(!named.derived());
+    let derived = Place::Derived("pkg/mod.py".into()).on(9);
+    assert_eq!(derived.location().line, Some(9));
+    assert!(derived.derived());
+}
+
+#[test]
+fn a_place_that_has_a_line_keeps_it() {
+    let first = Place::File("a.py".into()).on(3);
+    assert_eq!(first.clone().on(8), first);
+}

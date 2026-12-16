@@ -67,3 +67,55 @@ fn a_class_with_a_name_no_other_module_defines_is_kept() {
             .contains_key("Other")
     );
 }
+
+/// The line each of `names` has in the objects read from `page`, a page of the module `pkg.mod`.
+fn lines(page: &str, names: &[&str]) -> Vec<Option<u32>> {
+    let objects = ModulePages(&[page]).read().unwrap();
+    let module = &objects["pkg"].members["mod"];
+    names
+        .iter()
+        .map(|name| {
+            let object = name.split('.').fold(module, |o, n| &o.members[n]);
+            object.place.as_ref().and_then(|p| p.location().line)
+        })
+        .collect()
+}
+
+/// mkdocstrings-python's page for `pkg.mod`, with numbered source blocks.
+const NUMBERED: &str = include_str!("../../../../../tests/fixtures/python/samples/html/lines.html");
+
+/// The same module's page from a site built without Pygments, which numbers no lines.
+const UNNUMBERED: &str =
+    include_str!("../../../../../tests/fixtures/python/samples/html/lines-unnumbered.html");
+
+#[test]
+fn functions_classes_and_methods_are_on_the_first_line_of_their_source_block() {
+    let names = [
+        "plain",
+        "cached",
+        "Thing",
+        "Thing.__init__",
+        "Thing.run",
+        "Thing.make",
+        "Thing.Inner",
+    ];
+    let expected = [10, 15, 21, 27, 31, 35, 45].map(Some);
+    assert_eq!(lines(NUMBERED, &names), expected);
+}
+
+#[test]
+fn class_attributes_are_on_the_line_their_class_source_declares_them_on() {
+    let names = ["Thing.size", "Thing.Inner.depth"];
+    assert_eq!(lines(NUMBERED, &names), [Some(24), Some(48)]);
+}
+
+#[test]
+fn a_module_variable_has_no_line() {
+    assert_eq!(lines(NUMBERED, &["LIMIT"]), [None]);
+}
+
+#[test]
+fn source_blocks_without_numbers_give_no_lines() {
+    let names = ["plain", "Thing", "Thing.run", "Thing.size"];
+    assert_eq!(lines(UNNUMBERED, &names), [None; 4]);
+}

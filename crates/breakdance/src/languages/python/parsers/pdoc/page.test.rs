@@ -153,3 +153,34 @@ fn module_function_reads_parameters_and_return() {
     assert_eq!(helper.sig.params[1].default.as_deref(), Some("3"));
     assert_eq!(helper.sig.returns.as_deref(), Some("list"));
 }
+
+/// pdoc 15.0.4's page for `pkg.mod`, with functions, decorated members, a property, a nested class
+/// and variables at both levels.
+const LINES: &str = include_str!("../../../../../tests/fixtures/python/samples/pdoc/lines.html");
+
+#[test]
+fn objects_are_on_the_lines_the_module_source_declares_them_on() {
+    let found = lines(LINES);
+    let cases = [
+        ("LIMIT", 6),
+        ("plain", 10),
+        ("cached", 15),
+        ("Thing", 21),
+        ("Thing.size", 24),
+        ("Thing.__init__", 27),
+        ("Thing.run", 31),
+        ("Thing.make", 35),
+        ("Thing.name", 40),
+        ("Inner", 45),
+        ("Inner.depth", 48),
+    ];
+    for (name, line) in cases {
+        assert_eq!(found.get(&format!("pkg.mod.{name}")), Some(&line), "{name}");
+    }
+}
+
+#[test]
+fn page_without_the_module_source_gives_no_lines() {
+    let page = LINES.replace("pdoc-code", "no-code");
+    assert!(lines(&page).is_empty());
+}

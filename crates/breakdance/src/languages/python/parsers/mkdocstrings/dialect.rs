@@ -5,6 +5,7 @@
 
 use crate::base::html::spec::{Field, PageSpec, Read, Record, Section};
 use crate::base::html::{Entry, Layout, LayoutDialect, Node, Page, Reader};
+use crate::languages::python::listing::Listing;
 use crate::languages::python::model::{ArgKind, Parameter, Place, PySig};
 use crate::languages::python::signature::{Attribute, Callable};
 use crate::model::Location;
@@ -187,6 +188,22 @@ impl PyDialect {
                     .map(String::from)
                     .collect();
                 Some((path, names))
+            })
+            .collect()
+    }
+
+    /// The numbered source of each object of one rendered page that has one, by the dotted path
+    /// of the object.
+    pub(super) fn read_listings(text: &str) -> Vec<(String, Listing)> {
+        let page = Page::parse(text);
+        let root = Node(page.root());
+        root.all("div.doc-object.doc-class")
+            .into_iter()
+            .filter_map(|object| {
+                let path = object.first(HEADING_IDS)?.attr("id")?.to_string();
+                let blocks = object.all(BLOCKS);
+                let listing = blocks.into_iter().find_map(Source::listing)?;
+                Some((path, listing))
             })
             .collect()
     }
@@ -454,6 +471,26 @@ impl Source {
         let file = block.child("summary")?.child("code")?.text();
         let code = block.has(".highlight, pre");
         (code && !file.is_empty()).then(|| file.replace('\\', "/"))
+    }
+
+    /// The numbered code of a source block, or none when it numbers no lines. In the inline
+    /// style the numbers stand in the code, in front of each line, and are taken off.
+    fn listing(block: Node<'_>) -> Option<Listing> {
+        let first = Self::line(block)?.parse().ok()?;
+        let code = block.all("pre").into_iter().last()?;
+        let numbers = code.all(".linenos");
+        let text = code.raw_text();
+        let lines = text
+            .lines()
+            .enumerate()
+            .map(|(i, line)| {
+                let number = numbers.get(i).map_or(String::new(), |n| n.raw_text());
+                line.strip_prefix(number.as_str())
+                    .unwrap_or(line)
+                    .to_string()
+            })
+            .collect();
+        Some(Listing::new(first, lines))
     }
 
     /// The first line a source block numbers, or none when it numbers none.
