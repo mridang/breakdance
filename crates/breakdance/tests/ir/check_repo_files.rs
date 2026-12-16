@@ -132,10 +132,10 @@ fn a_removed_symbol_is_placed_in_the_listed_file_of_the_old_revision() {
 }
 
 #[test]
-fn a_removed_symbol_with_no_listed_file_has_no_side() {
+fn a_removed_symbol_with_no_listed_file_keeps_the_base_side() {
     let finding = found("repo-files-no-side", Some("README.md\n"), None, &[]);
     assert!(finding["file"].is_null());
-    assert!(finding["side"].is_null());
+    assert_eq!(finding["side"], "base");
 }
 
 /// Checks a removal with the github reporter against the head `list` and the `base` list, and

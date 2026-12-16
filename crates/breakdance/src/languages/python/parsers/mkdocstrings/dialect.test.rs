@@ -21,8 +21,7 @@ const PAGE: &str = r#"
 <h3 id="pkg.mod.C.run" class="doc doc-heading"><code>run()</code></h3>
 <div class="doc doc-contents">
 <details class="quote"><summary>Source code in <code>src/pkg/mod.py</code></summary>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="20 "></span>
-def run(self): ...</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="20 "></span>def run(self): ...</code></pre></div>
 </details></div></div>
 <div class="doc doc-object doc-attribute">
 <h3 id="pkg.mod.C.x" class="doc doc-heading"><code>x</code></h3>
@@ -351,4 +350,17 @@ fn a_class_listing_is_read_in_every_line_number_style() {
         let listings = PyDialect::read_listings(&page);
         assert_eq!(listings[0].1.variable("size", 4), Some(10), "{code}");
     }
+}
+
+#[test]
+fn a_decorated_function_is_placed_on_its_def_line() {
+    let html = r#"<div class="doc doc-object doc-function"><h2 id="pkg.mod.make">make</h2>
+<div class="doc-contents"><details class="mkdocstrings-source"><summary>Source code in <code>src/pkg/mod.py</code></summary>
+<div class="highlight"><pre><code><span class="linenos" data-linenos="13 "></span>@staticmethod
+<span class="linenos" data-linenos="14 "></span>def make():
+<span class="linenos" data-linenos="15 "></span>    pass
+</code></pre></div></details></div></div>"#;
+    let places = PyDialect::read_places(html);
+    assert_eq!(places.len(), 1);
+    assert_eq!(places[0].1.location().line, Some(14));
 }

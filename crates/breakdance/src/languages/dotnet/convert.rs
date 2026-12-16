@@ -8,8 +8,8 @@ use super::parsers::docfx::page::{Entry, TypePage};
 use super::types::Types;
 use crate::base::convert::{Ext, Scope, SnapshotBuilder};
 use crate::model::{
-    Kind, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype, Symbol, TypeParam,
-    Unresolved, Visibility,
+    Kind, Location, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype, Symbol,
+    TypeParam, Unresolved, Visibility,
 };
 use serde_json::{Value, json};
 use std::cmp::min_by_key;
@@ -292,7 +292,8 @@ impl<'a> Conversion<'a> {
     /// The symbol of one member: its kind, effective visibility, signature or type, value and
     /// ext entries, under the id `Owner#Name`, with the generic arity, the parameter ids of a
     /// callable and the return type of a conversion operator. A member without a "View Source"
-    /// link, such as an enum case, takes its type's location.
+    /// link, such as an enum case, takes its type's file and no line, so a finding about it is
+    /// placed at the type's line as an enclosing location.
     fn member(&self, page: &'a TypePage, m: Entry<'_>, uid: &str, name: &str) -> Symbol {
         let section = m.kind.unwrap_or("");
         let decl = Decl::new(m.decl);
@@ -385,7 +386,10 @@ impl<'a> Conversion<'a> {
             internal: attrs.hidden(),
             docs: m.docs.map(String::from),
             annotations: attrs.annotations(),
-            location: m.location().or_else(|| page.location()),
+            location: m.location().or_else(|| {
+                let file = page.location()?;
+                Some(Location { line: None, ..file })
+            }),
             ..Symbol::new(id, kind, name)
         })
     }

@@ -29,7 +29,7 @@ const SOURCES: PageSpec = PageSpec::new(
         Record::new(&[
             Field::within("path", HEADING_IDS, Read::Attr("id")),
             Field::within("file", BLOCKS, Read::With(Source::file)).many(),
-            Field::within("line", BLOCKS, Read::With(Source::line)).many(),
+            Field::within("line", BLOCKS, Read::With(Source::declared)).many(),
             Field::within("def", BLOCKS, Read::With(Source::definition)),
             Field::within("decorators", BLOCKS, Read::Each(Source::decorators)).many(),
             Field::within("members", BLOCKS, Read::Each(Source::members)).many(),
@@ -491,6 +491,15 @@ impl Source {
             })
             .collect();
         Some(Listing::new(first, lines))
+    }
+
+    /// The line a source block declares its object on: the `def` or `class` below any
+    /// decorators, or the first numbered line. None when the block numbers no lines.
+    fn declared(block: Node<'_>) -> Option<String> {
+        match Self::listing(block) {
+            Some(listing) => Some(listing.declaration().to_string()),
+            None => Self::line(block),
+        }
     }
 
     /// The first line a source block numbers, or none when it numbers none.

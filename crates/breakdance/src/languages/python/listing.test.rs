@@ -68,7 +68,7 @@ fn a_comparison_is_not_a_declaration() {
 }
 
 #[test]
-fn a_function_starts_at_its_first_decorator() {
+fn a_function_is_on_its_def_line_below_its_decorators() {
     let class = "class C:
     size = 1
 
@@ -86,9 +86,24 @@ fn a_function_starts_at_its_first_decorator() {
     async def bare (self):
         pass";
     let class = listing(20, class);
-    assert_eq!(class.function("name", 4), Some(23));
+    assert_eq!(class.function("name", 4), Some(27));
     assert_eq!(class.function("bare", 4), Some(34));
     assert_eq!(class.function("nam", 4), None);
     assert_eq!(class.variable("size", 4), Some(21));
     assert_eq!(class.indent(), 0);
+}
+
+#[test]
+fn an_object_is_declared_on_the_line_below_its_decorators() {
+    let cases = [
+        ("@cached\ndef run(a):\n    return a", 31),
+        ("    @staticmethod\n    def make():\n        pass", 31),
+        ("@hook(\n    first=True,\n)\nasync def run():\n    pass", 33),
+        ("@dataclass\n@final\nclass C:\n    pass", 32),
+        ("def bare():\n    pass", 30),
+        ("@orphan", 30),
+    ];
+    for (text, line) in cases {
+        assert_eq!(listing(30, text).declaration(), line, "{text}");
+    }
 }

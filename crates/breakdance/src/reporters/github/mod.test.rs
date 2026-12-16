@@ -12,32 +12,21 @@ fn a_breaking_finding_with_a_location_is_an_error_annotation() {
 }
 
 #[test]
-fn a_review_finding_without_a_location_is_a_warning_with_only_a_title() {
+fn a_review_finding_without_a_file_is_not_annotated() {
     let report = Report::ir(vec![Fixture::review()]);
-    assert_eq!(
-        Capture::render(&Github, &report),
-        "::warning title=declaration.removed f::public Function p.g changed its parameters\n"
-    );
+    assert_eq!(Capture::render(&Github, &report), "");
 }
 
 #[test]
-fn a_leak_is_an_error_annotation_without_a_file() {
+fn a_leak_without_a_file_is_not_annotated() {
     let report = Report::check(vec![("a.json".to_string(), vec![Fixture::internal_leak()])]);
-    assert_eq!(
-        Capture::render(&Github, &report),
-        "::error title=internal.exposed peek::The public method peek exposes the internal type \
-        demo.lib.Internals. Users cannot rely on it. Path: demo.lib.Client#peek() -> \
-        demo.lib.Internals\n"
-    );
+    assert_eq!(Capture::render(&Github, &report), "");
 }
 
 #[test]
-fn a_line_without_a_file_is_left_out() {
+fn a_line_without_a_file_is_not_annotated() {
     let report = Report::ir(vec![Fixture::breaking(None, Some(7))]);
-    assert_eq!(
-        Capture::render(&Github, &report),
-        "::error title=declaration.removed f::public Function p.f was removed\n"
-    );
+    assert_eq!(Capture::render(&Github, &report), "");
 }
 
 #[test]

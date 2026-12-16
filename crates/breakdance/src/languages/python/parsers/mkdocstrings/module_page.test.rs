@@ -89,7 +89,7 @@ const UNNUMBERED: &str =
     include_str!("../../../../../tests/fixtures/python/samples/html/lines-unnumbered.html");
 
 #[test]
-fn functions_classes_and_methods_are_on_the_first_line_of_their_source_block() {
+fn functions_classes_and_methods_are_on_their_def_or_class_line() {
     let names = [
         "plain",
         "cached",
@@ -99,7 +99,7 @@ fn functions_classes_and_methods_are_on_the_first_line_of_their_source_block() {
         "Thing.make",
         "Thing.Inner",
     ];
-    let expected = [10, 15, 21, 27, 31, 35, 45].map(Some);
+    let expected = [10, 16, 21, 27, 31, 36, 45].map(Some);
     assert_eq!(lines(NUMBERED, &names), expected);
 }
 
