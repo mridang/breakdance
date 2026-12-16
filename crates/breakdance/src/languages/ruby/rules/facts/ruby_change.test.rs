@@ -64,6 +64,38 @@ fn a_supertype_is_listed_on_the_class_or_an_ancestor() {
     assert!(!ruby.lists_supertype("A", "extends", "Util"));
 }
 
+#[test]
+fn a_class_is_still_each_class_it_inherits_from() {
+    let new = side(vec![
+        symbol(1, "Base", "public", &[], Some("IOError")),
+        symbol(2, "Sub", "public", &[], Some("Base")),
+        symbol(3, "Loop", "public", &[], Some("Loop")),
+    ]);
+    let change = Change::of(side(vec![]), new);
+    let ruby = RubyChange::of(&change);
+    for (class, ancestor) in [
+        ("RuntimeError", "StandardError"),
+        ("FrozenError", "StandardError"),
+        ("::KeyError", "IndexError"),
+        ("NotImplementedError", "Exception"),
+        ("Sub", "Base"),
+        ("Sub", "StandardError"),
+    ] {
+        assert!(ruby.is_subclass_of(class, ancestor), "{class} < {ancestor}");
+    }
+    for (class, ancestor) in [
+        ("StandardError", "RuntimeError"),
+        ("NotImplementedError", "StandardError"),
+        ("Unknown", "StandardError"),
+        ("Loop", "StandardError"),
+    ] {
+        assert!(
+            !ruby.is_subclass_of(class, ancestor),
+            "{class} < {ancestor}"
+        );
+    }
+}
+
 /// A member that is private on either side gets no api hit, and a public one gets one.
 #[test]
 fn a_private_member_on_either_side_gets_no_api_hits() {

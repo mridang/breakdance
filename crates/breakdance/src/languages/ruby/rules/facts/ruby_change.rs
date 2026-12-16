@@ -10,6 +10,46 @@ use crate::ir::rules::core::symbol::Symbol;
 /// Longest superclass chain followed when looking for an inherited method.
 const MAX_ANCESTORS: usize = 64;
 
+/// Each exception class of Ruby core with its superclass. No documentation tool writes a page for
+/// them, so the hierarchy cannot be read from the pages.
+const CORE_EXCEPTIONS: &[(&str, &str)] = &[
+    ("NoMemoryError", "Exception"),
+    ("ScriptError", "Exception"),
+    ("LoadError", "ScriptError"),
+    ("NotImplementedError", "ScriptError"),
+    ("SyntaxError", "ScriptError"),
+    ("SecurityError", "Exception"),
+    ("SignalException", "Exception"),
+    ("Interrupt", "SignalException"),
+    ("SystemExit", "Exception"),
+    ("SystemStackError", "Exception"),
+    ("StandardError", "Exception"),
+    ("ArgumentError", "StandardError"),
+    ("UncaughtThrowError", "ArgumentError"),
+    ("EncodingError", "StandardError"),
+    ("FiberError", "StandardError"),
+    ("IOError", "StandardError"),
+    ("EOFError", "IOError"),
+    ("IndexError", "StandardError"),
+    ("KeyError", "IndexError"),
+    ("StopIteration", "IndexError"),
+    ("ClosedQueueError", "StopIteration"),
+    ("LocalJumpError", "StandardError"),
+    ("NameError", "StandardError"),
+    ("NoMethodError", "NameError"),
+    ("NoMatchingPatternError", "StandardError"),
+    ("NoMatchingPatternKeyError", "NoMatchingPatternError"),
+    ("RangeError", "StandardError"),
+    ("FloatDomainError", "RangeError"),
+    ("RegexpError", "StandardError"),
+    ("RuntimeError", "StandardError"),
+    ("FrozenError", "RuntimeError"),
+    ("SystemCallError", "StandardError"),
+    ("ThreadError", "StandardError"),
+    ("TypeError", "StandardError"),
+    ("ZeroDivisionError", "StandardError"),
+];
+
 /// A change as the Ruby rules read it.
 #[derive(Clone, Copy)]
 pub(crate) struct RubyChange<'a> {
@@ -128,6 +168,23 @@ impl<'a> RubyChange<'a> {
                 && symbol
                     .superclass()
                     .is_some_and(|sup| self.lists_within(&sup, relation, text, depth + 1)))
+    }
+
+    /// Whether `class` inherits from `ancestor` in the new version, following the superclasses the
+    /// new snapshot records and, for a class it does not declare, the exception classes of Ruby
+    /// core. At most `MAX_ANCESTORS` superclasses are followed.
+    pub(crate) fn is_subclass_of(self, class: &str, ancestor: &str) -> bool {
+        let new = self.change.new();
+        let parent = |name: &String| match new.get(name) {
+            Some(declared) => declared.superclass(),
+            None => CORE_EXCEPTIONS
+                .iter()
+                .find(|(core, _)| *core == name.trim_start_matches("::"))
+                .map(|(_, parent)| (*parent).to_string()),
+        };
+        std::iter::successors(parent(&class.to_string()), parent)
+            .take(MAX_ANCESTORS)
+            .any(|name| name.trim_start_matches("::") == ancestor.trim_start_matches("::"))
     }
 
     /// Whether an ancestor of `class` in the new snapshot, found through the recorded superclasses,

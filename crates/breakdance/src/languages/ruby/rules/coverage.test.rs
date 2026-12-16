@@ -1,6 +1,8 @@
 //! Unit tests for the Ruby coverage of the complete comparison, kept beside the code they check.
 
 use super::*;
+use crate::ir::rules::core::change::SymbolPair;
+use crate::ir::rules::core::field::{Field, FieldChange};
 use crate::ir::rules::core::query::symbol_row::SymbolRow;
 use crate::ir::rules::core::shape::Shape;
 use crate::ir::rules::core::side::Side;
@@ -97,4 +99,32 @@ fn a_method_nothing_provides_is_removed() {
     ];
     let new = vec![symbol("Client", "Class", None, "public", None)];
     assert_eq!(removed(old, new), vec!["Client#bye".to_string()]);
+}
+
+/// Whether the Ruby coverage counts losing the supertype `before` as safe for a class whose
+/// superclass changed from `before` to `after`.
+fn losing_is_safe(before: &str, after: &str) -> bool {
+    let old = symbol("E", "Class", None, "public", Some(before));
+    let new = symbol("E", "Class", None, "public", Some(after));
+    let change = Change::of(
+        side(vec![symbol("E", "Class", None, "public", Some(before))]),
+        side(vec![symbol("E", "Class", None, "public", Some(after))]),
+    );
+    let field = FieldChange::new(Field::SupertypeRemoved, format!("extends {before}"), "");
+    let pair = SymbolPair {
+        old: &old,
+        new: &new,
+    };
+    Ruby::safe_in(&field, pair, &change)
+}
+
+#[test]
+fn losing_a_superclass_that_the_new_one_inherits_from_is_safe() {
+    assert!(losing_is_safe("StandardError", "RuntimeError"));
+}
+
+#[test]
+fn losing_a_superclass_that_the_new_one_does_not_inherit_from_is_not_safe() {
+    assert!(!losing_is_safe("RuntimeError", "StandardError"));
+    assert!(!losing_is_safe("StandardError", "Other"));
 }
