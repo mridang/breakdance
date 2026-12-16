@@ -1,7 +1,7 @@
 use super::check::read_side;
 use super::output::{finding_json, finding_text};
 use super::rules::unknown_language;
-use crate::ir::rule::{Finding, Origin, Severity};
+use crate::ir::rule::{Finding, Origin, Precision, Severity};
 use crate::ir::taxonomy::{Code, Facts};
 
 fn finding(file: Option<&str>, line: Option<i64>) -> Finding {
@@ -12,6 +12,7 @@ fn finding(file: Option<&str>, line: Option<i64>) -> Finding {
         file: file.map(str::to_string),
         line,
         side: file.map(|_| Origin::Base),
+        precision: file.map(|_| Precision::own(line)),
         message: "public Function p.f was removed".into(),
         facts: Facts::new(Code::DeclarationRemoved, "function", "f"),
     }
@@ -45,6 +46,26 @@ fn json_names_the_snapshot_the_location_belongs_to() {
     assert_eq!(value["side"], "base");
     let value = finding_json(&finding(None, None));
     assert!(value["side"].is_null());
+}
+
+#[test]
+fn json_names_the_precision_of_a_location_and_leaves_it_out_without_a_file() {
+    let precision = |precision| Finding {
+        precision: Some(precision),
+        ..finding(Some("a.go"), Some(3))
+    };
+    for (given, word) in [
+        (Precision::Exact, "exact"),
+        (Precision::Enclosing, "enclosing"),
+        (Precision::File, "file"),
+    ] {
+        assert_eq!(finding_json(&precision(given))["precision"], word);
+    }
+    let nowhere = Finding {
+        precision: Some(Precision::Exact),
+        ..finding(None, None)
+    };
+    assert!(finding_json(&nowhere).get("precision").is_none());
 }
 
 #[test]

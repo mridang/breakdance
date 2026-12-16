@@ -330,6 +330,14 @@ impl RustPage {
             .map(|(_, location)| location)
     }
 
+    /// Where a field or variant of the page's item is defined, when that is known from the item's
+    /// source link alone: a link whose range is one line holds every member on that line. A longer
+    /// range does not say which of its lines is which member's.
+    pub(crate) fn member_line(&self) -> Option<Location> {
+        let source = Source(self.own("source")?);
+        source.single_line().then(|| self.location())?
+    }
+
     /// The workspace crate whose sources the page's item is defined in, when that is not the
     /// page's own crate: the page is a re-export of another crate's module.
     pub(crate) fn declared_in(&self) -> Option<&str> {
@@ -408,6 +416,13 @@ impl<'a> Source<'a> {
     pub(crate) fn location(self, krate: &str) -> Option<Location> {
         let (declaring, location) = self.located()?;
         (declaring == krate).then_some(location)
+    }
+
+    /// Whether the link's anchor names one line, as `#3` and `#3-3` do.
+    fn single_line(self) -> bool {
+        let anchor = self.0.split_once('#').map_or("", |(_, anchor)| anchor);
+        let (first, last) = anchor.split_once('-').unwrap_or((anchor, anchor));
+        first == last
     }
 
     /// The crate whose sources the link points into, with the file and first line there; none

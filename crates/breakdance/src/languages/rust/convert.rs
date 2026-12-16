@@ -295,7 +295,6 @@ impl<'a> Conversion<'a> {
 
     /// The fields of a struct or union.
     fn fields(page: &RustPage, types: &Types, path: &str) -> Vec<Read> {
-        let location = page.location();
         let fields = page.of("field").into_iter().map(|f| {
             let (name, code) = (f.name("structfield."), f.text("code"));
             let field = Symbol {
@@ -304,7 +303,7 @@ impl<'a> Conversion<'a> {
                 deprecated: f.deprecation(),
                 ..Self::member(path, &format!("{path}.{name}"), Kind::Field, name)
             };
-            Ok(Self::derived(field, location.as_ref()))
+            Ok(Self::held(field, page))
         });
         fields.collect()
     }
@@ -326,11 +325,8 @@ impl<'a> Conversion<'a> {
             });
             fields.collect::<Vec<_>>()
         });
-        let location = page.location();
         let placed = variants.chain(named);
-        placed
-            .map(|s| Ok(Self::derived(s, location.as_ref())))
-            .collect()
+        placed.map(|s| Ok(Self::held(s, page))).collect()
     }
 
     /// One variant: its tuple fields, then itself with its value and its `_` positions.
@@ -604,6 +600,8 @@ impl<'a> Conversion<'a> {
         let texts: Vec<String> = symbol
             .location
             .as_ref()
+            // The attributes above the line of a member held on its item's line are the item's.
+            .filter(|_| !symbol.ext.contains_key("location.held"))
             .and_then(|at| {
                 let source = self.sources.iter().find(|src| src.file() == at.file)?;
                 Some(source.attributes_above(at.line?))
@@ -686,6 +684,18 @@ impl<'a> Conversion<'a> {
             location: Some(location),
             ..symbol
         })
+    }
+
+    /// A field or variant, on the line of the item that holds it when that item's source link
+    /// proves the member is there, and otherwise in the item's file with no line.
+    fn held(symbol: Symbol, page: &RustPage) -> Symbol {
+        match page.member_line() {
+            Some(location) => Ext::new().flag("location.held", true).apply(Symbol {
+                location: Some(location),
+                ..symbol
+            }),
+            None => Self::derived(symbol, page.location().as_ref()),
+        }
     }
 
     /// A supertype of the given relation.

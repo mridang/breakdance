@@ -114,6 +114,7 @@ fn finding(symbol: &str, file: Option<&str>, line: Option<i64>) -> super::super:
         file: file.map(String::from),
         line,
         side: file.map(|_| Origin::Head),
+        precision: None,
         message: "The property p was removed.".into(),
         facts: Facts::new(Code::DeclarationRemoved, "property", "p"),
     }

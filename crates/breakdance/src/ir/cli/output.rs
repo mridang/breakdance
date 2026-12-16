@@ -29,6 +29,9 @@ pub(crate) fn finding_json(f: &Finding) -> serde_json::Value {
     });
     if let Some(map) = object.as_object_mut() {
         map.extend(f.facts.json());
+        if let (Some(_), Some(precision)) = (&f.file, f.precision) {
+            map.insert("precision".into(), precision.as_str().into());
+        }
     }
     object
 }

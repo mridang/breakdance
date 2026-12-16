@@ -168,7 +168,7 @@ fn literals_are_undone_by_their_type() {
 }
 
 /// A source link on a name gives the line, in the file of the top-level type, and a member
-/// without one takes the type's place.
+/// without one takes the type's file, with no line.
 #[test]
 fn a_source_link_gives_the_file_of_the_top_level_type_and_the_line() {
     let linked = r#"<div class="type-signature"><span class="element-name"><a
@@ -190,7 +190,11 @@ fn a_source_link_gives_the_file_of_the_top_level_type_and_the_line() {
     };
     assert_eq!(run.name(), "run");
     assert_eq!(page.member_location(run), (at(9), false));
-    assert_eq!(page.member_location(stop), (at(6), false));
+    let file_only = Location {
+        line: None,
+        ..at(6)
+    };
+    assert_eq!(page.member_location(stop), (file_only, false));
 }
 
 /// Without a source link, the type is placed, with no line, in the file its package and

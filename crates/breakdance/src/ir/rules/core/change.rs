@@ -229,56 +229,96 @@ impl Change {
             .collect()
     }
 
-    /// Where the named symbol is declared, and in which snapshot. A symbol the new snapshot
-    /// declares is placed there: at its own location, else at its nearest ancestor with one, else
-    /// where the old snapshot declared it. A symbol only the old snapshot declares is placed at
-    /// its own location in the old snapshot, else at the file of its nearest located ancestor
-    /// there, and never at the new snapshot, whose ancestor is not where the symbol was. None when
-    /// none of them has a location.
-    /// A Python symbol is never placed at an ancestor.
+    /// Where the named symbol is declared, in which snapshot and how precisely. A symbol the new
+    /// snapshot declares is placed there, and else where the old snapshot declared it. A symbol
+    /// only the old snapshot declares is placed there, and never at the new snapshot, whose
+    /// ancestor is not where the symbol was. None when none of them has a location.
     pub(crate) fn locate(&self, qualified: &str) -> Option<Placement> {
-        // A Python symbol whose page names no file has none: the file of its module or package
-        // is only the layout's guess, and a package re-exports symbols that other files define.
-        let limit = match self.language.as_str() {
-            "python" => 0,
-            _ => self.depth_limit(),
-        };
-        let head = |(file, line)| Placement::new(file, line, Origin::Head);
-        let base = |(file, line)| Placement::new(file, line, Origin::Base);
         if self.new.declares(qualified) {
-            self.new
-                .located(qualified)
-                .or_else(|| Self::ancestor_location(&self.new, &self.new, qualified, limit))
-                .map(head)
-                .or_else(|| self.old.located(qualified).map(base))
+            self.locate_on(Origin::Head, qualified).or_else(|| {
+                let (file, line) = self.old.located(qualified)?;
+                Some(Placement::new(file, line, Origin::Base))
+            })
         } else {
-            self.old
-                .located(qualified)
-                .or_else(|| {
-                    // An ancestor's line is the ancestor's, not the member's, so only its file
-                    // is taken.
-                    Self::ancestor_location(&self.old, &self.old, qualified, limit)
-                        .map(|(file, _)| (file, None))
-                })
-                .map(base)
+            self.locate_on(Origin::Base, qualified)
         }
     }
 
-    /// The location of the nearest ancestor of the named symbol that `side` declares with a
-    /// location, climbing at most `steps` parents. The parents are read from `of`, which is the
-    /// snapshot that declares the symbol.
-    fn ancestor_location(
+    /// Where one snapshot places the named symbol, read from that snapshot alone: at its own file
+    /// and line; at its own file and the line of the type that encloses it in that file; at its
+    /// own file alone; or, with no file of its own, where its nearest located ancestor is placed.
+    /// A Python symbol with no file is placed only at a type, never at a module or package.
+    pub(crate) fn locate_on(&self, origin: Origin, qualified: &str) -> Option<Placement> {
+        let side = match origin {
+            Origin::Head => &self.new,
+            Origin::Base => &self.old,
+        };
+        self.within(side, origin, qualified, self.depth_limit())
+    }
+
+    /// Where `side` places the named symbol, climbing at most `steps` parents.
+    fn within(
+        &self,
         side: &Side,
-        of: &Side,
+        origin: Origin,
         qualified: &str,
         steps: usize,
-    ) -> Option<(String, Option<i64>)> {
-        let parent = of.get(qualified)?.parent()?;
-        if steps == 0 {
-            return None;
+    ) -> Option<Placement> {
+        match side.located(qualified) {
+            Some((file, Some(line))) => Some(Placement::new(file, Some(line), origin)),
+            Some((file, None)) => Some(match Self::enclosing_line(side, qualified, &file, steps) {
+                Some(line) => Placement::new(file, Some(line), origin).enclosing(),
+                None => Placement::new(file, None, origin),
+            }),
+            None => {
+                let parent = side.get(qualified)?.parent()?;
+                if steps == 0 || (self.language == "python" && !Self::is_type(side, parent)) {
+                    return None;
+                }
+                Some(self.within(side, origin, parent, steps - 1)?.enclosing())
+            }
         }
-        side.located(parent)
-            .or_else(|| Self::ancestor_location(side, of, parent, steps - 1))
+    }
+
+    /// The line of the nearest type that encloses the named symbol and is declared, with a line,
+    /// in `file`. The walk ends at a module, namespace or package, whose line is not a type's.
+    fn enclosing_line(side: &Side, qualified: &str, file: &str, steps: usize) -> Option<i64> {
+        let parents = std::iter::successors(side.get(qualified)?.parent(), |name| {
+            side.get(name)?.parent()
+        });
+        parents
+            .take(steps)
+            .take_while(|name| !side.get(name).is_some_and(Self::is_scope))
+            .find_map(|name| match side.located(name) {
+                Some((found, Some(line))) if found == file => Some(line),
+                _ => None,
+            })
+    }
+
+    /// Whether the symbol is a module, namespace or package rather than a type or a member.
+    fn is_scope(symbol: &Symbol) -> bool {
+        [
+            SymbolKind::Package,
+            SymbolKind::Module,
+            SymbolKind::Namespace,
+        ]
+        .into_iter()
+        .any(|kind| symbol.is_kind(kind))
+    }
+
+    /// Whether `side` declares the named symbol as a class or another type that holds members.
+    fn is_type(side: &Side, qualified: &str) -> bool {
+        const TYPES: &[SymbolKind] = &[
+            SymbolKind::Class,
+            SymbolKind::Interface,
+            SymbolKind::Trait,
+            SymbolKind::Protocol,
+            SymbolKind::Struct,
+            SymbolKind::Enum,
+            SymbolKind::Union,
+        ];
+        side.get(qualified)
+            .is_some_and(|symbol| TYPES.iter().any(|kind| symbol.is_kind(*kind)))
     }
 
     /// The most parents an ancestor walk climbs: one per symbol of both snapshots, so a cycle of
