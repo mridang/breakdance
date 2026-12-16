@@ -94,7 +94,7 @@ pub fn unexplained(
 /// documentation lists a declaration under every path that reaches it: a TypeScript entry point
 /// that re-exports a symbol, a subtype that inherits a property, a Rust module that re-exports
 /// another crate's. Such a repeat has the same rule, message, name, file, line and side as the
-/// first finding, so it says nothing new. Other languages keep every finding.
+/// first finding, apart from the path of an owner the message names, so it says nothing new. Other languages keep every finding.
 pub fn distinct(language: &str, findings: Vec<super::rule::Finding>) -> Vec<super::rule::Finding> {
     if !matches!(language, "typescript" | "rust") {
         return findings;
@@ -103,12 +103,19 @@ pub fn distinct(language: &str, findings: Vec<super::rule::Finding>) -> Vec<supe
     findings
         .into_iter()
         .filter(|f| {
+            // A sentence that names the owner spells it with the path that reached it.
+            let message = match f.facts.owner.as_deref() {
+                Some(owner) => f
+                    .message
+                    .replace(owner, owner.rsplit(['.', ':']).next().unwrap_or(owner)),
+                None => f.message.clone(),
+            };
             let key = format!(
                 "{:?}",
                 (
                     f.rule,
                     f.severity,
-                    &f.message,
+                    &message,
                     &f.facts.name,
                     &f.file,
                     f.line,
