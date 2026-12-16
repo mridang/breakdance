@@ -97,3 +97,61 @@ fn a_required_addition_is_still_a_removal() {
     );
     assert_eq!(ObjectDeclarationRemoved::hits(&change).len(), 1);
 }
+
+/// A public `>=` of `Core.Version`, declared at `file` and `line`, marked as inherited when
+/// `inherited` is set.
+fn operator(types: &[&str], inherited: bool, file: Option<&str>, line: Option<i64>) -> Symbol {
+    let row = SymbolRow {
+        id: 1,
+        qualified: "Core.Version.>=(_:_:)".into(),
+        name: ">=".into(),
+        kind: Some("Method".into()),
+        source_kind: "method".into(),
+        visibility: Some("public".into()),
+        internal: false,
+        deprecated: false,
+        parent_id: None,
+        parent_name: Some("Core.Version".into()),
+        value: None,
+        type_text: None,
+        file: file.map(String::from),
+        line,
+    };
+    let params = types
+        .iter()
+        .zip(0..)
+        .map(|(ty, at)| Param::new(at, "_".to_string(), Some(ty.to_string())))
+        .collect();
+    let attributes = BTreeMap::from([("ext.synthesized".to_string(), inherited.to_string())]);
+    let shape = Shape::new(Default::default(), Vec::new(), Vec::new(), attributes);
+    Symbol::new(row, Some(None), false, params).with_shape(shape)
+}
+
+#[test]
+fn an_overload_replaced_by_an_inherited_operator_is_placed_in_the_old_snapshot() {
+    let old = operator(&["Version", "String"], false, Some("V.swift"), Some(115));
+    let change = Change::of(
+        side(vec![old]),
+        side(vec![operator(
+            &["Self", "Self"],
+            true,
+            Some("V.swift"),
+            None,
+        )]),
+    );
+    let hits = ObjectDeclarationRemoved::hits(&change);
+    assert_eq!(hits.len(), 1);
+    for hit in hits {
+        let finding = hit
+            .placed(&change)
+            .into_finding(&ObjectDeclarationRemoved::SPEC);
+        assert_eq!(
+            (
+                finding.file.as_deref(),
+                finding.line,
+                finding.side.map(|s| s.as_str())
+            ),
+            (Some("V.swift"), Some(115), Some("base"))
+        );
+    }
+}

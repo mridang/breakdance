@@ -1,5 +1,6 @@
 //! The removal rule: a public symbol of the old snapshot that is no longer public API.
 
+use super::facts::member::Member;
 use super::prelude::*;
 
 /// OBJECT_DECLARATION_REMOVED catches a public symbol that is gone, or no longer public API, in the
@@ -28,7 +29,12 @@ impl Compare for ObjectDeclarationRemoved {
         change
             .unpublished_without_successors()
             .into_iter()
-            .map(Hit::at)
+            .map(|old| match change.new().get(old.qualified()) {
+                // The new snapshot declares the inherited member under the removed overload's
+                // name, so placing by name would give that member's location.
+                Some(new) if new.is_synthesized() => Hit::at(old).located_at_base(old),
+                _ => Hit::at(old),
+            })
             .collect()
     }
 }
