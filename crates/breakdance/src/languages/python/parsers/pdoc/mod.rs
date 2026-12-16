@@ -15,7 +15,8 @@ use anyhow::{Result, ensure};
 use std::collections::BTreeMap;
 
 /// What pdoc's HTML does not carry, recorded on every symbol read from it. pdoc names no file for
-/// an object, so every symbol is placed by its module's dotted path.
+/// an object, so every symbol is placed by its module's dotted path, on the line the module's
+/// embedded source declares it on.
 const HTML_MISSING: &[&str] = &[
     "decorators",
     "exports",
@@ -36,7 +37,11 @@ pub(in crate::languages::python) fn adapt_html(pages: &[&str]) -> Result<Snapsho
         "no pdoc module pages among the inputs (meta name=\"generator\" content=\"pdoc\")"
     );
     let places = packaged(&modules);
-    let objects = module_tree::objects(modules, &places)?;
+    let mut objects = module_tree::objects(modules, &places)?;
+    let lines: BTreeMap<String, u32> = pages.iter().flat_map(|text| page::lines(text)).collect();
+    for (name, object) in &mut objects {
+        object.number(name, &lines);
+    }
     Ok(Converter::new(&objects).snapshot("pdoc (html)", HTML_MISSING))
 }
 

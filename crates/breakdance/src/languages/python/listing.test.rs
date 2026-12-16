@@ -1,0 +1,94 @@
+use super::*;
+
+/// A listing of `text`, numbered from `first`.
+fn listing(first: u32, text: &str) -> Listing {
+    Listing::new(first, text.lines().map(String::from).collect())
+}
+
+const MODULE: &str = "import os
+
+LIMIT: int = 5
+\"\"\"LIMIT = 9 is what a docstring may say,
+OTHER = 1\"\"\"
+PLAIN=2
+TWICE = 1
+TWICE = 2
+LIMITED = 3
+
+
+@cached
+def run(a):
+    return a
+";
+
+#[test]
+fn a_block_numbered_one_too_high_is_placed_where_its_text_is() {
+    let block = listing(13, "@cached\ndef run(a):\n    return a");
+    let found = listing(1, MODULE).anchored(&block).map(|l| l.first());
+    assert_eq!(found, Some(12));
+}
+
+#[test]
+fn a_block_numbered_correctly_stays_on_its_line() {
+    let block = listing(12, "@cached\ndef run(a):\n    return a");
+    let found = listing(1, MODULE).anchored(&block).map(|l| l.first());
+    assert_eq!(found, Some(12));
+}
+
+#[test]
+fn a_block_whose_text_is_not_at_its_number_has_no_place() {
+    let block = listing(12, "def elsewhere():\n    pass");
+    assert!(listing(1, MODULE).anchored(&block).is_none());
+}
+
+#[test]
+fn a_block_past_the_end_of_the_listing_has_no_place() {
+    let block = listing(900, "def run(a):");
+    assert!(listing(1, MODULE).anchored(&block).is_none());
+}
+
+#[test]
+fn variables_are_found_only_where_one_statement_declares_them() {
+    let cases = [
+        ("LIMIT", 0, Some(3)),
+        ("PLAIN", 0, Some(6)),
+        ("TWICE", 0, None),
+        ("OTHER", 0, None),
+        ("MISSING", 0, None),
+        ("LIMIT", 4, None),
+    ];
+    for (name, indent, line) in cases {
+        assert_eq!(listing(1, MODULE).variable(name, indent), line, "{name}");
+    }
+}
+
+#[test]
+fn a_comparison_is_not_a_declaration() {
+    assert_eq!(listing(1, "x == 1").variable("x", 0), None);
+}
+
+#[test]
+fn a_function_starts_at_its_first_decorator() {
+    let class = "class C:
+    size = 1
+
+    @property
+    @other(
+        1,
+    )
+    def name(self):
+        return 1
+
+    @name.setter
+    def name(self, value):
+        pass
+
+    async def bare (self):
+        pass";
+    let class = listing(20, class);
+    assert_eq!(class.function("name", 4), Some(23));
+    assert_eq!(class.function("bare", 4), Some(34));
+    assert_eq!(class.function("nam", 4), None);
+    assert_eq!(class.variable("size", 4), Some(21));
+    assert_eq!(class.indent(), 0);
+}

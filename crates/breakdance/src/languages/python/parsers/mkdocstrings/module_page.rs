@@ -3,6 +3,7 @@
 
 use super::dialect::PyDialect;
 use crate::base::html::Entry;
+use crate::languages::python::listing::Listing;
 use crate::languages::python::model::{Item, Object, Place, PySig};
 use crate::languages::python::module_tree;
 use anyhow::{Result, ensure};
@@ -37,11 +38,48 @@ impl ModulePages<'_> {
             "no mkdocstrings-python module pages among the inputs (div.doc-object.doc-module)"
         );
         let mut objects = module_tree::objects(modules, &places)?;
+        let listings: BTreeMap<String, Listing> = self
+            .0
+            .iter()
+            .flat_map(|text| PyDialect::read_listings(text))
+            .collect();
+        let mut lines = BTreeMap::new();
+        for (name, object) in &objects {
+            Self::declared(name, object, &listings, &mut lines);
+        }
+        for (name, object) in &mut objects {
+            object.number(name, &lines);
+        }
         let defined = Self::defined(&objects);
         objects
             .values_mut()
             .for_each(|object| Self::without_imports(object, &defined));
         Ok(objects)
+    }
+
+    /// Adds the line of each class attribute and property below `object` that its class's
+    /// numbered source declares. Neither has a source block of its own.
+    fn declared(
+        path: &str,
+        object: &Object,
+        listings: &BTreeMap<String, Listing>,
+        lines: &mut BTreeMap<String, u32>,
+    ) {
+        for (name, member) in &object.members {
+            let at = format!("{path}.{name}");
+            if let Some(body) = listings.get(path) {
+                let indent = body.indent() + 4;
+                let line = match &member.item {
+                    Item::Attribute { .. } => body.variable(name, indent),
+                    Item::Function { .. } if member.has_label("property") => {
+                        body.function(name, indent)
+                    }
+                    _ => None,
+                };
+                lines.extend(line.map(|line| (at.clone(), line)));
+            }
+            Self::declared(&at, member, listings, lines);
+        }
     }
 
     /// The names each file defines: the members of each module, by the file the module is placed

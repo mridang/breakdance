@@ -215,7 +215,7 @@ breakdance import python site
 pdoc <package> -o <dir>
 breakdance import python <dir>
 ```
-Each input is an HTML page that mkdocstrings-python or pdoc 15 renders for each module. The generator is read from the page: pdoc's pages carry its `<meta name="generator" content="pdoc ...">` tag, and any other page is read as mkdocstrings-python's (see `crates/breakdance/src/languages/python/parser.rs`). Pages that hold no module object, such as the site index or pdoc's redirect at the root, are skipped. pdoc names no source file, so its symbols carry no line numbers. The repo has no HTML sample for Python yet.
+Each input is an HTML page that mkdocstrings-python or pdoc 15 renders for each module. The generator is read from the page: pdoc's pages carry its `<meta name="generator" content="pdoc ...">` tag, and any other page is read as mkdocstrings-python's (see `crates/breakdance/src/languages/python/parser.rs`). Pages that hold no module object, such as the site index or pdoc's redirect at the root, are skipped. pdoc names no source file, so the file of a symbol comes from its module's path, and its line from the module source the page embeds (leave pdoc's source view on). mkdocstrings-python names the file and numbers the lines of each class's and function's source block when `show_source` is on and Pygments is installed (`pip install pygments`, which `mkdocs` and `mkdocstrings-python` alone do not pull in); a class attribute or property takes its line from its class's block, and a module variable has no line. A decorated function or class is on the line of its first decorator.
 
 ### Ruby
 ```bash

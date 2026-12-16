@@ -329,3 +329,26 @@ fn a_parameter_annotation_the_heading_gives_is_kept() {
         .params;
     assert_eq!(params[0].annotation.as_deref(), Some("int"));
 }
+
+#[test]
+fn a_class_listing_is_read_in_every_line_number_style() {
+    let code = [
+        r#"<table><tr><td class="linenos"><div class="linenodiv"><pre><span class="normal"> 9</span>
+<span class="normal">10</span></pre></div></td><td><pre><code>class C:
+    size = 1
+</code></pre></td></tr></table>"#,
+        r#"<pre><code><span class="linenos"> 9</span>class C:
+<span class="linenos">10</span>    size = 1
+</code></pre>"#,
+        r#"<pre><code><span class="linenos" data-linenos=" 9 "></span>class C:
+<span class="linenos" data-linenos="10 "></span>    size = 1
+</code></pre>"#,
+    ];
+    for code in code {
+        let page = format!(
+            r#"<div class="doc-object doc-class"><h2 id="m.C">C</h2><div class="doc-contents"><details><summary>Source code in <code>m.py</code></summary><div class="highlight">{code}</div></details></div></div>"#
+        );
+        let listings = PyDialect::read_listings(&page);
+        assert_eq!(listings[0].1.variable("size", 4), Some(10), "{code}");
+    }
+}

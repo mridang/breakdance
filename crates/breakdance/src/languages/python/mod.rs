@@ -13,8 +13,9 @@
 //!   as rendered text. A `self` or `cls` placeholder is put back in front of methods, because the
 //!   renderer drops it; the adapter then drops it.
 //! - Locations: a class's or function's source block (`show_source`, on by default) names its
-//!   file and, when its lines are numbered, its first line. Modules and attributes have no source
-//!   block: a member takes its container's file, and a module the file its dotted path gives
+//!   file and, when its lines are numbered, its first line (Pygments numbers them; a site built
+//!   without it has no lines). Modules and attributes have no source block: a class attribute or
+//!   property takes the line that declares it in its class's numbered block, a member takes its container's file, and a module the file its dotted path gives
 //!   (`a/b.py`, or `a/b/__init__.py` for a top-level module or one holding modules), marked
 //!   `ext["location.derived"]` unless a member's source block names a file ending with it.
 //! - Not in the page (recorded per symbol in `ext.htmlMissing`): decorators (only the labels the
@@ -45,6 +46,8 @@
 mod convert;
 /// The `ext` JSON of a symbol: the single place that builds it.
 mod ext;
+/// Numbered source lines a page prints, and the lines that declare names in them.
+mod listing;
 /// The typed page model the readers and the conversion share.
 mod model;
 /// The module tree the module entries of any generator form, placed under their dotted paths.
