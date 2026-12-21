@@ -79,6 +79,9 @@ impl SwiftChange for Change {
         let mut gone: Vec<&Symbol> = self
             .unpublished_by_name()
             .into_iter()
+            // DocC lists a member the type only inherits, such as the `!=` of `Equatable`, but the
+            // source never declares it, so losing it is not a removal of the type's own API.
+            .filter(|old| !old.is_synthesized())
             .filter(|old| successor_of(self, old).is_none())
             .chain(replaced)
             .collect();
