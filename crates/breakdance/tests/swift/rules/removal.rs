@@ -155,3 +155,35 @@ fn a_removed_operator_overload_is_placed_at_its_old_declaration() {
         [(Some("Sources/Lib/V.swift"), Some(7), Some("base"))]
     );
 }
+
+const EQUATABLE_MODULE: &str =
+    include_str!("../../fixtures/swift/samples/docc_archive/equatable/old/lib.json");
+const EQUATABLE_OLD: &str =
+    include_str!("../../fixtures/swift/samples/docc_archive/equatable/old/outcome.json");
+const EQUATABLE_NOT_EQUAL: &str =
+    include_str!("../../fixtures/swift/samples/docc_archive/equatable/old/not_equal.json");
+const EQUATABLE_NEW: &str =
+    include_str!("../../fixtures/swift/samples/docc_archive/equatable/new/outcome.json");
+
+#[test]
+fn a_type_that_stops_being_equatable_loses_no_member_of_its_own() {
+    let findings = json_findings(
+        &[EQUATABLE_MODULE, EQUATABLE_OLD, EQUATABLE_NOT_EQUAL],
+        &[EQUATABLE_MODULE, EQUATABLE_NEW],
+    );
+    let rows: Vec<(&str, &str)> = findings
+        .iter()
+        .map(|f| (f.rule, f.facts.name.as_str()))
+        .collect();
+    assert_eq!(rows, [("TYPE_SUPERTYPE_REMOVED", "Outcome")]);
+}
+
+#[test]
+fn a_removed_type_does_not_also_report_the_member_it_only_inherited() {
+    let findings = json_findings(
+        &[EQUATABLE_MODULE, EQUATABLE_OLD, EQUATABLE_NOT_EQUAL],
+        &[EQUATABLE_MODULE],
+    );
+    let names: Vec<&str> = findings.iter().map(|f| f.facts.name.as_str()).collect();
+    assert_eq!(names, ["Outcome"]);
+}
