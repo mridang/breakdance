@@ -29,7 +29,7 @@ fn a_variant_whose_explicit_discriminant_changes_value_is_breaking() {
     );
     assert_eq!(
         found[0].message,
-        "The value of the enum_case Y changed from 2 to 3. Programs behave differently."
+        "The value of the variant Y changed from 2 to 3. Programs behave differently."
     );
 }
 

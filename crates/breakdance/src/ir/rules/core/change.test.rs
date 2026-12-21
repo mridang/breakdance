@@ -227,7 +227,7 @@ fn a_member_hit_names_the_container_and_is_located_at_the_member() {
     assert_eq!(finding.symbol, "c::Kind");
     assert_eq!(
         finding.message,
-        "c::Kind has a new enum_case B. Code that matches or builds every member fails."
+        "c::Kind has a new enum member B. Code that matches or builds every member fails."
     );
     assert_eq!(finding.file.as_deref(), Some("c::Kind::B.rs"));
     assert_eq!(finding.line, Some(9));

@@ -4,7 +4,7 @@ use super::change::Change;
 use super::spec::RuleSpec;
 use super::symbol::Symbol;
 use crate::ir::rule::{Finding, Origin, Precision};
-use crate::ir::taxonomy::{Code, Facts, Impact};
+use crate::ir::taxonomy::{Code, Facts, Impact, kind_word};
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
 
@@ -336,15 +336,12 @@ impl Hit {
         facts.parameter = given.parameter;
         facts.before = given.before;
         facts.after = given.after;
-        // The model calls a Java enum constant a case, which no Java reader says.
-        let message = match (given.language.as_str(), facts.kind.as_str()) {
-            ("java", "enum_case") => Facts {
-                kind: "enum constant".into(),
-                ..facts.clone()
-            }
-            .sentence(),
-            _ => facts.sentence(),
-        };
+        // The snapshot's kind words are not the words a developer of the language uses.
+        let message = Facts {
+            kind: kind_word(&given.language, &facts.kind),
+            ..facts.clone()
+        }
+        .sentence();
         Finding {
             rule: spec.id,
             severity: spec.severity,

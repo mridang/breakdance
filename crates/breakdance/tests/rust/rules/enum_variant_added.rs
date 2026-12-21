@@ -32,7 +32,7 @@ fn a_variant_added_to_an_exhaustive_enum_is_breaking() {
     );
     assert_eq!(
         found[0].message,
-        "sample_api::Repr has a new enum_case Z. Code that matches or builds every member fails."
+        "sample_api::Repr has a new variant Z. Code that matches or builds every member fails."
     );
 }
 
