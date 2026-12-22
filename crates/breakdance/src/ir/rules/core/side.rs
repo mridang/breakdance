@@ -260,13 +260,39 @@ impl Side {
             .is_some_and(|names| names.iter().any(|declared| self.key_of(declared) == wanted))
     }
 
-    /// Whether the type `t` satisfies the interface `i`: it has every method `i` requires.
-    /// An interface with no recorded methods is satisfied by any type.
-    pub(crate) fn implements(&self, t: &str, i: &str) -> bool {
-        match self.methods_of(i) {
-            None => true,
-            Some(required) => required.iter().all(|name| self.has_method(t, name)),
+    /// The method names of an interface: its own, and those of every interface it embeds that the
+    /// snapshot declares, through any depth. An embedded interface the snapshot does not declare
+    /// adds no names it can show, so it is left out.
+    pub(crate) fn interface_methods(&self, interface: &str) -> BTreeSet<String> {
+        let mut found = BTreeSet::new();
+        let mut seen = BTreeSet::new();
+        let mut frontier = vec![interface.to_string()];
+        while let Some(name) = frontier.pop() {
+            if !seen.insert(self.key_of(&name).into_owned()) {
+                continue;
+            }
+            if let Some(own) = self.methods_of(&name) {
+                found.extend(own.iter().cloned());
+            }
+            let Some(symbol) = self.get(&name) else {
+                continue;
+            };
+            for embedded in symbol.shape().supertype_names() {
+                if self.get(embedded).is_some_and(Symbol::is_interface) {
+                    frontier.push(embedded.clone());
+                }
+            }
         }
+        found
+    }
+
+    /// Whether the type `t` satisfies the interface `i`: it has every method `i` requires, its
+    /// own and those of the interfaces it embeds. An interface with no recorded methods is
+    /// satisfied by any type.
+    pub(crate) fn implements(&self, t: &str, i: &str) -> bool {
+        self.interface_methods(i)
+            .iter()
+            .all(|name| self.has_method(t, name))
     }
 }
 

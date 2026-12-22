@@ -59,3 +59,8 @@ impl Compare for TypeInterfaceRemoved {
             .collect()
     }
 }
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "type_interface_removed.test.rs"]
+mod tests;
