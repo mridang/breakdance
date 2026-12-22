@@ -1,6 +1,6 @@
 //! Breakage rule `MEMBER_TYPE_CHANGED`.
 
-use super::facts::{Transition, same_under_defaults};
+use super::facts::{Transition, same_member_type};
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 use crate::ir::taxonomy::Code;
@@ -11,7 +11,9 @@ use crate::ir::taxonomy::Code;
 ///
 /// Why it breaks: reads and writes that used the old type no longer type-check.
 ///
-/// Exceptions: changes where either snapshot records no written type.
+/// Exceptions: changes where either snapshot records no written type, and a field whose type only
+/// differs because its container renamed a type parameter in place: `GS<T>(pub T)` that became
+/// `GS<U>(pub U)` keeps the same type.
 pub struct MemberTypeChanged;
 
 impl Compare for MemberTypeChanged {
@@ -29,8 +31,9 @@ impl Compare for MemberTypeChanged {
             .into_iter()
             .filter_map(|p| {
                 let container = p.new.parent().and_then(|name| change.new().get(name));
+                let was = p.old.parent().and_then(|name| change.old().get(name));
                 let (before, after) = (p.old.type_text(), p.new.type_text());
-                if same_under_defaults(container, before.unwrap_or(""), after.unwrap_or("")) {
+                if same_member_type(was, container, before.unwrap_or(""), after.unwrap_or("")) {
                     return None;
                 }
                 Transition::between(None, before, after)
