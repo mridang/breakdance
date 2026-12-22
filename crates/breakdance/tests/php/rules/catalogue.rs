@@ -158,6 +158,12 @@ const EXPECTED: &[Expected] = &[
         &[("before", "int"), ("after", "string")],
     ),
     (
+        "ENUM_BACKING_TYPE_CHANGED",
+        "The type of the enum A changed from string to int. Code that expects string fails.",
+        Code::TypeChanged,
+        &[("before", "string"), ("after", "int")],
+    ),
+    (
         "PROPERTY_VISIBILITY_NARROWED",
         "The property A::p changed from protected to private. Some outside code can no longer use it as before.",
         Code::AccessReduced,

@@ -13,6 +13,7 @@ mod constant_final_added;
 mod constant_value_changed;
 mod constant_visibility_narrowed;
 pub(crate) mod coverage;
+mod enum_backing_type_changed;
 mod function_internal_added;
 mod function_removed;
 mod interface_method_added;
@@ -69,6 +70,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(property_default_changed::PropertyDefaultChanged),
         Box::new(property_scope_changed::PropertyScopeChanged),
         Box::new(property_type_changed::PropertyTypeChanged),
+        Box::new(enum_backing_type_changed::EnumBackingTypeChanged),
         Box::new(property_visibility_narrowed::PropertyVisibilityNarrowed),
         Box::new(method_final_added::MethodFinalAdded),
         Box::new(method_parameter_added::MethodParameterAdded),

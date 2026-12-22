@@ -45,3 +45,13 @@ pub(crate) fn messages(rule: &str, old: Vec<Symbol>, new: Vec<Symbol>) -> Vec<(S
         .map(|f| (f.symbol, f.message))
         .collect()
 }
+
+/// A public enum with the given id, backed by `backing` when it has one.
+pub(crate) fn enumeration(id: &str, backing: Option<&str>) -> Symbol {
+    let mut s = sym(id, Kind::Enum, Vis::Public);
+    if let Some(backing) = backing {
+        s.ext
+            .insert("backingType".into(), serde_json::json!(backing));
+    }
+    s
+}
