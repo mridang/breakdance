@@ -97,6 +97,7 @@ impl TypeScriptChange for Change {
         let new_paths = Paths::of(self.head());
         let old = self.base().public_members(self.head()).into_iter();
         old.filter(|old| !new_paths.has(old.container(), old.name()))
+            .filter(|old| !self.lost_with_parent(old))
             .collect()
     }
 
