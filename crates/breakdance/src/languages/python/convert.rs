@@ -819,6 +819,12 @@ impl Object {
         .into_iter()
         .filter(|(label, _)| self.has_label(label))
         .map(|(_, modifier)| modifier.to_string())
+        .chain(
+            self.labels
+                .iter()
+                .filter_map(|label| label.strip_prefix("overload:"))
+                .map(|text| format!("overload {text}")),
+        )
         .chain(readonly)
         .collect::<BTreeSet<_>>()
         .into_iter()

@@ -14,7 +14,9 @@ pub(crate) struct Python;
 
 impl Coverage for Python {
     /// A type or return type that differs between a property and a method is part of the kind
-    /// change, which is reported on its own, and so is the read-only a method gains by becoming a property. A change in how a parameter is passed is safe when the kind rules of PARAMETER_KIND_CHANGED
+    /// change, which is reported on its own, and so is the read-only a method gains by becoming a
+    /// property. An overload that is added keeps every call that worked, so only a removed one is reported.
+    /// A change in how a parameter is passed is safe when the kind rules of PARAMETER_KIND_CHANGED
     /// allow it and an optional parameter does not become required (PARAMETER_REQUIRED_CHANGED).
     /// Positional-only to `*args` is always safe, and positional or keyword-only to `*args` is safe
     /// once a `**kwargs` sits beside it, so those are not reported here. A field that gains a
@@ -28,6 +30,7 @@ impl Coverage for Python {
             Field::ModifierAdded if pair.source_kind_changed() && field.after() == "readonly" => {
                 true
             }
+            Field::ModifierAdded if field.after().starts_with("overload ") => true,
             Field::Returns => Self::returns_safe(pair),
             Field::Value => field.before().is_empty() && pair.new.is_kind(SymbolKind::Field),
             Field::ParamType(at) => Self::param_widened(pair, *at),
