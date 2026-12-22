@@ -33,6 +33,11 @@ fn symbol(qualified: &str, source_kind: &str, embedded: &[&str]) -> Symbol {
 /// A side of an interface `Combined` that embeds `Sizer` and declares `own`, the interface
 /// `Sizer` with `Size`, and two structs: `Sized` with `Size` and `Plain` with no method.
 fn side(own: &[&str]) -> Side {
+    side_with(own, &["Size"])
+}
+
+/// The same side, where `Sized` has the methods `sized`.
+fn side_with(own: &[&str], sized: &[&str]) -> Side {
     let symbols = vec![
         symbol("Combined", "interface", &["Sizer"]),
         symbol("Sizer", "interface", &[]),
@@ -43,7 +48,7 @@ fn side(own: &[&str]) -> Side {
     let set = |names: &[&str]| names.iter().map(|n| n.to_string()).collect();
     let methods: HashMap<String, BTreeSet<String>> = HashMap::from([
         ("Sizer".to_string(), set(&["Size"])),
-        ("Sized".to_string(), set(&["Size"])),
+        ("Sized".to_string(), set(sized)),
         ("Combined".to_string(), set(own)),
     ]);
     Side::new(symbols, public, methods)
@@ -59,10 +64,23 @@ fn messages(old: Side, new: Side) -> Vec<String> {
 }
 
 #[test]
-fn a_method_added_to_an_interface_that_embeds_another_loses_only_the_types_that_had_it_all() {
+fn a_method_added_to_an_interface_that_embeds_another_loses_no_type_that_did_not_change() {
     let found = messages(side(&[]), side(&["Extra"]));
-    assert_eq!(found.len(), 1, "{found:?}");
-    assert!(found[0].contains("Sized"), "{found:?}");
+    assert!(found.is_empty(), "{found:?}");
+}
+
+#[test]
+fn a_type_that_lost_the_method_of_the_embedded_interface_no_longer_implements_it() {
+    let found = messages(side(&[]), side_with(&[], &[]));
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(found.iter().all(|m| m.contains("Sized")), "{found:?}");
+}
+
+#[test]
+fn a_type_that_lost_a_method_while_the_interface_gained_one_no_longer_implements_it() {
+    let found = messages(side(&[]), side_with(&["Extra"], &[]));
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(found.iter().all(|m| m.contains("Sized")), "{found:?}");
 }
 
 #[test]

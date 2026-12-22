@@ -368,7 +368,7 @@ impl<'a> Conversion<'a> {
     fn type_params(types: &Types<'_>, params: &[Named], scope: &[String]) -> Vec<TypeParam> {
         let param = |p: &Named| TypeParam {
             name: p.name.clone(),
-            bounds: Code(&p.ty)
+            bounds: Code(&Code(&p.ty).one_line())
                 .split('|')
                 .iter()
                 .map(|b| types.read(b, scope))

@@ -45,3 +45,62 @@ fn the_arguments_of_a_receiver_are_its_type_parameters() {
     assert_eq!(arguments("ex.com/m/p.Pair[K, V]"), ["K", "V"]);
     assert!(arguments("ex.com/m/p.Plain").is_empty());
 }
+
+#[test]
+fn the_spellings_of_one_type_read_the_same() {
+    let none = names(&[]);
+    assert_eq!(canonical("interface{}", &none), canonical("any", &none));
+    assert_eq!(canonical("interface {}", &none), "any");
+    assert_eq!(canonical("[]byte", &none), canonical("[]uint8", &none));
+    assert_eq!(canonical("map[string]rune", &none), "map[string]int32");
+}
+
+#[test]
+fn a_qualified_or_type_parameter_name_is_not_a_spelling_of_a_predeclared_type() {
+    assert_eq!(canonical("ex.com/m/p.byte", &names(&[])), "ex.com/m/p.byte");
+    assert_eq!(canonical("rune", &names(&["rune"])), "$0");
+    assert_ne!(
+        canonical("[]byte", &names(&[])),
+        canonical("[]int8", &names(&[]))
+    );
+}
+
+/// A side that declares `m.Alias` as an alias of `int`, and `m.Defined` as a defined type of it.
+fn aliases() -> Side {
+    use crate::ir::rules::core::query::symbol_row::SymbolRow;
+    use crate::ir::rules::core::shape::Shape;
+    use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+    let declared = |name: &str, word: &str| {
+        let row = SymbolRow {
+            id: 1,
+            qualified: format!("m.{name}"),
+            name: name.into(),
+            kind: None,
+            source_kind: "type_alias".into(),
+            visibility: Some("public".into()),
+            internal: false,
+            deprecated: false,
+            parent_id: None,
+            parent_name: None,
+            value: None,
+            type_text: Some("int".into()),
+            file: None,
+            line: None,
+        };
+        let words = BTreeSet::from([word.to_string()]);
+        let shape = Shape::new(words, Vec::new(), Vec::new(), BTreeMap::new());
+        Symbol::new(row, Some(None), false, Vec::new()).with_shape(shape)
+    };
+    let symbols = vec![declared("Alias", "alias"), declared("Defined", "defined")];
+    let public: HashSet<String> = symbols.iter().map(|s| s.qualified().to_string()).collect();
+    Side::new(symbols, public, HashMap::new())
+}
+
+#[test]
+fn an_alias_reads_as_the_type_it_stands_for_and_a_defined_type_does_not() {
+    let side = aliases();
+    assert_eq!(unaliased(&side, "[]m.Alias"), "[]int");
+    assert_eq!(unaliased(&side, "map[string]m.Alias"), "map[string]int");
+    assert_eq!(unaliased(&side, "[]m.Defined"), "[]m.Defined");
+    assert_eq!(unaliased(&side, "<-chan m.Alias"), "<-chan int");
+}
