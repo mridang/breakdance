@@ -1,5 +1,5 @@
 //! Builds the Swift snapshot from the pages. The first page of each key is kept, and each symbol
-//! page gives one symbol under its dotted path: its kind, modifiers and generic parameters from
+//! page gives one symbol under its dotted path: its kind, modifiers (the attributes a caller sees included) and generic parameters from
 //! its declaration, a callable's signature, a property's type, its parent page, its requirement
 //! badge, its supertypes and its location, which a member without a source link takes from its
 //! container's file. The relationships a page starts are kept as symbol-graph records,
@@ -143,6 +143,7 @@ impl<'a> Conversion<'a> {
         let requirement = self.requirement(page);
         let modifiers: Vec<String> = (decl.modifiers().into_iter())
             .chain(callable.iter().flat_map(Callable::modifiers))
+            .chain(decl.leading_attributes())
             .collect();
         let modifiers = (modifiers.iter().enumerate())
             .filter(|(at, m)| !modifiers[..*at].contains(m))

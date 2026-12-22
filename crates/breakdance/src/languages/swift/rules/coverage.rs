@@ -10,7 +10,8 @@ use crate::ir::rules::core::unexplained::{Coverage, Generic};
 
 /// The Swift coverage of the complete comparison. It pairs symbols by qualified name, the way the
 /// named Swift rules pair them, and counts a `final` that is added to a symbol which was not
-/// `open` as safe, as CLASS_FINAL_ADDED and MEMBER_FINAL_ADDED judge it.
+/// `open` as safe, as CLASS_FINAL_ADDED and MEMBER_FINAL_ADDED judge it, and judges the attributes a
+/// declaration gains or loses.
 pub(crate) struct Swift;
 
 impl Coverage for Swift {
@@ -30,9 +31,20 @@ impl Coverage for Swift {
     fn safe(field: &FieldChange, pair: SymbolPair<'_>) -> bool {
         match field.field() {
             Field::ModifierAdded if field.after() == "final" => !pair.old.is_open(),
+            Field::ModifierAdded if field.after().starts_with('@') => {
+                !is_global_actor(field.after())
+            }
+            Field::ModifierRemoved if is_global_actor(field.before()) => true,
             _ => Generic::safe(field, pair),
         }
     }
+}
+
+/// Whether an attribute names a global actor such as `@MainActor`, which a caller must hop to.
+/// Gaining one breaks callers outside the actor, and losing one frees them; any other attribute
+/// that a declaration gains, such as a property wrapper, leaves existing callers working.
+fn is_global_actor(attribute: &str) -> bool {
+    attribute.starts_with('@') && attribute.ends_with("Actor")
 }
 
 /// The unit tests of this module.

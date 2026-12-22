@@ -187,3 +187,28 @@ fn a_get_only_property_writes_a_getter_and_no_setter() {
     assert!(!property(&[("text", " { get nonmutating set }")]).is_get_only());
     assert!(!property(&[]).is_get_only());
 }
+
+#[test]
+/// The attributes before the introducer that a caller sees are kept; compiler hints, underscored
+/// attributes and the attributes of a parameter are not.
+fn leading_attributes_leave_out_compiler_hints() {
+    let d = decl(
+        "swift.method",
+        &[
+            ("attribute", "@MainActor"),
+            ("text", "\n"),
+            ("attribute", "@available"),
+            ("text", "(iOS 15, *)\n"),
+            ("attribute", "@_spi"),
+            ("text", "(X)\n"),
+            ("attribute", "@MainActor"),
+            ("keyword", "func"),
+            ("text", " "),
+            ("identifier", "f"),
+            ("text", "(_ g: "),
+            ("attribute", "@escaping "),
+            ("text", "() -> Void)"),
+        ],
+    );
+    assert_eq!(d.leading_attributes(), ["@MainActor"]);
+}

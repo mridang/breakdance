@@ -1,5 +1,6 @@
 //! Breaking-change rule tests for the Swift adapter, through the public rules and IR APIs.
 
+mod attributes;
 mod conformance;
 mod discardable;
 mod enum_case;

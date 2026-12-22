@@ -10,6 +10,33 @@ use serde_json::{Value, json};
 use std::iter::repeat_n;
 use std::ops::ControlFlow::{Break, Continue};
 
+/// The attributes that do not change how a caller uses a declaration: availability, Objective-C
+/// and linkage hints, inlining and attributes that only guide the compiler.
+const COMPILER_ATTRIBUTES: &[&str] = &[
+    "available",
+    "backDeployed",
+    "discardableResult",
+    "dynamicCallable",
+    "dynamicMemberLookup",
+    "exclusivity",
+    "frozen",
+    "implementation",
+    "inline",
+    "inlinable",
+    "main",
+    "NSApplicationMain",
+    "nonobjc",
+    "objc",
+    "objcMembers",
+    "preconcurrency",
+    "retroactive",
+    "testable",
+    "UIApplicationMain",
+    "unsafe",
+    "usableFromInline",
+    "warn_unqualified_access",
+];
+
 /// A declaration: the kind of the symbol it declares and its tokens.
 pub(crate) struct Decl<'a> {
     /// The `swift.*` kind of the symbol.
@@ -47,6 +74,25 @@ impl<'a> Decl<'a> {
     pub(crate) fn annotations(&self) -> Vec<String> {
         let attributes = self.spellings("attribute").into_iter();
         attributes.map(String::from).collect()
+    }
+
+    /// The attributes written before the introducer that a caller can see: `@MainActor`, or the
+    /// property wrapper of a property. An attribute that only guides the compiler or the linker,
+    /// such as `@available` or `@inlinable`, is left out, and so is one with a leading underscore.
+    pub(crate) fn leading_attributes(&self) -> Vec<String> {
+        let before = &self.tokens[..self.intro().unwrap_or(0)];
+        let written = before.iter().filter(|t| t.kind == "attribute");
+        let names = written.map(|t| t.spelling.trim()).filter(|name| {
+            let bare = name.trim_start_matches('@');
+            !name.starts_with("@_") && !COMPILER_ATTRIBUTES.contains(&bare)
+        });
+        let mut seen: Vec<String> = Vec::new();
+        for name in names {
+            if !seen.iter().any(|s| s == name) {
+                seen.push(name.to_string());
+            }
+        }
+        seen
     }
 
     /// The index of the keyword that introduces the declaration, when one of its kind is there.
