@@ -5,7 +5,10 @@ use crate::ir::rules::core::param::Param;
 use crate::ir::rules::core::query::symbol_row::SymbolRow;
 use crate::ir::rules::core::symbol::Symbol;
 
-fn callable(params: &[(&str, &str)]) -> Symbol {
+/// Parameters as `(name, kind)`, or renames as `(old name, new name)`.
+type Pairs<'a> = &'a [(&'a str, &'a str)];
+
+fn callable(params: Pairs<'_>) -> Symbol {
     let row = SymbolRow {
         id: 1,
         qualified: "f".into(),
@@ -36,7 +39,7 @@ fn callable(params: &[(&str, &str)]) -> Symbol {
 fn a_keyword_is_renamed_only_when_a_new_name_takes_its_position() {
     const KEY: &str = "keyword_only";
     const POS: &str = "positional";
-    let cases: [(&[(&str, &str)], &[(&str, &str)], &[(&str, &str)]); 6] = [
+    let cases: [(Pairs, Pairs, Pairs); 6] = [
         (&[("a", KEY)], &[("b", KEY)], &[("a", "b")]),
         (
             &[("a", KEY), ("c", KEY)],
