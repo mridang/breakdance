@@ -24,7 +24,7 @@ impl Compare for ParameterDefaultChanged {
     fn hits(change: &Change) -> Vec<Hit> {
         change.param_hits(|param| {
             let (from, to) = (param.old.default_text()?, param.new.default_text()?);
-            (from != to).then(|| {
+            (!types::same_default(from, to)).then(|| {
                 param
                     .hit()
                     .parameter(param.new.name())

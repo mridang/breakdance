@@ -62,6 +62,10 @@ pub(crate) trait Member {
     /// conforms need not write it.
     fn has_default(&self) -> bool;
 
+    /// Whether the member sits on a protocol's page without a requirement badge: a protocol
+    /// extension added it, so conforming types need not implement it.
+    fn is_extension_only(&self) -> bool;
+
     /// Whether the member is one the type only inherits from a protocol, which DocC synthesizes a
     /// page for.
     fn is_synthesized(&self) -> bool;
@@ -200,6 +204,10 @@ impl Member for Symbol {
 
     fn has_default(&self) -> bool {
         self.shape().attribute("ext.has_default") == Some("true")
+    }
+
+    fn is_extension_only(&self) -> bool {
+        self.shape().attribute("ext.extension_only") == Some("true")
     }
 
     fn is_synthesized(&self) -> bool {
