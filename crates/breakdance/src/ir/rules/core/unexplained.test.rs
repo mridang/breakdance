@@ -49,10 +49,18 @@ fn side(symbols: Vec<Symbol>) -> Side {
     Side::new(symbols, public, HashMap::new())
 }
 
+/// Names where every reported symbol also explains the members inside it.
+fn all_named(symbols: BTreeSet<&str>) -> Named<'_> {
+    Named {
+        enclosing: symbols.clone(),
+        symbols,
+    }
+}
+
 /// The details of the change hits, as `detail` strings, for two sets of symbols.
 fn changes(old: Vec<Symbol>, new: Vec<Symbol>, reported: &[&str]) -> Vec<String> {
     let change = Change::of(side(old), side(new));
-    let named: BTreeSet<&str> = reported.iter().copied().collect();
+    let named = all_named(reported.iter().copied().collect());
     changed::<Generic>(&change, &named)
         .into_iter()
         .chain(removed::<Generic>(&change, &named))
@@ -208,7 +216,7 @@ fn a_language_can_judge_a_field_change_with_the_whole_change() {
         symbol("Base", "class", None, None),
     ]);
     let change = Change::of(old, new);
-    let named = BTreeSet::new();
+    let named = all_named(BTreeSet::new());
     assert!(changed::<StillDeclared>(&change, &named).is_empty());
     assert_eq!(changed::<Generic>(&change, &named).len(), 1);
 }
@@ -227,9 +235,36 @@ fn a_symbol_reported_under_another_name_the_language_gives_is_left_to_that_rule(
     let old = vec![symbol("pkg.Config#tags", "property", None, Some("string"))];
     let new = vec![symbol("pkg.Config#tags", "property", None, Some("number"))];
     let change = Change::of(side(old), side(new));
-    let named: BTreeSet<&str> = BTreeSet::from(["tags"]);
+    let named = all_named(BTreeSet::from(["tags"]));
     assert!(changed::<BareNames>(&change, &named).is_empty());
     assert_eq!(changed::<Generic>(&change, &named).len(), 1);
+}
+
+/// A coverage that says no rule's finding on a container accounts for the members inside it.
+struct Isolated;
+
+impl Coverage for Isolated {
+    fn explains_members(_rule: &str) -> bool {
+        false
+    }
+}
+
+#[test]
+fn a_member_of_a_container_whose_finding_does_not_explain_members_is_still_reported() {
+    let old = vec![
+        symbol("Config", "interface", None, None),
+        symbol("Config#tags", "property", Some("Config"), Some("string")),
+    ];
+    let new = vec![
+        symbol("Config", "interface", None, None),
+        symbol("Config#tags", "property", Some("Config"), Some("number")),
+    ];
+    let change = Change::of(side(old), side(new));
+    let named = Named {
+        symbols: BTreeSet::from(["Config"]),
+        enclosing: BTreeSet::new(),
+    };
+    assert_eq!(changed::<Isolated>(&change, &named).len(), 1);
 }
 
 #[test]
