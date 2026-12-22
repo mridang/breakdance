@@ -148,3 +148,16 @@ fn a_member_that_narrows_reports_the_old_and_new_access() {
     assert_eq!(facts.after.as_deref(), Some("private"));
     assert_eq!(facts.name, "m");
 }
+
+#[test]
+fn a_method_that_becomes_final_in_a_final_class_is_not_reported() {
+    let old = snapshot(vec![
+        class("p.C", "public", &["final"]),
+        method("p.C#m()", "public", &[]),
+    ]);
+    let new = snapshot(vec![
+        class("p.C", "public", &["final"]),
+        method("p.C#m()", "public", &["final"]),
+    ]);
+    assert!(run(&MethodFinalAdded, &old, &new).is_empty());
+}

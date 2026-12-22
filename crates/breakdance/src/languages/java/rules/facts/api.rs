@@ -187,6 +187,16 @@ impl Api for Change {
         containers
             .filter_map(|new| {
                 let before = self.base().signatures(new.qualified());
+                let now = self.head().signatures(new.qualified());
+                let replaced: HashSet<&str> = self
+                    .base()
+                    .children(new.qualified())
+                    .into_iter()
+                    .filter(|member| {
+                        member.is_kind(SymbolKind::Method) && !now.contains(member.signature())
+                    })
+                    .map(Symbol::name)
+                    .collect();
                 let added = self
                     .head()
                     .children(new.qualified())
@@ -195,6 +205,7 @@ impl Api for Change {
                         member.is_kind(SymbolKind::Method)
                             && member.has_modifier("abstract")
                             && !before.contains(member.signature())
+                            && !replaced.contains(member.name())
                     })?;
                 let old = self.base().get(new.qualified()).unwrap_or(new);
                 Some(Hit::at(old).member(added))

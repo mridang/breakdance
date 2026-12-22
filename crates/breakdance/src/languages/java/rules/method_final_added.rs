@@ -8,7 +8,8 @@ use super::prelude::*;
 /// It breaks users because every subclass that overrides the method stops compiling. A static
 /// method is hidden rather than overridden, and a subclass that declares a static method with the
 /// same signature stops compiling too, because it would hide a final method.
-/// Exceptions: methods that were already final, and private or package-private methods.
+/// Exceptions: methods that were already final, private or package-private methods, and the
+/// methods of a class that was already final, which nothing could override.
 pub struct MethodFinalAdded;
 
 impl Compare for MethodFinalAdded {
@@ -25,6 +26,7 @@ impl Compare for MethodFinalAdded {
         change
             .base()
             .public_symbols()
+            .filter(|container| !container.has_modifier("final"))
             .flat_map(|container| {
                 let name = container.qualified();
                 let after = change.head().members(name).into_iter();

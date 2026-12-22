@@ -143,6 +143,17 @@ impl Coverage for Java {
             {
                 true
             }
+            Field::ModifierAdded
+                if field.after() == "final"
+                    && pair.old.is_kind(SymbolKind::Method)
+                    && pair
+                        .old
+                        .parent()
+                        .and_then(|owner| change.base().get(owner))
+                        .is_some_and(|owner| owner.has_modifier("final")) =>
+            {
+                true
+            }
             Field::TypeParams if compat::generics_loosened(change, pair) => true,
             Field::ParamType(_) => {
                 compat::parameter_accepts(change, pair, field.before(), field.after())
