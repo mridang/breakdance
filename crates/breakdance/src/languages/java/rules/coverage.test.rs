@@ -348,3 +348,58 @@ fn a_value_of_a_constant_that_changes_is_still_breaking() {
     )];
     assert!(!judged(old, new, "p.C.K", Field::Value));
 }
+
+#[test]
+fn a_bound_loosened_to_a_super_wildcard_is_safe() {
+    let old = vec![generic("p.C", &[("T", &["java.lang.Comparable<T>"])])];
+    let new = vec![generic(
+        "p.C",
+        &[("T", &["java.lang.Comparable<? super T>"])],
+    )];
+    assert!(judged(old, new, "p.C", Field::TypeParams));
+}
+
+#[test]
+fn a_bound_tightened_to_a_super_wildcard_is_still_breaking() {
+    let old = vec![generic(
+        "p.C",
+        &[("T", &["java.lang.Comparable<? super T>"])],
+    )];
+    let new = vec![generic("p.C", &[("T", &["java.lang.Comparable<T>"])])];
+    assert!(!judged(old, new, "p.C", Field::TypeParams));
+}
+
+/// The name and the old and new versions of a method whose one parameter changes type.
+fn retyped(before: &str, after: &str) -> (&'static str, Vec<Symbol>, Vec<Symbol>) {
+    let name = "p.C#take(java.util.List)";
+    let old = vec![method_with(name, param("positional", before), &[])];
+    let new = vec![method_with(name, param("positional", after), &[])];
+    (name, old, new)
+}
+
+#[test]
+fn a_parameter_widened_to_an_extends_wildcard_is_safe() {
+    let (name, old, new) = retyped(
+        "java.util.List<java.lang.String>",
+        "java.util.List<? extends java.lang.CharSequence>",
+    );
+    assert!(judged(old, new, name, Field::ParamType(0)));
+}
+
+#[test]
+fn a_parameter_narrowed_from_an_extends_wildcard_is_still_breaking() {
+    let (name, old, new) = retyped(
+        "java.util.List<? extends java.lang.CharSequence>",
+        "java.util.List<java.lang.String>",
+    );
+    assert!(!judged(old, new, name, Field::ParamType(0)));
+}
+
+#[test]
+fn a_parameter_changed_to_an_unrelated_argument_is_still_breaking() {
+    let (name, old, new) = retyped(
+        "java.util.List<java.lang.String>",
+        "java.util.List<java.lang.Integer>",
+    );
+    assert!(!judged(old, new, name, Field::ParamType(0)));
+}

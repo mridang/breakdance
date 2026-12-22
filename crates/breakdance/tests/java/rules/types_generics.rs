@@ -159,6 +159,39 @@ fn swapped_bounds_are_reported() {
     assert_eq!(rows(&old, &new), ["p.B"]);
 }
 
+#[test]
+fn a_bound_loosened_to_a_super_wildcard_is_not_reported() {
+    let comparable = |bound: &'static str| method_of("T", &[bound], "T", "void", "public");
+    let old = comparable("java.lang.Comparable<T>");
+    let new = comparable("java.lang.Comparable<? super T>");
+    assert!(rows(&old, &new).is_empty());
+    assert_eq!(rows(&new, &old), ["p.B#m(T)"]);
+}
+
+fn taking(param: &str) -> Snapshot {
+    let method = with_signature(
+        sym(
+            "p.B#take(java.util.List)",
+            "method",
+            "public",
+            Some("p.B"),
+            &[],
+        ),
+        &[param],
+        Some("void"),
+        &[],
+    );
+    snapshot(vec![sym("p.B", "class", "public", None, &[]), method])
+}
+
+#[test]
+fn a_parameter_widened_to_an_extends_wildcard_is_not_reported() {
+    let narrow = taking("java.util.List<java.lang.String>");
+    let wide = taking("java.util.List<? extends java.lang.CharSequence>");
+    assert!(rows(&narrow, &wide).is_empty());
+    assert_eq!(rows(&wide, &narrow), ["p.B#take(java.util.List)"]);
+}
+
 /// The javadoc page of `demo.Safe` with one generic method whose type parameter is `tp`.
 fn javadoc_page(tp: &str, returns: &str) -> String {
     crate::html_pages::page(
