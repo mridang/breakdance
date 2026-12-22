@@ -24,7 +24,6 @@ fn with_kind(
     value: Option<&str>,
     params: Vec<Param>,
 ) -> Symbol {
-    // The loader maps the source kind to the SCIP kind that `is_kind` reads.
     let scip = match source_kind {
         "constant" => "Constant",
         "field" => "Field",

@@ -73,9 +73,6 @@ pub(crate) fn call_still_resolves(change: &Change, old: &Symbol) -> bool {
         new.name() == old.name()
             && new.params().len() == old.params().len()
             && new.params().iter().zip(old.params()).all(|(n, o)| {
-                // A type parameter renamed in place, such as `<T> f(T)` to `<E> f(E)`, is the
-                // same parameter type, provided nothing else about the method changed: no other
-                // rule pairs the two signatures, so this row is the only one that could say so.
                 (canonical(o.written_type(), &before) == canonical(n.written_type(), &after)
                     && renamed_in_place(old, new, (&before, &after)))
                     || accepts(change, o.written_type(), n.written_type())
