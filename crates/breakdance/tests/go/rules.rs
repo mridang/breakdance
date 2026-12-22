@@ -19,6 +19,7 @@ mod queries;
 mod removed_containers;
 mod snapshots;
 mod symbols;
+mod value_files;
 mod values;
 
 pub use snapshots::*;

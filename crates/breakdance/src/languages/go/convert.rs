@@ -340,7 +340,9 @@ impl<'a> Conversion<'a> {
                 }
             }
         };
-        let location = object.location(self.names.package());
+        let location = object
+            .location(self.names.package())
+            .or_else(|| page.sole_file(self.names.package()));
         let value = Self::derived(value, location.as_ref());
         Ext::new().text("kind", v.kind).apply(value)
     }
