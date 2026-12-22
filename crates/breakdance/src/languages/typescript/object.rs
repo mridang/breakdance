@@ -55,6 +55,30 @@ impl ObjectLiteral {
         members.map(ObjectLiteral)
     }
 
+    /// The key type and the value type of an object literal type that is only an index signature,
+    /// `{ [key: string]: T }`, or none for any other text. A read-only index signature is not one,
+    /// since it does not take the writes the signature of a `Record` does.
+    pub(crate) fn index_signature(text: &str) -> Option<(String, String)> {
+        let t = text.trim();
+        let close = t
+            .starts_with('{')
+            .then(|| Self::BRACKETS.matching_close(t, 0))??;
+        (close + 1 == t.len()).then_some(())?;
+        let body = t[1..close].trim().trim_end_matches([';', ',']).trim_end();
+        let one = Self::BRACKETS.split_top(body, ';').len() == 1
+            && Self::BRACKETS.split_top(body, ',').len() == 1;
+        one.then_some(())?;
+        let key_close = body
+            .starts_with('[')
+            .then(|| Self::BRACKETS.matching_close(body, 0))??;
+        let (_, key) = body[1..key_close].split_once(':')?;
+        let value = body[key_close + 1..].trim_start().strip_prefix(':')?;
+        Some((
+            crate::base::html::collapse_whitespace(key.trim()),
+            crate::base::html::collapse_whitespace(value.trim()),
+        ))
+    }
+
     /// The members, in the order the text gives them.
     pub(crate) fn members(&self) -> &[ObjectMember] {
         &self.0

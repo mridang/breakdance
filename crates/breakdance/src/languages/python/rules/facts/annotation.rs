@@ -11,9 +11,11 @@ pub(crate) struct Annotation<'a> {
 }
 
 impl<'a> Annotation<'a> {
-    /// The change from one annotation text to another, or `None` when the texts are the same.
+    /// The change from one annotation text to another, or `None` when the texts are the same or
+    /// spell the same type, such as `List[int]` and `list[int]`, or `Optional[int]` and
+    /// `int | None`.
     pub(crate) fn between(from: &'a str, to: &'a str) -> Option<Self> {
-        (from != to).then_some(Self { from, to })
+        (from != to && spelled(from) != spelled(to)).then_some(Self { from, to })
     }
 
     /// Whether the new text only widens the old one to `T | None` or `Optional[T]`, which keeps
@@ -199,6 +201,71 @@ fn generalises(wide: &str, narrow: &str) -> bool {
         && narrow
             .iter()
             .all(|n| wide.iter().any(|w| w == n || generalises_one(w, n)))
+}
+
+/// The text with every spelling of one type reduced to one: the standard collections by their
+/// normal names, `Optional[T]` as `T | None`, and the members of every union sorted.
+fn spelled(text: &str) -> String {
+    let mut members: Vec<String> = members(text)
+        .iter()
+        .flat_map(|member| spelled_member(member))
+        .collect();
+    members.sort();
+    members.dedup();
+    members.join("|")
+}
+
+/// The members one union member stands for: those of `T` and `None` for `Optional[T]`, otherwise
+/// the member with its name and the arguments inside its brackets spelled the same way.
+fn spelled_member(member: &str) -> Vec<String> {
+    let bare = member.strip_prefix("typing.").unwrap_or(member);
+    if let Some(inner) = bare
+        .strip_prefix("Optional[")
+        .and_then(|rest| rest.strip_suffix(']'))
+    {
+        return spelled(inner)
+            .split('|')
+            .map(String::from)
+            .chain(std::iter::once("None".to_string()))
+            .collect();
+    }
+    let spelled_name = |name: &str| generic(name).0;
+    let spelled_args = |args: &str| {
+        Brackets::default()
+            .split_top(args, ',')
+            .iter()
+            .map(|arg| spelled_argument(arg))
+            .collect::<Vec<_>>()
+            .join(",")
+    };
+    match member.split_once('[') {
+        Some((name, rest)) => vec![format!(
+            "{}[{}]",
+            spelled_name(name),
+            spelled_args(rest.strip_suffix(']').unwrap_or(rest))
+        )],
+        None => vec![spelled_name(member)],
+    }
+}
+
+/// A type argument spelled the same way as a member, with a list of arguments such as the
+/// parameters of a `Callable` read argument by argument.
+fn spelled_argument(argument: &str) -> String {
+    match argument
+        .strip_prefix('[')
+        .and_then(|rest| rest.strip_suffix(']'))
+    {
+        Some(inner) => format!(
+            "[{}]",
+            Brackets::default()
+                .split_top(inner, ',')
+                .iter()
+                .map(|arg| spelled_argument(arg))
+                .collect::<Vec<_>>()
+                .join(",")
+        ),
+        None => spelled(argument),
+    }
 }
 
 /// The members of a union written as `Union[A, B]` or `A | B`, each with its spaces removed. Any

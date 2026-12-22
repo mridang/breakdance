@@ -75,3 +75,23 @@ fn an_index_signature_is_not_a_named_member() {
 fn an_empty_object_literal_has_no_members() {
     assert!(ObjectLiteral::parse("{}").unwrap().members().is_empty());
 }
+
+#[test]
+fn an_index_signature_reads_as_its_key_and_value_types() {
+    assert_eq!(
+        ObjectLiteral::index_signature("{ [key: string]: number }"),
+        Some(("string".to_string(), "number".to_string()))
+    );
+    assert_eq!(
+        ObjectLiteral::index_signature("{ [i: number]: Array<string>; }"),
+        Some(("number".to_string(), "Array<string>".to_string()))
+    );
+}
+
+#[test]
+fn a_text_that_is_more_than_one_index_signature_is_not_read() {
+    assert!(ObjectLiteral::index_signature("{ readonly [key: string]: number }").is_none());
+    assert!(ObjectLiteral::index_signature("{ [key: string]: number; a: string }").is_none());
+    assert!(ObjectLiteral::index_signature("{ a: string }").is_none());
+    assert!(ObjectLiteral::index_signature("Record<string, number>").is_none());
+}
