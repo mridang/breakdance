@@ -33,3 +33,35 @@ fn an_open_method_that_becomes_final_gives_one_finding_with_its_owner() {
     assert_eq!(finding.facts.name, "fetch");
     assert_eq!(finding.facts.owner.as_deref(), Some("DemoLib.Client"));
 }
+
+/// `class FinalAdded` with the `modifier` tokens before it, as DocC prints a public class.
+fn class_pages(modifier: &[(&str, &str)]) -> Vec<String> {
+    let tail = [
+        ("keyword", "class"),
+        ("text", " "),
+        ("identifier", "FinalAdded"),
+    ];
+    let declaration = crate::common::tokens(&[modifier, &tail[..]].concat());
+    vec![
+        crate::common::lib_module(),
+        crate::common::lib_page(&["FinalAdded"], "Class", &declaration),
+    ]
+}
+
+#[test]
+fn a_public_class_that_becomes_final_gives_one_finding() {
+    let new = [("keyword", "final"), ("text", " ")];
+    let found = crate::common::page_findings(&class_pages(&[]), &class_pages(&new));
+    let rows: Vec<_> = found
+        .iter()
+        .map(|f| (f.rule, f.facts.name.as_str()))
+        .collect();
+    assert_eq!(rows, [("CLASS_FINAL_ADDED", "FinalAdded")]);
+}
+
+#[test]
+fn a_class_that_stays_final_or_stops_being_final_gives_no_finding() {
+    let fin = [("keyword", "final"), ("text", " ")];
+    assert!(crate::common::page_findings(&class_pages(&fin), &class_pages(&fin)).is_empty());
+    assert!(crate::common::page_findings(&class_pages(&fin), &class_pages(&[])).is_empty());
+}

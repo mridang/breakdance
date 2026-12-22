@@ -7,10 +7,11 @@ use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::field::{Field, FieldChange};
 use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::rules::core::unexplained::{Coverage, Generic};
+use crate::ir::vocab::SymbolKind;
 
 /// The Swift coverage of the complete comparison. It pairs symbols by qualified name, the way the
-/// named Swift rules pair them, and counts a `final` that is added to a symbol which was not
-/// `open` as safe, as CLASS_FINAL_ADDED and MEMBER_FINAL_ADDED judge it, and judges the attributes a
+/// named Swift rules pair them, and counts a `final` that is added to a member which was not
+/// `open` as safe, as MEMBER_FINAL_ADDED judges it, but not one added to a class, as CLASS_FINAL_ADDED judges it, and judges the attributes a
 /// declaration gains or loses.
 pub(crate) struct Swift;
 
@@ -25,12 +26,15 @@ impl Coverage for Swift {
         change.unpublished_without_successors()
     }
 
-    /// Only an `open` symbol can be subclassed or overridden outside its module, so gaining
-    /// `final` breaks nothing when the old symbol was not `open`. Every other difference is judged
-    /// by the generic rules.
+    /// Only an `open` member can be overridden outside its module, so gaining `final` breaks
+    /// nothing when the old member was not `open`. A class is different: DocC does not print
+    /// `open`, so a class that becomes final cannot be told from an open one. Every other
+    /// difference is judged by the generic rules.
     fn safe(field: &FieldChange, pair: SymbolPair<'_>) -> bool {
         match field.field() {
-            Field::ModifierAdded if field.after() == "final" => !pair.old.is_open(),
+            Field::ModifierAdded if field.after() == "final" => {
+                !pair.old.is_open() && !pair.new.is_kind(SymbolKind::Class)
+            }
             Field::ModifierAdded if field.after().starts_with('@') => {
                 !is_global_actor(field.after())
             }
