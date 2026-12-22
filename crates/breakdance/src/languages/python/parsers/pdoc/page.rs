@@ -3,7 +3,7 @@
 //! below turn the values it reads into the shared model: a property is a variable pdoc shows under
 //! its `def`, and a member that pdoc gives no signature for is left out.
 
-use crate::base::html::spec::{Field, Member, PageSpec, Read, Record, Section};
+use crate::base::html::spec::{Field, Member, PageSpec, Read, Record, Section, Values};
 use crate::base::html::{Docs, Entry, Node, Page};
 use crate::languages::python::listing::Listing;
 use crate::languages::python::model::{ArgKind, NOT_TOTAL, Parameter, PySig};
@@ -260,105 +260,142 @@ fn frozen(decorators: &[String]) -> bool {
         .any(|decorator| decorator.replace(' ', "").contains("frozen=True"))
 }
 
+/// What every kind of entry shares: its path, its labels and its docs.
+struct Common {
+    path: String,
+    labels: Vec<String>,
+    docs: Option<String>,
+}
+
 /// The entry one member makes, or none when pdoc gives it no signature to read. pdoc shows no
 /// signature for a generated method such as a dataclass's `__init__`, so such a method is not read.
 /// `frozen` marks the attributes of a frozen class's body.
 fn entry(member: &Member, module: &str, frozen_class: bool) -> Option<Entry<PySig>> {
     let values = &member.values;
     let id = values.text("id")?;
-    let path = format!("{module}.{id}");
     let decorators = values.list("decorators");
     let mut labels = labels_of(decorators);
     if values.text("header") == Some("async def") {
         labels.push("async".to_string());
     }
-    let docs = docs_of(values.text("docs"));
-    let entry = match values.text("kind")? {
-        "class" => {
-            let frozen_here = frozen(decorators);
-            if values
-                .text("class_header")
-                .is_some_and(|header| header.contains("total=False"))
-            {
-                labels.push(NOT_TOTAL.to_string());
-            }
-            let bases = values.list("bases").to_vec();
-            let members = member
-                .children
-                .iter()
-                .filter_map(|child| entry(child, module, frozen_here))
-                .collect();
-            Entry {
-                bases,
-                members,
-                docs,
-                ..Entry::new("class", path, labels, PySig::default())
-            }
-        }
-        "function" => {
-            let (mut params, returns) = Callable(values.text("signature")?).split();
-            if path.ends_with(".__init__") {
-                // pdoc shows a constructor with the class's call signature, which has no `self`.
-                params.insert(0, receiver());
-            }
-            Entry {
-                docs,
-                ..Entry::new(
-                    "function",
-                    path,
-                    labels,
-                    PySig {
-                        params,
-                        returns,
-                        ..Default::default()
-                    },
-                )
-            }
-        }
-        _ if values.text("definition") == Some("def") => {
-            let written: Vec<String> = values
-                .text("source_decorators")
-                .map(|text| text.lines().map(String::from).collect())
-                .unwrap_or_default();
-            labels.extend(
-                labels_of(&written)
-                    .into_iter()
-                    .filter(|label| label != "property"),
-            );
-            labels.push("property".to_string());
-            Entry {
-                docs,
-                ..Entry::new(
-                    "function",
-                    path,
-                    labels,
-                    PySig {
-                        returns: annotation(values.text("annotation")),
-                        ..Default::default()
-                    },
-                )
-            }
-        }
-        _ => {
-            if frozen_class {
-                labels.push("frozen".to_string());
-            }
-            Entry {
-                docs,
-                ..Entry::new(
-                    "attribute",
-                    path,
-                    labels,
-                    PySig {
-                        annotation: annotation(values.text("annotation")),
-                        value: values.text("value").map(String::from),
-                        ..Default::default()
-                    },
-                )
-            }
-        }
+    let common = Common {
+        path: format!("{module}.{id}"),
+        labels,
+        docs: docs_of(values.text("docs")),
     };
-    Some(entry)
+    match values.text("kind")? {
+        "class" => Some(class_entry(member, module, common)),
+        "function" => function_entry(values, common),
+        _ if values.text("definition") == Some("def") => Some(property_entry(values, common)),
+        _ => Some(attribute_entry(values, common, frozen_class)),
+    }
+}
+
+/// The entry of a class, with the entries of its members.
+fn class_entry(member: &Member, module: &str, common: Common) -> Entry<PySig> {
+    let Common {
+        path,
+        mut labels,
+        docs,
+    } = common;
+    let values = &member.values;
+    let frozen_here = frozen(values.list("decorators"));
+    if values
+        .text("class_header")
+        .is_some_and(|header| header.contains("total=False"))
+    {
+        labels.push(NOT_TOTAL.to_string());
+    }
+    let bases = values.list("bases").to_vec();
+    let members = member
+        .children
+        .iter()
+        .filter_map(|child| entry(child, module, frozen_here))
+        .collect();
+    Entry {
+        bases,
+        members,
+        docs,
+        ..Entry::new("class", path, labels, PySig::default())
+    }
+}
+
+/// The entry of a function, or none when pdoc shows no signature for it.
+fn function_entry(values: &Values, common: Common) -> Option<Entry<PySig>> {
+    let Common { path, labels, docs } = common;
+    let (mut params, returns) = Callable(values.text("signature")?).split();
+    if path.ends_with(".__init__") {
+        params.insert(0, receiver());
+    }
+    Some(Entry {
+        docs,
+        ..Entry::new(
+            "function",
+            path,
+            labels,
+            PySig {
+                params,
+                returns,
+                ..Default::default()
+            },
+        )
+    })
+}
+
+/// The entry of a property, which pdoc shows as a variable defined with `def`.
+fn property_entry(values: &Values, common: Common) -> Entry<PySig> {
+    let Common {
+        path,
+        mut labels,
+        docs,
+    } = common;
+    let written: Vec<String> = values
+        .text("source_decorators")
+        .map(|text| text.lines().map(String::from).collect())
+        .unwrap_or_default();
+    labels.extend(
+        labels_of(&written)
+            .into_iter()
+            .filter(|label| label != "property"),
+    );
+    labels.push("property".to_string());
+    Entry {
+        docs,
+        ..Entry::new(
+            "function",
+            path,
+            labels,
+            PySig {
+                returns: annotation(values.text("annotation")),
+                ..Default::default()
+            },
+        )
+    }
+}
+
+/// The entry of a variable, marked frozen when its class is.
+fn attribute_entry(values: &Values, common: Common, frozen_class: bool) -> Entry<PySig> {
+    let Common {
+        path,
+        mut labels,
+        docs,
+    } = common;
+    if frozen_class {
+        labels.push("frozen".to_string());
+    }
+    Entry {
+        docs,
+        ..Entry::new(
+            "attribute",
+            path,
+            labels,
+            PySig {
+                annotation: annotation(values.text("annotation")),
+                value: values.text("value").map(String::from),
+                ..Default::default()
+            },
+        )
+    }
 }
 
 /// The implicit `self` a method takes in front of its declared parameters.

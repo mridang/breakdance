@@ -221,6 +221,14 @@ pub(super) struct Converter<'a> {
     index: BTreeMap<String, &'a Object>,
 }
 
+/// What stays the same while the bases of one class are walked.
+#[derive(Clone, Copy)]
+struct Heir<'a> {
+    class_path: &'a str,
+    public: bool,
+    cx: MemberCx,
+}
+
 /// What the inherited-member walk carries from one base to the next: the symbols emitted so far,
 /// the member names the class already has, and the bases already visited.
 struct Walk {
@@ -558,43 +566,28 @@ impl<'a> Converter<'a> {
             seen: node.members.keys().cloned().collect(),
             visited: BTreeSet::from([path.to_string()]),
         };
-        self.inherit(path, node, scope, public, cx, walk, 0).out
+        let heir = Heir {
+            class_path: path,
+            public,
+            cx,
+        };
+        self.inherit(heir, node, scope, walk, 0).out
     }
 
     /// Walks the bases of `node` depth first, in declaration order, emitting their inheritable
     /// members.
-    #[allow(clippy::too_many_arguments)]
-    fn inherit(
-        &self,
-        class_path: &str,
-        node: &Object,
-        scope: &str,
-        public: bool,
-        cx: MemberCx,
-        walk: Walk,
-        depth: u32,
-    ) -> Walk {
+    fn inherit(&self, heir: Heir, node: &Object, scope: &str, walk: Walk, depth: u32) -> Walk {
         if depth > 16 {
             return walk;
         }
         node.item.bases().iter().fold(walk, |walk, bt| {
-            self.inherit_from(class_path, scope, public, cx, bt, walk, depth)
+            self.inherit_from(heir, scope, bt, walk, depth)
         })
     }
 
     /// Emits the inheritable members of one base class that is on the pages and not yet visited,
     /// then walks the bases that base inherits from.
-    #[allow(clippy::too_many_arguments)]
-    fn inherit_from(
-        &self,
-        class_path: &str,
-        scope: &str,
-        public: bool,
-        cx: MemberCx,
-        bt: &str,
-        walk: Walk,
-        depth: u32,
-    ) -> Walk {
+    fn inherit_from(&self, heir: Heir, scope: &str, bt: &str, walk: Walk, depth: u32) -> Walk {
         let Some(resolved) = self.resolve_name(scope, bt) else {
             return walk;
         };
@@ -615,21 +608,18 @@ impl<'a> Converter<'a> {
             ..walk
         };
         let walk = bn.members.iter().fold(walk, |walk, (n, c)| {
-            self.inherit_member(class_path, &bscope, public, cx, &resolved, n, c, walk)
+            self.inherit_member(heir, &bscope, &resolved, n, c, walk)
         });
-        self.inherit(class_path, bn, &bscope, public, cx, walk, depth + 1)
+        self.inherit(heir, bn, &bscope, walk, depth + 1)
     }
 
     /// Emits one member of a base as the class's own, when the class does not have the name, the
     /// member is a public function or attribute, and it is not a private or dunder name other than
     /// `__init__`.
-    #[allow(clippy::too_many_arguments)]
     fn inherit_member(
         &self,
-        class_path: &str,
+        heir: Heir,
         bscope: &str,
-        public: bool,
-        cx: MemberCx,
         resolved: &str,
         n: &str,
         c: &Object,
@@ -645,12 +635,12 @@ impl<'a> Converter<'a> {
             return walk;
         }
         let emitted = Inherited(&format!("{resolved}.{n}")).mark(self.emit_member(
-            &format!("{class_path}.{n}"),
+            &format!("{}.{n}", heir.class_path),
             c,
-            class_path,
+            heir.class_path,
             bscope,
-            public,
-            cx,
+            heir.public,
+            heir.cx,
         ));
         Walk {
             out: walk.out.into_iter().chain(emitted).collect(),
@@ -747,8 +737,6 @@ impl<'a> Converter<'a> {
         } else {
             (declared, value.map(String::from))
         };
-        // A dataclass field with a default is in the class body (class-attribute) and is also set
-        // per instance, so it stays an instance field unless only the class holds it.
         let class_level = cx.in_class()
             && !cx.in_enum()
             && node.has_label("class-attribute")
@@ -810,7 +798,6 @@ impl Object {
     /// The modifier words the labels name, sorted and without repeats. A property with no
     /// `writable` label has no setter, so it is read-only.
     fn modifiers(&self) -> Vec<String> {
-        // A property with no setter is read-only.
         let readonly = (self.has_label("property") && !self.has_label("writable"))
             .then(|| "readonly".to_string());
         [

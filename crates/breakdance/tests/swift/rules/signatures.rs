@@ -49,7 +49,6 @@ impl Func {
             pairs.push(("text", " ".into()));
             pairs.push(("internalParam", (*name).into()));
             pairs.push(("text", ": ".into()));
-            // A type is plain text, which is how DocC writes a compound one.
             pairs.push(("text", (*ty).into()));
         }
         pairs.push(("text", ")".into()));
