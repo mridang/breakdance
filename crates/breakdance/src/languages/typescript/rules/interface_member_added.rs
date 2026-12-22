@@ -21,7 +21,7 @@ impl Compare for InterfaceMemberAdded {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        let (old, new) = (change.old(), change.new());
+        let (old, new) = (change.base(), change.head());
         let old_paths = Paths::of(old);
         let old_interfaces = old.groups_named(|g| g == Group::Interface);
         let new_interfaces = new.groups_named(|g| g == Group::Interface);

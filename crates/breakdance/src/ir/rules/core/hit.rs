@@ -280,7 +280,6 @@ impl Hit {
             self.given.owner = None;
         }
         if self.given.language == "dart" {
-            // A Dart symbol id reads `package:name/file.dart#Owner.member`; a sentence names the owner.
             self.given.owner = self
                 .given
                 .owner
@@ -295,7 +294,6 @@ impl Hit {
         }
         match change.locate(&self.subject) {
             Some(placement) => {
-                // A hit pinned to a member without a location lands on its container.
                 let placement = match self.given.pinned_to {
                     Some(_) => placement.enclosing(),
                     None => placement,
@@ -309,10 +307,9 @@ impl Hit {
                 }
             }
             None => {
-                // A hit with no file still says which commit it is true of.
-                let side = if change.new().declares(&self.subject) {
+                let side = if change.head().declares(&self.subject) {
                     Some(Origin::Head)
-                } else if change.old().declares(&self.subject) || self.file.is_some() {
+                } else if change.base().declares(&self.subject) || self.file.is_some() {
                     Some(Origin::Base)
                 } else {
                     None
@@ -363,7 +360,6 @@ impl Hit {
         facts.parameter = given.parameter;
         facts.before = given.before;
         facts.after = given.after;
-        // The snapshot's kind words are not the words a developer of the language uses.
         let message = Facts {
             kind: kind_word(&given.language, &facts.kind),
             ..facts.clone()

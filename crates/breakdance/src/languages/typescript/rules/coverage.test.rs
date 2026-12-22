@@ -66,8 +66,8 @@ fn change(old: Vec<Symbol>, new: Vec<Symbol>) -> Change {
 fn safety(old: Vec<Symbol>, new: Vec<Symbol>, id: &str) -> Vec<(Field, bool)> {
     let change = change(old, new);
     let pair = SymbolPair {
-        old: named(change.old().symbols(), id),
-        new: named(change.new().symbols(), id),
+        old: named(change.base().symbols(), id),
+        new: named(change.head().symbols(), id),
     };
     let fields = FieldChange::between(pair.old, pair.new);
     fields
@@ -171,7 +171,7 @@ fn a_member_is_known_by_the_path_the_named_rules_report() {
     let tags = public("Config#tags", Kind::Property, Some("Config"), "tags");
     let call = callable("run(string)", "void", &[("text", "string")]);
     let change = change(vec![class, tags, call], Vec::new());
-    let names = |id: &str| TypeScriptCoverage::names(named(change.old().symbols(), id));
+    let names = |id: &str| TypeScriptCoverage::names(named(change.base().symbols(), id));
     assert_eq!(names("Config#tags"), vec!["Config#tags", "Config.tags"]);
     assert_eq!(names("run(string)"), vec!["run(string)", "run"]);
 }

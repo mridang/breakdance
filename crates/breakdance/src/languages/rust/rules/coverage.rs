@@ -107,8 +107,8 @@ impl Rust {
     /// parameters, so a target that only lost the parameter is part of that finding. Every other
     /// change is judged by `safe`.
     fn type_safe(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
-        let container = pair.new.parent().and_then(|name| change.new().get(name));
-        let was = pair.old.parent().and_then(|name| change.old().get(name));
+        let container = pair.new.parent().and_then(|name| change.head().get(name));
+        let was = pair.old.parent().and_then(|name| change.base().get(name));
         if same_member_type(was, container, field.before(), field.after()) {
             return true;
         }

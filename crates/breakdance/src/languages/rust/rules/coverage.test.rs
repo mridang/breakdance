@@ -44,8 +44,8 @@ fn side(symbols: Vec<Symbol>) -> Side {
 /// Whether every field that differs for `run` between the two versions is safe.
 fn all_safe(old: Symbol, new: Symbol) -> bool {
     let change = Change::of(side(vec![old]), side(vec![new]));
-    let before = change.old().get("pkg.run").expect("old symbol");
-    let after = change.new().get("pkg.run").expect("new symbol");
+    let before = change.base().get("pkg.run").expect("old symbol");
+    let after = change.head().get("pkg.run").expect("new symbol");
     let pair = SymbolPair {
         old: before,
         new: after,
@@ -292,8 +292,8 @@ fn item(kind: &str, value: Option<&str>, modifiers: &[&str]) -> Symbol {
 /// The fields of `run` that differ between the two versions and are not safe, in words.
 fn unsafe_fields(old: Symbol, new: Symbol) -> Vec<String> {
     let change = Change::of(side(vec![old]), side(vec![new]));
-    let before = change.old().get("pkg.run").expect("old symbol");
-    let after = change.new().get("pkg.run").expect("new symbol");
+    let before = change.base().get("pkg.run").expect("old symbol");
+    let after = change.head().get("pkg.run").expect("new symbol");
     let pair = SymbolPair {
         old: before,
         new: after,

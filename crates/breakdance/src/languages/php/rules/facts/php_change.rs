@@ -171,7 +171,7 @@ impl<'a> PhpChange<'a> {
         symbol.has_modifier(Modifier::Abstract.as_str())
             || self
                 .change
-                .old()
+                .base()
                 .parent_of(symbol)
                 .is_some_and(|owner| owner.is_kind(SymbolKind::Interface))
     }
@@ -386,7 +386,7 @@ impl<'a> PhpChange<'a> {
     /// class is not reachable from outside, so narrowing it to private breaks nobody.
     fn owner_is_final(self, symbol: &Symbol) -> bool {
         self.change
-            .old()
+            .base()
             .parent_of(symbol)
             .is_some_and(|owner| owner.has_modifier(Modifier::Final.as_str()))
     }

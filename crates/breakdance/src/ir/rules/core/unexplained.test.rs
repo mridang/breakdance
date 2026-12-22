@@ -196,7 +196,7 @@ struct StillDeclared;
 impl Coverage for StillDeclared {
     fn safe_in(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
         let name = field.before().rsplit(' ').next().unwrap_or("");
-        (*field.field() == Field::SupertypeRemoved && change.new().declares(name))
+        (*field.field() == Field::SupertypeRemoved && change.head().declares(name))
             || Generic::safe(field, pair)
     }
 }

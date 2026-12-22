@@ -23,14 +23,14 @@ impl<'a> PyChange<'a> {
     pub(crate) fn of(change: &'a Change) -> Self {
         Self {
             change,
-            containers: Self::containers(change.old(), change.new()),
+            containers: Self::containers(change.base(), change.head()),
         }
     }
 
     /// Whether the old member sits in a class, such as a method or an attribute of a class.
     pub(crate) fn in_class(&self, pair: &MemberPair<'a>) -> bool {
         self.change
-            .old()
+            .base()
             .parent_of(pair.old)
             .is_some_and(|owner| MemberPair::griffe(owner.kind()) == Some("class"))
     }
@@ -38,7 +38,7 @@ impl<'a> PyChange<'a> {
     /// Old public members of shared containers that the new side no longer has. A member of a
     /// class that both sides only re-export is left to the module that defines the class.
     pub(crate) fn removed(&self) -> Vec<&'a Symbol> {
-        let (old, new) = (self.change.old(), self.change.new());
+        let (old, new) = (self.change.base(), self.change.head());
         self.public_members()
             .filter(|member| Self::member(new, member.qualified()).is_none())
             .filter(|member| {
@@ -67,14 +67,14 @@ impl<'a> PyChange<'a> {
     /// Whether both sides of a pair only re-export their object, so the module that defines it is
     /// the one that reports its changes.
     pub(crate) fn mirrored(&self, pair: &MemberPair<'a>) -> bool {
-        Self::reexported(self.change.old(), pair.old)
-            && Self::reexported(self.change.new(), pair.new)
+        Self::reexported(self.change.base(), pair.old)
+            && Self::reexported(self.change.head(), pair.new)
     }
 
     /// Old public members of shared containers that have a new counterpart, both with a Griffe
     /// kind.
     pub(crate) fn pairs(&self) -> Vec<MemberPair<'a>> {
-        let new = self.change.new();
+        let new = self.change.head();
         self.public_members()
             .filter_map(|old| MemberPair::of(old, Self::member(new, old.qualified())?))
             .filter(|pair| !self.mirrored(pair))
@@ -113,10 +113,10 @@ impl<'a> PyChange<'a> {
 
     /// The canonical bases of the old class of a pair that the new class no longer lists.
     pub(crate) fn removed_bases(&self, pair: &MemberPair<'a>) -> Vec<String> {
-        let after = Self::bases(self.change.new(), pair.new);
+        let after = Self::bases(self.change.head(), pair.new);
         let lineage = Lineage::of(self.change, pair.old, pair.new);
         let written = pair.old.shape().related("extends");
-        Self::bases(self.change.old(), pair.old)
+        Self::bases(self.change.base(), pair.old)
             .into_iter()
             .zip(written)
             .filter(|(base, _)| !after.contains(base))
@@ -153,7 +153,7 @@ impl<'a> PyChange<'a> {
 
     /// Public members of the shared containers, on the old side, in snapshot order.
     fn public_members(&self) -> impl Iterator<Item = &'a Symbol> {
-        let old = self.change.old();
+        let old = self.change.base();
         old.symbols().iter().filter(move |member| {
             old.is_public_chain(member) && Self::inside(old, member, &self.containers)
         })

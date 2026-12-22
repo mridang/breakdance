@@ -51,8 +51,8 @@ fn side(symbols: Vec<Symbol>) -> Side {
 /// `name` between the old and the new version. The field must differ, or the check panics.
 fn judged(old: Vec<Symbol>, new: Vec<Symbol>, name: &str, field: Field) -> bool {
     let change = Change::of(side(old), side(new));
-    let before = change.old().get(name).expect("old symbol");
-    let after = change.new().get(name).expect("new symbol");
+    let before = change.base().get(name).expect("old symbol");
+    let after = change.head().get(name).expect("new symbol");
     let found = FieldChange::between(before, after)
         .into_iter()
         .find(|change| *change.field() == field)

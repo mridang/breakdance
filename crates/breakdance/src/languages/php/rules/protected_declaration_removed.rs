@@ -28,7 +28,7 @@ impl Compare for ProtectedDeclarationRemoved {
     fn hits(change: &Change) -> Vec<Hit> {
         let php = PhpChange::of(change);
         change
-            .old()
+            .base()
             .symbols()
             .iter()
             .filter(|symbol| symbol.visibility() == Some(Visibility::Protected))
@@ -36,9 +36,9 @@ impl Compare for ProtectedDeclarationRemoved {
             .filter(|symbol| {
                 symbol
                     .parent()
-                    .is_some_and(|owner| change.new().declares(owner))
+                    .is_some_and(|owner| change.head().declares(owner))
             })
-            .filter(|symbol| !change.new().declares(symbol.qualified()))
+            .filter(|symbol| !change.head().declares(symbol.qualified()))
             .map(Hit::at)
             .collect()
     }

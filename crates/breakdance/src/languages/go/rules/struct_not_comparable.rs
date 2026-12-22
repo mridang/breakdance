@@ -43,9 +43,9 @@ impl Compare for StructNotComparable {
             .into_iter()
             .filter(|pair| pair.old.source_kind() == "struct")
             .filter(|pair| pair.new.source_kind() == "struct")
-            .filter(|pair| first_incomparable(change.old(), pair.old).is_none())
+            .filter(|pair| first_incomparable(change.base(), pair.old).is_none())
             .filter_map(|pair| {
-                first_incomparable(change.new(), pair.new)
+                first_incomparable(change.head(), pair.new)
                     .map(|detail| Hit::about(pair.new, detail).modifier("comparable"))
             })
             .collect()

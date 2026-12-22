@@ -100,8 +100,8 @@ impl<'a> Lineage<'a> {
     /// The lineage seen from the old symbol and the new symbol at the same path.
     pub(crate) fn of(change: &'a Change, old: &'a Symbol, new: &'a Symbol) -> Self {
         Self {
-            old: change.old(),
-            new: change.new(),
+            old: change.base(),
+            new: change.head(),
             old_scope: old,
             new_scope: new,
         }

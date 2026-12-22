@@ -44,9 +44,9 @@ impl Compare for InterfaceMethodAdded {
             .filter(|pair| pair.old.is_interface() && pair.new.is_interface())
             .filter(|pair| !pair.old.has_modifier("sealed"))
             .flat_map(|pair| {
-                let before = change.old().interface_methods(pair.old.qualified());
+                let before = change.base().interface_methods(pair.old.qualified());
                 change
-                    .new()
+                    .head()
                     .interface_methods(pair.new.qualified())
                     .into_iter()
                     .filter(move |name| {

@@ -30,13 +30,13 @@ impl Compare for InterfaceMethodAdded {
     fn hits(change: &Change) -> Vec<Hit> {
         let abstract_class = |symbol: &Symbol| Self::abstract_class(symbol);
         let in_interface = |symbol: &Symbol| {
-            change.new().parent_of(symbol).is_some_and(|owner| {
+            change.head().parent_of(symbol).is_some_and(|owner| {
                 let required = |owner: &Symbol| match owner.is_kind(SymbolKind::Interface) {
                     true => true,
                     false => abstract_class(owner),
                 };
                 required(owner)
-                    && change.old().get(owner.qualified()).is_some_and(|old| {
+                    && change.base().get(owner.qualified()).is_some_and(|old| {
                         old.is_kind(SymbolKind::Interface) == owner.is_kind(SymbolKind::Interface)
                             && required(old)
                     })

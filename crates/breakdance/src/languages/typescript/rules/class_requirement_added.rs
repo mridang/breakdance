@@ -36,7 +36,7 @@ impl Compare for ClassRequirementAdded {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        let (old, new) = (change.old(), change.new());
+        let (old, new) = (change.base(), change.head());
         let old_paths = Paths::of(old);
         let (old_abstract, new_abstract) = (abstract_classes(old), abstract_classes(new));
         let added = new.symbols().iter().filter(|m| {

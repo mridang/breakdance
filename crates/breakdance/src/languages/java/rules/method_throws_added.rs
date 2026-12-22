@@ -84,7 +84,7 @@ impl Rule for MethodThrowsAdded {
                 let old = before.get(name).map_or(&[][..], Vec::as_slice);
                 let new = after.get(name).map_or(&[][..], Vec::as_slice);
                 checked_additions(old, new, |exception| {
-                    supertypes(exception, |name| change.new().ancestors(name))
+                    supertypes(exception, |name| change.head().ancestors(name))
                 })
                 .into_iter()
                 .map(|exception| {

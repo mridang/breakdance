@@ -3,6 +3,7 @@
 
 use super::super::columns::col;
 use super::super::names::{BasePublic, Symbol};
+use super::insert_select;
 use crate::store::db;
 use rusqlite::Connection;
 use sea_query::{
@@ -44,12 +45,11 @@ pub(super) fn base_public(conn: &Connection) -> rusqlite::Result<()> {
         .columns([P::Id])
         .query(anchor)
         .to_owned();
-    let base = Query::insert()
-        .into_table(BasePublic::Table)
-        .columns([BasePublic::Id])
-        .select_from(Query::select().column(P::Id).from(P::Table).to_owned())
-        .expect("columns match")
-        .to_owned();
+    let base = insert_select(
+        BasePublic::Table,
+        [BasePublic::Id],
+        Query::select().column(P::Id).from(P::Table).to_owned(),
+    );
     let base = base.with(WithClause::new().recursive(true).cte(walk).to_owned());
     db::exec(conn, &base)?;
     Ok(())

@@ -19,7 +19,7 @@ impl TypeSupertypeRemoved {
     /// is the constructor's and the field's, not a supertype that went.
     fn is_representation(dart: &DartChange<'_>, pair: SymbolPair<'_>, text: &str) -> bool {
         let extension = DartChange::is_extension_type(pair.old);
-        let constructor = dart.old().get(&format!("{}.new", pair.old.qualified()));
+        let constructor = dart.base().get(&format!("{}.new", pair.old.qualified()));
         extension
             && constructor
                 .and_then(|c| c.params().first())

@@ -32,8 +32,8 @@ impl Compare for EnumDiscriminantsUndefined {
             .pairs(&["enum"])
             .into_iter()
             .filter_map(|p| {
-                let before = Discriminants::of(change.old(), p.old);
-                let after = Discriminants::of(change.new(), p.new);
+                let before = Discriminants::of(change.base(), p.old);
+                let after = Discriminants::of(change.head(), p.new);
                 let causes = after.causes();
                 let values = before.values();
                 let values = if values.is_empty() {

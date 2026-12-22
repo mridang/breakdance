@@ -79,8 +79,8 @@ impl TypeInterfaceRemoved {
     /// interface that gained a method asks more of every type, but a type that kept what the
     /// interface used to ask lost nothing: the added method is reported on the interface.
     fn keeps_old_methods(change: &Change, t: &str, interface: &str) -> bool {
-        let wanted = change.old().interface_methods(interface);
-        wanted.iter().all(|name| change.new().has_method(t, name))
+        let wanted = change.base().interface_methods(interface);
+        wanted.iter().all(|name| change.head().has_method(t, name))
     }
 
     /// Whether two methods take the same parameters, pass them the same way, and return the same
@@ -125,9 +125,9 @@ impl Compare for TypeInterfaceRemoved {
                     .iter()
                     .filter(|interface| {
                         let (t, i) = (pair.old.qualified(), interface.qualified());
-                        change.old().implements(t, i)
-                            && Self::implemented(change.old(), t, i)
-                            && !change.new().implements(t, i)
+                        change.base().implements(t, i)
+                            && Self::implemented(change.base(), t, i)
+                            && !change.head().implements(t, i)
                             && !Self::keeps_old_methods(change, t, i)
                     })
                     .map(|interface| {

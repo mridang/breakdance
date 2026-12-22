@@ -99,8 +99,8 @@ impl Rule for MethodThrowsRemoved {
         let before = thrown_by_symbol(conn, pair.old)?;
         let after = thrown_by_symbol(conn, pair.new)?;
         let declared = |name: &str| {
-            let mut up = change.old().ancestors(name);
-            up.extend(change.new().ancestors(name));
+            let mut up = change.base().ancestors(name);
+            up.extend(change.head().ancestors(name));
             up
         };
         let hits = change

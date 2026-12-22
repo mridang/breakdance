@@ -24,12 +24,12 @@ impl Compare for FunctionRemoved {
 
     fn hits(change: &Change) -> Vec<Hit> {
         change
-            .old()
+            .base()
             .symbols()
             .iter()
             .filter(|symbol| symbol.is_kind(SymbolKind::Function))
             .filter(|symbol| symbol.parent().is_none())
-            .filter(|symbol| !change.new().declares(symbol.qualified()))
+            .filter(|symbol| !change.head().declares(symbol.qualified()))
             .map(Hit::at)
             .collect()
     }

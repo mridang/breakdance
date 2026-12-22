@@ -23,16 +23,16 @@ impl Compare for MethodFinalAdded {
     fn hits(change: &Change) -> Vec<Hit> {
         let mut reported = HashSet::new();
         change
-            .old()
+            .base()
             .public_symbols()
             .flat_map(|container| {
                 let name = container.qualified();
-                let after = change.new().members(name).into_iter();
+                let after = change.head().members(name).into_iter();
                 let finals: HashSet<&str> = after
                     .filter(|now| now.is_kind(SymbolKind::Method) && now.has_modifier("final"))
                     .map(Member::signature)
                     .collect();
-                let before = change.old().members(name).into_iter().filter(|before| {
+                let before = change.base().members(name).into_iter().filter(|before| {
                     before.is_kind(SymbolKind::Method)
                         && before.is_exposed()
                         && !before.has_modifier("final")

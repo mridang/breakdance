@@ -27,14 +27,13 @@ impl<'a> DartChange<'a> {
     }
 
     /// The snapshot before the change.
-    pub(crate) fn old(&self) -> &'a Side {
-        self.change.old()
+    pub(crate) fn base(&self) -> &'a Side {
+        self.change.base()
     }
 
-    /// The snapshot after the change. Named for the side it returns, not a constructor.
-    #[allow(clippy::new_ret_no_self, clippy::wrong_self_convention)]
-    pub(crate) fn new(&self) -> &'a Side {
-        self.change.new()
+    /// The snapshot after the change.
+    pub(crate) fn head(&self) -> &'a Side {
+        self.change.head()
     }
 
     /// The class hierarchy and the names both snapshots know.
@@ -55,8 +54,8 @@ impl<'a> DartChange<'a> {
     /// snapshot by one of its supertypes, such as a mixin the class now applies. The new class
     /// page lists such a member as inherited, so the new snapshot holds it on the supertype.
     pub(crate) fn provided_by_supertype(change: &Change, member: &Symbol) -> bool {
-        let new = change.new();
-        let Some(owner) = change.old().parent_of(member) else {
+        let new = change.head();
+        let Some(owner) = change.base().parent_of(member) else {
             return false;
         };
         let mut pending: Vec<String> = vec![owner.name().to_string()];
@@ -88,7 +87,7 @@ impl<'a> DartChange<'a> {
 
     /// The public symbols of the old snapshot, in qualified-name order.
     pub(crate) fn old_public(&self) -> Vec<&'a Symbol> {
-        let old = self.old();
+        let old = self.base();
         old.symbols_by_name()
             .into_iter()
             .filter(|s| Self::is_public(old, s))
@@ -97,7 +96,7 @@ impl<'a> DartChange<'a> {
 
     /// The symbols that are public in both snapshots, paired by qualified name.
     pub(crate) fn shared(&self) -> Vec<SymbolPair<'a>> {
-        let (old, new) = (self.old(), self.new());
+        let (old, new) = (self.base(), self.head());
         self.change
             .pairs_by_name(|o| Self::is_public(old, o))
             .into_iter()

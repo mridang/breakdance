@@ -33,13 +33,13 @@ impl Java {
         // the row that reports the loss.
         if symbol.is_kind(SymbolKind::Property) {
             let accessor = format!("{}()", symbol.qualified());
-            if change.old().get(&accessor).is_some() {
+            if change.base().get(&accessor).is_some() {
                 return true;
             }
         }
         symbol.parent().is_some_and(|parent| {
             change
-                .new()
+                .head()
                 .members(parent)
                 .into_iter()
                 .any(|member| member.signature() == symbol.signature() && member.is_exposed())
@@ -59,11 +59,11 @@ impl Java {
         matches!(field.field(), Field::Type)
             && pair.old.is_kind(SymbolKind::Property)
             && change
-                .old()
+                .base()
                 .get(&format!("{}()", pair.old.qualified()))
                 .is_some()
             && change
-                .new()
+                .head()
                 .get(&format!("{}()", pair.new.qualified()))
                 .is_some()
     }

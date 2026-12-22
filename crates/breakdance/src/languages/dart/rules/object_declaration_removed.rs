@@ -33,14 +33,14 @@ impl Compare for ObjectDeclarationRemoved {
         let removed = dart.old_public().into_iter().filter(|s| {
             let enum_ctor = s.is_kind(SymbolKind::Constructor)
                 && dart
-                    .old()
+                    .base()
                     .parent_of(s)
                     .is_some_and(|p| p.is_kind(SymbolKind::Enum));
             let with_owner = dart
-                .old()
+                .base()
                 .parent_of(s)
-                .is_some_and(|p| !dart.new().declares(p.qualified()));
-            !dart.new().declares(s.qualified())
+                .is_some_and(|p| !dart.head().declares(p.qualified()));
+            !dart.head().declares(s.qualified())
                 && !with_owner
                 && !Self::OBJECT_MEMBERS.contains(&s.name())
                 && !enum_ctor

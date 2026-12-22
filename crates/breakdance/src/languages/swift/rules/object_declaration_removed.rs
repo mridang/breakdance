@@ -29,7 +29,7 @@ impl Compare for ObjectDeclarationRemoved {
         change
             .unpublished_without_successors()
             .into_iter()
-            .map(|old| match change.new().get(old.qualified()) {
+            .map(|old| match change.head().get(old.qualified()) {
                 // The new snapshot declares the inherited member under the removed overload's
                 // name, so placing by name would give that member's location.
                 Some(new) if new.is_synthesized() => Hit::at(old).located_at_base(old),

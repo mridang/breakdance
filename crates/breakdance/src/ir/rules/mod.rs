@@ -97,7 +97,6 @@ pub fn distinct(language: &str, findings: Vec<super::rule::Finding>) -> Vec<supe
     findings
         .into_iter()
         .filter(|f| {
-            // A sentence that names the owner spells it with the path that reached it.
             let message = match f.facts.owner.as_deref() {
                 Some(owner) => f
                     .message

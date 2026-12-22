@@ -355,11 +355,9 @@ impl Facts {
         let impact = self
             .modifier_entry(&word)
             .map_or(self.impact, |(impact, _)| impact);
-        // A final field stops writes, which hurts the code that uses it.
         let impact = if word == "final" && self.is_storage() {
             Impact::Callers
         } else if word == "unsafe" && self.code == Code::ModifierAdded && self.kind == "trait" {
-            // An unsafe trait is not called: it can only be implemented with an `unsafe impl`.
             Impact::Implementers
         } else {
             impact
@@ -472,12 +470,10 @@ impl Facts {
             }
             code => code.template(),
         };
-        // A constructor is named `constructor`, so the kind and the name would say it twice.
         let template = match self.kind == self.name {
             true => template.replace("{kind} {name}", "{name}"),
             false => template.to_string(),
         };
-        // A kind such as `type_alias` is a word of the snapshot, so a sentence says it in words.
         let kind = self.kind.replace('_', " ");
         let text = |value: &Option<String>| value.clone().unwrap_or_default();
         render(

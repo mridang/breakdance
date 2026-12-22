@@ -47,8 +47,8 @@ impl Compare for MemberTypeChanged {
                     && (pair.type_changed()
                         && !unknown_variable_type(*pair)
                         && !type_params::same(
-                            (change.old(), pair.old, pair.old.written_type()),
-                            (change.new(), pair.new, pair.new.written_type()),
+                            (change.base(), pair.old, pair.old.written_type()),
+                            (change.head(), pair.new, pair.new.written_type()),
                         )
                         || pair.alias_became_defined())
             })

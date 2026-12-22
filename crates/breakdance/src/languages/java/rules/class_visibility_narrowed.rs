@@ -20,9 +20,9 @@ impl Compare for ClassVisibilityNarrowed {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        let old = change.old().public_symbols().filter(|old| old.is_type());
+        let old = change.base().public_symbols().filter(|old| old.is_type());
         let found = old.filter_map(|old| {
-            let new = change.new().get(old.qualified())?;
+            let new = change.head().get(old.qualified())?;
             old.narrows_to(new).then_some(SymbolPair { old, new })
         });
         fill_pairs(found.collect(), |hit, pair| {

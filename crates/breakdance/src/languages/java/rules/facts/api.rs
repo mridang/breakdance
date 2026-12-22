@@ -70,7 +70,7 @@ impl Api for Change {
     fn report<'a>(&'a self, symbols: Vec<&'a Symbol>) -> Vec<Hit> {
         Side::distinct(symbols)
             .into_iter()
-            .map(|symbol| Hit::at(self.old().get(symbol.qualified()).unwrap_or(symbol)))
+            .map(|symbol| Hit::at(self.base().get(symbol.qualified()).unwrap_or(symbol)))
             .collect()
     }
 
@@ -91,13 +91,13 @@ impl Api for Change {
         changed: impl Fn(SymbolPair<'_>) -> bool,
         fill: impl Fn(Hit, SymbolPair<'_>) -> Hit,
     ) -> Vec<Hit> {
-        let found = self.old().symbols().iter().filter(|old| {
+        let found = self.base().symbols().iter().filter(|old| {
             let container = old
                 .parent()
-                .is_some_and(|parent| self.old().is_public(parent));
+                .is_some_and(|parent| self.base().is_public(parent));
             old.is_any(kinds) && old.is_exposed() && container
         });
-        let pairs = found.filter_map(|old| self.new().get(old.qualified()).map(|new| (old, new)));
+        let pairs = found.filter_map(|old| self.head().get(old.qualified()).map(|new| (old, new)));
         let hits = pairs
             .map(|(old, new)| SymbolPair { old, new })
             .filter(|pair| pair.old.shares_kind(pair.new, kinds) && changed(*pair));
@@ -105,14 +105,14 @@ impl Api for Change {
     }
 
     fn lost_constants(&self, fill: impl Fn(Hit, SymbolPair<'_>) -> Hit) -> Vec<Hit> {
-        let found = self.old().symbols().iter().filter(|old| {
+        let found = self.base().symbols().iter().filter(|old| {
             let container = old
                 .parent()
-                .is_some_and(|parent| self.old().is_public(parent));
+                .is_some_and(|parent| self.base().is_public(parent));
             old.is_kind(SymbolKind::Constant) && old.is_exposed() && container
         });
         let lost = found.filter_map(|old| {
-            let new = self.new().get(old.qualified())?;
+            let new = self.head().get(old.qualified())?;
             (!new.is_kind(SymbolKind::Constant)).then_some(SymbolPair { old, new })
         });
         fill_pairs(lost.collect(), fill)
@@ -140,29 +140,29 @@ impl Api for Change {
 
     fn reported_where_declared(&self, member: &Symbol) -> bool {
         member.parent().is_some_and(|parent| {
-            self.old().is_public(parent)
-                && self.new().declares(parent)
-                && !self.new().signatures(parent).contains(member.signature())
+            self.base().is_public(parent)
+                && self.head().declares(parent)
+                && !self.head().signatures(parent).contains(member.signature())
         })
     }
 
     fn removed(&self, keep: impl Fn(&Symbol, bool) -> bool) -> Vec<(&Symbol, &Symbol)> {
-        self.old()
+        self.base()
             .public_symbols()
             // A container that is gone is reported once, as itself, not once for each member.
-            .filter(|container| self.new().declares(container.qualified()))
+            .filter(|container| self.head().declares(container.qualified()))
             // A type that changed kind is reported once, as that: the constructor, `values()`,
             // `valueOf` and constants it no longer has follow from the new kind.
             .filter(|container| {
                 !self
-                    .new()
+                    .head()
                     .get(container.qualified())
                     .is_some_and(|new| container.changed_kind(new))
             })
             .flat_map(|container| {
                 let name = container.qualified();
-                let after = self.new().signatures(name);
-                self.old()
+                let after = self.head().signatures(name);
+                self.base()
                     .members(name)
                     .into_iter()
                     .filter(|member| keep(member, member.parent() == Some(name)))
@@ -181,19 +181,19 @@ impl Api for Change {
     }
 
     fn abstract_methods_added(&self, kind: SymbolKind) -> Vec<Hit> {
-        let containers = self.new().symbols().iter().filter(|new| {
+        let containers = self.head().symbols().iter().filter(|new| {
             let name = new.qualified();
             new.is_kind(kind)
-                && self.new().is_public(name)
-                && self.old().is_public(name)
-                && self.old().get(name).is_some_and(|old| old.is_kind(kind))
+                && self.head().is_public(name)
+                && self.base().is_public(name)
+                && self.base().get(name).is_some_and(|old| old.is_kind(kind))
                 && (kind != SymbolKind::Class || new.has_modifier("abstract"))
         });
         containers
             .filter_map(|new| {
-                let before = self.old().signatures(new.qualified());
+                let before = self.base().signatures(new.qualified());
                 let added = self
-                    .new()
+                    .head()
                     .children(new.qualified())
                     .into_iter()
                     .find(|member| {
@@ -201,7 +201,7 @@ impl Api for Change {
                             && member.has_modifier("abstract")
                             && !before.contains(member.signature())
                     })?;
-                let old = self.old().get(new.qualified()).unwrap_or(new);
+                let old = self.base().get(new.qualified()).unwrap_or(new);
                 Some(Hit::at(old).member(added))
             })
             .collect()

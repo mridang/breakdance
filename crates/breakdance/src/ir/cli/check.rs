@@ -24,36 +24,64 @@ pub(super) fn read_side(reference: &str) -> Result<Snapshot> {
     read::snapshot(&conn, id)
 }
 
-pub(super) fn check(args: &[String]) -> Result<bool> {
-    let mut positional = Vec::new();
-    let mut language: Option<&String> = None;
-    let mut format: Option<&str> = None;
-    let mut repo_files: Option<&String> = None;
-    let mut base_files: Option<&String> = None;
-    let mut reporter_specs: Vec<String> = Vec::new();
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--language" => language = Some(it.next().context("--language needs a name")?),
-            "--format" => {
-                format = Some(it.next().context("--format needs text or json")?.as_str());
+struct CheckArgs<'a> {
+    positional: Vec<String>,
+    language: Option<&'a String>,
+    format: Option<&'a str>,
+    repo_files: Option<&'a String>,
+    base_files: Option<&'a String>,
+    reporter_specs: Vec<String>,
+}
+
+impl<'a> CheckArgs<'a> {
+    fn parse(args: &'a [String]) -> Result<Self> {
+        let mut parsed = CheckArgs {
+            positional: Vec::new(),
+            language: None,
+            format: None,
+            repo_files: None,
+            base_files: None,
+            reporter_specs: Vec::new(),
+        };
+        let mut it = args.iter();
+        while let Some(a) = it.next() {
+            match a.as_str() {
+                "--language" => {
+                    parsed.language = Some(it.next().context("--language needs a name")?);
+                }
+                "--format" => {
+                    parsed.format =
+                        Some(it.next().context("--format needs text or json")?.as_str());
+                }
+                "--reporter" => parsed
+                    .reporter_specs
+                    .push(it.next().context("--reporter needs a name")?.clone()),
+                "--repo-files" => {
+                    parsed.repo_files = Some(it.next().context("--repo-files needs a file")?);
+                }
+                "--repo-files-base" => {
+                    parsed.base_files = Some(it.next().context("--repo-files-base needs a file")?);
+                }
+                "--source-root" => {
+                    it.next().context("--source-root needs a directory")?;
+                }
+                flag if flag.starts_with("--") => bail!("unknown option {flag}\n{USAGE}"),
+                _ => parsed.positional.push(a.clone()),
             }
-            "--reporter" => {
-                reporter_specs.push(it.next().context("--reporter needs a name")?.clone());
-            }
-            "--repo-files" => {
-                repo_files = Some(it.next().context("--repo-files needs a file")?);
-            }
-            "--repo-files-base" => {
-                base_files = Some(it.next().context("--repo-files-base needs a file")?);
-            }
-            "--source-root" => {
-                it.next().context("--source-root needs a directory")?;
-            }
-            flag if flag.starts_with("--") => bail!("unknown option {flag}\n{USAGE}"),
-            _ => positional.push(a.clone()),
         }
+        Ok(parsed)
     }
+}
+
+pub(super) fn check(args: &[String]) -> Result<bool> {
+    let CheckArgs {
+        positional,
+        language,
+        format,
+        repo_files,
+        base_files,
+        reporter_specs,
+    } = CheckArgs::parse(args)?;
     let [old_ref, new_ref] = positional.as_slice() else {
         bail!("ir check needs <old.db>#<snapshot> <new.db>#<snapshot>\n{USAGE}");
     };
@@ -79,7 +107,6 @@ pub(super) fn check(args: &[String]) -> Result<bool> {
             );
         }
     }
-    // A resolved path starts at the repository root, so the source root is not joined again.
     let root = match &repo_files {
         Some(files) => {
             old = base_files.as_ref().unwrap_or(files).resolve(old, &root);

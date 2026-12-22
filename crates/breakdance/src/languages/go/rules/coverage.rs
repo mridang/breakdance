@@ -40,9 +40,9 @@ impl Go {
     /// interface the pages do not show says nothing about what it required.
     fn still_provided(removed: &str, pair: SymbolPair<'_>, change: &Change) -> bool {
         let name = removed.split_once(' ').map_or(removed, |(_, name)| name);
-        let declared = change.old().get(name).is_some_and(Symbol::is_interface);
-        let required = change.old().interface_methods(name);
-        let provided = change.new().interface_methods(pair.new.qualified());
+        let declared = change.base().get(name).is_some_and(Symbol::is_interface);
+        let required = change.base().interface_methods(name);
+        let provided = change.head().interface_methods(pair.new.qualified());
         declared
             && pair.old.is_interface()
             && pair.new.is_interface()
@@ -62,8 +62,8 @@ impl Go {
         let field = format!("{}.{field}", pair.old.qualified());
         pair.old.source_kind() == "struct"
             && pair.new.source_kind() == "struct"
-            && change.old().is_public(&field)
-            && !change.new().declares(&field)
+            && change.base().is_public(&field)
+            && !change.head().declares(&field)
     }
 }
 
@@ -102,7 +102,7 @@ impl Coverage for Go {
     /// A rename of the type parameters leaves every caller working: the types and the type
     /// parameters are the same once each name is replaced by its position.
     fn safe_in(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
-        let (old, new) = ((change.old(), pair.old), (change.new(), pair.new));
+        let (old, new) = ((change.base(), pair.old), (change.head(), pair.new));
         let same = |before: &str, after: &str| {
             type_params::same((old.0, old.1, before), (new.0, new.1, after))
         };

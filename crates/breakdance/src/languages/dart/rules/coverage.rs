@@ -101,9 +101,9 @@ impl Dart {
         let owners = [
             Some(pair.old).zip(Some(pair.new)),
             change
-                .old()
+                .base()
                 .parent_of(pair.old)
-                .zip(change.new().parent_of(pair.new)),
+                .zip(change.head().parent_of(pair.new)),
         ];
         owners
             .into_iter()
@@ -131,14 +131,14 @@ impl Dart {
     /// Whether the field is the representation of an extension type whose constructor parameter
     /// changed type: the constructor's own finding says it.
     fn representation_told_by_constructor(pair: SymbolPair<'_>, change: &Change) -> bool {
-        let Some(owner) = change.new().parent_of(pair.new) else {
+        let Some(owner) = change.head().parent_of(pair.new) else {
             return false;
         };
         if !DartChange::is_extension_type(owner) {
             return false;
         }
         let name = format!("{}.new", owner.qualified());
-        let (Some(old), Some(new)) = (change.old().get(&name), change.new().get(&name)) else {
+        let (Some(old), Some(new)) = (change.base().get(&name), change.head().get(&name)) else {
             return false;
         };
         match (old.params().first(), new.params().first()) {
@@ -225,7 +225,7 @@ impl Dart {
             return false;
         };
         let setter_name = format!("{}=", pair.new.qualified());
-        let Some(setter) = change.new().get(&setter_name) else {
+        let Some(setter) = change.head().get(&setter_name) else {
             return false;
         };
         let read = pair.new.returns().unwrap_or(pair.new.written_type());

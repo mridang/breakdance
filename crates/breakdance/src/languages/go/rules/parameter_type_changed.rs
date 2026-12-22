@@ -74,8 +74,8 @@ impl ParameterTypeChanged {
     ) -> Option<Hit> {
         let symbol: &Symbol = pair.new;
         let renamed = type_params::same(
-            (change.old(), pair.old, param.written_type()),
-            (change.new(), pair.new, counterpart.written_type()),
+            (change.base(), pair.old, param.written_type()),
+            (change.head(), pair.new, counterpart.written_type()),
         );
         let value_only = param.kind() == counterpart.kind()
             && FunctionValueTypeChanged::argument(

@@ -55,8 +55,8 @@ fn lineage_is(old: Vec<Model>, new: Vec<Model>, check: impl Fn(&Lineage<'_>) -> 
     let new = load(&mut conn, &snapshot(new)).unwrap();
     let change = Change::load(&conn, SnapshotPair { old, new }).unwrap();
     let (old_f, new_f) = (
-        change.old().get("pkg.f").unwrap(),
-        change.new().get("pkg.f").unwrap(),
+        change.base().get("pkg.f").unwrap(),
+        change.head().get("pkg.f").unwrap(),
     );
     check(&Lineage::of(&change, old_f, new_f))
 }
@@ -125,8 +125,8 @@ fn a_base_is_kept_when_the_new_class_lists_a_subclass_of_it() {
     );
     let change = Change::load(&conn, SnapshotPair { old: o, new: n }).unwrap();
     let (old_c, new_c) = (
-        change.old().get("pkg.C").unwrap(),
-        change.new().get("pkg.C").unwrap(),
+        change.base().get("pkg.C").unwrap(),
+        change.head().get("pkg.C").unwrap(),
     );
     let lineage = Lineage::of(&change, old_c, new_c);
     assert!(lineage.kept("Exception"));

@@ -30,8 +30,8 @@ impl Compare for MemberTypeChanged {
             .pairs(&["field", "constant", "variable"])
             .into_iter()
             .filter_map(|p| {
-                let container = p.new.parent().and_then(|name| change.new().get(name));
-                let was = p.old.parent().and_then(|name| change.old().get(name));
+                let container = p.new.parent().and_then(|name| change.head().get(name));
+                let was = p.old.parent().and_then(|name| change.base().get(name));
                 let (before, after) = (p.old.type_text(), p.new.type_text());
                 if same_member_type(was, container, before.unwrap_or(""), after.unwrap_or("")) {
                     return None;

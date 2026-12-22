@@ -60,8 +60,8 @@ fn side(symbols: Vec<Symbol>) -> Side {
 /// `name` between the old and new versions as safe. The field must differ, or the check panics.
 fn judged(old: Vec<Symbol>, new: Vec<Symbol>, name: &str, field: Field) -> bool {
     let change = Change::of(side(old), side(new));
-    let before = change.old().get(name).expect("old symbol");
-    let after = change.new().get(name).expect("new symbol");
+    let before = change.base().get(name).expect("old symbol");
+    let after = change.head().get(name).expect("new symbol");
     let found = FieldChange::between(before, after)
         .into_iter()
         .find(|change| *change.field() == field)
@@ -237,8 +237,8 @@ fn member(
 /// Whether every field that differs for the symbol `name` is judged safe.
 fn every_change_safe(old: Vec<Symbol>, new: Vec<Symbol>, name: &str) -> bool {
     let change = Change::of(side(old), side(new));
-    let before = change.old().get(name).expect("old symbol");
-    let after = change.new().get(name).expect("new symbol");
+    let before = change.base().get(name).expect("old symbol");
+    let after = change.head().get(name).expect("new symbol");
     let pair = SymbolPair {
         old: before,
         new: after,
@@ -616,8 +616,8 @@ fn a_getter_that_becomes_a_method_is_told_by_the_lost_get_alone() {
     )];
     let new = vec![member("p.A.size", "method", None, Some("int"), &[])];
     let change = Change::of(side(old), side(new));
-    let before = change.old().get("p.A.size").expect("old symbol");
-    let after = change.new().get("p.A.size").expect("new symbol");
+    let before = change.base().get("p.A.size").expect("old symbol");
+    let after = change.head().get("p.A.size").expect("new symbol");
     let pair = SymbolPair {
         old: before,
         new: after,

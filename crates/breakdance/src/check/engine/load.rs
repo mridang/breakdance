@@ -19,13 +19,15 @@ pub(super) fn load(snapshot: &Snapshot, policy: &Policy) -> Result<Connection> {
     for (s, marked) in snapshot.symbols.iter().zip(&marked) {
         schema::insert_symbol(
             &tx,
-            &s.id,
-            enum_text(&s.kind)?,
-            &s.name,
-            enum_text(&s.visibility)?,
-            is_internal(s, &rules),
-            *marked,
-            s.parent.as_deref(),
+            schema::SymbolRow {
+                id: &s.id,
+                kind: enum_text(&s.kind)?,
+                name: &s.name,
+                visibility: enum_text(&s.visibility)?,
+                internal: is_internal(s, &rules),
+                marked: *marked,
+                parent: s.parent.as_deref(),
+            },
         )?;
     }
     let edges = Edges { tx: &tx, policy };
