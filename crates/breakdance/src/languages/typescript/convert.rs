@@ -566,7 +566,13 @@ impl<'a> Conversion<'a> {
         outer: &Scope,
     ) -> Option<Symbol> {
         let params = sig.params.as_ref()?;
-        let type_params = sig.type_params();
+        // A constructor cannot declare type parameters: TypeDoc prints the class's own after
+        // `new`, and the class symbol already carries them.
+        let type_params = if placed.kind == Kind::Constructor {
+            Vec::new()
+        } else {
+            sig.type_params()
+        };
         let scope = outer.extended(&type_params);
         let params = params.iter().map(|p| {
             let default = slot.and_then(|s| s.default_of(&p.name));
