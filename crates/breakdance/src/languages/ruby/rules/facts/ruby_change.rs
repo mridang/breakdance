@@ -3,9 +3,11 @@
 //! that went away or moved between the instance and the singleton scope.
 
 use super::member::{CALLABLE, MEMBERS, Member};
+use super::params::Takes;
 use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::vocab::{ParamKind, SymbolKind};
 
 /// Longest superclass chain followed when looking for an inherited method.
 const MAX_ANCESTORS: usize = 64;
@@ -114,14 +116,16 @@ impl<'a> RubyChange<'a> {
             .change(from, to)
     }
 
-    /// A hit at each public symbol of the old snapshot, in load order, that the new snapshot no
-    /// longer declares and that is not still reachable there.
+    /// A hit at each public or protected symbol of the old snapshot, in load order, that the new
+    /// snapshot no longer declares and that is not still reachable there. A protected member is
+    /// part of the API of every subclass, and a documentation run that hides private members shows
+    /// a protected member made private as one that is gone.
     pub(crate) fn removed(self) -> Vec<Hit> {
         let (old, new) = (self.change.old(), self.change.new());
         let gone = old
             .symbols()
             .iter()
-            .filter(|s| s.is_public() && !new.declares(s.qualified()));
+            .filter(|s| (s.is_public() || s.is_protected()) && !new.declares(s.qualified()));
         gone.filter(|s| !old.get(s.qualified()).is_some_and(|m| self.is_moved(m)))
             .map(Hit::at)
             .collect()
@@ -143,7 +147,7 @@ impl<'a> RubyChange<'a> {
         let inherited = member.is_any(&MEMBERS)
             && member
                 .parent()
-                .is_some_and(|parent| self.provided_by(member, parent, 0));
+                .is_some_and(|parent| self.provided_by(member, parent, &mut Vec::new()));
         inherited || self.scope_twin(member).is_some()
     }
 
@@ -187,19 +191,104 @@ impl<'a> RubyChange<'a> {
             .any(|name| name.trim_start_matches("::") == ancestor.trim_start_matches("::"))
     }
 
-    /// Whether an ancestor of `class` in the new snapshot, found through the recorded superclasses,
-    /// still defines a member of this name that is not private.
-    fn provided_by(self, member: &Symbol, class: &str, depth: usize) -> bool {
+    /// Whether `class` in the new snapshot, or an ancestor of it, still provides the member: through
+    /// a superclass, through a module the class or an ancestor includes (for an instance member),
+    /// or through a module it extends (for a singleton member). A module's own included modules
+    /// count too.
+    fn provided_by(self, member: &Symbol, class: &str, seen: &mut Vec<String>) -> bool {
         let new = self.change.new();
-        let ancestor = (depth < MAX_ANCESTORS)
-            .then(|| new.get(class)?.superclass())
-            .flatten();
-        let Some((sep, sup)) = member.separator().zip(ancestor) else {
+        let Some(sep) = member.separator() else {
             return false;
         };
-        let candidate = format!("{sup}{sep}{}", member.name());
-        new.get(&candidate).is_some_and(|found| !found.is_private())
-            || self.provided_by(member, &sup, depth + 1)
+        if seen.len() >= MAX_ANCESTORS || seen.iter().any(|done| done == class) {
+            return false;
+        }
+        seen.push(class.to_string());
+        let Some(owner) = new.get(class) else {
+            return false;
+        };
+        let superclass = owner.superclass();
+        let relation = if sep == "#" { "includes" } else { "extends" };
+        let modules: Vec<String> = owner
+            .shape()
+            .supertypes()
+            .iter()
+            .filter(|(r, text)| r == relation && superclass.as_deref() != Some(text.as_str()))
+            .map(|(_, text)| text.clone())
+            .collect();
+        let via_module = modules
+            .iter()
+            .any(|module| self.module_provides(member, module, seen));
+        via_module
+            || superclass.is_some_and(|sup| {
+                let candidate = format!("{sup}{sep}{}", member.name());
+                new.get(&candidate)
+                    .is_some_and(|found| Self::substitutes(member, found))
+                    || self.provided_by(member, &sup, seen)
+            })
+    }
+
+    /// Whether the module, or a module it includes, defines the member as an instance method of its
+    /// own. A module's instance methods are what an including class has and what an extending
+    /// class gets as singleton methods.
+    fn module_provides(self, member: &Symbol, module: &str, seen: &mut Vec<String>) -> bool {
+        let new = self.change.new();
+        if seen.len() >= MAX_ANCESTORS || seen.iter().any(|done| done == module) {
+            return false;
+        }
+        seen.push(module.to_string());
+        let candidate = format!("{module}#{}", member.name());
+        if new
+            .get(&candidate)
+            .is_some_and(|found| Self::substitutes(member, found))
+        {
+            return true;
+        }
+        let included: Vec<String> = new.get(module).map_or_else(Vec::new, |symbol| {
+            symbol
+                .shape()
+                .supertypes()
+                .iter()
+                .filter(|(relation, _)| relation == "includes")
+                .map(|(_, text)| text.clone())
+                .collect()
+        });
+        included
+            .iter()
+            .any(|inner| self.module_provides(member, inner, seen))
+    }
+
+    /// Whether `found`, which the new snapshot declares, can stand in for the old `member`: it is
+    /// at least as visible, asks for no parameter the old one did not take, and keeps a property's
+    /// writer. A provider that narrows the member or asks for more is a change in its own right,
+    /// not a move.
+    fn substitutes(member: &Symbol, found: &Symbol) -> bool {
+        let visible = match (member.rank(), found.rank()) {
+            (Some(before), Some(after)) => after >= before,
+            _ => !found.is_private(),
+        };
+        let writer =
+            !(member.is_kind(SymbolKind::Property) && !member.is_readonly() && found.is_readonly());
+        visible && writer && Self::asks_no_more(member, found)
+    }
+
+    /// Whether every parameter `found` requires is one `member` took the same way: a positional
+    /// one at the same place, or a keyword one of the same name.
+    fn asks_no_more(member: &Symbol, found: &Symbol) -> bool {
+        let positional = [ParamKind::PositionalOnly, ParamKind::PositionalOrKeyword];
+        let required = |symbol: &Symbol, kinds: &[ParamKind]| {
+            symbol
+                .passed_as(kinds)
+                .into_iter()
+                .filter(|p| !p.is_optional())
+                .count()
+        };
+        let keywords = found.passed_as(&[ParamKind::KeywordOnly]);
+        let keywords_ok = keywords
+            .iter()
+            .filter(|p| !p.is_optional())
+            .all(|p| member.param_named(p.name()).is_some());
+        required(found, &positional) <= member.passed_as(&positional).len() && keywords_ok
     }
 
     /// The member of the other scope with the same name: `A#m` for `A.m` and `A.m` for `A#m`. Ruby

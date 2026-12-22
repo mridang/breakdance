@@ -132,3 +132,220 @@ fn a_call_seq_method_that_loses_a_parameter_is_still_reported() {
     .unwrap();
     assert_eq!(run("PARAMETER_DECLARATION_REMOVED", &old, &new).len(), 1);
 }
+
+/// The old `Host` with a `moves` method of `old_vis`, and the new `Host` that includes `Mixin`, with
+/// `Mixin` and the symbol `new` and the symbols `extra`.
+fn mixed_in(old_vis: ModelVisibility, new: Symbol, extra: Vec<Symbol>) -> (Snapshot, Snapshot) {
+    let old = snapshot(vec![
+        class("Host", None),
+        method("Host", "moves", old_vis, vec![]),
+    ]);
+    let mut symbols = vec![
+        related(class("Host", None), "includes", "Mixin"),
+        module("Mixin"),
+        new,
+    ];
+    symbols.extend(extra);
+    (old, snapshot(symbols))
+}
+
+#[test]
+fn a_method_moved_to_an_included_module_is_not_a_removal() {
+    let moved = method("Mixin", "moves", ModelVisibility::Public, vec![]);
+    let (old, new) = mixed_in(ModelVisibility::Public, moved, vec![]);
+    assert!(run("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty());
+}
+
+#[test]
+fn a_method_moved_to_a_module_an_included_module_includes_is_not_a_removal() {
+    let old = snapshot(vec![
+        class("Host", None),
+        method("Host", "moves", ModelVisibility::Public, vec![]),
+    ]);
+    let new = snapshot(vec![
+        related(class("Host", None), "includes", "Outer"),
+        related(module("Outer"), "includes", "Inner"),
+        module("Inner"),
+        method("Inner", "moves", ModelVisibility::Public, vec![]),
+    ]);
+    assert!(run("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty());
+}
+
+#[test]
+fn a_method_moved_to_a_module_the_superclass_includes_is_not_a_removal() {
+    let old = snapshot(vec![
+        class("Host", None),
+        method("Host", "moves", ModelVisibility::Public, vec![]),
+    ]);
+    let new = snapshot(vec![
+        class("Host", Some("Base")),
+        related(class("Base", None), "includes", "Mixin"),
+        module("Mixin"),
+        method("Mixin", "moves", ModelVisibility::Public, vec![]),
+    ]);
+    assert!(run("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty());
+}
+
+#[test]
+fn a_method_the_included_module_lacks_is_a_removal() {
+    let (old, new) = mixed_in(
+        ModelVisibility::Public,
+        method("Mixin", "other", ModelVisibility::Public, vec![]),
+        vec![],
+    );
+    assert_eq!(run("OBJECT_DECLARATION_REMOVED", &old, &new).len(), 1);
+}
+
+#[test]
+fn a_method_whose_module_is_not_included_is_a_removal() {
+    let old = snapshot(vec![
+        class("Host", None),
+        method("Host", "moves", ModelVisibility::Public, vec![]),
+    ]);
+    let new = snapshot(vec![
+        class("Host", None),
+        module("Mixin"),
+        method("Mixin", "moves", ModelVisibility::Public, vec![]),
+    ]);
+    assert_eq!(run("OBJECT_DECLARATION_REMOVED", &old, &new).len(), 1);
+}
+
+#[test]
+fn a_method_that_is_private_or_protected_in_its_module_is_a_removal() {
+    for narrowed in [ModelVisibility::Private, ModelVisibility::Protected] {
+        let (old, new) = mixed_in(
+            ModelVisibility::Public,
+            method("Mixin", "moves", narrowed, vec![]),
+            vec![],
+        );
+        assert_eq!(run("OBJECT_DECLARATION_REMOVED", &old, &new).len(), 1);
+    }
+}
+
+#[test]
+fn a_method_whose_module_version_needs_a_new_argument_is_a_removal() {
+    let needing = method(
+        "Mixin",
+        "moves",
+        ModelVisibility::Public,
+        vec![param("a", ModelParam::Positional, false)],
+    );
+    let (old, new) = mixed_in(ModelVisibility::Public, needing, vec![]);
+    assert_eq!(run("OBJECT_DECLARATION_REMOVED", &old, &new).len(), 1);
+}
+
+#[test]
+fn an_instance_method_does_not_stand_in_for_a_singleton_one_through_include() {
+    let old = snapshot(vec![class("Host", None), singleton("Host", "moves")]);
+    let new = snapshot(vec![
+        related(class("Host", None), "includes", "Mixin"),
+        module("Mixin"),
+        method("Mixin", "moves", ModelVisibility::Public, vec![]),
+    ]);
+    assert_eq!(run("OBJECT_DECLARATION_REMOVED", &old, &new).len(), 1);
+}
+
+#[test]
+fn a_singleton_method_moved_to_an_extended_module_is_not_a_removal() {
+    let old = snapshot(vec![class("Host", None), singleton("Host", "moves")]);
+    let new = snapshot(vec![
+        related(class("Host", None), "extends", "Mixin"),
+        module("Mixin"),
+        method("Mixin", "moves", ModelVisibility::Public, vec![]),
+    ]);
+    assert!(run("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty());
+}
+
+#[test]
+fn a_singleton_method_is_not_provided_by_the_superclass_extend_record() {
+    let old = snapshot(vec![
+        class("Host", Some("Base")),
+        singleton("Host", "build"),
+    ]);
+    let new = snapshot(vec![
+        related(class("Host", Some("Base")), "extends", "Base"),
+        class("Base", None),
+        method("Base", "build", ModelVisibility::Public, vec![]),
+    ]);
+    assert_eq!(run("OBJECT_DECLARATION_REMOVED", &old, &new).len(), 1);
+}
+
+#[test]
+fn a_property_whose_module_version_is_read_only_is_a_removal() {
+    let old = snapshot(vec![class("Host", None), property("Host", "value", false)]);
+    let new = snapshot(vec![
+        related(class("Host", None), "includes", "Mixin"),
+        module("Mixin"),
+        property("Mixin", "value", true),
+    ]);
+    assert_eq!(run("OBJECT_DECLARATION_REMOVED", &old, &new).len(), 1);
+}
+
+#[test]
+fn a_protected_method_that_is_gone_is_a_removal() {
+    let old = snapshot(vec![
+        class("Host", None),
+        method("Host", "guarded", ModelVisibility::Protected, vec![]),
+    ]);
+    let new = snapshot(vec![class("Host", None)]);
+    let found = run("OBJECT_DECLARATION_REMOVED", &old, &new);
+    assert_eq!(
+        messages(&found),
+        ["The method guarded was removed. Code that uses it fails."]
+    );
+}
+
+#[test]
+fn a_protected_method_that_moved_to_the_superclass_is_not_a_removal() {
+    let old = snapshot(vec![
+        class("Host", None),
+        method("Host", "guarded", ModelVisibility::Protected, vec![]),
+    ]);
+    let new = snapshot(vec![
+        class("Base", None),
+        method("Base", "guarded", ModelVisibility::Protected, vec![]),
+        class("Host", Some("Base")),
+    ]);
+    assert!(run("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty());
+}
+
+#[test]
+fn a_protected_method_made_public_or_still_there_is_not_a_removal() {
+    let old = snapshot(vec![
+        class("Host", None),
+        method("Host", "guarded", ModelVisibility::Protected, vec![]),
+    ]);
+    for vis in [ModelVisibility::Public, ModelVisibility::Protected] {
+        let new = snapshot(vec![
+            class("Host", None),
+            method("Host", "guarded", vis, vec![]),
+        ]);
+        assert!(run("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty());
+    }
+}
+
+#[test]
+fn a_private_or_unknown_method_that_is_gone_is_not_a_removal() {
+    for vis in [ModelVisibility::Private, ModelVisibility::Unknown] {
+        let old = snapshot(vec![
+            class("Host", None),
+            method("Host", "hidden", vis, vec![]),
+        ]);
+        let new = snapshot(vec![class("Host", None)]);
+        assert!(run("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty());
+    }
+}
+
+#[test]
+fn a_protected_method_made_private_while_private_members_are_listed_is_narrowed() {
+    let old = snapshot(vec![
+        class("Host", None),
+        method("Host", "guarded", ModelVisibility::Protected, vec![]),
+    ]);
+    let new = snapshot(vec![
+        class("Host", None),
+        method("Host", "guarded", ModelVisibility::Private, vec![]),
+    ]);
+    assert_eq!(run("OBJECT_VISIBILITY_NARROWED", &old, &new).len(), 1);
+    assert!(run("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty());
+}
