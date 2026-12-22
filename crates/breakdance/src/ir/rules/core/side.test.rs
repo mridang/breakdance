@@ -223,3 +223,49 @@ fn located_gives_the_file_and_line_or_only_the_file() {
     assert_eq!(side.located("c"), None);
     assert_eq!(side.located("missing"), None);
 }
+
+/// A public interface or struct with the given source kind, embedding the named interfaces.
+fn embedding(qualified: &str, source_kind: &str, embedded: &[&str]) -> Symbol {
+    let row = SymbolRow {
+        source_kind: source_kind.into(),
+        ..row(qualified, qualified)
+    };
+    let names = embedded.iter().map(|name| name.to_string()).collect();
+    let shape = crate::ir::rules::core::shape::Shape::default().with_supertype_names(names);
+    Symbol::new(row, None, false, Vec::new()).with_shape(shape)
+}
+
+/// A side whose interface `c` embeds `a` and declares no method, `a` declares `Size`, and the
+/// structs `Sized` and `Plain` have `Size` and nothing.
+fn embedded_side() -> Side {
+    let symbols = vec![
+        embedding("c", "interface", &["a", "gone"]),
+        embedding("a", "interface", &[]),
+        embedding("Sized", "struct", &[]),
+        embedding("Plain", "struct", &[]),
+    ];
+    let method = |name: &str| (name.to_string(), BTreeSet::from(["Size".to_string()]));
+    Side::new(
+        symbols,
+        HashSet::new(),
+        HashMap::from([method("a"), method("Sized")]),
+    )
+}
+
+#[test]
+fn an_interface_requires_the_methods_of_the_interfaces_it_embeds() {
+    let side = embedded_side();
+    assert_eq!(
+        side.interface_methods("c"),
+        BTreeSet::from(["Size".to_string()])
+    );
+    assert!(side.implements("Sized", "c"));
+    assert!(!side.implements("Plain", "c"));
+}
+
+#[test]
+fn an_interface_with_no_methods_at_any_depth_is_satisfied_by_every_type() {
+    let side = embedded_side();
+    assert!(side.interface_methods("gone").is_empty());
+    assert!(side.implements("Plain", "gone"));
+}

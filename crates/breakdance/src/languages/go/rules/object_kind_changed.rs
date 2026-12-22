@@ -7,8 +7,6 @@ use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
 use crate::ir::taxonomy::Code;
 
-use super::coverage::function_became_variable;
-
 /// Breaking rule: a public symbol that both snapshots declare now has a different source kind.
 ///
 /// It catches a public symbol whose source kind, such as `function`, `struct` or `interface`, is
@@ -20,9 +18,12 @@ use super::coverage::function_became_variable;
 /// It breaks users because code that builds or uses the old kind of declaration no longer
 /// compiles against the new one.
 ///
-/// Exceptions: a symbol that keeps its source kind is not reported, a symbol that is not public in
-/// both snapshots is ignored, and a function that became a variable holding a function with the same
-/// parameters and results is not reported, since callers work as before.
+/// A function that became a variable is reported too, even when the variable holds a function with
+/// the same parameters and results: callers can still call it, but every other package can now
+/// assign to it, and golang.org/x/exp/apidiff lists the change as incompatible.
+///
+/// Exceptions: a symbol that keeps its source kind is not reported, and a symbol that is not public
+/// in both snapshots is ignored.
 pub struct ObjectKindChanged;
 
 impl Compare for ObjectKindChanged {
@@ -38,7 +39,7 @@ impl Compare for ObjectKindChanged {
         change
             .public_pairs()
             .into_iter()
-            .filter(|pair| pair.source_kind_changed() && !function_became_variable(*pair))
+            .filter(|pair| pair.source_kind_changed())
             .map(|pair| {
                 Hit::about(pair.new, pair.kind_transition())
                     .change(pair.old.source_kind(), pair.new.source_kind())
@@ -46,3 +47,8 @@ impl Compare for ObjectKindChanged {
             .collect()
     }
 }
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "object_kind_changed.test.rs"]
+mod tests;
