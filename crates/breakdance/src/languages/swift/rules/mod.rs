@@ -11,6 +11,7 @@ mod discardable_result_removed;
 mod enum_case_added;
 mod facts;
 mod generic_constraint_added;
+mod initializer_made_failable;
 mod member_final_added;
 mod member_static_added;
 mod member_static_removed;
@@ -39,6 +40,7 @@ use constant_value_changed::ConstantValueChanged;
 use discardable_result_removed::DiscardableResultRemoved;
 use enum_case_added::EnumCaseAdded;
 use generic_constraint_added::GenericConstraintAdded;
+use initializer_made_failable::InitializerMadeFailable;
 use member_final_added::MemberFinalAdded;
 use member_static_added::MemberStaticAdded;
 use member_static_removed::MemberStaticRemoved;
@@ -86,5 +88,6 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(ArgumentLabelChanged),
         Box::new(DiscardableResultRemoved),
         Box::new(CallableThrowsAdded),
+        Box::new(InitializerMadeFailable),
     ]
 }

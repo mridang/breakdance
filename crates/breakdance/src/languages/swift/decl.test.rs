@@ -168,3 +168,22 @@ fn raw_values_and_failable_marks_follow_the_introducer() {
     let init = decl("swift.init", &[("keyword", "init"), ("text", "?(x: Int)")]);
     assert_eq!(init.failable(), Some('?'));
 }
+
+#[test]
+/// A property is get-only when its accessor block has a getter and no setter.
+fn a_get_only_property_writes_a_getter_and_no_setter() {
+    let property = |tail: &[(&'static str, &'static str)]| {
+        let head = [
+            ("keyword", "var"),
+            ("text", " "),
+            ("identifier", "n"),
+            ("text", ": Int"),
+        ];
+        decl("swift.property", &[&head[..], tail].concat())
+    };
+    assert!(property(&[("text", " { get }")]).is_get_only());
+    assert!(property(&[("text", " { get async throws }")]).is_get_only());
+    assert!(!property(&[("text", " { get set }")]).is_get_only());
+    assert!(!property(&[("text", " { get nonmutating set }")]).is_get_only());
+    assert!(!property(&[]).is_get_only());
+}

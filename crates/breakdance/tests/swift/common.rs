@@ -129,3 +129,23 @@ pub fn lib_page(path: &[&str], eyebrow: &str, declaration: &str) -> String {
     });
     docc_page(&url, &crumbs, eyebrow, name, "", declaration)
 }
+
+/// The same as `html_findings`, for pages held as owned strings.
+pub fn page_findings(old: &[String], new: &[String]) -> Vec<Finding> {
+    let (old, new): (Vec<&str>, Vec<&str>) = (
+        old.iter().map(String::as_str).collect(),
+        new.iter().map(String::as_str).collect(),
+    );
+    html_findings(&old, &new)
+}
+
+/// The module `Lib` with a structure `W` and a member of it, as the pages of one side. `member` is
+/// the member's title, `eyebrow` its kind and `declaration` its tokens.
+pub fn lib_struct_with(member: &str, eyebrow: &str, declaration: &[(&str, &str)]) -> Vec<String> {
+    let owner = tokens(&[("keyword", "struct"), ("text", " "), ("identifier", "W")]);
+    vec![
+        lib_module(),
+        lib_page(&["W"], "Structure", &owner),
+        lib_page(&["W", member], eyebrow, &tokens(declaration)),
+    ]
+}

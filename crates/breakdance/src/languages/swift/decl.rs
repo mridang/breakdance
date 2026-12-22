@@ -226,6 +226,26 @@ impl<'a> Decl<'a> {
         first.filter(|c| matches!(c, '?' | '!'))
     }
 
+    /// The accessors a property or variable writes in its `{ ... }` block, such as `get` and `set`.
+    /// A stored property writes none.
+    fn accessors(&self) -> Vec<&str> {
+        let rest = self.rest().unwrap_or("");
+        let block = Types::BRACKETS
+            .find_top(rest, " {")
+            .map(|at| rest[at + 2..].trim().trim_end_matches('}'));
+        let words = block
+            .into_iter()
+            .flat_map(|b| b.split(|c: char| !c.is_alphanumeric()));
+        words.filter(|w| !w.is_empty()).collect()
+    }
+
+    /// Whether a property or variable writes an accessor block that has a getter and no setter,
+    /// such as `var count: Int { get }`.
+    pub(crate) fn is_get_only(&self) -> bool {
+        let accessors = self.accessors();
+        accessors.contains(&"get") && !accessors.contains(&"set")
+    }
+
     /// The raw value of an enum case: the text after its `=`.
     pub(crate) fn raw_value(&self) -> Option<String> {
         let rest = self.rest()?;

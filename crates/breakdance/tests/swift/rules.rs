@@ -4,6 +4,7 @@ mod conformance;
 mod discardable;
 mod enum_case;
 mod finality;
+mod initializer;
 mod kind;
 mod params_default;
 mod params_passing;

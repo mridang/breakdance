@@ -35,6 +35,12 @@ pub(crate) trait Member {
     /// type for typed throws. Nothing for a callable that does not throw, or only rethrows.
     fn thrown(&self) -> Option<String>;
 
+    /// The `?` or `!` that makes an initializer failable.
+    fn failable(&self) -> Option<String>;
+
+    /// Whether the property or variable has a getter and no setter, so it cannot be assigned.
+    fn is_get_only(&self) -> bool;
+
     /// Whether the member is one the type only inherits from a protocol, which DocC synthesizes a
     /// page for.
     fn is_synthesized(&self) -> bool;
@@ -87,6 +93,14 @@ impl Member for Symbol {
 
     fn thrown(&self) -> Option<String> {
         ext_text(self, "throws")
+    }
+
+    fn failable(&self) -> Option<String> {
+        ext_text(self, "failable")
+    }
+
+    fn is_get_only(&self) -> bool {
+        self.shape().attribute("ext.get_only") == Some("true")
     }
 
     fn is_synthesized(&self) -> bool {

@@ -187,7 +187,8 @@ impl<'a> Conversion<'a> {
         self.ext(page, callable.as_ref(), requirement).apply(symbol)
     }
 
-    /// The ext entries of a page's symbol: a callable's labels, failable mark and thrown type, the constraints,
+    /// The ext entries of a page's symbol: a callable's labels, failable mark and thrown type, a
+    /// property's lack of a setter, the constraints,
     /// `where` clause and availability, the symbol and relationship records, the page key, the
     /// kind and declaration as written, and the container of a member whose parent is missing.
     fn ext(&self, page: &DocPage, callable: Option<&Callable>, requirement: Option<&str>) -> Ext {
@@ -200,6 +201,7 @@ impl<'a> Conversion<'a> {
         let failable = callable
             .and(decl.failable())
             .filter(|_| kind == "swift.init");
+        let is_property = matches!(kind, "swift.property" | "swift.type.property" | "swift.var");
         let id = page.id();
         let container = (self.parent(page).is_none() && page.path().len() > 1)
             .then(|| id.rsplit_once('.').map_or("", |(c, _)| c));
@@ -222,6 +224,7 @@ impl<'a> Conversion<'a> {
             .text("declaration", collapse_whitespace(decl.text()))
             .text_opt("container", container)
             .text_opt("protocol_requirement", requirement)
+            .flag("get_only", is_property && decl.is_get_only())
             .flag(
                 "discardable_result",
                 decl.annotations().iter().any(|a| a == "@discardableResult"),
