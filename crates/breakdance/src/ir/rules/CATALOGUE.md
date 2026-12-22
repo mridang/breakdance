@@ -80,6 +80,9 @@ reported, and a consequence is left out only where that row is certain to exist.
   did not have sits at the same position.
 - A generative constructor of a Dart class that becomes `sealed` is told by the `sealed` row, since
   outside code can no longer call it. A factory stays callable, so removing one is still reported.
+- A Swift array parameter that becomes variadic, or the reverse, is one change of passing. DocC
+  writes `T...` as the element `T` although the function still receives `[T]`, so there is no type
+  row. A variadic over another element is still a type change too.
 
 ## Gaps left
 
