@@ -126,9 +126,19 @@ impl<'a> RubyChange<'a> {
             .symbols()
             .iter()
             .filter(|s| (s.is_public() || s.is_protected()) && !new.declares(s.qualified()));
-        gone.filter(|s| !old.get(s.qualified()).is_some_and(|m| self.is_moved(m)))
+        gone.filter(|s| !self.goes_with_owner(s))
+            .filter(|s| !old.get(s.qualified()).is_some_and(|m| self.is_moved(m)))
             .map(Hit::at)
             .collect()
+    }
+
+    /// Whether an enclosing class or module of the symbol is itself gone from the new snapshot, so
+    /// the symbol goes with it and the enclosing one is the single removal worth reporting.
+    fn goes_with_owner(self, symbol: &Symbol) -> bool {
+        let (old, new) = (self.change.old(), self.change.new());
+        std::iter::successors(symbol.parent(), |name| old.get(name)?.parent())
+            .take(MAX_ANCESTORS)
+            .any(|owner| old.declares(owner) && !new.declares(owner))
     }
 
     /// A hit at each public member of the old snapshot, written with the `from` separator, that

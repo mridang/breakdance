@@ -349,3 +349,112 @@ fn a_protected_method_made_private_while_private_members_are_listed_is_narrowed(
     assert_eq!(run("OBJECT_VISIBILITY_NARROWED", &old, &new).len(), 1);
     assert!(run("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty());
 }
+
+#[test]
+fn a_removed_module_method_is_not_namespaced_by_its_own_module() {
+    let mut outer = module("Lib");
+    outer.parent = None;
+    let mut util = module("Lib::Util");
+    util.parent = Some("Lib".into());
+    let mut run = method("Lib::Util", "run", ModelVisibility::Public, vec![]);
+    run.parent = Some("Lib::Util".into());
+    let old = snapshot(vec![outer.clone(), util.clone(), run]);
+    let new = snapshot(vec![outer, util]);
+
+    let found = run_removed(&old, &new);
+
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].facts.namespace.as_deref(), Some("Lib"));
+    assert_eq!(found[0].facts.owner.as_deref(), Some("Lib::Util"));
+}
+
+#[test]
+fn a_removed_singleton_method_of_a_top_level_module_has_no_namespace() {
+    let util = module("Util");
+    let old = snapshot(vec![util.clone(), singleton("Util", "gone")]);
+    let new = snapshot(vec![util]);
+
+    let found = run_removed(&old, &new);
+
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].facts.namespace, None);
+}
+
+#[test]
+fn a_removed_module_is_still_namespaced_by_its_enclosing_module() {
+    let outer = module("Lib");
+    let mut util = module("Lib::Util");
+    util.parent = Some("Lib".into());
+    let old = snapshot(vec![outer.clone(), util]);
+    let new = snapshot(vec![outer]);
+
+    let found = run_removed(&old, &new);
+
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].facts.namespace.as_deref(), Some("Lib"));
+}
+
+#[test]
+fn a_removed_class_is_reported_once_without_its_members() {
+    let old = snapshot(vec![
+        class("Gone", None),
+        method("Gone", "run", ModelVisibility::Public, vec![]),
+        singleton("Gone", "build"),
+        property("Gone", "value", false),
+    ]);
+    let new = snapshot(vec![]);
+
+    let found = run_removed(&old, &new);
+
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].facts.name, "Gone");
+}
+
+#[test]
+fn a_removed_module_is_reported_once_without_its_methods() {
+    let old = snapshot(vec![
+        module("Gone"),
+        method("Gone", "run", ModelVisibility::Public, vec![]),
+    ]);
+    let new = snapshot(vec![]);
+    assert_eq!(run_removed(&old, &new).len(), 1);
+}
+
+#[test]
+fn a_removed_nested_class_is_reported_once_and_its_outer_class_keeps_its_members() {
+    let outer = class("Outer", None);
+    let mut inner = class("Outer::Inner", None);
+    inner.parent = Some("Outer".into());
+    let old = snapshot(vec![
+        outer.clone(),
+        inner,
+        method("Outer", "kept", ModelVisibility::Public, vec![]),
+        method("Outer::Inner", "run", ModelVisibility::Public, vec![]),
+        method("Outer", "gone", ModelVisibility::Public, vec![]),
+    ]);
+    let new = snapshot(vec![
+        outer,
+        method("Outer", "kept", ModelVisibility::Public, vec![]),
+    ]);
+
+    let names: Vec<String> = run_removed(&old, &new)
+        .into_iter()
+        .map(|f| f.facts.name)
+        .collect();
+
+    assert_eq!(names, ["Inner", "gone"]);
+}
+
+#[test]
+fn a_method_removed_from_a_class_that_stays_is_still_reported() {
+    let old = snapshot(vec![
+        class("Stays", None),
+        method("Stays", "run", ModelVisibility::Public, vec![]),
+    ]);
+    let new = snapshot(vec![class("Stays", None)]);
+    assert_eq!(run_removed(&old, &new).len(), 1);
+}
+
+fn run_removed(old: &Snapshot, new: &Snapshot) -> Vec<breakdance::ir::rule::Finding> {
+    run("OBJECT_DECLARATION_REMOVED", old, new)
+}
