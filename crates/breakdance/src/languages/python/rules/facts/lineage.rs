@@ -7,6 +7,7 @@
 use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::side::Side;
 use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::vocab::SymbolKind;
 
 /// The builtin classes and the classes they inherit from directly.
 const INHERITS: &[(&str, &str)] = &[
@@ -170,27 +171,68 @@ impl<'a> Lineage<'a> {
     /// import alias of. Otherwise the text stands.
     fn resolve(side: &Side, from: &Symbol, text: &str) -> String {
         let text = text.trim();
+        let Some(symbol) = Self::named(side, from, text) else {
+            return text.to_string();
+        };
+        match symbol.shape().attribute("ext.alias_of") {
+            Some(raw) => serde_json::from_str(raw).unwrap_or_else(|_| raw.to_string()),
+            None => symbol.qualified().to_string(),
+        }
+    }
+
+    /// The symbol of that name in the scope that holds `from`, or in a scope that holds that one,
+    /// or at the top of the side.
+    fn named<'s>(side: &'s Side, from: &Symbol, text: &str) -> Option<&'s Symbol> {
         let mut scope = side.parent_of(from);
-        let mut named = None;
         while let Some(holder) = scope {
-            let name = format!("{}.{text}", holder.qualified());
-            if side.get(&name).is_some() {
-                named = Some(name);
-                break;
+            if let Some(found) = side.get(&format!("{}.{text}", holder.qualified())) {
+                return Some(found);
             }
             scope = side.parent_of(holder);
         }
-        let named = named.or_else(|| side.get(text).map(|_| text.to_string()));
-        let Some(name) = named else {
-            return text.to_string();
-        };
-        match side
-            .get(&name)
-            .and_then(|symbol| symbol.shape().attribute("ext.alias_of"))
-        {
-            Some(raw) => serde_json::from_str(raw).unwrap_or_else(|_| raw.to_string()),
-            None => name,
+        side.get(text)
+    }
+
+    /// The old and the new annotation text, each with a name that is an alias of a type written as
+    /// that type, so `IntAlias` after `IntAlias = int` reads as `int`.
+    pub(crate) fn seen(&self, old: &str, new: &str) -> (String, String) {
+        (
+            Self::unaliased(self.old, self.old_scope, old),
+            Self::unaliased(self.new, self.new_scope, new),
+        )
+    }
+
+    /// The type a bare name stands for when the side declares it as an alias of a type, a variable
+    /// whose value is a type expression or an annotated type alias, followed through aliases of
+    /// aliases. Any other text stands.
+    fn unaliased(side: &Side, from: &Symbol, text: &str) -> String {
+        let mut text = text.trim().to_string();
+        for _ in 0..DEPTH {
+            let target = Self::named(side, from, &text).and_then(Self::aliased_type);
+            match target {
+                Some(next) if next != text => text = next,
+                _ => break,
+            }
         }
+        text
+    }
+
+    /// The type a symbol is an alias of, when it is one: an annotated type alias, or an attribute
+    /// whose value is a type expression and not a call.
+    fn aliased_type(symbol: &Symbol) -> Option<String> {
+        let text = if symbol.is_kind(SymbolKind::TypeAlias) {
+            symbol.type_text()
+        } else if matches!(
+            symbol.kind(),
+            Some(SymbolKind::Variable | SymbolKind::Constant | SymbolKind::Field)
+        ) {
+            symbol.value_text()
+        } else {
+            None
+        };
+        text.map(str::trim)
+            .filter(|text| !text.is_empty() && !text.contains('('))
+            .map(String::from)
     }
 }
 

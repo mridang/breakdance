@@ -429,3 +429,149 @@ fn an_annotation_that_appears_on_an_attribute_that_had_none_is_safe() {
         .expect("the annotation was added");
     assert!(Python::safe(&field, pair));
 }
+
+/// A public variable `pkg.a` holding `value`, and the field change of its value under Python's
+/// complete comparison.
+fn variable(path: &str, value: Option<&str>) -> Symbol {
+    let name = path.rsplit('.').next().unwrap_or(path);
+    let mut s = Symbol::new(path, Kind::Variable, name);
+    s.visibility = Visibility::Public;
+    s.parent = Some("pkg".into());
+    s.value = value.map(String::from);
+    s
+}
+
+/// The public package `pkg`, which holds the symbols of the test.
+fn package() -> Symbol {
+    let mut s = Symbol::new("pkg", Kind::Package, "pkg");
+    s.visibility = Visibility::Public;
+    s
+}
+
+/// Whether every field that differs for the symbol `path` is safe in the complete comparison.
+fn changes_safe(old: Vec<Symbol>, new: Vec<Symbol>, path: &str) -> bool {
+    let within = |symbols: Vec<Symbol>| std::iter::once(package()).chain(symbols).collect();
+    let change = change(within(old), within(new));
+    let pair = SymbolPair {
+        old: change.base().get(path).unwrap(),
+        new: change.head().get(path).unwrap(),
+    };
+    FieldChange::between(pair.old, pair.new)
+        .iter()
+        .all(|field| Python::safe_in(field, pair, &change))
+}
+
+fn bound_loosened(old: &str, new: &str) -> bool {
+    let old = vec![variable("pkg.T", Some(old))];
+    let new = vec![variable("pkg.T", Some(new))];
+    changes_safe(old, new, "pkg.T")
+}
+
+#[test]
+fn a_type_variable_bound_that_widens_is_safe_and_one_that_narrows_is_not() {
+    assert!(bound_loosened(
+        "TypeVar('T', bound=int)",
+        "TypeVar('T', bound=float)"
+    ));
+    assert!(!bound_loosened(
+        "TypeVar('T', bound=float)",
+        "TypeVar('T', bound=int)"
+    ));
+}
+
+#[test]
+fn a_type_variable_that_drops_its_bound_is_safe_and_one_that_gains_a_bound_is_not() {
+    assert!(bound_loosened("TypeVar('T', bound=int)", "TypeVar('T')"));
+    assert!(!bound_loosened("TypeVar('T')", "TypeVar('T', bound=int)"));
+}
+
+#[test]
+fn a_type_variable_that_changes_anything_besides_its_bound_is_not_safe() {
+    assert!(!bound_loosened(
+        "TypeVar('T', bound=int)",
+        "TypeVar('T', bound=float, covariant=True)"
+    ));
+    assert!(!bound_loosened(
+        "TypeVar('T', int, str)",
+        "TypeVar('T', int, bytes)"
+    ));
+}
+
+#[test]
+fn a_constant_that_is_not_a_type_variable_and_changes_value_is_not_safe() {
+    let changed = changes_safe(
+        vec![variable("pkg.LIMIT", Some("1"))],
+        vec![variable("pkg.LIMIT", Some("2"))],
+        "pkg.LIMIT",
+    );
+    assert!(!changed);
+}
+
+/// A public function `pkg.<name>` with one required positional parameter `x` of the type `ty`.
+fn callable(name: &str, ty: &str) -> Symbol {
+    let mut s = typed(ty);
+    s.id = format!("pkg.{name}");
+    s.name = name.to_string();
+    s.parent = Some("pkg".into());
+    s
+}
+
+#[test]
+fn a_function_kept_as_an_alias_of_the_function_that_replaced_it_is_safe() {
+    let old = vec![callable("old_name", "int")];
+    let new = vec![
+        callable("new_name", "int"),
+        variable("pkg.old_name", Some("new_name")),
+    ];
+    assert!(changes_safe(old, new, "pkg.old_name"));
+}
+
+#[test]
+fn a_function_kept_as_an_alias_of_a_function_that_takes_other_calls_is_not_safe() {
+    let old = vec![callable("old_name", "int")];
+    let mut target = callable("new_name", "int");
+    target.signature.as_mut().unwrap().params[0].name = "y".into();
+    let new = vec![target, variable("pkg.old_name", Some("new_name"))];
+    assert!(!changes_safe(old, new, "pkg.old_name"));
+}
+
+#[test]
+fn a_function_that_becomes_an_attribute_that_names_nothing_is_not_safe() {
+    let old = vec![callable("old_name", "int")];
+    let new = vec![variable("pkg.old_name", Some("missing"))];
+    assert!(!changes_safe(old.clone(), new, "pkg.old_name"));
+    let plain = vec![variable("pkg.old_name", Some("5"))];
+    assert!(!changes_safe(old, plain, "pkg.old_name"));
+}
+
+#[test]
+fn a_parameter_annotated_through_an_alias_of_its_old_type_is_safe() {
+    let old = vec![callable("a", "int")];
+    let new = vec![
+        callable("a", "IntAlias"),
+        variable("pkg.IntAlias", Some("int")),
+    ];
+    assert!(changes_safe(old, new, "pkg.a"));
+}
+
+#[test]
+fn a_parameter_annotated_through_an_alias_of_another_type_is_not_safe() {
+    let old = vec![callable("a", "int")];
+    let new = vec![
+        callable("a", "IntAlias"),
+        variable("pkg.IntAlias", Some("str")),
+    ];
+    assert!(!changes_safe(old, new, "pkg.a"));
+}
+
+#[test]
+fn a_return_annotated_through_an_alias_of_its_old_type_is_safe() {
+    let returning = |returns: &str| {
+        let mut s = callable("a", "int");
+        s.signature.as_mut().unwrap().returns = Some(TypeRef::text(returns));
+        s
+    };
+    let old = vec![returning("int")];
+    let new = vec![returning("IntAlias"), variable("pkg.IntAlias", Some("int"))];
+    assert!(changes_safe(old, new, "pkg.a"));
+}

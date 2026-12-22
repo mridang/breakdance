@@ -2,7 +2,7 @@
 //! judged the way the named rules judge them, so a change they allow is not reported a second time
 //! here.
 
-use super::facts::{Annotation, Lineage, ParamChange, PyChange};
+use super::facts::{Annotation, Lineage, ParamChange, PyChange, TypeVarText};
 use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::change::SymbolPair;
 use crate::ir::rules::core::field::{Field, FieldChange};
@@ -84,7 +84,8 @@ impl Coverage for Python {
         match field.field() {
             Field::Returns => match (pair.old.returns(), pair.new.returns()) {
                 (Some(from), Some(to)) => {
-                    Annotation::between(from, to).is_some_and(|c| c.narrows_to_subclass(&lineage))
+                    let (from, to) = lineage.seen(from, to);
+                    Annotation::between(&from, &to).is_none_or(|c| c.narrows_to_subclass(&lineage))
                 }
                 _ => false,
             },
@@ -94,11 +95,16 @@ impl Coverage for Python {
                     pair.old.params().get(at).and_then(|p| p.type_text()),
                     pair.new.params().get(at).and_then(|p| p.type_text()),
                 ) {
-                    (Some(from), Some(to)) => Annotation::between(from, to)
-                        .is_some_and(|c| c.widens_to_superclass(&lineage)),
+                    (Some(from), Some(to)) => {
+                        let (from, to) = lineage.seen(from, to);
+                        Annotation::between(&from, &to)
+                            .is_none_or(|c| c.widens_to_superclass(&lineage))
+                    }
                     _ => false,
                 }
             }
+            _ if PyChange::kept_as_alias(change, pair.old, pair.new) => true,
+            Field::Value => TypeVarText::loosened(field.before(), field.after(), &lineage),
             Field::SupertypeRemoved => field
                 .before()
                 .strip_prefix("extends ")

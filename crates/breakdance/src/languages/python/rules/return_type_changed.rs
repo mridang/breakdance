@@ -14,7 +14,8 @@ use super::prelude::*;
 /// because callers that use the result as the old type break on `None`. An annotation present on
 /// one side only is reported only when it disappears. Narrowing `Any` or `object` to a concrete type,
 /// and a collection to a subtype with the same type arguments, such as `Sequence[int]` to
-/// `List[int]`, are not reported; the reverse is.
+/// `List[int]`, are not reported; the reverse is. A name that is an alias of the old type, such as
+/// `IntAlias` after `IntAlias = int`, is the old type.
 pub struct ReturnTypeChanged;
 
 impl Compare for ReturnTypeChanged {
@@ -35,16 +36,18 @@ impl Compare for ReturnTypeChanged {
                 (Some(old), None) => {
                     vec![Hit::about(pair.new, format!("{old} -> (none)")).change(old, "(none)")]
                 }
-                (Some(old), Some(new)) => Annotation::between(old, new)
-                    .filter(|change| !change.narrows())
-                    .filter(|change| !change.narrows_from_any())
-                    .filter(|change| !change.narrows_collection())
-                    .filter(|change| {
-                        !change.narrows_to_subclass(&Lineage::of(whole, pair.old, pair.new))
-                    })
-                    .map_or_else(Vec::new, |_| {
-                        vec![Hit::about(pair.new, format!("{old} -> {new}")).change(old, new)]
-                    }),
+                (Some(old), Some(new)) => {
+                    let lineage = Lineage::of(whole, pair.old, pair.new);
+                    let (seen_old, seen_new) = lineage.seen(old, new);
+                    Annotation::between(&seen_old, &seen_new)
+                        .filter(|change| !change.narrows())
+                        .filter(|change| !change.narrows_from_any())
+                        .filter(|change| !change.narrows_collection())
+                        .filter(|change| !change.narrows_to_subclass(&lineage))
+                        .map_or_else(Vec::new, |_| {
+                            vec![Hit::about(pair.new, format!("{old} -> {new}")).change(old, new)]
+                        })
+                }
                 (None, _) => vec![],
             }
         })

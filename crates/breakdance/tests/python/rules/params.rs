@@ -202,3 +202,58 @@ fn each_parameter_rule_names_its_parameter_and_the_values_it_changed() {
     assert_eq!(added[0].facts.code, Code::ParameterAdded);
     assert_eq!(added[0].facts.parameter.as_deref(), Some("b"));
 }
+
+#[test]
+fn renaming_a_positional_only_parameter_gives_no_removed_and_no_added_parameter() {
+    let at = |name: &str| {
+        package(vec![f(vec![param(
+            name,
+            Model::PositionalOnly,
+            false,
+            None,
+        )])])
+    };
+    assert!(run(&ParameterDeclarationRemoved, &at("a"), &at("value")).is_empty());
+    assert!(run(&ParameterRequiredAdded, &at("a"), &at("value")).is_empty());
+}
+
+#[test]
+fn renaming_a_positional_or_keyword_parameter_is_a_removed_and_an_added_parameter() {
+    let at = |name: &str| package(vec![f(vec![param(name, Model::Positional, false, None)])]);
+    assert_eq!(
+        run(&ParameterDeclarationRemoved, &at("a"), &at("value")).len(),
+        1
+    );
+    assert_eq!(
+        run(&ParameterRequiredAdded, &at("a"), &at("value")).len(),
+        1
+    );
+}
+
+#[test]
+fn renaming_a_keyword_only_parameter_is_a_removed_and_an_added_parameter() {
+    let at = |name: &str| package(vec![f(vec![param(name, Model::KeywordOnly, false, None)])]);
+    assert_eq!(
+        run(&ParameterDeclarationRemoved, &at("size"), &at("length")).len(),
+        1
+    );
+    assert_eq!(
+        run(&ParameterRequiredAdded, &at("size"), &at("length")).len(),
+        1
+    );
+}
+
+#[test]
+fn dropping_a_positional_only_parameter_is_still_a_removed_parameter() {
+    let old = package(vec![f(vec![
+        param("a", Model::PositionalOnly, false, None),
+        param("b", Model::PositionalOnly, false, None),
+    ])]);
+    let new = package(vec![f(vec![param(
+        "a",
+        Model::PositionalOnly,
+        false,
+        None,
+    )])]);
+    assert_eq!(run(&ParameterDeclarationRemoved, &old, &new).len(), 1);
+}

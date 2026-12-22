@@ -1,10 +1,11 @@
 //! The PARAMETER_TYPE_CHANGED rule: annotations that change, and annotations that only widen.
 
 use super::parameter_fixtures::{f, two_positional};
-use super::testing::{base, class, package, param, run, run_all, without};
+use super::testing::{base, class, member, package, param, run, run_all, without};
 use breakdance::languages::python::rules::{
     parameter_declaration_removed::*, parameter_type_changed::*,
 };
+use breakdance::model::Kind;
 use breakdance::model::ParamKind as Model;
 
 fn annotated(name: &str, ty: &str) -> breakdance::model::Param {
@@ -144,5 +145,26 @@ fn narrowing_a_sequence_to_a_list_is_one_finding() {
 fn changing_the_element_type_of_a_widened_collection_is_one_finding() {
     let old = package(vec![f(vec![annotated("a", "List[int]")])]);
     let new = package(vec![f(vec![annotated("a", "Sequence[str]")])]);
+    assert_eq!(run(&ParameterTypeChanged, &old, &new).len(), 1);
+}
+
+fn through_alias(ty: &str, alias: &str) -> breakdance::model::Snapshot {
+    let mut name = member("pkg.IntAlias", Kind::Variable, "pkg");
+    name.value = Some(alias.into());
+    package(vec![f(vec![annotated("a", ty)]), name])
+}
+
+#[test]
+fn an_annotation_that_becomes_an_alias_of_the_old_type_gives_no_finding() {
+    let old = through_alias("int", "int");
+    let new = through_alias("IntAlias", "int");
+    assert!(run(&ParameterTypeChanged, &old, &new).is_empty());
+    assert!(run_all(&old, &new).is_empty());
+}
+
+#[test]
+fn an_annotation_that_becomes_an_alias_of_another_type_is_a_finding() {
+    let old = through_alias("int", "str");
+    let new = through_alias("IntAlias", "str");
     assert_eq!(run(&ParameterTypeChanged, &old, &new).len(), 1);
 }

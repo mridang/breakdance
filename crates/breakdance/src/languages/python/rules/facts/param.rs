@@ -75,7 +75,9 @@ impl<'a> ParamChange<'a> {
     }
 
     /// Old parameters that are gone and that no `*args` or `**kwargs` of the new one absorbs. An
-    /// unknown kind may be positional-only, which `*args` absorbs, so it is absorbed by `*args`.
+    /// unknown kind may be positional-only, which `*args` absorbs, so it is absorbed by `*args`. A
+    /// positional-only parameter that the new function replaces with a positional-only parameter at
+    /// the same position is renamed, and no caller can have named it.
     pub(crate) fn removed(&self) -> Vec<ParamDetail> {
         let absorbed = |o: &Param| match Self::kind(o) {
             "keyword_only" => self.kwargs,
@@ -86,6 +88,7 @@ impl<'a> ParamChange<'a> {
         self.old
             .iter()
             .filter(|o| Self::named(self.new, o.name()).next().is_none() && !absorbed(o))
+            .filter(|o| !Self::renamed_in_place(o, self.new))
             .map(|o| ParamDetail::named(o.name()))
             .collect()
     }
@@ -196,13 +199,17 @@ impl<'a> ParamChange<'a> {
         })
     }
 
-    /// Annotated in both with different annotation text. Widening to `| None`, `Optional[...]`, `Any`, a class the old one inherits from or
+    /// Annotated in both with different annotation text, once a name that is an alias of a type is read as that type. Widening to `| None`, `Optional[...]`, `Any`, a class the old one inherits from or
     /// a union that keeps the old members keeps every argument the old annotation accepted, so it
     /// is not reported.
     pub(crate) fn type_changed(&self) -> Vec<ParamDetail> {
         self.details(|o, n| {
             let (from, to) = (o.type_text()?, n.type_text()?);
-            let change = Annotation::between(from, to)?;
+            let (seen_from, seen_to) = self
+                .lineage
+                .as_ref()
+                .map_or((from.to_string(), to.to_string()), |l| l.seen(from, to));
+            let change = Annotation::between(&seen_from, &seen_to)?;
             let widened = change.widens()
                 || change.widens_union()
                 || change.widens_to_any()
@@ -219,13 +226,24 @@ impl<'a> ParamChange<'a> {
         })
     }
 
-    /// Required new parameters whose name did not exist before.
+    /// Required new parameters whose name did not exist before, other than a positional-only
+    /// parameter that takes the position of a positional-only parameter of the old function.
     pub(crate) fn added_required(&self) -> Vec<ParamDetail> {
         self.new
             .iter()
             .filter(|n| !n.is_optional() && Self::named(self.old, n.name()).next().is_none())
+            .filter(|n| !Self::renamed_in_place(n, self.old))
             .map(|n| ParamDetail::named(n.name()))
             .collect()
+    }
+
+    /// Whether `param` is positional-only and `others` has a positional-only parameter at its
+    /// position, so the two are one parameter under two names that no caller can write.
+    fn renamed_in_place(param: &Param, others: &[Param]) -> bool {
+        Self::kind(param) == "positional_only"
+            && others.iter().any(|other| {
+                Self::kind(other) == "positional_only" && other.position() == param.position()
+            })
     }
 
     /// The details `grade` reports on each old parameter and every new parameter of its name.
