@@ -80,6 +80,59 @@ fn a_findings_namespace_is_the_enclosing_module() {
     assert_eq!(found[0].facts.namespace.as_deref(), Some("DemoLib"));
 }
 
+#[test]
+fn adding_a_call_seq_to_a_method_is_not_a_removal() {
+    let old = adapt_html(&[&rdoc_page(
+        "YieldDoc",
+        &rdoc_method("run", "()", "def run; end"),
+    )])
+    .unwrap();
+    let new = adapt_html(&[&rdoc_page(
+        "YieldDoc",
+        &rdoc_call_seq_method("run", "def run; end"),
+    )])
+    .unwrap();
+    assert!(run("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty());
+    assert!(run("PARAMETER_DECLARATION_REMOVED", &old, &new).is_empty());
+    assert!(run("PARAMETER_REQUIRED_ADDED", &old, &new).is_empty());
+}
+
+#[test]
+fn a_method_with_a_call_seq_that_is_removed_is_still_a_removal() {
+    let old = adapt_html(&[&rdoc_page(
+        "YieldDoc",
+        &rdoc_call_seq_method("run", "def run; end"),
+    )])
+    .unwrap();
+    let new = adapt_html(&[&rdoc_page("YieldDoc", "")]).unwrap();
+    assert_eq!(run("OBJECT_DECLARATION_REMOVED", &old, &new).len(), 1);
+}
+
+#[test]
+fn a_call_seq_method_that_gains_a_required_parameter_is_still_reported() {
+    let page = |def: &str| adapt_html(&[&rdoc_page("YieldDoc", &rdoc_call_seq_method("run", def))]);
+    let (old, new) = (
+        page("def run(a); end").unwrap(),
+        page("def run(a, b); end").unwrap(),
+    );
+    assert_eq!(run("PARAMETER_REQUIRED_ADDED", &old, &new).len(), 1);
+}
+
+#[test]
+fn a_call_seq_method_that_loses_a_parameter_is_still_reported() {
+    let old = adapt_html(&[&rdoc_page(
+        "YieldDoc",
+        &rdoc_method("run", "(a, b)", "def run(a, b); end"),
+    )])
+    .unwrap();
+    let new = adapt_html(&[&rdoc_page(
+        "YieldDoc",
+        &rdoc_call_seq_method("run", "def run(a); end"),
+    )])
+    .unwrap();
+    assert_eq!(run("PARAMETER_DECLARATION_REMOVED", &old, &new).len(), 1);
+}
+
 /// The old `Host` with a `moves` method of `old_vis`, and the new `Host` that includes `Mixin`, with
 /// `Mixin` and the symbol `new` and the symbols `extra`.
 fn mixed_in(old_vis: ModelVisibility, new: Symbol, extra: Vec<Symbol>) -> (Snapshot, Snapshot) {
@@ -295,55 +348,4 @@ fn a_protected_method_made_private_while_private_members_are_listed_is_narrowed(
     ]);
     assert_eq!(run("OBJECT_VISIBILITY_NARROWED", &old, &new).len(), 1);
     assert!(run("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty());
-#[test]
-fn adding_a_call_seq_to_a_method_is_not_a_removal() {
-    let old = adapt_html(&[&rdoc_page(
-        "YieldDoc",
-        &rdoc_method("run", "()", "def run; end"),
-    )])
-    .unwrap();
-    let new = adapt_html(&[&rdoc_page(
-        "YieldDoc",
-        &rdoc_call_seq_method("run", "def run; end"),
-    )])
-    .unwrap();
-    assert!(run("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty());
-    assert!(run("PARAMETER_DECLARATION_REMOVED", &old, &new).is_empty());
-    assert!(run("PARAMETER_REQUIRED_ADDED", &old, &new).is_empty());
-}
-
-#[test]
-fn a_method_with_a_call_seq_that_is_removed_is_still_a_removal() {
-    let old = adapt_html(&[&rdoc_page(
-        "YieldDoc",
-        &rdoc_call_seq_method("run", "def run; end"),
-    )])
-    .unwrap();
-    let new = adapt_html(&[&rdoc_page("YieldDoc", "")]).unwrap();
-    assert_eq!(run("OBJECT_DECLARATION_REMOVED", &old, &new).len(), 1);
-}
-
-#[test]
-fn a_call_seq_method_that_gains_a_required_parameter_is_still_reported() {
-    let page = |def: &str| adapt_html(&[&rdoc_page("YieldDoc", &rdoc_call_seq_method("run", def))]);
-    let (old, new) = (
-        page("def run(a); end").unwrap(),
-        page("def run(a, b); end").unwrap(),
-    );
-    assert_eq!(run("PARAMETER_REQUIRED_ADDED", &old, &new).len(), 1);
-}
-
-#[test]
-fn a_call_seq_method_that_loses_a_parameter_is_still_reported() {
-    let old = adapt_html(&[&rdoc_page(
-        "YieldDoc",
-        &rdoc_method("run", "(a, b)", "def run(a, b); end"),
-    )])
-    .unwrap();
-    let new = adapt_html(&[&rdoc_page(
-        "YieldDoc",
-        &rdoc_call_seq_method("run", "def run(a); end"),
-    )])
-    .unwrap();
-    assert_eq!(run("PARAMETER_DECLARATION_REMOVED", &old, &new).len(), 1);
 }
