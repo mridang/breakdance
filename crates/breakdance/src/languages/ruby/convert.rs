@@ -121,14 +121,14 @@ impl<'a> Conversion<'a> {
         });
         Self::grouped(steps)
             .into_iter()
-            .map(|(id, steps)| {
+            .filter_map(|(id, steps)| {
                 let symbol = steps.into_iter().fold(None, |prev, step| {
                     Some(match step {
                         Named::Namespace(ns) => self.namespace(ns, prev),
                         Named::Constant(ns, c) => Self::constant(ns, c),
                     })
                 });
-                (id, symbol.expect("a group has a step"))
+                symbol.map(|symbol| (id, symbol))
             })
             .collect()
     }
@@ -284,8 +284,6 @@ impl<'a> Conversion<'a> {
         let typed = |kind: &str, name: Option<&str>| doc.types(kind, name).map(|t| parse(&t));
         let heading = block.params();
         let params: Vec<Param> = if heading.is_empty() {
-            // A page whose heading shows no list (a method only its RBS signature or its
-            // @param tags type) gives the parameters those list, an unnamed one named by position.
             doc.rbs_params()
                 .into_iter()
                 .enumerate()
