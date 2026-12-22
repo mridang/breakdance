@@ -173,6 +173,46 @@ fn an_interface_that_embeds_an_interface_gains_its_methods() {
     );
 }
 
+/// The page of `example.com/apidiff_embed2`: `Combined` embeds `Namer` and gains `Extra` when
+/// `extra` is set, and `Plain` is a struct that never had a `Name` method.
+fn combined_page(extra: bool) -> String {
+    let extra = if extra {
+        "<span id=\"Combined.Extra\" data-kind=\"method\">\tExtra()\n</span>"
+    } else {
+        ""
+    };
+    package_page(
+        "example.com/apidiff_embed2",
+        &format!(
+            r##"<div class="Documentation-type">
+<h4 tabindex="-1" id="Combined" data-kind="type"><span>type Combined</span></h4>
+<div class="Documentation-declaration"><pre>type Combined interface {{
+	<a href="#Namer">Namer</a>
+{extra}}}</pre></div>
+</div>
+<div class="Documentation-type">
+<h4 tabindex="-1" id="Namer" data-kind="type"><span>type Namer</span></h4>
+<div class="Documentation-declaration"><pre>type Namer interface {{
+<span id="Namer.Name" data-kind="method">	Name() <a href="/builtin#string">string</a>
+</span>}}</pre></div>
+</div>
+<div class="Documentation-type">
+<h4 tabindex="-1" id="Plain" data-kind="type"><span>type Plain</span></h4>
+<div class="Documentation-declaration"><pre>type Plain struct{{}}</pre></div>
+</div>"##
+        ),
+    )
+}
+
+/// A method added to an interface that embeds another is one finding. A struct that never had the
+/// embedded interface's methods did not implement it, so it does not lose anything.
+#[test]
+fn a_method_added_to_an_embedding_interface_does_not_flood_unrelated_types() {
+    let findings = html_findings(&[&combined_page(false)], &[&combined_page(true)]);
+    let rules: Vec<_> = findings.iter().map(|f| f.rule).collect();
+    assert_eq!(rules, ["INTERFACE_METHOD_ADDED"], "{findings:?}");
+}
+
 #[test]
 fn a_type_that_drops_an_interface_reports_the_interface_as_its_old_parent() {
     let old = make_snapshot(vec![
