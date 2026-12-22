@@ -12,7 +12,10 @@ mod written_type;
 
 pub use discriminant_value::DiscriminantValue;
 pub use discriminants::Discriminants;
-pub(crate) use equivalence::{same_under_defaults, same_written, widened_argument};
+pub(crate) use equivalence::{
+    becomes_static, gained_auto_traits, implementable, relaxed_argument, same_under_defaults,
+    same_written, widened_argument,
+};
 pub use extension::Extension;
 pub use target_features::TargetFeatures;
 pub use transition::Transition;

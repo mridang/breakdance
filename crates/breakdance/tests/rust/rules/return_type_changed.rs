@@ -100,3 +100,44 @@ fn an_async_function_and_a_future_returning_function_with_the_same_result_are_co
         .push("async".into());
     assert!(run("RETURN_TYPE_CHANGED", &old, &new).is_empty());
 }
+
+#[test]
+fn a_result_that_only_got_stricter_is_not_reported() {
+    let findings = compat();
+    for symbol in ["cx::narrow_lifetime", "cx::opaque_range"] {
+        assert!(
+            !findings.iter().any(|f| f.symbol == symbol),
+            "{symbol}: {findings:?}"
+        );
+    }
+}
+
+#[test]
+fn an_impl_trait_that_becomes_a_type_without_its_trait_is_breaking() {
+    let findings = compat();
+    let found = found(&findings, "RETURN_TYPE_CHANGED", "cx::opaque_vec");
+    assert_eq!(found.len(), 1, "{findings:?}");
+    assert_eq!(found[0].severity, Severity::Breaking);
+    assert_eq!(
+        found[0].message,
+        "The function opaque_vec now returns Vec<u32>, not impl Iterator<Item = u32>. Code that expects impl Iterator<Item = u32> fails."
+    );
+}
+
+#[test]
+fn a_result_that_loses_its_static_lifetime_is_still_breaking() {
+    let findings = compat();
+    assert_eq!(
+        found(&findings, "RETURN_TYPE_CHANGED", "cx::widen_lifetime").len(),
+        1
+    );
+}
+
+#[test]
+fn a_result_of_a_trait_method_that_is_narrowed_is_still_breaking() {
+    let reported = reported(&compat(), "RETURN_TYPE_CHANGED");
+    assert!(
+        reported.iter().any(|s| s.ends_with("Named::label")),
+        "{reported:?}"
+    );
+}
