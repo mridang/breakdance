@@ -98,3 +98,34 @@ fn a_parameter_narrowed_from_a_readonly_array_is_reported() {
         );
     }
 }
+
+#[test]
+fn a_tuple_parameter_whose_last_element_becomes_optional_is_not_reported() {
+    let at = |ty: &str| {
+        snapshot(vec![callable(
+            None,
+            "pair",
+            &[("t", ty, false)],
+            Some("void"),
+        )])
+    };
+    let old = at("[string, number]");
+    assert!(run(&ParameterTypeChanged, &old, &at("[string, number?]")).is_empty());
+}
+
+#[test]
+fn a_tuple_parameter_whose_last_element_becomes_required_is_reported() {
+    let at = |ty: &str| {
+        snapshot(vec![callable(
+            None,
+            "pair",
+            &[("t", ty, false)],
+            Some("void"),
+        )])
+    };
+    let old = at("[string, number?]");
+    assert_eq!(
+        run(&ParameterTypeChanged, &old, &at("[string, number]")).len(),
+        1
+    );
+}

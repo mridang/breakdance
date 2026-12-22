@@ -123,3 +123,45 @@ fn a_property_widened_to_a_wider_type_did_change() {
     let new = property("string");
     assert!(retyped(old, new));
 }
+
+#[test]
+fn a_constructor_return_repeats_the_class_when_the_class_type_parameters_change() {
+    let constructed = |returns: &str, scope: serde_json::Value| {
+        let mut s = Symbol::new("Two.constructor()", Kind::Constructor, "constructor");
+        s.parent = Some("Two".into());
+        s.visibility = Visibility::Public;
+        s.signature = Some(crate::model::Signature {
+            params: vec![],
+            returns: Some(TypeRef::text(returns)),
+            throws: vec![],
+        });
+        s.ext.insert("type_scope".into(), scope);
+        s
+    };
+    let returned = |old: Symbol, new: Symbol| {
+        let mut conn = Connection::open_in_memory().unwrap();
+        let class = || {
+            let mut c = Symbol::new("Two", Kind::Class, "Two");
+            c.visibility = Visibility::Public;
+            c
+        };
+        let old = load(&mut conn, &snapshot(vec![class(), old])).unwrap();
+        let new = load(&mut conn, &snapshot(vec![class(), new])).unwrap();
+        let change = Change::load(&conn, SnapshotPair { old, new }).unwrap();
+        let paired = change.paired();
+        let ctor = paired
+            .iter()
+            .find(|p| p.old.qualified() == "Two.constructor()");
+        ctor.unwrap().changed_return().is_some()
+    };
+    let two = || json!([["A", null], ["B", null]]);
+    let one = || json!([["A", null]]);
+    assert!(!returned(
+        constructed("Two<A, B>", two()),
+        constructed("Two<A>", one())
+    ));
+    assert!(returned(
+        constructed("Two<A>", one()),
+        constructed("Other<A>", one())
+    ));
+}

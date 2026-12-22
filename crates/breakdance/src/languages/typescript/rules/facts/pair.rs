@@ -6,7 +6,7 @@ use super::type_text::{Aliases, TypeText};
 use crate::ir::rules::core::change::SymbolPair;
 use crate::ir::rules::core::param::Param;
 use crate::ir::rules::core::symbol::Symbol;
-use crate::ir::vocab::Modifier;
+use crate::ir::vocab::{Modifier, SymbolKind};
 use std::collections::BTreeMap;
 
 /// The TypeScript reading of a member paired by path. Parameters are matched by position, so a
@@ -92,6 +92,12 @@ pub(crate) struct Lookup<'a> {
 }
 
 impl<'a> Lookup<'a> {
+    /// Whether the type parameters in scope differ between the two sides. A constructor returns
+    /// its own class, so its return type then repeats the change the class reports.
+    fn scope_changed(&self) -> bool {
+        self.old.type_scope() != self.new.type_scope()
+    }
+
     /// The lookup of the pair. Type parameters are matched by position, because a caller writes
     /// the arguments and never the names.
     fn of(old: &'a Symbol, new: &'a Symbol) -> Self {
@@ -199,7 +205,8 @@ impl<'a> TypeScriptPair<'a> for SymbolPair<'a> {
         );
         let same = seen_old.assignable_with(&seen_new, &aliases)
             && seen_new.assignable_with(&seen_old, &aliases);
-        let extended = seen_old.gains_optional_params(&seen_new);
+        let extended =
+            seen_old.gains_optional_params(&seen_new) || seen_old.gains_optional_members(&seen_new);
         (!same && !extended).then_some((old, new))
     }
 
@@ -211,6 +218,9 @@ impl<'a> TypeScriptPair<'a> for SymbolPair<'a> {
     fn changed_return_texts(self) -> Option<(&'a str, &'a str)> {
         let (old, new) = (self.old.returns()?, self.new.returns()?);
         let aliases = self.aliases();
+        if self.old.is_kind(SymbolKind::Constructor) && aliases.scope_changed() {
+            return None;
+        }
         let (seen_old, seen_new) = (
             TypeText::new(aliases.old_side(old)),
             TypeText::new(aliases.new_side(new)),

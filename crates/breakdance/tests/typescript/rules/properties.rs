@@ -91,3 +91,30 @@ fn an_index_signature_whose_value_type_changes_is_reported() {
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].facts.name, "[string]");
 }
+
+fn typed(ty: &str) -> breakdance::model::Snapshot {
+    let mut p = property("Config", "nested", false, false);
+    p.ty = Some(TypeRef::text(ty));
+    snapshot(vec![member(None, "Config", Kind::Interface), p])
+}
+
+#[test]
+fn an_object_type_that_gains_an_optional_member_is_not_reported() {
+    let old = typed("{ x: number }");
+    let new = typed("{ x: number; y?: number }");
+    assert!(run(&PropertyTypeChanged, &old, &new).is_empty());
+}
+
+#[test]
+fn an_object_type_that_gains_a_required_member_is_reported() {
+    let old = typed("{ x: number }");
+    let new = typed("{ x: number; y: number }");
+    assert_eq!(run(&PropertyTypeChanged, &old, &new).len(), 1);
+}
+
+#[test]
+fn an_object_type_that_loses_an_optional_member_is_reported() {
+    let old = typed("{ x: number; y?: number }");
+    let new = typed("{ x: number }");
+    assert_eq!(run(&PropertyTypeChanged, &old, &new).len(), 1);
+}

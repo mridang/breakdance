@@ -303,3 +303,48 @@ fn type_parameters_swapped_in_place_are_not_safe() {
     let verdicts = safety(vec![old], vec![new], "Box");
     assert_eq!(verdicts, vec![(Field::TypeParams, false)]);
 }
+
+#[test]
+fn a_bound_loosened_to_a_wider_type_is_safe() {
+    let old = generic(&[("T", &["\"a\" | \"b\""], None)]);
+    let new = generic(&[("T", &["string"], None)]);
+    let verdicts = safety(vec![old], vec![new], "Box");
+    assert_eq!(verdicts, vec![(Field::TypeParams, true)]);
+}
+
+#[test]
+fn a_bound_tightened_to_a_narrower_type_is_not_safe() {
+    let old = generic(&[("T", &["string"], None)]);
+    let new = generic(&[("T", &["\"a\" | \"b\""], None)]);
+    let verdicts = safety(vec![old], vec![new], "Box");
+    assert_eq!(verdicts, vec![(Field::TypeParams, false)]);
+}
+
+#[test]
+fn a_bound_changed_to_an_unrelated_type_is_not_safe() {
+    let old = generic(&[("T", &["string"], None)]);
+    let new = generic(&[("T", &["number"], None)]);
+    let verdicts = safety(vec![old], vec![new], "Box");
+    assert_eq!(verdicts, vec![(Field::TypeParams, false)]);
+}
+
+#[test]
+fn a_property_whose_object_type_gains_an_optional_member_is_safe() {
+    let property = |ty: &str| {
+        let mut s = public("Config.nested", Kind::Property, Some("Config"), "nested");
+        s.ty = Some(TypeRef::text(ty));
+        s
+    };
+    let verdicts = safety(
+        vec![property("{ x: number }")],
+        vec![property("{ x: number; y?: number }")],
+        "Config.nested",
+    );
+    assert_eq!(verdicts, vec![(Field::Type, true)]);
+    let verdicts = safety(
+        vec![property("{ x: number; y?: number }")],
+        vec![property("{ x: number }")],
+        "Config.nested",
+    );
+    assert_eq!(verdicts, vec![(Field::Type, false)]);
+}
