@@ -69,3 +69,20 @@ fn html_members_parameters_and_origins() {
     assert_eq!(run.kind, Kind::Function);
     assert_eq!(get(&s, &format!("{id}#max")).kind, Kind::Constant);
 }
+
+#[test]
+fn html_extension_members_are_read_though_they_say_they_are_provided_by_the_extension() {
+    let extension = page(
+        "API docs for the Tools extension from the demo_lib library, for the Dart programming language.",
+        r#"<h1><span class="kind-class">Tools</span> extension</h1>
+<section class="summary offset-anchor" id="instance-methods"><h2>Methods</h2><dl class="callables">
+<dt id="shout" class="callable"><span class="name"><a
+href="../demo_lib/Tools/shout.html">shout</a></span><span class="signature">()
+<span class="returntype parameter">&#8594; String</span></span></dt>
+<dd><p class="from-extension"><span>Available on String, provided by the
+<a href="../demo_lib/Tools.html">Tools</a> extension</span></p></dd></dl></section>"#,
+    );
+    let s = snap(&[library(""), extension]);
+    let shout = get(&s, "package:demo_lib/demo_lib.dart#Tools.shout");
+    assert_eq!(shout.kind, Kind::Method);
+}
