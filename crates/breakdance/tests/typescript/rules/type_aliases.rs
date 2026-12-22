@@ -43,3 +43,27 @@ fn an_unchanged_alias_is_not_reported() {
     let new = snapshot(vec![alias("Phase", "\"verify\"")]);
     assert!(run(&TypeAliasChanged, &old, &new).is_empty());
 }
+
+fn literal_alias(name: &str, ty: &str) -> breakdance::model::Symbol {
+    let mut s = alias(name, ty);
+    s.ext
+        .insert("object_literal".into(), serde_json::json!(true));
+    s
+}
+
+#[test]
+fn an_alias_that_becomes_an_object_literal_is_reported_once_by_its_text() {
+    let old = snapshot(vec![alias("Pair", "{ a: string } & { b: string }")]);
+    let new = snapshot(vec![literal_alias("Pair", "{ a: string; }")]);
+    let findings = run(&TypeAliasChanged, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].facts.name, "Pair");
+    assert!(run(&ObjectKindChanged, &old, &new).is_empty());
+}
+
+#[test]
+fn an_object_literal_alias_on_both_sides_is_left_to_its_members() {
+    let old = snapshot(vec![literal_alias("Pair", "{ a: string; }")]);
+    let new = snapshot(vec![literal_alias("Pair", "{ a: number; }")]);
+    assert!(run(&TypeAliasChanged, &old, &new).is_empty());
+}

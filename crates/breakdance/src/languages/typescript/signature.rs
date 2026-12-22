@@ -34,6 +34,9 @@ impl SigText {
         if t.starts_with('[') {
             return Self::index(t);
         }
+        if let Some(alias) = t.strip_prefix("type ") {
+            return Self::alias(alias);
+        }
         let unkeyed = ["get ", "set ", "new "].map(|kw| t.strip_prefix(kw));
         let t = unkeyed.into_iter().flatten().next().unwrap_or(t);
         let end = t.find(['<', '(', ':', '?', '=', ' ']).unwrap_or(t.len());
@@ -60,6 +63,22 @@ impl SigText {
             ty: ty.map(collapse_whitespace),
             value,
             index_key: None,
+        }
+    }
+
+    /// A type alias declaration as TypeDoc prints one whose type is an object literal,
+    /// `Name<T> = { ... }`: its type parameters, and the aliased type as the type.
+    fn alias(text: &str) -> Self {
+        let end = text.find(['<', '=', ' ']).unwrap_or(text.len());
+        let rest = text[end..].trim_start();
+        let (tparams, rest) = match Self::closing(rest, '<') {
+            Some(c) => (Some(rest[..=c].to_string()), rest[c + 1..].trim_start()),
+            None => (None, rest),
+        };
+        Self {
+            tparams,
+            ty: rest.strip_prefix('=').map(collapse_whitespace),
+            ..Self::default()
         }
     }
 

@@ -64,6 +64,11 @@ impl Group {
         }
     }
 
+    /// Type aliases and object literal aliases, which an alias's type text can move between.
+    pub(crate) fn is_alias_like(self) -> bool {
+        matches!(self, Group::TypeAlias | Group::Interface)
+    }
+
     /// Containers whose members are compared.
     pub(crate) fn is_container(self) -> bool {
         matches!(

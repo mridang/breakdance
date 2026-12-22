@@ -8,7 +8,7 @@ use super::doc::{Doc, Labels};
 use crate::base::html::spec::{Field, Member, PageSpec, PageValues, Read, Record, Section, Values};
 use crate::base::html::{Node, Page};
 use crate::languages::typescript::signature::SigText;
-use crate::model::{Kind, Visibility};
+use crate::model::{Kind, Location, Visibility};
 
 /// Containers whose content belongs to a member of the page, not to the page itself.
 const MEMBER_SCOPES: &str = ".tsd-member, .tsd-member-group, .tsd-description, .tsd-signatures, \
@@ -132,7 +132,13 @@ const PAGE: PageSpec = PageSpec::new(
                     .requiring("text"),
             ]),
         Section::new("li.tsd-index-signature", "index", Record::new(&[TEXT])).requiring("text"),
-        Section::new("div.col-content ul.tsd-signatures > li", "overload", SLOT).requiring("text"),
+        Section::new(
+            "div.col-content > ul.tsd-signatures > li, div.col-content > section.tsd-panel > \
+            ul.tsd-signatures > li:not(.tsd-index-signature)",
+            "overload",
+            SLOT,
+        )
+        .requiring("text"),
         Section::new(
             "li.tsd-hierarchy-item",
             "hierarchy",
@@ -282,14 +288,20 @@ impl TsPage {
         self.values.own.text("signature")
     }
 
-    /// The call signatures an interface's declaration signature prints: its lines that start with
-    /// `(` or `<` and parse to a parameter list.
-    pub(crate) fn call_signatures(&self) -> Vec<SigText> {
+    /// The call signatures an interface lists: the lines of its declaration signature that start
+    /// with `(` or `<`, and the signatures of the list its page prints above its members, each
+    /// when it parses to a parameter list.
+    pub(crate) fn call_signatures(&self) -> Vec<(SigText, Option<Location>)> {
         let lines = self.values.own.text("lines").unwrap_or("").lines();
         let lines = lines.map(|line| line.trim().trim_end_matches(';').trim());
         let calls = lines.filter(|line| line.starts_with(['(', '<']));
-        let sigs = calls.map(|line| SigText::parse(&format!("call{line}")));
-        sigs.filter(|sig| sig.params.is_some()).collect()
+        let printed = calls.map(|line| (SigText::parse(&format!("call{line}")), None));
+        let listed = self.overloads().into_iter();
+        let listed = listed.map(|slot| (slot.sig(), slot.doc().location()));
+        printed
+            .chain(listed)
+            .filter(|(sig, _)| sig.params.is_some())
+            .collect()
     }
 
     /// The member sections of the page, in page order.
