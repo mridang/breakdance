@@ -180,3 +180,38 @@ fn a_required_element_added_to_an_annotation_reports_the_element() {
     assert_eq!(facts.kind, "method");
     assert_eq!(facts.name, "name");
 }
+
+fn element(id: &str, default: Option<&str>) -> serde_json::Value {
+    let e = sym(id, "method", "public", Some("p.A"), &["abstract"]);
+    default.map_or(e.clone(), |d| with_value(e, d))
+}
+
+#[test]
+fn an_element_that_loses_its_default_is_reported_beside_a_new_required_element() {
+    let old = snapshot(vec![
+        sym("p.A", "annotation", "public", None, &[]),
+        element("p.A#d()", Some("\"x\"")),
+    ]);
+    let new = snapshot(vec![
+        sym("p.A", "annotation", "public", None, &[]),
+        element("p.A#d()", None),
+        element("p.A#n()", None),
+    ]);
+    let found = run_all(&old, &new);
+    assert!(found.contains(&(
+        "ANNOTATION_ELEMENT_DEFAULT_REMOVED".into(),
+        "p.A#d()".into()
+    )));
+}
+
+#[test]
+fn an_element_whose_default_changes_is_not_a_removed_default() {
+    use breakdance::languages::java::rules::annotation_element_default_removed::AnnotationElementDefaultRemoved;
+    let at = |d: &str| {
+        snapshot(vec![
+            sym("p.A", "annotation", "public", None, &[]),
+            element("p.A#d()", Some(d)),
+        ])
+    };
+    assert!(run(&AnnotationElementDefaultRemoved, &at("\"x\""), &at("\"y\"")).is_empty());
+}
