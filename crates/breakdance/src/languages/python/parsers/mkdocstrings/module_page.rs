@@ -125,7 +125,7 @@ impl ModulePages<'_> {
                 let elsewhere = file.is_some() && file != own;
                 let known = file.and_then(|file| defined.get(&file));
                 let imported = elsewhere
-                    && known.is_some_and(|names| names.iter().any(|n| *n == member.name))
+                    && known.is_some_and(|names| names.contains(&member.name))
                     && !matches!(member.item, Item::Module);
                 match (imported, package) {
                     (false, _) => Some((name, member)),
