@@ -280,6 +280,12 @@ const EXPECTED: &[Expected] = &[
         &[("owner", "A")],
     ),
     (
+        "INTERFACE_METHOD_ADDED",
+        "A now requires the method A::m. Every implementation must add it.",
+        Code::MemberRequirementAdded,
+        &[("owner", "A")],
+    ),
+    (
         "FUNCTION_INTERNAL_ADDED",
         "The function f changed from public to @internal. Some outside code can no longer use it as before.",
         Code::AccessReduced,

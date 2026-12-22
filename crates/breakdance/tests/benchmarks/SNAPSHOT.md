@@ -34,7 +34,7 @@ so they are also in "Missed". Dart's four ERR cases produced no HTML and are not
 
 | Language | Cases | Caught | Missed | False alarms | Clean | Impossible from HTML | ERR |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| PHP | 394 | 174 | 0 | 0 | 213 | 7 | 0 |
+| PHP | 394 | 175 | 0 | 1 | 212 | 6 | 0 |
 | Rust | 287 | 188 | 83 | 0 | 16 | 0 | 0 |
 | Swift | 25 | 15 | 0 | 0 | 9 | 1 | 0 |
 | Dart | 30 | 15 | 0 | 0 | 11 | 0 | 4 |
@@ -45,7 +45,7 @@ so they are also in "Missed". Dart's four ERR cases produced no HTML and are not
 | Python | 39 | 27 | 1 | 0 | 11 | 1 | 0 |
 | Java | 69 | 40 | 0 | 0 | 29 | 0 | 0 |
 
-PHP's 181 breaking cases are 174 caught and 7 impossible. Its 213 compatible cases give no false alarm.
+PHP's 181 breaking cases are 175 caught and 6 impossible. Its 213 compatible cases give one false alarm: `P362` (`publicDocblockToDifferentDocblock`), where the page shows a docblock `@var` type like a native one, so a change of the documented type is reported although Roave ignores docblocks.
 
 IMPOSSIBLE_HTML cases, one reason each:
 
@@ -53,8 +53,8 @@ IMPOSSIBLE_HTML cases, one reason each:
   have no `#[` and the function articles are byte-identical.
 - PHP `P322` (`ClassBecomingReadonly`): a class-level `readonly` is not in the page. The property renders
   the same on both sides.
-- PHP `P371`, `P372` and `P373` (docblock versus native property types): the old and new articles are
-  byte-identical, so the source of the type is not visible.
+- PHP `P371` and `P373` (docblock versus native property types): the old and new articles are
+  byte-identical, or the type shown is `mixed`, so the source of the type is not visible.
 - Swift `spm06_nonvended_target`: product membership is only in `Package.swift`.
 - Go `whole` (counted as missed): it depends on an unexported method that pkgsite does not render.
 - Python `diff-33` (counted as missed): the return annotation is not rendered in the default run, which

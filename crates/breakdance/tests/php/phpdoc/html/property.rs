@@ -1,4 +1,5 @@
-//! Property members of a phpDocumentor HTML page: the page's one type is not read as a native type.
+//! Property members of a phpDocumentor HTML page: the page's one type is read as the property's
+//! type, whether it comes from a native declaration or a docblock.
 
 use super::super::*;
 
@@ -13,10 +14,18 @@ class="phpdocumentor-signature__name">$x</span></code>
 </article>"#;
 
 #[test]
-fn html_property_type_shown_on_the_page_is_not_a_native_type() {
+fn html_property_type_shown_on_the_page_is_read_as_its_type() {
     let page = class_page("Demo-Lib-P", "class", TYPED);
     let s = adapt_html(&[&page]).unwrap();
-    assert!(sym(&s, "Demo\\Lib\\P::$x").ty.is_none());
+    let ty = sym(&s, "Demo\\Lib\\P::$x").ty.clone();
+    assert_eq!(ty.map(|t| t.text), Some("int".to_string()));
+}
+
+#[test]
+fn html_property_shown_as_mixed_has_no_type() {
+    let page = property_page("x", "mixed");
+    let s = adapt_html(&[&page]).unwrap();
+    assert!(sym(&s, "Demo\\Lib\\TheClass::$x").ty.is_none());
 }
 
 /// One public property `$name` on a phpDocumentor class page, showing the type `ty`.
@@ -46,9 +55,8 @@ fn a_docblock_type_that_becomes_a_native_type_of_the_same_name_is_breaking() {
 }
 
 /// `$propertyWithDocblockTypeHintChangeToNativeTypeHintAndTypeChange` is `@var int` on the old side
-/// and `float` on the new. The page shows the type change, but the reader does not read it.
+/// and `float` on the new. The page shows the type change and the reader reports it.
 #[test]
-#[ignore = "docblock vs native property type indistinguishable on the page"]
 fn a_docblock_type_that_becomes_a_different_native_type_is_breaking() {
     let name = "propertyWithDocblockTypeHintChangeToNativeTypeHintAndTypeChange";
     let old = property_page(name, "int");

@@ -25,8 +25,12 @@ impl Php {
 impl Coverage for Php {
     fn safe(field: &FieldChange, pair: SymbolPair<'_>) -> bool {
         match field.field() {
-            Field::ParamRemoved(_) => {
-                PhpChange::kept_in_place(pair.old.params(), pair.new.params())
+            Field::ParamRemoved(at) => {
+                let optional = usize::try_from(*at)
+                    .ok()
+                    .and_then(|at| pair.old.params().get(at))
+                    .is_none_or(|param| param.is_optional());
+                optional && PhpChange::kept_in_place(pair.old.params(), pair.new.params())
             }
             Field::ParamType(_) => Self::widened(field, pair),
             Field::Value => {
