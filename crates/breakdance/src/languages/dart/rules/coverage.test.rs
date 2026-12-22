@@ -207,7 +207,12 @@ fn member(
             .next()
             .unwrap_or(qualified)
             .into(),
-        kind: (source_kind == "property").then(|| "Property".to_string()),
+        kind: match source_kind {
+            "property" => Some("Property".to_string()),
+            "field" => Some("Field".to_string()),
+            "method" => Some("Method".to_string()),
+            _ => None,
+        },
         source_kind: source_kind.into(),
         visibility: Some("public".into()),
         internal: false,
@@ -424,4 +429,203 @@ fn an_interface_class_that_became_a_class_is_safe() {
     assert!(judged(old, new, "p.A", Field::Kind));
     let (old, new) = pair();
     assert!(judged(old, new, "p.A", Field::ModifierRemoved));
+}
+
+/// A declaration of the kind with the supertypes it is `(relation, type)` and the type
+/// parameters it declares as `(name, bounds)`.
+fn declared(
+    qualified: &str,
+    kind: &str,
+    supertypes: &[(&str, &str)],
+    type_params: &[(&str, &[&str])],
+) -> Symbol {
+    let base = modified(qualified, kind, &[]);
+    let relations = supertypes
+        .iter()
+        .map(|(relation, ty)| (relation.to_string(), ty.to_string()))
+        .collect();
+    let params = type_params
+        .iter()
+        .map(|(name, bounds)| {
+            let bounds = bounds.iter().map(|b| b.to_string()).collect();
+            crate::ir::rules::core::type_param::TypeParam::new(name.to_string(), bounds)
+        })
+        .collect();
+    base.with_shape(Shape::new(
+        BTreeSet::new(),
+        relations,
+        params,
+        BTreeMap::new(),
+    ))
+}
+
+/// Whether a class whose type parameter `T` is bound as `before` and then as `after` is judged
+/// safe.
+fn bound_safe(before: &[&str], after: &[&str]) -> bool {
+    let old = vec![declared("p.B", "class", &[], &[("T", before)])];
+    let new = vec![declared("p.B", "class", &[], &[("T", after)])];
+    judged(old, new, "p.B", Field::TypeParams)
+}
+
+#[test]
+fn a_bound_that_becomes_a_supertype_of_the_old_one_is_safe() {
+    assert!(bound_safe(&["num"], &["Object"]));
+    assert!(bound_safe(&["int"], &["num"]));
+}
+
+#[test]
+fn a_bound_that_is_dropped_is_safe() {
+    assert!(bound_safe(&["num"], &[]));
+}
+
+#[test]
+fn a_bound_that_is_added_or_tightened_is_breaking() {
+    assert!(!bound_safe(&[], &["num"]));
+    assert!(!bound_safe(&["Object"], &["num"]));
+    assert!(!bound_safe(&["num"], &["int"]));
+}
+
+#[test]
+fn a_bound_that_loses_its_nullability_is_breaking() {
+    assert!(!bound_safe(&["Object?"], &["Object"]));
+}
+
+#[test]
+fn a_bound_the_snapshot_cannot_place_is_not_judged_loosened() {
+    assert!(!bound_safe(&["Foo"], &["Bar"]));
+}
+
+#[test]
+fn a_renamed_type_parameter_is_breaking_even_when_its_bound_loosens() {
+    let old = vec![declared("p.B", "class", &[], &[("T", &["num"])])];
+    let new = vec![declared("p.B", "class", &[], &[("E", &["Object"])])];
+    assert!(!judged(old, new, "p.B", Field::TypeParams));
+}
+
+#[test]
+fn a_getter_that_becomes_a_field_of_the_same_type_is_safe_in_every_field() {
+    let old = vec![member(
+        "p.A.size",
+        "property",
+        Some("int"),
+        Some("int"),
+        &["get"],
+    )];
+    let new = vec![member("p.A.size", "field", Some("int"), None, &[])];
+    assert!(every_change_safe(old, new, "p.A.size"));
+}
+
+#[test]
+fn a_getter_that_becomes_a_field_of_a_narrower_type_is_safe() {
+    let old = vec![member(
+        "p.A.size",
+        "property",
+        Some("num"),
+        Some("num"),
+        &["get"],
+    )];
+    let new = vec![member("p.A.size", "field", Some("int"), None, &[])];
+    assert!(every_change_safe(old, new, "p.A.size"));
+}
+
+#[test]
+fn a_getter_that_becomes_a_field_of_a_wider_type_is_breaking() {
+    let old = vec![member(
+        "p.A.size",
+        "property",
+        Some("int"),
+        Some("int"),
+        &["get"],
+    )];
+    let new = vec![member("p.A.size", "field", Some("num"), None, &[])];
+    assert!(!every_change_safe(old, new, "p.A.size"));
+}
+
+#[test]
+fn a_getter_that_becomes_a_field_of_a_nullable_type_is_breaking() {
+    let old = vec![member(
+        "p.A.size",
+        "property",
+        Some("int"),
+        Some("int"),
+        &["get"],
+    )];
+    let new = vec![member("p.A.size", "field", Some("int?"), None, &[])];
+    assert!(!every_change_safe(old, new, "p.A.size"));
+}
+
+#[test]
+fn a_setter_that_becomes_a_field_is_not_judged_by_the_getter_rule() {
+    let old = vec![member("p.A.size", "property", Some("int"), None, &["set"])];
+    let new = vec![member("p.A.size", "field", Some("int"), None, &[])];
+    assert!(!every_change_safe(old, new, "p.A.size"));
+}
+
+/// Whether an extension on the `before` type that is now on the `after` type is judged safe.
+fn on_safe(before: &str, after: &str) -> bool {
+    let old = vec![declared("p.E", "extension", &[("on", before)], &[])];
+    let new = vec![declared("p.E", "extension", &[("on", after)], &[])];
+    judged(old, new, "p.E", Field::SupertypeRemoved)
+}
+
+#[test]
+fn an_extension_that_is_on_a_supertype_of_its_old_target_is_safe() {
+    assert!(on_safe("int", "num"));
+    assert!(on_safe("int", "Object"));
+}
+
+#[test]
+fn an_extension_that_is_on_a_subtype_of_its_old_target_is_breaking() {
+    assert!(!on_safe("num", "int"));
+    assert!(!on_safe("Object", "String"));
+}
+
+#[test]
+fn an_extension_whose_target_the_snapshot_cannot_place_is_breaking() {
+    assert!(!on_safe("Foo", "Bar"));
+}
+
+#[test]
+fn a_getter_that_becomes_a_final_field_of_the_same_type_is_safe() {
+    let old = vec![member(
+        "p.A.size",
+        "property",
+        Some("int"),
+        Some("int"),
+        &["get"],
+    )];
+    let new = vec![member("p.A.size", "field", Some("int"), None, &["final"])];
+    assert!(every_change_safe(old, new, "p.A.size"));
+}
+
+#[test]
+fn a_field_that_gains_final_is_breaking() {
+    let old = vec![member("p.A.size", "field", Some("int"), None, &[])];
+    let new = vec![member("p.A.size", "field", Some("int"), None, &["final"])];
+    assert!(!every_change_safe(old, new, "p.A.size"));
+}
+
+#[test]
+fn a_getter_that_becomes_a_method_is_told_by_the_lost_get_alone() {
+    let old = vec![member(
+        "p.A.size",
+        "property",
+        Some("int"),
+        Some("int"),
+        &["get"],
+    )];
+    let new = vec![member("p.A.size", "method", None, Some("int"), &[])];
+    let change = Change::of(side(old), side(new));
+    let before = change.old().get("p.A.size").expect("old symbol");
+    let after = change.new().get("p.A.size").expect("new symbol");
+    let pair = SymbolPair {
+        old: before,
+        new: after,
+    };
+    let unsafe_fields: Vec<_> = FieldChange::between(before, after)
+        .into_iter()
+        .filter(|found| !Dart::safe_in(found, pair, &change))
+        .map(|found| found.field().clone())
+        .collect();
+    assert_eq!(unsafe_fields, vec![Field::ModifierRemoved]);
 }

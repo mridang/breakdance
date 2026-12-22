@@ -261,7 +261,7 @@ impl Site {
         let typedefs = libraries.clone().flat_map(Self::typedefs_of);
         let typedefs = typedefs.flat_map(|row| row.first_signature());
         let labels = ["Inheritance", "Implemented types", "Mixed in types"];
-        let labels = labels.into_iter().chain(["Superclass constraints"]);
+        let labels = labels.into_iter().chain(["Superclass constraints", "on"]);
         let supers = declarations.iter().flat_map(|page| {
             let lists = labels.clone().map(|label| page.supers(label).concat());
             lists.collect::<Vec<_>>().concat()

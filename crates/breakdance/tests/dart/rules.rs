@@ -58,3 +58,25 @@ pub fn run(id: &str, old: &Snapshot, new: &Snapshot) -> Vec<Finding> {
     }
     findings
 }
+
+/// Every finding of the Dart rules and of the complete comparison for two snapshots: what
+/// `ir check` reports.
+pub fn checked(old: &Snapshot, new: &Snapshot) -> Vec<Finding> {
+    let mut conn = Connection::open_in_memory().unwrap();
+    let pair = SnapshotPair {
+        old: load(&mut conn, old).unwrap(),
+        new: load(&mut conn, new).unwrap(),
+    };
+    let mut findings = Vec::new();
+    for rule in rules() {
+        findings.extend(rule.check(&conn, pair).unwrap());
+    }
+    let rest = breakdance::ir::rules::unexplained("dart", &conn, pair, &findings).unwrap();
+    findings.extend(rest);
+    findings
+}
+
+/// The findings of `checked` about one symbol.
+pub fn about<'a>(findings: &'a [Finding], symbol: &str) -> Vec<&'a Finding> {
+    findings.iter().filter(|f| f.symbol == symbol).collect()
+}

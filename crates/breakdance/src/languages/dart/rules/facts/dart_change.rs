@@ -2,6 +2,7 @@
 //! both snapshots span, and the checks that several Dart rules share.
 
 use super::hierarchy::Hierarchy;
+use super::type_change::TypeChange;
 use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::param::Param;
@@ -140,6 +141,18 @@ impl<'a> DartChange<'a> {
             let kept = kind.is_none_or(|kind| pair.new.is_kind(kind));
             (kept && pair.gained_modifier(word))
                 .then(|| Hit::about(pair.new, detail.to_string()).modifier(word))
+        })
+    }
+
+    /// Whether a type the old symbol was `on`, an extension's target or a mixin's constraint, is
+    /// still accepted: the new symbol is on the same text, or on a type that the old one is a
+    /// subtype of, so everything the old one applied to it still applies to.
+    pub(crate) fn on_kept(pair: SymbolPair<'_>, old: &str, hierarchy: &Hierarchy) -> bool {
+        let supertypes = pair.new.shape().supertypes().iter();
+        let mut targets = supertypes.filter(|(relation, _)| relation == "on");
+        targets.any(|(_, new)| {
+            let grade = TypeChange::new(old, new, hierarchy);
+            old == new || (!grade.is_undecided() && grade.accepted_as_argument())
         })
     }
 

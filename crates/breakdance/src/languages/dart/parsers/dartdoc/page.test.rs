@@ -212,3 +212,73 @@ fn the_mixed_in_types_are_read_under_either_spelling_of_the_label() {
         assert_eq!(names, ["Greeter", "Walker"]);
     }
 }
+
+/// A class page whose one method takes the parameters, each written as the markup between its
+/// `parameter` tags.
+fn takes(parameters: &str) -> DartPage {
+    page(
+        "API docs for the Api class from the demo library.",
+        "demo/Api-class-sidebar.html",
+        &format!(
+            "<h1><span class=\"kind-class\">Api</span> class</h1>\
+             <section class=\"summary\" id=\"instance-methods\"><dl>\
+             <dt id=\"takes\" class=\"callable\"><span class=\"name\">takes</span>\
+             <span class=\"signature\">({parameters})\
+             <span class=\"returntype parameter\">&#8594; void</span></span></dt>\
+             <dd>Takes.</dd></dl></section>"
+        ),
+    )
+}
+
+/// The written type of every parameter of the `takes` method.
+fn written(page: &DartPage) -> Vec<Option<String>> {
+    let rows = page.rows();
+    rows[0].params().iter().map(|p| p.written_type()).collect()
+}
+
+#[test]
+fn a_parameter_of_a_function_type_is_written_with_function_and_its_list() {
+    let param = "<span class=\"parameter\" id=\"takes-param-cb\"><span class=\"type-annotation\">\
+                 int</span> <span class=\"parameter-name\">cb</span>()</span>";
+    assert_eq!(
+        written(&takes(param)),
+        vec![Some("int Function()".to_string())]
+    );
+}
+
+#[test]
+fn a_parameter_of_a_function_type_keeps_its_own_parameters_and_nullability() {
+    let param = "<span class=\"parameter\"><span class=\"type-annotation\">void</span> \
+                 <span class=\"parameter-name\">cb</span>(<span class=\"parameter\">\
+                 <span class=\"type-annotation\">String</span> \
+                 <span class=\"parameter-name\">s</span></span>)?</span>";
+    assert_eq!(
+        written(&takes(param)),
+        vec![Some("void Function(String s)?".to_string())]
+    );
+}
+
+#[test]
+fn a_parameter_that_is_no_function_keeps_its_type() {
+    let param = "<span class=\"parameter\"><span class=\"type-annotation\">int</span> \
+                 <span class=\"parameter-name\">cb</span></span>";
+    assert_eq!(written(&takes(param)), vec![Some("int".to_string())]);
+}
+
+#[test]
+fn the_target_of_an_extension_is_read_under_on() {
+    let page = page(
+        "API docs for the NumTools extension from the demo library.",
+        "demo/NumTools-extension-sidebar.html",
+        "<h1><span class=\"kind-class\">NumTools</span> extension</h1><div><dl>\
+         <dt>on</dt><dd><ul class=\"comma-separated clazz-relationships\">\
+         <li><a href=\"https://x/dart-core/num-class.html\">num</a></li></ul></dd></dl></div>",
+    );
+    let names: Vec<String> = page
+        .supers("on")
+        .concat()
+        .iter()
+        .map(|t| t.text().to_string())
+        .collect();
+    assert_eq!(names, ["num"]);
+}

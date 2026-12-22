@@ -264,7 +264,7 @@ impl<'a> Item<'a> {
                             true => ParamKind::KeywordOnly,
                             false => ParamKind::Positional,
                         },
-                        ty: p.ty().map(|t| types.parse(t.text())),
+                        ty: p.written_type().map(|t| types.parse(&t)),
                         optional: p.optional(),
                         default: p.default(),
                     })
