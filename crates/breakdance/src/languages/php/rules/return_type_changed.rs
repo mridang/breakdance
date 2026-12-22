@@ -30,14 +30,13 @@ impl Compare for ReturnTypeChanged {
                 .old
                 .returns()
                 .filter(|_| PhpChange::is_callable(pair.old))?;
+            let narrowed = |new: &str| {
+                PhpChange::is_null_of(old, new)
+                    || (pair.old.is_kind(SymbolKind::Function) && PhpChange::accepts(old, new))
+            };
             match pair.new.returns() {
                 None => Some(Graded::new(format!("{old} -> no type")).change(old, "(none)")),
-                Some(new)
-                    if !old.eq_ignore_ascii_case(new)
-                        && !PhpChange::is_null_of(old, new)
-                        && !(pair.old.is_kind(SymbolKind::Function)
-                            && PhpChange::accepts(old, new)) =>
-                {
+                Some(new) if !old.eq_ignore_ascii_case(new) && !narrowed(new) => {
                     Some(Graded::new(format!("{old} -> {new}")).change(old, new))
                 }
                 Some(_) => None,
