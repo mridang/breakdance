@@ -36,7 +36,8 @@ impl<'a> Types<'a> {
 
     /// The reference of a type text as written, with the type parameters in `scope`.
     pub(crate) fn read(&self, text: &str, scope: &[String]) -> TypeRef {
-        self.reference(&self.qualify(text.trim(), scope), scope)
+        let text = Code(text.trim()).without_func_names();
+        self.reference(&self.qualify(&text, scope), scope)
     }
 
     /// The text with every bare name qualified, one name at a time. A name followed by `(` is a

@@ -4,12 +4,13 @@ mod constant_value_changed;
 pub(crate) mod coverage;
 mod interface_method_added;
 mod interface_type_set_narrowed;
-mod member_type_changed;
+pub(crate) mod member_type_changed;
 pub(crate) mod object_declaration_removed;
 mod object_kind_changed;
 mod parameter_declaration_removed;
 mod parameter_required_added;
 mod parameter_type_changed;
+mod parameter_variadic_added;
 mod promoted_field_ambiguous;
 mod return_type_changed;
 mod struct_field_added;
@@ -29,6 +30,7 @@ use object_kind_changed::ObjectKindChanged;
 use parameter_declaration_removed::ParameterDeclarationRemoved;
 use parameter_required_added::ParameterRequiredAdded;
 use parameter_type_changed::ParameterTypeChanged;
+use parameter_variadic_added::ParameterVariadicAdded;
 use promoted_field_ambiguous::PromotedFieldAmbiguous;
 use return_type_changed::ReturnTypeChanged;
 use struct_field_added::StructFieldAdded;
@@ -47,6 +49,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(ParameterTypeChanged),
         Box::new(ParameterDeclarationRemoved),
         Box::new(ParameterRequiredAdded),
+        Box::new(ParameterVariadicAdded),
         Box::new(ReturnTypeChanged),
         Box::new(TypeInterfaceRemoved),
         Box::new(InterfaceMethodAdded),

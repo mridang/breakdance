@@ -94,7 +94,7 @@ The `rule` field is still the rule id, such as `CONSTANT_VALUE_CHANGED`. Rule id
 The change codes are:
 
 - `declaration`: `removed`, `renamed`, `added`, `deprecated`, `kind-changed`
-- `parameter`: `added`, `removed`, `renamed`, `moved`, `made-required`, `type-changed`, `passing-changed`
+- `parameter`: `added`, `variadic-added`, `removed`, `renamed`, `moved`, `made-required`, `type-changed`, `passing-changed`
 - `return`: `type-changed`, `passing-changed`
 - `type`: `changed`, `generics-changed`
 - `value`: `changed`, `removed`

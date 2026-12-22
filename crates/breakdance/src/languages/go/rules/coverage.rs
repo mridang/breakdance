@@ -69,6 +69,7 @@ impl Coverage for Go {
             Field::TypeParams if constraints_widened(pair) => true,
             Field::Kind | Field::Type if moved_behind_alias(pair) => true,
             Field::Value if pair.old.source_kind() == "variable" => true,
+            Field::Type if super::member_type_changed::unknown_variable_type(pair) => true,
             Field::ModifierAdded if field.after() == "alias" => true,
             Field::ModifierRemoved if matches!(field.before(), "defined" | "pointer-receiver") => {
                 true

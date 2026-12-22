@@ -19,6 +19,7 @@ fn the_rules_are_the_apidiff_breakages_in_order() {
             "PARAMETER_TYPE_CHANGED",
             "PARAMETER_DECLARATION_REMOVED",
             "PARAMETER_REQUIRED_ADDED",
+            "PARAMETER_VARIADIC_ADDED",
             "RETURN_TYPE_CHANGED",
             "TYPE_INTERFACE_REMOVED",
             "INTERFACE_METHOD_ADDED",
@@ -527,4 +528,106 @@ fn a_receiver_change_on_a_defined_type_is_reported_beside_its_lost_interface() {
         "{findings:?}"
     );
     assert!(reported("API_CHANGED", "ErrCode.Error"), "{findings:?}");
+}
+
+/// A function of one `int` parameter and, when `variadic`, a trailing variadic one.
+fn variadic_function(extra: &[(&str, &str)], variadic: Option<&str>) -> Snapshot {
+    let mut params = vec![("a", "int")];
+    params.extend_from_slice(extra);
+    params.extend(variadic.map(|name| (name, "int")));
+    let mut function = make_function("example.com/lib.Opt", &params, None);
+    if variadic.is_some() {
+        function.signature.as_mut().unwrap().params[params.len() - 1].kind = ParamKind::Variadic;
+    }
+    make_snapshot(vec![function])
+}
+
+/// A trailing variadic parameter keeps every call compiling, so it is for review, and it is not a
+/// required parameter. A function value of the old type no longer fits.
+#[test]
+fn a_trailing_variadic_parameter_is_for_review_and_not_required() {
+    let old = variadic_function(&[], None);
+    let new = variadic_function(&[], Some("more"));
+    assert!(run("PARAMETER_REQUIRED_ADDED", &old, &new).is_empty());
+    let findings = run("PARAMETER_VARIADIC_ADDED", &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].severity, Severity::Review);
+    assert_eq!(
+        findings[0].message,
+        "The function Opt has a new variadic parameter more. Calls written for the old signature still compile, but the function can no longer be assigned to a variable of its old function type."
+    );
+    assert_eq!(findings[0].facts.code, Code::ParameterVariadicAdded);
+    assert_eq!(findings[0].facts.parameter.as_deref(), Some("more"));
+}
+
+/// A required parameter added next to the variadic one still breaks calls, and is reported alone.
+#[test]
+fn a_required_parameter_added_before_a_variadic_one_is_still_breaking() {
+    let old = variadic_function(&[], None);
+    let new = variadic_function(&[("b", "string")], Some("more"));
+    let required = run("PARAMETER_REQUIRED_ADDED", &old, &new);
+    assert_eq!(required.len(), 1);
+    assert_eq!(required[0].severity, Severity::Breaking);
+    assert_eq!(required[0].facts.parameter.as_deref(), Some("b, more"));
+    assert!(run("PARAMETER_VARIADIC_ADDED", &old, &new).is_empty());
+}
+
+/// A function that already ended in a variadic parameter has nothing new to review.
+#[test]
+fn a_function_that_was_already_variadic_has_no_variadic_parameter_added() {
+    let old = variadic_function(&[], Some("more"));
+    assert!(run("PARAMETER_VARIADIC_ADDED", &old, &old).is_empty());
+}
+
+/// The page of `example.com/apidiff_variadic` with the declaration of `Opt`, a function or a method
+/// of the interface `I`.
+fn variadic_page(declaration: &str, interface: bool) -> String {
+    let int = "<a href=\"/builtin#int\">int</a>";
+    let declaration = declaration.replace("INT", int);
+    match interface {
+        false => package_page(
+            "example.com/apidiff_variadic",
+            &format!(
+                r##"<h3 id="Opt" data-kind="function"><span>func Opt</span></h3>
+<div class="Documentation-declaration"><pre>func Opt({declaration})</pre></div>"##
+            ),
+        ),
+        true => package_page(
+            "example.com/apidiff_variadic",
+            &format!(
+                r##"<h3 id="I" data-kind="type"><span>type I</span></h3>
+<div class="Documentation-declaration"><pre>type I interface {{
+<span id="I.Opt" data-kind="method">	Opt({declaration})
+</span>}}</pre></div>"##
+            ),
+        ),
+    }
+}
+
+/// Through every rule and the complete comparison, a variadic parameter added to a function is a
+/// review finding and nothing breaking, while the same change on an interface method breaks every
+/// implementation and stays breaking.
+#[test]
+fn a_trailing_variadic_parameter_breaks_nothing_unless_an_interface_must_take_it() {
+    let (old, new) = ("a INT", "a INT, more ...INT");
+    let function = html_findings(&[&variadic_page(old, false)], &[&variadic_page(new, false)]);
+    assert!(
+        function
+            .iter()
+            .any(|f| f.rule == "PARAMETER_VARIADIC_ADDED" && f.severity == Severity::Review),
+        "{function:?}"
+    );
+    assert!(
+        function.iter().all(|f| f.severity == Severity::Review),
+        "{function:?}"
+    );
+    let method = html_findings(&[&variadic_page(old, true)], &[&variadic_page(new, true)]);
+    assert!(
+        method.iter().any(|f| f.severity == Severity::Breaking),
+        "{method:?}"
+    );
+    assert!(
+        method.iter().all(|f| f.rule != "PARAMETER_VARIADIC_ADDED"),
+        "{method:?}"
+    );
 }

@@ -216,3 +216,53 @@ fn a_constraint_interface_reads_its_type_set_lines() {
     assert_eq!(decl.type_set(), ["~int | ~string"]);
     assert!(decl.embeds().is_empty());
 }
+
+/// A variable that names no type has the default type of its literal or the type its composite
+/// literal names.
+#[test]
+fn a_variable_without_a_type_gets_the_type_of_its_value() {
+    let inferred = |value: &str| ValueDecl::parse(&format!("var X = {value}"))[0].inferred();
+    assert_eq!(inferred("1"), "int");
+    assert_eq!(inferred("-2.5"), "float64");
+    assert_eq!(inferred("'x'"), "rune");
+    assert_eq!(inferred("\"s\""), "string");
+    assert_eq!(inferred("true"), "bool");
+    assert_eq!(inferred("1e3"), "float64");
+    assert_eq!(inferred("0x1F"), "int");
+    assert_eq!(inferred("5 * time.Second"), "");
+    assert_eq!(inferred("1 + 2"), "");
+    assert_eq!(inferred("\"a\" + \"b\""), "");
+    assert_eq!(inferred("1, \"s\""), "");
+    assert_eq!(inferred("[2]int{}"), "[2]int");
+    assert_eq!(inferred("[]string{\"a\", \"b\"}"), "[]string");
+    assert_eq!(inferred("map[string]int{\"a\": 1}"), "map[string]int");
+    assert_eq!(inferred("&Box{A: 1}"), "*Box");
+    assert_eq!(inferred("pkg.Box[int]{}"), "pkg.Box[int]");
+    assert_eq!(inferred("[...]int{1, 2}"), "");
+    assert_eq!(inferred("struct{}{}"), "");
+    assert_eq!(inferred("New()"), "");
+    assert_eq!(inferred("Box{}.Field"), "");
+}
+
+/// The names of a func type's parameters and results are dropped, grouped names included.
+#[test]
+fn a_func_type_loses_its_parameter_and_result_names() {
+    let bare = |text: &str| Code(text).without_func_names();
+    assert_eq!(bare("func(a int)"), "func(int)");
+    assert_eq!(
+        bare("func(a, b int, c ...string) (n int, err error)"),
+        "func(int, int, ...string) (int, error)"
+    );
+    assert_eq!(bare("func(int, string) error"), "func(int, string) error");
+    assert_eq!(
+        bare("func(cb func(x int) (y int)) map[string]func(z int)"),
+        "func(func(int) int) map[string]func(int)"
+    );
+    assert_eq!(
+        bare("func(ch chan int, m map[string]int)"),
+        "func(chan int, map[string]int)"
+    );
+    assert_eq!(bare("[]func(a int)"), "[]func(int)");
+    assert_eq!(bare("myfunc(a int)"), "myfunc(a int)");
+    assert_eq!(bare("int"), "int");
+}

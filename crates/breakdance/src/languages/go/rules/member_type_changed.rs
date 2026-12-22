@@ -1,7 +1,7 @@
 //! The MEMBER_TYPE_CHANGED rule: a public Go symbol that is not callable changed its declared type.
 
 use crate::ir::rule::{Category, Severity};
-use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
@@ -19,7 +19,9 @@ use crate::ir::taxonomy::Code;
 ///
 /// It breaks users because values of the old type no longer assign to or compare with the new one.
 ///
-/// Exceptions: callables are left to the parameter and return rules, and symbols whose source kind
+/// Exceptions: a variable whose type is not written and cannot be read from its value, such as
+/// `var V = New()`, has no type the pages show, so a change to or from it is not reported;
+/// callables are left to the parameter and return rules, and symbols whose source kind
 /// changed are left to OBJECT_KIND_CHANGED.
 pub struct MemberTypeChanged;
 
@@ -40,7 +42,8 @@ impl Compare for MemberTypeChanged {
                 pair.same_source_kind()
                     && !pair.old.has_signature()
                     && !pair.new.has_signature()
-                    && (pair.type_changed() || pair.alias_became_defined())
+                    && (pair.type_changed() && !unknown_variable_type(*pair)
+                        || pair.alias_became_defined())
             })
             .map(|pair| {
                 let (before, after) = if pair.alias_became_defined() {
@@ -58,4 +61,12 @@ impl Compare for MemberTypeChanged {
             })
             .collect()
     }
+}
+
+/// Whether the pair is a variable one of whose sides has no type to compare: it names none and its
+/// value is not a literal, so the page does not say what it is.
+pub(crate) fn unknown_variable_type(pair: SymbolPair<'_>) -> bool {
+    pair.old.source_kind() == "variable"
+        && pair.new.source_kind() == "variable"
+        && (pair.old.written_type().is_empty() || pair.new.written_type().is_empty())
 }

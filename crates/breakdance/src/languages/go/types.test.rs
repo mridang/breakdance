@@ -64,3 +64,18 @@ fn a_reference_has_its_target_and_arguments() {
     assert_eq!(box_ref.args[1].origin, Origin::Internal);
     assert_eq!(box_ref.args[1].target, None);
 }
+
+/// A func type is read without the names of its parameters, so renaming one changes nothing.
+#[test]
+fn a_func_type_is_read_without_parameter_names() {
+    let (names, links) = (names(), links());
+    let types = Types::new(&names, "ex.com/m/p", &links);
+    assert_eq!(
+        types.read("func(a int)", &[]).text,
+        types.read("func(b int)", &[]).text
+    );
+    assert_ne!(
+        types.read("func(a int)", &[]).text,
+        types.read("func(a string)", &[]).text
+    );
+}
