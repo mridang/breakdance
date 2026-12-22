@@ -1,4 +1,5 @@
-//! INTERFACE_MEMBER_ADDED: a public member is added to a Protocol, or an abstract member is added
+//! INTERFACE_MEMBER_ADDED: a public member is added to a Protocol, a required key is added to a
+//! TypedDict, or an abstract member is added
 //! to an abstract base class (`ABC`). Every class that implements the old container must now
 //! define the new member. A member is new when its qualified name is absent from the old snapshot
 //! and its container is present in both.
