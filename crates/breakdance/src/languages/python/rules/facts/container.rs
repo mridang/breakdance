@@ -1,4 +1,4 @@
-//! The old-side containers whose implementers a new member breaks: a Protocol, or an ABC.
+//! The old-side containers whose implementers a new member breaks: a Protocol, an ABC, or a TypedDict.
 
 use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::vocab::SymbolKind;
@@ -10,6 +10,12 @@ pub(crate) enum Container {
     Protocol,
     /// Only an abstract member of an ABC is required of its subclasses.
     AbstractBase,
+    /// Every key of a total TypedDict that is not `NotRequired` is required of the callers that
+    /// build one.
+    TypedDict {
+        /// Whether the class is declared `total=False`, which makes every key optional.
+        total: bool,
+    },
 }
 
 impl Container {
@@ -22,6 +28,18 @@ impl Container {
             && bases.iter().any(|text| matches!(*text, "ABC" | "abc.ABC"))
         {
             Some(Container::AbstractBase)
+        } else if (owner.is_kind(SymbolKind::Class) || owner.is_kind(SymbolKind::Struct))
+            && bases.iter().any(|text| {
+                matches!(
+                    *text,
+                    "TypedDict" | "typing.TypedDict" | "typing_extensions.TypedDict"
+                )
+            })
+        {
+            let total = !bases
+                .iter()
+                .any(|text| text.replace(' ', "").contains("total=False"));
+            Some(Container::TypedDict { total })
         } else {
             None
         }
@@ -30,7 +48,18 @@ impl Container {
     /// Whether adding the member to this container breaks its implementers. Every member of a
     /// Protocol does; only an abstract member of an ABC does.
     pub(crate) fn requires(self, member: &Symbol) -> bool {
-        self == Container::Protocol || member.has_modifier("abstract")
+        match self {
+            Container::Protocol => true,
+            Container::AbstractBase => member.has_modifier("abstract"),
+            Container::TypedDict { total } => {
+                total
+                    && member.type_text().is_some_and(|text| {
+                        !(text.starts_with("NotRequired[")
+                            || text.starts_with("typing.NotRequired[")
+                            || text.starts_with("typing_extensions.NotRequired["))
+                    })
+            }
+        }
     }
 
     /// The detail a finding names for a container with this qualified name.
@@ -38,6 +67,7 @@ impl Container {
         match self {
             Container::Protocol => format!("protocol {name}"),
             Container::AbstractBase => format!("abstract base class {name}"),
+            Container::TypedDict { .. } => format!("typed dictionary {name}"),
         }
     }
 }
