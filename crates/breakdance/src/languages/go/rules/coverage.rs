@@ -51,19 +51,23 @@ impl Go {
     }
 
     /// Whether a struct that stopped embedding the type in `removed` (a `relation name` text) has
-    /// lost the embedded field too. The field is a public member of the old struct and is gone
-    /// from the new one, so its removal is reported on the field, and saying the same loss again
-    /// as a removed parent would report one change twice.
-    fn embedded_field_removed(removed: &str, pair: SymbolPair<'_>, change: &Change) -> bool {
+    /// lost the embedded field too, or has it with another type. The field is a public member of
+    /// the old struct, and its removal or its new type is reported on the field, so saying the
+    /// same loss again as a removed parent would report one change twice.
+    fn embedded_field_reported(removed: &str, pair: SymbolPair<'_>, change: &Change) -> bool {
         let name = removed.split_once(' ').map_or(removed, |(_, name)| name);
         let name = name.trim_start_matches('*');
         let name = name.split('[').next().unwrap_or(name);
         let field = name.rsplit('.').next().unwrap_or(name);
         let field = format!("{}.{field}", pair.old.qualified());
+        let retyped = match (change.base().get(&field), change.head().get(&field)) {
+            (Some(old), Some(new)) => old.written_type() != new.written_type(),
+            _ => false,
+        };
         pair.old.source_kind() == "struct"
             && pair.new.source_kind() == "struct"
             && change.base().is_public(&field)
-            && !change.head().declares(&field)
+            && (!change.head().declares(&field) || retyped)
     }
 }
 
@@ -109,7 +113,7 @@ impl Coverage for Go {
         let kept = match field.field() {
             Field::SupertypeRemoved => {
                 Self::still_provided(field.before(), pair, change)
-                    || Self::embedded_field_removed(field.before(), pair, change)
+                    || Self::embedded_field_reported(field.before(), pair, change)
             }
             _ => false,
         };

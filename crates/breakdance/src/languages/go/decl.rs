@@ -640,6 +640,7 @@ impl ValueDecl {
             "const" => {
                 let value = Self::with_iota(&value, index);
                 fold::integer(&value)
+                    .or_else(|| fold::float(&value))
                     .or_else(|| fold::string(&value))
                     .unwrap_or(value)
             }
