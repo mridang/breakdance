@@ -397,11 +397,19 @@ fn a_removed_java_enum_constant_is_called_an_enum_constant() {
 }
 
 #[test]
-fn an_enum_case_of_another_language_keeps_its_kind_word() {
-    assert_eq!(
-        removal("swift"),
-        "The enum_case BOOK was removed. Code that uses it fails."
-    );
+fn a_removed_enum_case_is_called_what_the_language_calls_it() {
+    for (language, word) in [
+        ("rust", "variant"),
+        ("swift", "case"),
+        ("php", "case"),
+        ("dart", "enum value"),
+        ("python", "enum member"),
+    ] {
+        assert_eq!(
+            removal(language),
+            format!("The {word} BOOK was removed. Code that uses it fails.")
+        );
+    }
 }
 
 /// A hit about the container, pinned to a member declared at `file` and `line`, placed in a

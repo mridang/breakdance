@@ -301,3 +301,27 @@ fn a_declared_operator_with_other_parameters_is_no_removal() {
     assert_eq!(operator_pairs(&change), 1);
     assert!(change.unpublished_without_successors().is_empty());
 }
+
+#[test]
+fn an_inherited_operator_the_new_snapshot_lacks_is_no_removal() {
+    let change = Change::of(
+        side(vec![
+            container(VERSION, "struct"),
+            operator(&["Self", "Self"], true),
+        ]),
+        side(vec![container(VERSION, "struct")]),
+    );
+    assert!(change.unpublished_without_successors().is_empty());
+}
+
+#[test]
+fn a_declared_operator_the_new_snapshot_lacks_is_a_removal() {
+    let change = Change::of(
+        side(vec![
+            container(VERSION, "struct"),
+            operator(&["Version", "Version"], false),
+        ]),
+        side(vec![container(VERSION, "struct")]),
+    );
+    assert_eq!(change.unpublished_without_successors().len(), 1);
+}

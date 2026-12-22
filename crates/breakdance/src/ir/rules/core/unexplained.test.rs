@@ -72,7 +72,7 @@ fn a_changed_type_no_rule_reported_is_breaking() {
     assert_eq!(
         changes(old, new, &[]),
         vec![
-            "The type of the type_alias Phase changed from \"verify\" | \"prepare\" to \"verify\". Code that expects \"verify\" | \"prepare\" fails."
+            "The type of the type alias Phase changed from \"verify\" | \"prepare\" to \"verify\". Code that expects \"verify\" | \"prepare\" fails."
         ]
     );
 }
@@ -230,4 +230,40 @@ fn a_symbol_reported_under_another_name_the_language_gives_is_left_to_that_rule(
     let named: BTreeSet<&str> = BTreeSet::from(["tags"]);
     assert!(changed::<BareNames>(&change, &named).is_empty());
     assert_eq!(changed::<Generic>(&change, &named).len(), 1);
+}
+
+#[test]
+fn a_removed_parent_is_named_without_its_relation() {
+    let kept = |relations: Vec<(&str, &str)>| {
+        let relations = relations
+            .into_iter()
+            .map(|(relation, name)| (relation.to_string(), name.to_string()))
+            .collect();
+        symbol("Printer", "struct", None, None).with_shape(Shape::new(
+            Default::default(),
+            relations,
+            Vec::new(),
+            Default::default(),
+        ))
+    };
+    let messages = changes(
+        vec![kept(vec![("implements", "Display")])],
+        vec![kept(Vec::new())],
+        &[],
+    );
+    assert_eq!(
+        messages,
+        vec![
+            "The struct Printer no longer extends or implements Display. Code that uses it that way fails."
+        ]
+    );
+    let added = changes(
+        vec![kept(Vec::new())],
+        vec![kept(vec![("implements", "Display")])],
+        &[],
+    );
+    assert!(
+        added.iter().all(|m| !m.contains("implements Display")),
+        "{added:?}"
+    );
 }
