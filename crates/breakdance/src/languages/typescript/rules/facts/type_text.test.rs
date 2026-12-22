@@ -230,3 +230,14 @@ fn an_object_literal_that_gains_only_optional_members_is_compatible() {
     assert!(!gains("{ x: number }", "{ x: number }"));
     assert!(!gains("number", "{ x: number }"));
 }
+
+#[test]
+fn a_type_predicate_fits_boolean_and_boolean_never_fits_a_type_predicate() {
+    let none = Declared(vec![]);
+    assert!(fits_with("x is string", "boolean", &none));
+    assert!(fits_with("this is Node", "boolean", &none));
+    assert!(!fits_with("boolean", "x is string", &none));
+    assert!(!fits_with("x is string", "string", &none));
+    assert!(!fits_with("x is string", "x is number", &none));
+    assert!(!fits_with("asserts x is string", "boolean", &none));
+}

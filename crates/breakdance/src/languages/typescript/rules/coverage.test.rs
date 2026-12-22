@@ -348,3 +348,27 @@ fn a_property_whose_object_type_gains_an_optional_member_is_safe() {
     );
     assert_eq!(verdicts, vec![(Field::Type, false)]);
 }
+
+#[test]
+fn a_default_added_to_an_existing_type_parameter_is_safe() {
+    let old = generic(&[("T", &[], None)]);
+    let new = generic(&[("T", &[], Some("string"))]);
+    let verdicts = safety(vec![old], vec![new], "Box");
+    assert_eq!(verdicts, vec![(Field::TypeParams, true)]);
+}
+
+#[test]
+fn a_default_added_beside_a_bound_gained_is_not_safe() {
+    let old = generic(&[("T", &[], None)]);
+    let new = generic(&[("T", &["object"], Some("string"))]);
+    let verdicts = safety(vec![old], vec![new], "Box");
+    assert_eq!(verdicts, vec![(Field::TypeParams, false)]);
+}
+
+#[test]
+fn a_type_parameter_default_changed_is_not_safe() {
+    let old = generic(&[("T", &[], Some("string"))]);
+    let new = generic(&[("T", &[], Some("number"))]);
+    let verdicts = safety(vec![old], vec![new], "Box");
+    assert_eq!(verdicts, vec![(Field::TypeParams, false)]);
+}
