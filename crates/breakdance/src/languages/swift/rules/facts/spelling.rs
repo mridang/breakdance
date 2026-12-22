@@ -173,21 +173,25 @@ fn matching(text: &str, open: usize) -> Option<usize> {
 
 /// The text split at its top-level commas.
 fn split_top(text: &str) -> Vec<String> {
-    let mut parts = vec![String::new()];
-    let mut depth = 0;
-    for c in text.chars() {
-        match c {
-            '<' | '(' | '[' => depth += 1,
-            '>' | ')' | ']' => depth -= 1,
-            ',' if depth == 0 => {
-                parts.push(String::new());
-                continue;
+    let commas: Vec<usize> = text
+        .char_indices()
+        .scan(0, |depth, (at, c)| {
+            match c {
+                '<' | '(' | '[' => *depth += 1,
+                '>' | ')' | ']' => *depth -= 1,
+                _ => {}
             }
-            _ => {}
-        }
-        parts.last_mut().expect("a part").push(c);
-    }
-    parts
+            Some((at, c, *depth))
+        })
+        .filter(|&(_, c, depth)| c == ',' && depth == 0)
+        .map(|(at, _, _)| at)
+        .collect();
+    let starts = std::iter::once(0).chain(commas.iter().map(|at| at + 1));
+    let ends = commas.iter().copied().chain(std::iter::once(text.len()));
+    starts
+        .zip(ends)
+        .map(|(start, end)| text[start..end].to_string())
+        .collect()
 }
 
 /// The unit tests of this module.
