@@ -13,7 +13,8 @@ use crate::ir::vocab::SymbolKind;
 pub(crate) struct Python;
 
 impl Coverage for Python {
-    /// A change in how a parameter is passed is safe when the kind rules of PARAMETER_KIND_CHANGED
+    /// A type or return type that differs between a property and a method is part of the kind
+    /// change, which is reported on its own, and so is the read-only a method gains by becoming a property. A change in how a parameter is passed is safe when the kind rules of PARAMETER_KIND_CHANGED
     /// allow it and an optional parameter does not become required (PARAMETER_REQUIRED_CHANGED).
     /// Positional-only to `*args` is always safe, and positional or keyword-only to `*args` is safe
     /// once a `**kwargs` sits beside it, so those are not reported here. A field that gains a
@@ -22,6 +23,10 @@ impl Coverage for Python {
         match field.field() {
             Field::ParamPassing(at) => {
                 ParamChange::new(pair.old.params(), pair.new.params()).passing_safe_at(*at)
+            }
+            Field::Returns | Field::Type if pair.source_kind_changed() => true,
+            Field::ModifierAdded if pair.source_kind_changed() && field.after() == "readonly" => {
+                true
             }
             Field::Returns => Self::returns_safe(pair),
             Field::Value => field.before().is_empty() && pair.new.is_kind(SymbolKind::Field),
@@ -33,7 +38,8 @@ impl Coverage for Python {
 
 impl Python {
     /// A parameter whose annotation widens to a union keeping the old members, or to `| None`, is
-    /// safe, as PARAMETER_TYPE_CHANGED reads it.
+    /// safe, as PARAMETER_TYPE_CHANGED reads it. So is one that gains an annotation, which changes
+    /// nothing a caller may pass.
     fn param_widened(pair: SymbolPair<'_>, at: i64) -> bool {
         let at = usize::try_from(at).unwrap_or(usize::MAX);
         match (
@@ -43,6 +49,7 @@ impl Python {
             (Some(from), Some(to)) => {
                 Annotation::between(from, to).is_none_or(|c| c.widens() || c.widens_union())
             }
+            (None, Some(_)) => true,
             _ => false,
         }
     }

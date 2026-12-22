@@ -1,11 +1,14 @@
 //! The RETURN_TYPE_CHANGED breakage rule, one of the Java rules over the IR.
 
+use super::facts::compat;
 use super::prelude::*;
 
 /// Catches a public or protected method of a public class whose result type changes.
 /// Example: `public int size()` becomes `public long size()`.
 /// It breaks users because callers that use the old result type stop compiling.
-/// Exceptions: methods where either side has no recorded result type, and methods of a non-public
+/// Exceptions: a result type that every caller can still use (any result where the method
+/// returned nothing, a type the new side declares as a subtype, or the same type under renamed
+/// type parameters), methods where either side has no recorded result type, and methods of a non-public
 /// container.
 pub struct ReturnTypeChanged;
 
@@ -21,7 +24,10 @@ impl Compare for ReturnTypeChanged {
     fn hits(change: &Change) -> Vec<Hit> {
         change.changed_members(
             &[SymbolKind::Method],
-            |pair| matches!((pair.old.returns(), pair.new.returns()), (Some(a), Some(b)) if a != b),
+            |pair| match (pair.old.returns(), pair.new.returns()) {
+                (Some(a), Some(b)) => a != b && !compat::return_compatible(change, pair, a, b),
+                _ => false,
+            },
             |hit, pair| {
                 hit.change(
                     pair.old.returns().unwrap_or("(none)"),
