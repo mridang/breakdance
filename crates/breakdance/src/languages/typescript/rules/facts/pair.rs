@@ -55,6 +55,16 @@ pub(crate) trait TypeScriptPair<'a> {
     /// not dropped.
     fn dropped_bases(self) -> Vec<&'a str>;
 
+    /// Whether the new side carries the raw modifier word and the old one did not.
+    fn gained_word(self, word: &str) -> bool;
+
+    /// Whether the old side carried the raw modifier word and the new one does not.
+    fn lost_word(self, word: &str) -> bool;
+
+    /// The interfaces an old class implemented that the new class no longer lists, in position
+    /// order. Only a class has them; a base it extends is `dropped_bases`.
+    fn dropped_implements(self) -> Vec<&'a str>;
+
     /// Each old parameter with the new parameter at its position, in old order.
     fn same_position_params(self) -> Vec<(&'a Param, &'a Param)>;
 
@@ -103,6 +113,14 @@ impl<'a> TypeScriptPair<'a> for SymbolPair<'a> {
 
     fn lost(self, modifier: Modifier) -> bool {
         self.old.has(modifier) && !self.new.has(modifier)
+    }
+
+    fn gained_word(self, word: &str) -> bool {
+        self.new.has_modifier(word) && !self.old.has_modifier(word)
+    }
+
+    fn lost_word(self, word: &str) -> bool {
+        self.old.has_modifier(word) && !self.new.has_modifier(word)
     }
 
     fn changed_group_texts(self) -> Option<(&'static str, &'static str)> {
@@ -154,6 +172,19 @@ impl<'a> TypeScriptPair<'a> for SymbolPair<'a> {
         bases
             .filter(|(relation, base)| {
                 !((class && relation.as_str() == "implements") || kept.contains(base))
+            })
+            .map(|(_, base)| base.as_str())
+            .collect()
+    }
+
+    fn dropped_implements(self) -> Vec<&'a str> {
+        let kept = self.new.shape().supertypes_in_order();
+        let class =
+            self.old.group() == Some(Group::Class) && self.new.group() == Some(Group::Class);
+        let bases = self.old.shape().supertype_relations().iter();
+        bases
+            .filter(|(relation, base)| {
+                class && relation.as_str() == "implements" && !kept.contains(base)
             })
             .map(|(_, base)| base.as_str())
             .collect()
