@@ -131,3 +131,27 @@ fn a_bound_that_is_tightened_is_reported() {
         );
     }
 }
+
+#[test]
+fn a_class_that_loses_base_is_not_reported() {
+    let old = snapshot(vec![with_modifiers(class("C"), &["base"])]);
+    let new = snapshot(vec![class("C")]);
+    assert!(checked(&old, &new).is_empty());
+}
+
+#[test]
+fn a_class_that_gains_base_is_reported() {
+    let old = snapshot(vec![class("C")]);
+    let new = snapshot(vec![with_modifiers(class("C"), &["base"])]);
+    let findings = checked(&old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].facts.code, Code::ModifierAdded);
+    assert_eq!(findings[0].facts.modifier.as_deref(), Some("base"));
+}
+
+#[test]
+fn a_class_that_loses_sealed_is_not_told_as_a_lost_base() {
+    let old = snapshot(vec![with_modifiers(class("C"), &["base", "sealed"])]);
+    let new = snapshot(vec![with_modifiers(class("C"), &["sealed"])]);
+    assert!(checked(&old, &new).is_empty());
+}
