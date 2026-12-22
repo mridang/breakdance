@@ -27,17 +27,21 @@ ENV PATH="/usr/local/zig:${PATH}"
 # cargo-zigbuild drives cargo with `zig cc` as the linker.
 RUN cargo install cargo-zigbuild --locked
 
-# Resolve the Rust target triple from the Docker arch and install it. Both
-# targets are musl so the final binary is fully static and runs on scratch.
+# Resolve the Rust target triple from the Docker arch. Both targets are musl
+# so the final binary is fully static and runs on scratch.
 RUN case "$TARGETARCH" in \
       amd64) echo "x86_64-unknown-linux-musl"  > /rust-target ;; \
       arm64) echo "aarch64-unknown-linux-musl" > /rust-target ;; \
       *) echo "unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
-    esac \
- && rustup target add "$(cat /rust-target)"
+    esac
 
 WORKDIR /app
 COPY . .
+
+# Install the target after the source is copied: `rust-toolchain.toml` pins a
+# toolchain that rustup prefers over the image's own, and the target must be
+# added to that pinned toolchain, not to whichever one the image ships.
+RUN rustup target add "$(cat /rust-target)"
 
 # Cross-compile, then compress. Symbol stripping is handled by
 # `strip = "symbols"` in [profile.release], which the linker applies for the
