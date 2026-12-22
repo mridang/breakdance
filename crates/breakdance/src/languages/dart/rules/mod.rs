@@ -5,6 +5,7 @@
 mod abstract_class_member_added;
 mod class_abstract_added;
 mod class_final_added;
+mod class_sealed_added;
 mod constant_value_changed;
 mod enum_constant_arguments_changed;
 mod facts;
@@ -62,6 +63,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(interface_member_added::InterfaceMemberAdded),
         Box::new(abstract_class_member_added::AbstractClassMemberAdded),
         Box::new(class_final_added::ClassFinalAdded),
+        Box::new(class_sealed_added::ClassSealedAdded),
         Box::new(object_kind_changed::ObjectKindChanged),
         Box::new(object_visibility_narrowed::ObjectVisibilityNarrowed),
         Box::new(constant_value_changed::ConstantValueChanged),

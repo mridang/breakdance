@@ -252,7 +252,10 @@ fn rows(findings: &[Finding]) -> Vec<(&str, &str)> {
 fn a_class_that_becomes_sealed_is_one_row_and_not_its_hidden_constructors() {
     let old = snapshot(vec![class("C"), ctor("C", "new", &[])]);
     let new = snapshot(vec![with_modifiers(class("C"), &["sealed"])]);
-    assert_eq!(rows(&checked(&old, &new)), [("API_CHANGED", "pkg.C")]);
+    assert_eq!(
+        rows(&checked(&old, &new)),
+        [("CLASS_SEALED_ADDED", "pkg.C")]
+    );
 }
 
 #[test]
@@ -263,7 +266,7 @@ fn a_factory_removed_as_the_class_becomes_sealed_is_still_reported() {
         rows(&checked(&old, &new)),
         [
             ("OBJECT_DECLARATION_REMOVED", "pkg.C.make"),
-            ("API_CHANGED", "pkg.C"),
+            ("CLASS_SEALED_ADDED", "pkg.C"),
         ]
     );
 }
@@ -295,5 +298,23 @@ fn a_mixin_that_swaps_its_constraint_is_only_the_added_constraint() {
     assert_eq!(
         rows(&checked(&old, &new)),
         [("MIXIN_CONSTRAINT_ADDED", "pkg.M")]
+    );
+}
+
+#[test]
+fn a_sealed_class_is_reported_whatever_else_is_said_about_the_class() {
+    let old = snapshot(vec![
+        with_supers(class("C"), &["Base"]),
+        class("Base"),
+        ctor("C", "new", &[]),
+    ]);
+    let new = snapshot(vec![with_modifiers(class("C"), &["sealed"]), class("Base")]);
+    let findings = checked(&old, &new);
+    assert_eq!(
+        rows(&findings),
+        [
+            ("TYPE_SUPERTYPE_REMOVED", "pkg.C"),
+            ("CLASS_SEALED_ADDED", "pkg.C"),
+        ]
     );
 }
