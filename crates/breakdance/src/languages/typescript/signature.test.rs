@@ -87,3 +87,14 @@ fn a_declared_list_ignores_a_list_after_another_name() {
 fn a_declared_list_is_none_for_a_name_without_a_list() {
     assert_eq!(SigText::declared_list("class Store {", "Store"), None);
 }
+
+#[test]
+fn a_type_alias_declaration_gives_its_parameters_and_its_aliased_type() {
+    let s = SigText::parse("type Box<T extends object = {}> = { value: T; }");
+    assert_eq!(s.tparams.as_deref(), Some("<T extends object = {}>"));
+    assert_eq!(s.ty.as_deref(), Some("{ value: T; }"));
+    assert!(s.params.is_none());
+    let plain = SigText::parse("type Mode = { a: string; }");
+    assert_eq!(plain.ty.as_deref(), Some("{ a: string; }"));
+    assert!(plain.tparams.is_none());
+}

@@ -2,7 +2,7 @@
 //! members, each hit reported once.
 
 use super::group::Group;
-use super::member::Member;
+use super::member::{Member, Passing};
 use super::pair::TypeScriptPair;
 use super::side::{Paths, TypeScriptSide};
 use crate::ir::rules::core::change::{Change, SymbolPair};
@@ -19,6 +19,11 @@ pub(crate) trait TypeScriptChange {
 
     /// The old public members with no member at their path in the new snapshot, in load order.
     fn removed_members(&self) -> Vec<&Symbol>;
+
+    /// The old overloads of a callable that the new snapshot still declares, but under which no
+    /// overload takes every call the old one took, in load order. A path with one old member is
+    /// never searched: a changed signature there is a change, not a removal.
+    fn removed_overloads(&self) -> Vec<&Symbol>;
 
     /// The hits `found` gives for each pair.
     fn paired_hits<'a, H: IntoIterator<Item = Hit>>(
@@ -58,6 +63,25 @@ fn counterparts<'a>(old: &Symbol, old_paths: &Paths<'a>, new_paths: &Paths<'a>) 
     }
 }
 
+/// Whether the new overload takes every call the old one took: each old parameter has one at its
+/// position that keeps its type or widens it (a side without a type takes any), and the new one
+/// requires nothing the old one did not pass.
+fn takes_all_of(old: &Symbol, new: &Symbol) -> bool {
+    let pair = SymbolPair { old, new };
+    let aliases = pair.aliases();
+    let takes = old.params().iter().all(|p| {
+        new.parameter_at(p.position()).is_some_and(|n| {
+            p.type_text().is_none() || n.type_text().is_none() || p.widens_to(n, &aliases)
+        })
+    });
+    takes
+        && new
+            .params()
+            .iter()
+            .filter(|p| p.is_required())
+            .all(|p| old.parameter_at(p.position()).is_some())
+}
+
 impl TypeScriptChange for Change {
     fn paired(&self) -> Vec<SymbolPair<'_>> {
         let (old_paths, new_paths) = (Paths::of(self.old()), Paths::of(self.new()));
@@ -73,6 +97,24 @@ impl TypeScriptChange for Change {
         let new_paths = Paths::of(self.new());
         let old = self.old().public_members(self.new()).into_iter();
         old.filter(|old| !new_paths.has(old.container(), old.name()))
+            .collect()
+    }
+
+    fn removed_overloads(&self) -> Vec<&Symbol> {
+        let (old_paths, new_paths) = (Paths::of(self.old()), Paths::of(self.new()));
+        let old = self.old().public_members(self.new()).into_iter();
+        let overloaded = old.filter(|old| {
+            old.group() == Some(Group::Callable)
+                && old_paths.at(old.container(), old.name()).len() > 1
+        });
+        overloaded
+            .filter(|old| {
+                let new = new_paths.at(old.container(), old.name());
+                !new.is_empty()
+                    && !new
+                        .iter()
+                        .any(|new| new.qualified() == old.qualified() || takes_all_of(old, new))
+            })
             .collect()
     }
 
