@@ -496,10 +496,10 @@ fn a_bound_the_snapshot_cannot_place_is_not_judged_loosened() {
 }
 
 #[test]
-fn a_renamed_type_parameter_is_breaking_even_when_its_bound_loosens() {
+fn a_renamed_type_parameter_whose_bound_loosens_is_safe() {
     let old = vec![declared("p.B", "class", &[], &[("T", &["num"])])];
     let new = vec![declared("p.B", "class", &[], &[("E", &["Object"])])];
-    assert!(!judged(old, new, "p.B", Field::TypeParams));
+    assert!(judged(old, new, "p.B", Field::TypeParams));
 }
 
 #[test]
@@ -628,4 +628,97 @@ fn a_getter_that_becomes_a_method_is_told_by_the_lost_get_alone() {
         .map(|found| found.field().clone())
         .collect();
     assert_eq!(unsafe_fields, vec![Field::ModifierRemoved]);
+}
+
+/// A type alias written as `text`.
+fn alias(qualified: &str, text: &str) -> Symbol {
+    symbol(qualified, None, Some(text), None, Vec::new())
+}
+
+#[test]
+fn renaming_a_parameter_of_a_function_type_alias_is_safe() {
+    let old = vec![alias("p.Fn", "void Function(int a)")];
+    let new = vec![alias("p.Fn", "void Function(int b)")];
+    assert!(judged(old, new, "p.Fn", Field::Type));
+}
+
+#[test]
+fn changing_the_parameter_type_of_a_function_type_alias_is_breaking() {
+    let old = vec![alias("p.Fn", "void Function(int a)")];
+    let new = vec![alias("p.Fn", "void Function(String a)")];
+    assert!(!judged(old, new, "p.Fn", Field::Type));
+}
+
+#[test]
+fn renaming_a_class_type_parameter_is_safe() {
+    let old = vec![declared("p.B", "class", &[], &[("T", &[])])];
+    let new = vec![declared("p.B", "class", &[], &[("E", &[])])];
+    assert!(judged(old, new, "p.B", Field::TypeParams));
+}
+
+#[test]
+fn renaming_a_class_type_parameter_with_another_bound_is_breaking() {
+    let old = vec![declared("p.B", "class", &[], &[("T", &["num"])])];
+    let new = vec![declared("p.B", "class", &[], &[("E", &["int"])])];
+    assert!(!judged(old, new, "p.B", Field::TypeParams));
+}
+
+#[test]
+fn a_field_typed_by_a_renamed_type_parameter_is_safe() {
+    let owner = |name| declared("p.B", "class", &[], &[(name, &[])]);
+    let old = vec![
+        owner("T"),
+        symbol("p.B.v", Some("p.B"), Some("T?"), None, vec![]),
+    ];
+    let new = vec![
+        owner("E"),
+        symbol("p.B.v", Some("p.B"), Some("E?"), None, vec![]),
+    ];
+    assert!(judged(old, new, "p.B.v", Field::Type));
+}
+
+#[test]
+fn a_field_that_keeps_the_old_type_parameter_name_after_a_rename_is_breaking() {
+    let owner = |name| declared("p.B", "class", &[], &[(name, &[])]);
+    let old = vec![
+        owner("T"),
+        symbol("p.B.v", Some("p.B"), Some("T?"), None, vec![]),
+    ];
+    let new = vec![
+        owner("E"),
+        symbol("p.B.v", Some("p.B"), Some("int?"), None, vec![]),
+    ];
+    assert!(!judged(old, new, "p.B.v", Field::Type));
+}
+
+#[test]
+fn a_method_that_becomes_a_getter_is_told_by_its_kind_only() {
+    let old = || vec![modified("p.A.g", "Method", &[])];
+    let new = || vec![modified("p.A.g", "Property", &["get"])];
+    assert!(judged(old(), new(), "p.A.g", Field::ModifierAdded));
+    assert!(!judged(old(), new(), "p.A.g", Field::Kind));
+}
+
+#[test]
+fn a_representation_field_is_told_by_its_constructor_when_that_breaks() {
+    let ext = |ty: &str| {
+        let owner = symbol("p.X", None, None, None, vec![]).with_shape(Shape::new(
+            BTreeSet::new(),
+            Vec::new(),
+            Vec::new(),
+            BTreeMap::from([("ext.dartKind".to_string(), "\"extension_type\"".to_string())]),
+        ));
+        vec![
+            owner,
+            symbol("p.X.v", Some("p.X"), Some(ty), None, vec![]),
+            symbol(
+                "p.X.new",
+                Some("p.X"),
+                None,
+                None,
+                vec![param(0, "v", ty, "positional", false)],
+            ),
+        ]
+    };
+    assert!(judged(ext("int"), ext("String"), "p.X.v", Field::Type));
 }

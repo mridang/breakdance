@@ -163,6 +163,13 @@ impl<'a> DartChange<'a> {
         (recorded && !symbol.has_signature()).then(|| symbol.written_type())
     }
 
+    /// Whether the symbol is an extension type, which the reader marks as `dartKind`. The
+    /// attribute is stored as the JSON text of its value.
+    pub(crate) fn is_extension_type(symbol: &Symbol) -> bool {
+        let kind = symbol.shape().attribute("ext.dartKind");
+        kind.map(|text| text.trim_matches('"')) == Some("extension_type")
+    }
+
     /// A getter without a setter, or a field that is final or const: writers cannot use it.
     pub(crate) fn is_read_only(symbol: &Symbol) -> bool {
         if symbol.is_kind(SymbolKind::Property) {

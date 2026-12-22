@@ -18,3 +18,62 @@ fn a_changed_parameter_type_gives_one_finding_with_both_types() {
     assert_eq!(finding.facts.before.as_deref(), Some("any Transport"));
     assert_eq!(finding.facts.after.as_deref(), Some("String"));
 }
+
+const COUNT: &str = "DemoLib.Count";
+
+fn with_alias(snap: breakdance::model::Snapshot, target: &str) -> breakdance::model::Snapshot {
+    let mut snap = add(
+        snap,
+        "DemoLib.Response",
+        COUNT,
+        "Count",
+        breakdance::model::Kind::TypeAlias,
+        None,
+    );
+    sym(&mut snap, COUNT).ty = Some(ty(target));
+    snap
+}
+
+fn with_param_type(
+    mut snap: breakdance::model::Snapshot,
+    text: &str,
+) -> breakdance::model::Snapshot {
+    sym(&mut snap, INIT).signature.as_mut().unwrap().params[0].ty = Some(ty(text));
+    snap
+}
+
+#[test]
+fn a_parameter_spelled_through_an_alias_of_the_same_type_gives_no_finding() {
+    let old = with_param_type(with_alias(base(), "Int"), "Int");
+    let new = with_param_type(with_alias(base(), "Int"), "Count");
+    assert!(run("PARAMETER_TYPE_CHANGED", &old, &new).is_empty());
+}
+
+#[test]
+fn a_parameter_changed_to_an_alias_of_another_type_gives_one_finding() {
+    let old = with_param_type(with_alias(base(), "String"), "Int");
+    let new = with_param_type(with_alias(base(), "String"), "Count");
+    only(run("PARAMETER_TYPE_CHANGED", &old, &new));
+}
+
+#[test]
+fn a_dictionary_or_optional_in_another_spelling_gives_no_finding() {
+    for (was, now) in [
+        ("[String: Int]", "Dictionary<String, Int>"),
+        ("Optional<Int>", "Int?"),
+    ] {
+        let old = with_param_type(base(), was);
+        let new = with_param_type(base(), now);
+        assert!(
+            run("PARAMETER_TYPE_CHANGED", &old, &new).is_empty(),
+            "{was}"
+        );
+    }
+}
+
+#[test]
+fn a_dictionary_with_another_value_type_still_gives_one_finding() {
+    let old = with_param_type(base(), "[String: Int]");
+    let new = with_param_type(base(), "Dictionary<String, Double>");
+    only(run("PARAMETER_TYPE_CHANGED", &old, &new));
+}
