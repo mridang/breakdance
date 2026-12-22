@@ -135,7 +135,6 @@ impl<'a> Item<'a> {
     pub(crate) fn location(&self) -> Option<Location> {
         let found = self.site.location(self.owner, self.name())?;
         let accessor = matches!(self.role, Role::Getter | Role::Setter);
-        // dartdoc writes `#L1` for an accessor it cannot place: the file is right, the line is not.
         let line = found.line.filter(|line| !(accessor && *line == 1));
         Some(Location { line, ..found })
     }
