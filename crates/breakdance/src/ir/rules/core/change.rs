@@ -89,10 +89,13 @@ impl Change {
             .is_some_and(|symbol| symbol.is_kind(SymbolKind::Package))
     }
 
-    /// The nearest module that encloses a Ruby symbol.
+    /// The nearest module that encloses a Ruby symbol. The owner of a member is not its namespace
+    /// even when it is a module, so a report names the member with its owner, as `Util#run`.
     fn enclosing_module(&self, symbol: &Symbol) -> Option<String> {
+        let member = !(symbol.is_kind(SymbolKind::Class) || symbol.is_kind(SymbolKind::Mixin));
         std::iter::successors(symbol.parent(), |name| self.either(name)?.parent())
             .take(self.depth_limit())
+            .skip(usize::from(member))
             .find(|name| {
                 self.either(name)
                     .is_some_and(|found| found.source_kind() == "mixin")
