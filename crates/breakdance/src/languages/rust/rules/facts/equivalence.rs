@@ -47,6 +47,11 @@ pub(crate) fn elision_applies(symbol: &Symbol) -> bool {
 
 /// Whether the written type `before` of the old symbol and `after` of the new one mean the same.
 pub(crate) fn same_written(old: &Symbol, new: &Symbol, before: &str, after: &str) -> bool {
+    let (before, after) = (
+        without_default_static(before),
+        without_default_static(after),
+    );
+    let (before, after) = (before.as_str(), after.as_str());
     if before == after {
         return true;
     }
@@ -63,6 +68,59 @@ pub(crate) fn same_written(old: &Symbol, new: &Symbol, before: &str, after: &str
         (renamed, after.to_string())
     };
     before == after
+}
+
+/// The owning pointers whose trait object is `'static` unless a bound says otherwise.
+const OWNING_POINTERS: [&str; 3] = ["Box<dyn ", "Rc<dyn ", "Arc<dyn "];
+
+/// The text with the `'static` bound of every owned trait object left out, since a `Box`, `Rc` or
+/// `Arc` of a `dyn` type is `'static` when no bound is written: `Box<dyn Fn() + 'static>` is
+/// `Box<dyn Fn()>`.
+fn without_default_static(text: &str) -> String {
+    let opening = OWNING_POINTERS
+        .iter()
+        .filter_map(|pointer| text.find(pointer).map(|at| at + pointer.len()))
+        .min();
+    let Some(opening) = opening else {
+        return text.to_string();
+    };
+    let (head, rest) = text.split_at(opening);
+    let closing = closing_bracket(rest).unwrap_or(rest.len());
+    let (object, tail) = rest.split_at(closing);
+    format!(
+        "{head}{}{}",
+        without_default_static(object).replace(" + 'static", ""),
+        without_default_static(tail)
+    )
+}
+
+/// The position of the `>` that closes the angle bracket the text is inside of. The `>` of a `->`
+/// is part of an arrow and closes nothing.
+fn closing_bracket(text: &str) -> Option<usize> {
+    let bytes = text.as_bytes();
+    (0..bytes.len())
+        .scan(0usize, |depth, at| {
+            let arrow = at > 0 && bytes[at - 1] == b'-';
+            match bytes[at] {
+                b'<' => *depth += 1,
+                b'>' if !arrow && *depth == 0 => return Some(Some(at)),
+                b'>' if !arrow => *depth -= 1,
+                _ => {}
+            }
+            Some(None)
+        })
+        .flatten()
+        .next()
+}
+
+/// The text with the word `Self` replaced by the name of the type that owns the symbol, so a
+/// method that returns `Self` reads the same as one that returns the type by name. A symbol with
+/// no owner keeps its text.
+pub(crate) fn owner_named(symbol: &Symbol, text: &str) -> String {
+    match symbol.parent().and_then(|owner| owner.rsplit("::").next()) {
+        Some(owner) => replace_words(text, &[("Self", owner)]),
+        None => text.to_string(),
+    }
 }
 
 /// The text with each type parameter of the old symbol renamed to the one at its position in the

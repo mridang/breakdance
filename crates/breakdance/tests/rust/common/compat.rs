@@ -37,6 +37,17 @@ pub const COMPAT_OLD: &[&str] = &[
     include_str!("../../fixtures/rust/compat/old/html/struct.MovedS.html"),
     include_str!("../../fixtures/rust/compat/old/html/type.AP.html"),
     include_str!("../../fixtures/rust/compat/old/html/type.AQ.html"),
+    include_str!("../../fixtures/rust/compat/old/html/fn.boxed.html"),
+    include_str!("../../fixtures/rust/compat/old/html/fn.boxed_other.html"),
+    include_str!("../../fixtures/rust/compat/old/html/struct.Ctor.html"),
+    include_str!("../../fixtures/rust/compat/old/html/struct.Marker.html"),
+    include_str!("../../fixtures/rust/compat/old/html/struct.Maker.html"),
+    include_str!("../../fixtures/rust/compat/old/html/enum.Disc.html"),
+    include_str!("../../fixtures/rust/compat/old/html/enum.DiscShift.html"),
+    include_str!("../../fixtures/rust/compat/old/html/nb/index.html"),
+    include_str!("../../fixtures/rust/compat/old/html/nb/inl/index.html"),
+    include_str!("../../fixtures/rust/compat/old/html/nb/inl/struct.Item.html"),
+    include_str!("../../fixtures/rust/compat/old/html/nb/inl/struct.Dropped.html"),
 ];
 
 /// The pages of the new version of the `compat` crate.
@@ -73,6 +84,18 @@ pub const COMPAT_NEW: &[&str] = &[
     include_str!("../../fixtures/rust/compat/new/html/sub23/struct.MovedBare.html"),
     include_str!("../../fixtures/rust/compat/new/html/type.AP.html"),
     include_str!("../../fixtures/rust/compat/new/html/type.AQ.html"),
+    include_str!("../../fixtures/rust/compat/new/html/fn.boxed.html"),
+    include_str!("../../fixtures/rust/compat/new/html/fn.boxed_other.html"),
+    include_str!("../../fixtures/rust/compat/new/html/struct.Ctor.html"),
+    include_str!("../../fixtures/rust/compat/new/html/struct.Marker.html"),
+    include_str!("../../fixtures/rust/compat/new/html/struct.Maker.html"),
+    include_str!("../../fixtures/rust/compat/new/html/enum.Disc.html"),
+    include_str!("../../fixtures/rust/compat/new/html/enum.DiscShift.html"),
+    include_str!("../../fixtures/rust/compat/new/html/nb/index.html"),
+    include_str!("../../fixtures/rust/compat/new/html/nb/inl/index.html"),
+    include_str!("../../fixtures/rust/compat/new/html/nb/inl/struct.Item.html"),
+    include_str!("../../fixtures/rust/compat/new/html/nb/inl/struct.Dropped.html"),
+    include_str!("../../fixtures/rust/compat/new/html/nb/struct.Item.html"),
 ];
 
 /// Every finding of the Rust rules and the complete comparison between the two versions.

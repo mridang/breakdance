@@ -2,7 +2,7 @@
 //! the way RETURN_TYPE_CHANGED judges them, so the two never disagree about a change.
 
 use super::facts::{
-    Transition, added_for_impl_args, implementable, lifetimes_dropped, loosened,
+    DiscriminantValue, Transition, added_for_impl_args, implementable, lifetimes_dropped, loosened,
     names_dropped_parameter, relaxed_argument, same_member_type, same_value, same_written,
     widened_argument,
 };
@@ -33,6 +33,7 @@ impl Coverage for Rust {
     fn safe_in(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
         match field.field() {
             Field::Type => Self::type_safe(field, pair, change),
+            Field::Value if Self::same_discriminant(pair, change) => true,
             Field::TypeParams
                 if !implementable(change, pair.new) && lifetimes_dropped(pair.old, pair.new) =>
             {
@@ -99,6 +100,15 @@ impl Rust {
             }
             _ => None,
         }
+    }
+
+    /// Whether the two variants have the same discriminant once the implied ones are counted, as
+    /// `A, B` and `A = 0, B = 1` do.
+    fn same_discriminant(pair: SymbolPair<'_>, change: &Change) -> bool {
+        pair.new.source_kind() == "enum_case"
+            && DiscriminantValue::resolved(change.base(), pair.old)
+                .zip(DiscriminantValue::resolved(change.head(), pair.new))
+                .is_some_and(|(before, after)| before == after)
     }
 
     /// A member type that names a defaulted const parameter of its container is the same type as

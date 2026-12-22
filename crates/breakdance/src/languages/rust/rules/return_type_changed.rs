@@ -1,6 +1,8 @@
 //! Breakage rule `RETURN_TYPE_CHANGED`.
 
-use super::facts::{Transition, becomes_static, gained_auto_traits, implementable, same_written};
+use super::facts::{
+    Transition, becomes_static, gained_auto_traits, implementable, owner_named, same_written,
+};
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
@@ -68,10 +70,22 @@ impl ReturnTypeChanged {
         if old.has_modifier("async") == new.has_modifier("async") {
             let (before, after) = (Yielded::of(old).text(), Yielded::of(new).text());
             let equivalent = same_written(old, new, &before, &after)
+                || (!implementable && Self::owner_resolved(old, new, &before, &after))
                 || (!implementable && narrowed(&before, &after));
             return (!equivalent).then_some((before, after));
         }
         Some((Yielded::of(old).future()?, Yielded::of(new).future()?))
+    }
+
+    /// Whether the two results are the same once `Self` is read as the name of the type that owns
+    /// each callable. Inside a trait `Self` is the implementing type, so it is not resolved there.
+    fn owner_resolved(old: &Symbol, new: &Symbol, before: &str, after: &str) -> bool {
+        same_written(
+            old,
+            new,
+            &owner_named(old, before),
+            &owner_named(new, after),
+        )
     }
 
     /// The results this rule compares for the pair, judged as the callable's owner allows.

@@ -51,3 +51,24 @@ fn a_re_export_name_kept_is_not_reported() {
     let new = old.clone();
     assert!(run("REEXPORT_REMOVED", &old, &new).is_empty());
 }
+
+#[test]
+fn a_re_export_that_becomes_inline_is_not_reported() {
+    let findings = compat();
+    assert!(
+        found(&findings, "REEXPORT_REMOVED", "cx::nb::inl::Item").is_empty(),
+        "{findings:?}"
+    );
+    assert!(
+        !findings.iter().any(|f| f.symbol == "cx::nb::Item"),
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_re_export_that_is_removed_next_to_an_inlined_one_is_still_breaking() {
+    let findings = compat();
+    let found = found(&findings, "REEXPORT_REMOVED", "cx::nb::inl::Dropped");
+    assert_eq!(found.len(), 1, "{findings:?}");
+    assert_eq!(found[0].severity, Severity::Breaking);
+}
