@@ -1,6 +1,8 @@
 //! The declared type text of a symbol, parameter or return, and the conservative assignability
 //! check the type rules use to tell a widening or a narrowing from a break.
 
+use crate::languages::typescript::object::{MemberType, ObjectLiteral, ObjectMember};
+
 /// The definitions of the type aliases a type text may name, by alias name. A name with no
 /// definition is an unknown type and is compared as written.
 pub(crate) trait Aliases {
@@ -146,7 +148,79 @@ impl TypeText {
                     .zip(&dst_args)
                     .all(|(a, b)| Self::fits(a, b, aliases, depth - 1));
         }
+        if let (Some(from), Some(to)) = (Self::tuple(src), Self::tuple(dst)) {
+            return Self::tuple_fits(&from, &to, aliases, depth - 1);
+        }
         Self::literal_base(src).is_some_and(|base| base == dst)
+    }
+
+    /// The elements of a tuple type such as `[string, number?]`, each with its type and whether
+    /// it is optional. A rest element, or text that is not a tuple, gives none.
+    fn tuple(text: &str) -> Option<Vec<(String, bool)>> {
+        let inner = text.strip_prefix('[')?.strip_suffix(']')?;
+        (Self::nesting(inner) == (0, false)).then_some(())?;
+        Self::split_top(inner, ',')
+            .into_iter()
+            .filter(|element| !element.is_empty())
+            .map(|element| {
+                let label = element
+                    .split_once(':')
+                    .map(|(name, ty)| (name.trim(), ty.trim()))
+                    .filter(|(name, _)| Self::is_name(name.trim_end_matches('?')));
+                match label {
+                    Some((name, ty)) => Some((ty.to_string(), name.ends_with('?'))),
+                    None => match element.strip_suffix('?') {
+                        Some(ty) => Some((ty.trim().to_string(), true)),
+                        None => (!element.starts_with("...")).then(|| (element.to_string(), false)),
+                    },
+                }
+            })
+            .collect()
+    }
+
+    /// Whether every value of the tuple `from` fits the tuple `to`: no element beyond the ones
+    /// `to` has, an optional element only where `to` allows it, each element type fitting, and
+    /// each element `from` lacks optional in `to`.
+    fn tuple_fits(
+        from: &[(String, bool)],
+        to: &[(String, bool)],
+        aliases: &dyn Aliases,
+        depth: usize,
+    ) -> bool {
+        from.len() <= to.len()
+            && to
+                .iter()
+                .enumerate()
+                .all(|(i, (ty, optional))| match from.get(i) {
+                    Some((src, src_optional)) => {
+                        (*optional || !src_optional) && Self::fits(src, ty, aliases, depth)
+                    }
+                    None => *optional,
+                })
+    }
+
+    /// Whether this object literal type becomes `newer` by gaining optional members only, with
+    /// every member it had kept as written. Code that reads or writes the old type still does.
+    pub(crate) fn gains_optional_members(&self, newer: &TypeText) -> bool {
+        let (Some(old), Some(new)) = (
+            ObjectLiteral::parse(self.as_str()),
+            ObjectLiteral::parse(newer.as_str()),
+        ) else {
+            return false;
+        };
+        let property = |m: &ObjectMember| match &m.member {
+            MemberType::Property(Some(ty)) => Some((m.optional, m.readonly, ty.clone())),
+            _ => None,
+        };
+        let kept = old.members().iter().all(|before| {
+            let found = new.members().iter().find(|m| m.name == before.name);
+            property(before).is_some() && found.and_then(property) == property(before)
+        });
+        let added = new
+            .members()
+            .iter()
+            .filter(|m| !old.members().iter().any(|b| b.name == m.name));
+        kept && old.members().len() < new.members().len() && added.into_iter().all(|m| m.optional)
     }
 
     /// The definition of `text` when it is a bare name that an alias declares.

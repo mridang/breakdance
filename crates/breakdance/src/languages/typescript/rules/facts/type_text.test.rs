@@ -198,3 +198,35 @@ fn substitute_replaces_whole_words_at_once_and_skips_string_literals() {
         "Item[]"
     );
 }
+
+#[test]
+fn a_tuple_fits_a_tuple_whose_trailing_element_is_optional_but_not_the_reverse() {
+    let none = Declared(vec![]);
+    assert!(fits_with("[string, number]", "[string, number?]", &none));
+    assert!(fits_with("[string]", "[string, number?]", &none));
+    assert!(!fits_with("[string, number?]", "[string, number]", &none));
+    assert!(!fits_with(
+        "[string, number, boolean]",
+        "[string, number?]",
+        &none
+    ));
+    assert!(!fits_with("[string, string]", "[string, number?]", &none));
+    assert!(fits_with(
+        "[a: string, b: number]",
+        "[a: string, b?: number]",
+        &none
+    ));
+}
+
+#[test]
+fn an_object_literal_that_gains_only_optional_members_is_compatible() {
+    let gains =
+        |old: &str, new: &str| TypeText::new(old).gains_optional_members(&TypeText::new(new));
+    assert!(gains("{ x: number }", "{ x: number; y?: number }"));
+    assert!(!gains("{ x: number }", "{ x: number; y: number }"));
+    assert!(!gains("{ x: number; y?: number }", "{ x: number }"));
+    assert!(!gains("{ x: number }", "{ x: string; y?: number }"));
+    assert!(!gains("{ x: number }", "{ x?: number; y?: number }"));
+    assert!(!gains("{ x: number }", "{ x: number }"));
+    assert!(!gains("number", "{ x: number }"));
+}

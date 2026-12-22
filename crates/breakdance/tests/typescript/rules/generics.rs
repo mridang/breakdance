@@ -101,3 +101,17 @@ fn a_property_retyped_to_another_type_parameter_is_still_reported() {
     };
     assert_eq!(run(&PropertyTypeChanged, &pair("A"), &pair("B")).len(), 1);
 }
+
+#[test]
+fn a_constructor_is_not_reported_when_its_class_loses_a_type_parameter() {
+    let old = constructed("Box<A, B>", &[("A", None), ("B", None)]);
+    let new = constructed("Box<A>", &[("A", None)]);
+    assert!(run(&ReturnTypeChanged, &old, &new).is_empty());
+}
+
+#[test]
+fn a_constructor_returning_another_class_is_still_reported() {
+    let old = constructed("Box<A>", &[("A", None)]);
+    let new = constructed("Crate<A>", &[("A", None)]);
+    assert_eq!(run(&ReturnTypeChanged, &old, &new).len(), 1);
+}

@@ -59,8 +59,8 @@ impl Coverage for TypeScriptCoverage {
 }
 
 impl TypeScriptCoverage {
-    /// Whether the type parameters change only in ways no caller breaks: a bound removed from one
-    /// that keeps its default, a name changed since callers write only the arguments, and each type parameter added after them with a default.
+    /// Whether the type parameters change only in ways no caller breaks: a bound removed or loosened
+    /// (the old bound is assignable to the new one) on one that keeps its default, a name changed since callers write only the arguments, and each type parameter added after them with a default.
     fn type_params_safe(pair: SymbolPair<'_>) -> bool {
         let (old, new) = (
             pair.old.shape().type_params(),
@@ -80,10 +80,17 @@ impl TypeScriptCoverage {
             return false;
         }
         let seen = |text: &str| TypeText::substitute(text, &renames);
+        let aliases = pair.aliases();
         let kept = old.iter().zip(new.iter()).all(|(before, after)| {
             let bounds: Vec<String> = before.bounds().iter().map(|b| seen(b)).collect();
-            let before_seen = TypeParam::new(after.name().to_string(), bounds);
-            !after.gained_bound_over(&before_seen)
+            let before_seen = TypeParam::new(after.name().to_string(), bounds.clone());
+            let loosened = |bound: &String| {
+                bounds.iter().any(|old| {
+                    TypeText::new(old.as_str())
+                        .assignable_with(&TypeText::new(bound.as_str()), &aliases)
+                })
+            };
+            (!after.gained_bound_over(&before_seen) || after.bounds().iter().all(loosened))
                 && after.default() == before.default().map(seen).as_deref()
         });
         let added = new.get(old.len()..).unwrap_or_default();
