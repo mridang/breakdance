@@ -4,7 +4,7 @@
 mod auto_trait_impl_removed;
 mod blanket_impl_added;
 mod blanket_impl_removed;
-mod constant_value_changed;
+mod constant_value_review;
 pub(crate) mod coverage;
 mod derive_helper_removed;
 mod enum_discriminant_changed;
@@ -40,6 +40,7 @@ mod struct_kind_changed;
 mod struct_opaque_added;
 mod target_feature_added;
 mod trait_associated_type_added;
+mod trait_associated_type_bounds_changed;
 mod trait_constant_added;
 mod trait_deprecation_added;
 mod trait_dyn_removed;
@@ -63,7 +64,7 @@ use crate::ir::rule::Rule;
 use auto_trait_impl_removed::AutoTraitImplRemoved;
 use blanket_impl_added::BlanketImplAdded;
 use blanket_impl_removed::BlanketImplRemoved;
-use constant_value_changed::ConstantValueChanged;
+use constant_value_review::ConstantValueReview;
 use derive_helper_removed::DeriveHelperRemoved;
 use enum_discriminant_changed::EnumDiscriminantChanged;
 use enum_discriminants_undefined::EnumDiscriminantsUndefined;
@@ -97,6 +98,7 @@ use struct_kind_changed::StructKindChanged;
 use struct_opaque_added::StructOpaqueAdded;
 use target_feature_added::TargetFeatureAdded;
 use trait_associated_type_added::TraitAssociatedTypeAdded;
+use trait_associated_type_bounds_changed::TraitAssociatedTypeBoundsChanged;
 use trait_constant_added::TraitConstantAdded;
 use trait_deprecation_added::TraitDeprecationAdded;
 use trait_dyn_removed::TraitDynRemoved;
@@ -153,7 +155,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(EnumNonexhaustiveRemoved),
         Box::new(FunctionUnsafeRemoved),
         Box::new(TraitSealedRemoved),
-        Box::new(ConstantValueChanged),
+        Box::new(ConstantValueReview),
         Box::new(TypeLifetimeParamsChanged),
         Box::new(GenericParametersChanged),
         Box::new(AutoTraitImplRemoved),
@@ -167,6 +169,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(InherentMethodReceiverChanged),
         Box::new(TupleStructFieldAdded),
         Box::new(TraitAssociatedTypeAdded),
+        Box::new(TraitAssociatedTypeBoundsChanged),
         Box::new(BlanketImplAdded),
         Box::new(BlanketImplRemoved),
         Box::new(ImplAssociatedTypeChanged),

@@ -449,6 +449,8 @@ impl<'a> Conversion<'a> {
         let (id, heading) = (item.text("id"), item.opt("heading")?);
         let named = |word: &str, kind: Kind| {
             let body = heading
+                .strip_prefix("pub ")
+                .unwrap_or(heading)
                 .trim_start_matches(word)
                 .trim_end_matches(';')
                 .trim();

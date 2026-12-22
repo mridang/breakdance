@@ -1,17 +1,21 @@
-//! Parameter lists: a removed trailing parameter is not breaking, a removed leading one is.
+//! Parameter lists: a removed trailing optional parameter is not breaking, a removed required
+//! or leading one is.
 
 use super::*;
 use breakdance::ir::taxonomy::Impact;
 
 #[test]
-fn a_removed_trailing_parameter_is_not_breaking() {
+fn a_removed_trailing_optional_parameter_is_not_breaking() {
     let old = vec![callable(
         "A",
         "m",
         Vis::Public,
         vec![
             param("one", ParamKind::Positional, Some("int")),
-            param("options", ParamKind::Positional, Some("array")),
+            ModelParam {
+                optional: true,
+                ..param("options", ParamKind::Positional, Some("array"))
+            },
         ],
         None,
     )];
@@ -23,6 +27,30 @@ fn a_removed_trailing_parameter_is_not_breaking() {
         None,
     )];
     assert!(run("PARAMETER_DECLARATION_REMOVED", old, new).is_empty());
+}
+
+#[test]
+fn a_removed_trailing_required_parameter_is_breaking() {
+    let old = vec![callable(
+        "A",
+        "m",
+        Vis::Public,
+        vec![
+            param("a", ParamKind::Positional, Some("int")),
+            param("b", ParamKind::Positional, Some("int")),
+        ],
+        None,
+    )];
+    let new = vec![callable(
+        "A",
+        "m",
+        Vis::Public,
+        vec![param("a", ParamKind::Positional, Some("int"))],
+        None,
+    )];
+    let found = messages("PARAMETER_DECLARATION_REMOVED", old, new);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].0, "A::m");
 }
 
 #[test]

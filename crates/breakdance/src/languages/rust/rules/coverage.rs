@@ -27,7 +27,8 @@ impl Coverage for Rust {
     fn safe(field: &FieldChange, pair: SymbolPair<'_>) -> bool {
         match field.field() {
             Field::Returns => Self::result_safe(pair),
-            Field::ModifierAdded if field.after() == "const" => true,
+            Field::ModifierAdded if matches!(field.after(), "const" | "default") => true,
+            Field::ModifierRemoved if field.before() == "non_exhaustive" => true,
             Field::ParamType(_) => {
                 same_written(pair.old, pair.new, field.before(), field.after())
                     || widened_argument(field.before(), field.after())

@@ -26,6 +26,17 @@ impl Dart {
         symbol.parent().is_some() && Self::OBJECT_MEMBERS.contains(&symbol.name())
     }
 
+    /// Whether gaining the modifier leaves every caller working: `late` on a field, `const` on a
+    /// constructor, and `mixin` on a class, which is then also a mixin.
+    fn harmless_modifier(word: &str, pair: SymbolPair<'_>) -> bool {
+        match word {
+            "late" => pair.new.is_kind(SymbolKind::Field),
+            "const" => pair.new.is_kind(SymbolKind::Constructor),
+            "mixin" => pair.new.is_kind(SymbolKind::Class),
+            _ => false,
+        }
+    }
+
     /// The parameter of the new symbol that the old parameter is, matched by name or, for two
     /// positional parameters, by position, as the named parameter rules match them.
     fn counterpart<'a>(pair: SymbolPair<'a>, old: &Param) -> Option<&'a Param> {
@@ -116,6 +127,8 @@ impl Coverage for Dart {
             Field::ModifierAdded if matches!(field.after(), "get" | "set") => {
                 Self::became_accessors(pair, change)
             }
+            Field::ModifierAdded if Self::harmless_modifier(field.after(), pair) => true,
+            Field::ModifierRemoved if field.before() == "factory" => true,
             Field::Returns if field.before().is_empty() => Self::became_accessors(pair, change),
             Field::Returns => Self::reads_kept(field.before(), field.after(), change),
             Field::Type if Self::is_attribute(pair) => {

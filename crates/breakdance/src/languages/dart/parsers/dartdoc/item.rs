@@ -37,6 +37,8 @@ pub(crate) enum Place {
     Type,
     /// An enum's page.
     Enum,
+    /// An extension's page, whose rows each say they are provided by the extension itself.
+    Extension,
 }
 
 /// One member of a declaration or of the entry library.
@@ -81,7 +83,7 @@ impl<'a> Item<'a> {
         let getter = declared.is_some_and(|d| Source(d).declares("get", row.shown()));
         let mark = row.signature().and_then(|s| s.written().chars().next());
         let role = match row.section {
-            _ if row.borrowed_row() => return vec![],
+            _ if row.borrowed_row() && place != Place::Extension => return vec![],
             "constructors" => Role::Constructor,
             "constants" | "values" => Role::Constant,
             s if !s.ends_with("properties") => Role::Method,

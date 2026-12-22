@@ -364,3 +364,43 @@ fn a_decorated_function_is_placed_on_its_def_line() {
     assert_eq!(places.len(), 1);
     assert_eq!(places[0].1.location().line, Some(14));
 }
+
+/// A page with one function whose heading drops the `/`, whose source block numbers its lines in a
+/// table (a `pre` of numbers before the `pre` of code), and that lists two overloads.
+const TABLE_PAGE: &str = r#"
+<div class="doc doc-object doc-module"><a id="pkg"></a><h1>pkg</h1>
+<div class="doc doc-contents"><div class="doc doc-children">
+<div class="doc doc-object doc-function">
+<h2 id="pkg.a" class="doc doc-heading"><code>a(x, y)</code></h2>
+<div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code>a(x: int, y: int) -&gt; int
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code>a(x: str, y: str) -&gt; str
+</code></pre></div></div>
+<div class="doc doc-contents">
+<details class="mkdocstrings-source"><summary>Source code in <code>pkg/__init__.py</code></summary>
+<div class="highlight"><table class="highlighttable"><tr>
+<td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">3</span></pre></div></td>
+<td class="code"><div><pre><span></span><code>def a(x, y, /): ...</code></pre></div></td>
+</tr></table></div></details></div></div>
+</div></div></div>
+"#;
+
+#[test]
+fn a_table_source_block_settles_the_positional_only_marker_the_heading_drops() {
+    assert_eq!(
+        kinds_of(TABLE_PAGE),
+        [ArgKind::PositionalOnly, ArgKind::PositionalOnly]
+    );
+}
+
+#[test]
+fn the_overloads_a_function_lists_are_labelled_with_their_signatures() {
+    let page = PyDialect::read_page(TABLE_PAGE).unwrap();
+    assert_eq!(
+        page[0].members[0].labels,
+        [
+            "overload:a(x: int, y: int) -> int",
+            "overload:a(x: str, y: str) -> str"
+        ]
+    );
+}

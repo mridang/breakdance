@@ -10,10 +10,13 @@ use super::prelude::*;
 /// Breaks callers that pass the parameter by position, whose arguments now land on the wrong
 /// parameter.
 ///
-/// Exceptions: a removed trailing parameter is not reported. PHP ignores extra positional
+/// A trailing parameter that was required is reported too: a subclass that overrides the method
+/// with the old list now declares a required parameter the parent no longer has, which PHP
+/// refuses to load, and a caller that passes it by name fails.
+///
+/// Exceptions: a removed trailing optional parameter is not reported. PHP ignores extra positional
 /// arguments, so a caller that still passes it runs, and a subclass that loaded before still loads,
-/// since its extra parameters were optional. Callers that pass it by name would fail, but the
-/// declarations do not show who calls them. Private callables are not compared, and neither are
+/// since its extra parameter was optional. Private callables are not compared, and neither are
 /// removals that keep the names and the order of the parameters that remain.
 pub struct ParameterDeclarationRemoved;
 
@@ -34,8 +37,9 @@ impl Compare for ParameterDeclarationRemoved {
             let gone = old
                 .iter()
                 .filter(|o| new.iter().all(|n| n.name() != o.name()));
-            match shrank && !trailing {
+            match shrank {
                 true => gone
+                    .filter(|p| !trailing || !p.is_optional())
                     .map(|p| Graded::new(p.name()).parameter(p.name()))
                     .collect(),
                 false => Vec::new(),

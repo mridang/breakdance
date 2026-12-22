@@ -39,6 +39,16 @@ pub(crate) fn scenarios_7() -> Vec<Scenario> {
             "A now requires the method A::m. Every implementation must add it.",
         ),
         (
+            "INTERFACE_METHOD_ADDED",
+            vec![abstract_class("A")],
+            vec![
+                abstract_class("A"),
+                modified(member("A", "m", Kind::Method, Vis::Public), &["abstract"]),
+            ],
+            "A::m",
+            "A now requires the method A::m. Every implementation must add it.",
+        ),
+        (
             "FUNCTION_INTERNAL_ADDED",
             vec![sym("f", Kind::Function, Vis::Public)],
             vec![{

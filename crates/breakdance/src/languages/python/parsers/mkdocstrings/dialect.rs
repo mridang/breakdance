@@ -19,6 +19,9 @@ const BLOCKS: &str = ":scope > div.doc-contents > details";
 const HEADING_IDS: &str = ":scope > h1[id], :scope > h2[id], :scope > h3[id], :scope > h4[id], \
     :scope > h5[id], :scope > h6[id]";
 
+/// The signatures of the overloads of a function, which the page lists above its docstring.
+const OVERLOADS: &str = ":scope > div.doc-overloads > div.doc-signature";
+
 /// The source blocks of a page: every object, by its heading's id, with the file its source block
 /// names and the first line the block numbers. Modules carry no source block.
 const SOURCES: PageSpec = PageSpec::new(
@@ -33,6 +36,7 @@ const SOURCES: PageSpec = PageSpec::new(
             Field::within("def", BLOCKS, Read::With(Source::definition)),
             Field::within("decorators", BLOCKS, Read::Each(Source::decorators)).many(),
             Field::within("members", BLOCKS, Read::Each(Source::members)).many(),
+            Field::within("overloads", OVERLOADS, Read::Text).many(),
         ]),
     )
     .requiring("path")],
@@ -126,6 +130,7 @@ impl PyDialect {
             definitions: Self::read_definitions(text),
             decorators: Self::read_decorators(text),
             annotations: Self::read_annotations(text),
+            overloads: Self::read_overloads(text),
         };
         Ok(entries.into_iter().map(|e| defs.apply(e, false)).collect())
     }
@@ -165,6 +170,24 @@ impl PyDialect {
                 let path = object.values.text("path")?.to_string();
                 let def = object.values.text("def")?.to_string();
                 Some((path, def))
+            })
+            .collect()
+    }
+
+    /// The overload signatures each function of one rendered page lists, by the dotted path of the
+    /// function.
+    pub(super) fn read_overloads(text: &str) -> Vec<(String, Vec<String>)> {
+        let page = Page::parse(text);
+        let Some(values) = SOURCES.read(Node(page.root())) else {
+            return vec![];
+        };
+        values
+            .members
+            .iter()
+            .filter_map(|object| {
+                let path = object.values.text("path")?.to_string();
+                let found: Vec<String> = object.values.list("overloads").to_vec();
+                (!found.is_empty()).then_some((path, found))
             })
             .collect()
     }
@@ -247,6 +270,8 @@ struct Definitions {
     decorators: Vec<(String, Vec<String>)>,
     /// The annotation of each class attribute, by the dotted path of the attribute.
     annotations: Vec<(String, String)>,
+    /// The overload signatures of each function, by the dotted path of the function.
+    overloads: Vec<(String, Vec<String>)>,
 }
 
 impl Definitions {
@@ -295,6 +320,12 @@ impl Definitions {
             .cloned()
             .chain(finals.then(|| "final".to_string()))
             .chain((frozen && e.kind == "attribute").then(|| "frozen".to_string()))
+            .chain(
+                self.overloads
+                    .iter()
+                    .filter(|(path, _)| *path == e.path)
+                    .flat_map(|(_, found)| found.iter().map(|text| format!("overload:{text}"))),
+            )
             .collect();
         Entry {
             sig: PySig {
@@ -388,10 +419,10 @@ struct Source;
 
 impl Source {
     /// The text after the `def` keyword of the definition a source block holds, or none when the
-    /// block holds no definition. Its parameters and body follow the name.
+    /// block holds no definition. The code's last `pre` holds it, after any block of line numbers. Its parameters and body follow the name.
     fn definition(block: Node<'_>) -> Option<String> {
         Self::file(block)?;
-        let code = block.first("pre")?.text();
+        let code = block.all("pre").last()?.text();
         let at = code.find("def ")?;
         Some(code[at + 4..].to_string())
     }

@@ -209,3 +209,59 @@ class="phpdocumentor-signature__name">gone</span>()</code></article></body></htm
     assert_eq!(kept.len(), 1);
     assert_eq!(kept[0].location.as_ref().unwrap().file, "src/f.php");
 }
+
+#[test]
+fn a_namespace_constant_of_a_file_page_is_a_public_constant_with_its_value() {
+    let file = Page::read(
+        r#"<html><body><article class="phpdocumentor-element -file"><h2>a.php</h2></article>
+<article class="phpdocumentor-element -constant -public">
+<h4 class="phpdocumentor-element__name">LIMIT</h4>
+<a class="headerlink" href="namespaces/n1.html#constant_LIMIT"></a>
+<code class="phpdocumentor-signature phpdocumentor-code"><span
+class="phpdocumentor-signature__type">mixed</span> <span
+class="phpdocumentor-signature__name">LIMIT</span> = <span
+class="phpdocumentor-signature__default-value">120</span></code></article></body></html>"#,
+    );
+    let snapshot = Conversion::pages(&[file]);
+    let constant = snapshot.symbols.iter().find(|s| s.name == "LIMIT").unwrap();
+    assert_eq!(constant.id, "n1\\LIMIT");
+    assert_eq!(constant.kind, Kind::Constant);
+    assert_eq!(constant.visibility, Visibility::Public);
+    assert_eq!(constant.value.as_deref(), Some("120"));
+    assert!(constant.ty.is_none());
+}
+
+#[test]
+fn an_enum_case_takes_its_value_from_the_table_of_contents() {
+    let case = r#"<article class="phpdocumentor-element -enum-case"><h4 class="phpdocumentor-element__name" id="enumcase_Clubs">Clubs</h4></article>"#;
+    let toc = r#"<dl><dt class="phpdocumentor-table-of-contents__entry -case -"><a href="classes/E.html#enumcase_Clubs">Clubs</a> <span> &nbsp;= &#039;K&#039; </span></dt></dl>"#;
+    let enumeration = Page::read(&format!(
+        r#"<html><body><article class="phpdocumentor-element -enum">
+<h2 class="phpdocumentor-content__title">E <span class="phpdocumentor-element__extends"> : string </span></h2>
+<a href="classes/E.html" class="headerlink"></a>{toc}</article>{case}</body></html>"#
+    ));
+    let snapshot = Conversion::pages(&[enumeration]);
+    let symbol = snapshot
+        .symbols
+        .iter()
+        .find(|s| s.id == "E::Clubs")
+        .unwrap();
+    assert_eq!(symbol.value.as_deref(), Some("'K'"));
+}
+
+#[test]
+fn a_parent_the_documented_code_does_not_link_is_still_a_supertype() {
+    let page = Page::read(
+        r#"<html><body><article class="phpdocumentor-element -class">
+<h2 class="phpdocumentor-content__title">E <span class="phpdocumentor-element__extends"> extends <abbr title="\LogicException">LogicException</abbr></span></h2>
+<a href="classes/E.html" class="headerlink"></a></article></body></html>"#,
+    );
+    let snapshot = Conversion::pages(&[page]);
+    let class = snapshot.symbols.iter().find(|s| s.id == "E").unwrap();
+    let names: Vec<&str> = class
+        .supertypes
+        .iter()
+        .map(|s| s.ty.text.as_str())
+        .collect();
+    assert_eq!(names, vec!["LogicException"]);
+}

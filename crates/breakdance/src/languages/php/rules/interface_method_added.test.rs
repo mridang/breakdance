@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::ir::rules::core::query::symbol_row::SymbolRow;
+use crate::ir::rules::core::shape::Shape;
 use crate::ir::rules::core::side::Side;
 use std::collections::{HashMap, HashSet};
 
@@ -28,6 +29,17 @@ fn symbol(kind: &str, qualified: &str, parent: Option<&str>) -> Symbol {
         line: None,
     };
     Symbol::new(row, Some(None), false, Vec::new())
+}
+
+/// The symbol marked with the modifier words.
+fn with(symbol: Symbol, words: &[&str]) -> Symbol {
+    let modifiers = words.iter().map(|w| w.to_string()).collect();
+    symbol.with_shape(Shape::new(
+        modifiers,
+        Vec::new(),
+        Vec::new(),
+        Default::default(),
+    ))
 }
 
 /// A side holding the given symbols, all of them public.
@@ -77,6 +89,50 @@ fn a_method_of_a_class_that_became_an_interface_is_not_reported() {
     let new = side(vec![
         symbol("Interface", "Ns\\Store", None),
         symbol("Method", "Ns\\Store#flush()", Some("Ns\\Store")),
+    ]);
+    assert!(messages(old, new).is_empty());
+}
+
+#[test]
+fn an_abstract_method_added_to_an_abstract_class_is_reported() {
+    let class = || with(symbol("Class", "Ns\\Base", None), &["abstract"]);
+    let old = side(vec![class()]);
+    let new = side(vec![
+        class(),
+        with(
+            symbol("Method", "Ns\\Base#flush()", Some("Ns\\Base")),
+            &["abstract"],
+        ),
+    ]);
+    assert_eq!(
+        messages(old, new),
+        [
+            "Ns\\Base now requires the method flush(). Every implementation must add it."
+                .to_string()
+        ]
+    );
+}
+
+#[test]
+fn a_concrete_method_added_to_an_abstract_class_is_not_reported() {
+    let class = || with(symbol("Class", "Ns\\Base", None), &["abstract"]);
+    let old = side(vec![class()]);
+    let new = side(vec![
+        class(),
+        symbol("Method", "Ns\\Base#flush()", Some("Ns\\Base")),
+    ]);
+    assert!(messages(old, new).is_empty());
+}
+
+#[test]
+fn an_abstract_method_added_to_a_class_that_was_concrete_is_not_reported() {
+    let old = side(vec![symbol("Class", "Ns\\Base", None)]);
+    let new = side(vec![
+        with(symbol("Class", "Ns\\Base", None), &["abstract"]),
+        with(
+            symbol("Method", "Ns\\Base#flush()", Some("Ns\\Base")),
+            &["abstract"],
+        ),
     ]);
     assert!(messages(old, new).is_empty());
 }
