@@ -297,3 +297,23 @@ fn a_kind_with_an_underscore_is_said_in_words() {
     assert_eq!(kind_word("rust", "enum_case"), "variant");
     assert_eq!(kind_word("rust", "type_alias"), "type alias");
 }
+
+#[test]
+fn base_and_interface_classes_say_what_outside_code_can_no_longer_do() {
+    let base = Facts::new(Code::ModifierAdded, "class", "A").with_modifier("base");
+    assert_eq!(
+        base.sentence(),
+        "The class A is now base. Code outside its library that implements it fails."
+    );
+    let interface = Facts::new(Code::ModifierAdded, "class", "A").with_modifier("interface");
+    assert_eq!(
+        interface.sentence(),
+        "The class A is now interface. Code outside its library that extends it fails."
+    );
+}
+
+#[test]
+fn a_dart_extension_type_is_said_in_words() {
+    assert_eq!(kind_word("dart", "other"), "extension type");
+    assert_eq!(kind_word("typescript", "other"), "namespace");
+}

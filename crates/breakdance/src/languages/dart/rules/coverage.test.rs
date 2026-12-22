@@ -387,3 +387,41 @@ fn a_factory_constructor_becoming_generative_is_safe_and_losing_const_is_not() {
         Field::ModifierRemoved
     ));
 }
+
+#[test]
+fn a_constant_that_became_a_final_variable_is_told_by_the_lost_const_alone() {
+    let kind = |words: &[&str]| {
+        let old = vec![modified("p.A", "Constant", &["const"])];
+        let new = vec![modified("p.A", "Variable", words)];
+        judged(old, new, "p.A", Field::Kind)
+    };
+    assert!(kind(&["final"]));
+    assert!(!kind(&["const"]));
+    let old = vec![modified("p.A", "Constant", &["const"])];
+    let new = vec![modified("p.A", "Variable", &["final"])];
+    assert!(judged(old, new, "p.A", Field::ModifierAdded));
+}
+
+#[test]
+fn a_class_that_became_an_interface_class_is_told_by_the_modifier_alone() {
+    let old = vec![modified("p.A", "Class", &[])];
+    let new = vec![modified("p.A", "Interface", &["interface"])];
+    assert!(judged(old, new, "p.A", Field::Kind));
+    let old = vec![modified("p.A", "Class", &[])];
+    let new = vec![modified("p.A", "Interface", &[])];
+    assert!(!judged(old, new, "p.A", Field::Kind));
+}
+
+#[test]
+fn an_interface_class_that_became_a_class_is_safe() {
+    let pair = || {
+        (
+            vec![modified("p.A", "Interface", &["interface"])],
+            vec![modified("p.A", "Class", &[])],
+        )
+    };
+    let (old, new) = pair();
+    assert!(judged(old, new, "p.A", Field::Kind));
+    let (old, new) = pair();
+    assert!(judged(old, new, "p.A", Field::ModifierRemoved));
+}

@@ -26,6 +26,23 @@ impl Dart {
         symbol.parent().is_some() && Self::OBJECT_MEMBERS.contains(&symbol.name())
     }
 
+    /// Whether the change of kind is already told by the modifier row of the same change: a
+    /// constant that is now a variable has lost `const`, a class that is now an interface class
+    /// has gained `interface`, and a getter that is now a function has lost `get`, so one row says
+    /// it.
+    fn kind_is_reported_by_modifier(field: &FieldChange, pair: SymbolPair<'_>) -> bool {
+        match (
+            field.before().to_lowercase().as_str(),
+            field.after().to_lowercase().as_str(),
+        ) {
+            ("constant", "variable") => !pair.new.has_modifier("const"),
+            ("class", "interface") => pair.new.has_modifier("interface"),
+            ("interface", "class") => pair.old.has_modifier("interface"),
+            ("property", "function") => pair.old.has_modifier("get"),
+            _ => false,
+        }
+    }
+
     /// Whether gaining the modifier leaves every caller working: `late` on a field, `const` on a
     /// constructor, and `mixin` on a class, which is then also a mixin.
     fn harmless_modifier(word: &str, pair: SymbolPair<'_>) -> bool {
@@ -123,12 +140,30 @@ impl Coverage for Dart {
     /// change of its type.
     fn safe_in(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
         match field.field() {
+            Field::Kind if Self::kind_is_reported_by_modifier(field, pair) => true,
             Field::Kind => Self::became_accessors(pair, change),
+            Field::ModifierAdded if field.after() == "final" && pair.old.has_modifier("const") => {
+                true
+            }
+            Field::Value
+                if pair.old.has_modifier("const")
+                    && !pair.new.has_modifier("const")
+                    && field.after().is_empty() =>
+            {
+                true
+            }
+            Field::Type
+                if field.after().is_empty()
+                    && pair.old.is_kind(SymbolKind::Property)
+                    && pair.new.is_kind(SymbolKind::Function) =>
+            {
+                true
+            }
             Field::ModifierAdded if matches!(field.after(), "get" | "set") => {
                 Self::became_accessors(pair, change)
             }
             Field::ModifierAdded if Self::harmless_modifier(field.after(), pair) => true,
-            Field::ModifierRemoved if field.before() == "factory" => true,
+            Field::ModifierRemoved if matches!(field.before(), "factory" | "interface") => true,
             Field::Returns if field.before().is_empty() => Self::became_accessors(pair, change),
             Field::Returns => Self::reads_kept(field.before(), field.after(), change),
             Field::Type if Self::is_attribute(pair) => {

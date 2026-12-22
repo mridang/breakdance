@@ -138,6 +138,18 @@ codes! {
 const MODIFIERS: &[(bool, &str, Impact, &str)] = &[
     (
         true,
+        "base",
+        Impact::Implementers,
+        "The {kind} {name} is now base. Code outside its library that implements it fails.",
+    ),
+    (
+        true,
+        "interface",
+        Impact::Implementers,
+        "The {kind} {name} is now interface. Code outside its library that extends it fails.",
+    ),
+    (
+        true,
         "final",
         Impact::Implementers,
         "The {kind} {name} is now final. Code that extends or overrides it fails.",
@@ -309,6 +321,7 @@ pub fn kind_word(language: &str, kind: &str) -> String {
         ("dart", "enum_case") => "enum value",
         (_, "enum_case") => "enum member",
         ("typescript", "other") => "namespace",
+        ("dart", "other") => "extension type",
         _ => return kind.replace('_', " "),
     }
     .into()

@@ -79,12 +79,12 @@ fn a_positional_parameter_that_becomes_named_is_changed_kind() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "The parameter a of the method m is now passed as keyword_only, not positional. Calls written for the old form can fail."
+        "The parameter a of the method m is now passed as named, not positional. Calls written for the old form can fail."
     );
     assert_eq!(findings[0].facts.code, Code::ParameterPassingChanged);
     assert_eq!(findings[0].facts.parameter.as_deref(), Some("a"));
     assert_eq!(findings[0].facts.before.as_deref(), Some("positional"));
-    assert_eq!(findings[0].facts.after.as_deref(), Some("keyword_only"));
+    assert_eq!(findings[0].facts.after.as_deref(), Some("named"));
 }
 
 #[test]
