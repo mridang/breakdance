@@ -53,3 +53,18 @@ fn a_function_of_a_package_gets_the_init_file_in_the_snapshot() {
         .map(Place::location);
     assert_eq!(file.map(|l| l.file), Some("pkg/__init__.py".to_string()));
 }
+
+/// pdoc 15.0.4's pages of a package that re-exports a class and of the module that declares it.
+const PACKAGE: &str =
+    include_str!("../../../../../tests/fixtures/python/samples/pdoc/reexport/pk.html");
+const MODULE: &str =
+    include_str!("../../../../../tests/fixtures/python/samples/pdoc/reexport/core.html");
+
+#[test]
+fn the_members_of_a_reexported_class_are_read_once_at_the_declaring_module() {
+    let snapshot = adapt_html(&[PACKAGE, MODULE]).unwrap();
+    let ids: Vec<&str> = snapshot.symbols.iter().map(|s| s.id.as_str()).collect();
+    assert!(ids.contains(&"pk.core.Holder.helper"));
+    assert!(!ids.contains(&"pk.Holder.helper"));
+    assert!(ids.contains(&"pk.Holder"));
+}

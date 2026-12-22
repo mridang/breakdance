@@ -306,7 +306,8 @@ impl DartPage {
     /// The types of each supertype list under `label`, in order.
     pub(crate) fn supers(&self, label: &str) -> Vec<Vec<TypeText<'_>>> {
         let lists = self.values.of_kind("supers").into_iter();
-        let lists = lists.filter(|list| list.values.text("label") == Some(label));
+        let same = |text: &str| text.replace('-', " ") == label.replace('-', " ");
+        let lists = lists.filter(|list| list.values.text("label").is_some_and(same));
         let types = lists.map(|list| list.children.iter().map(TypeText).collect());
         types.collect()
     }

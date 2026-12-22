@@ -3,5 +3,6 @@
 //! a change. Everything else comes from the shared rules core.
 
 pub(crate) mod api;
+pub(crate) mod compat;
 pub(crate) mod inheritance;
 pub(crate) mod member;

@@ -62,7 +62,7 @@ const SPEC: RuleSpec = RuleSpec {
     message: "{kind} {symbol} {detail}",
 };
 
-/// Catches a public method that no longer declares a checked exception it used to declare.
+/// Catches a public method or constructor that no longer declares a checked exception it used to declare.
 /// Example: `void write(File f) throws IOException` becomes `void write(File f)`.
 /// A caller that catches the exception stops compiling with "exception is never thrown in body of
 /// corresponding try statement", so it is breaking.
@@ -106,7 +106,7 @@ impl Rule for MethodThrowsRemoved {
         let hits = change
             .public_pairs()
             .into_iter()
-            .filter(|pair| pair.old.is_kind(SymbolKind::Method))
+            .filter(|pair| pair.old.is_any(&[SymbolKind::Method, SymbolKind::Constructor]))
             .flat_map(|pair| {
                 let name = pair.old.qualified();
                 let old = before.get(name).map_or(&[][..], Vec::as_slice);

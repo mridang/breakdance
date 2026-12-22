@@ -31,31 +31,10 @@ const CONSTANT: Section = Section::new(
     ]),
 );
 
-/// The included modules, as the definition term `Includes:` with the names the sidebar lists.
-const INCLUDES: Section = Section::new(
-    "#includes-section",
-    "definition",
-    Record::new(&[
-        Field::itself("term", Read::With(includes_label)),
-        Field::itself("names", Read::With(included)),
-    ]),
-);
-
 /// The id a constant's `dt` names, in the `NAME-constant` form the namespace view reads: RDoc gives
 /// the bare name as the id.
 fn constant_id(term: Node<'_>) -> Option<String> {
     Some(format!("{}-constant", term.attr("id")?))
-}
-
-/// The label of the included-modules list, as the definition term names it.
-fn includes_label(_: Node<'_>) -> Option<String> {
-    Some("Includes:".to_string())
-}
-
-/// The names of the modules a class includes, joined by commas, as the sidebar links them.
-fn included(section: Node<'_>) -> Option<String> {
-    let names: Vec<String> = section.all("a.include").iter().map(|a| a.text()).collect();
-    Some(names.join(","))
 }
 
 /// The docstring of a method or attribute block, from its `.method-description`.
@@ -163,7 +142,8 @@ const ATTRIBUTE: Section = Section::new(
 
 /// The page: its version from the footer, its heading and superclass, and the content under `main`.
 /// The superclass is the first link in the sidebar's ancestors tree, which lists the class's own
-/// superclass first.
+/// superclass first. The included and extended modules are the sidebar's `Included Modules` and
+/// `Extended With Modules` lists, whether a module is linked or only named.
 const PAGE: PageSpec = PageSpec::new(
     Record::new(&[
         Field::within("version", ".footer-bottom", Read::With(version)),
@@ -173,11 +153,12 @@ const PAGE: PageSpec = PageSpec::new(
             "#parent-class-section > details > ul > li",
             Read::With(superclass),
         ),
+        Field::within("includes", "#includes-section .include", Read::Text).many(),
+        Field::within("extends", "#extends-section .extend", Read::Text).many(),
     ]),
     &[Section::new("main", "content", Record::new(&[])).nested(&[
         DESCRIPTION,
         CONSTANT,
-        INCLUDES,
         ATTRIBUTE,
         METHOD,
     ])],
