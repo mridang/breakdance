@@ -266,7 +266,9 @@ impl<'a> Conversion<'a> {
             ext.flag("interfaceMethod", true).apply(method)
         });
         let set = Some(t.type_set().join(" ; ")).filter(|set| !set.is_empty());
+        let underlying = t.underlying().map(|text| types.read(&text, &scope).text);
         let ext = Ext::new().text("kind", word).text_opt("typeSet", set);
+        let ext = ext.text_opt("underlying", underlying);
         let symbol = ext.apply(symbol);
         once(symbol).chain(fields).chain(methods).collect()
     }

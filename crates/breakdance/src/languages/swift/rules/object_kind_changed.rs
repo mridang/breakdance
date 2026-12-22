@@ -10,7 +10,8 @@ use super::prelude::*;
 ///
 /// It breaks users because the same name now means another kind of declaration. Exceptions: a
 /// variable that becomes a constant keeps its kind family, so it is not reported; the readonly
-/// rule covers that change instead.
+/// rule covers that change instead, and a type that stays reachable under its old name as a
+/// typealias of a type of the same kind, as after a rename that keeps the old name.
 pub struct ObjectKindChanged;
 
 impl Compare for ObjectKindChanged {
@@ -24,7 +25,7 @@ impl Compare for ObjectKindChanged {
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.pair_hits(|pair| {
-            pair.kind_changed().then(|| {
+            (pair.kind_changed() && !change.is_kept_as_alias(pair)).then(|| {
                 Hit::at(pair.new)
                     .change(pair.old.display_kind(), pair.new.display_kind())
                     .with("from", pair.old.display_kind())

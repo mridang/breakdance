@@ -103,8 +103,6 @@ impl<'a> Lookup<'a> {
     fn of(old: &'a Symbol, new: &'a Symbol) -> Self {
         let (before, after) = (old.type_scope(), new.type_scope());
         let old_names: Vec<&String> = before.iter().map(|b| &b.0).collect();
-        // A name that moves to another position (a swap) is no rename: the type parameters
-        // report the change once, so the types that name them are not reported again.
         let swapped = before
             .iter()
             .zip(&after)

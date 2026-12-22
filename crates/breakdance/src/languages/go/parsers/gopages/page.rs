@@ -28,7 +28,6 @@ pub(crate) fn read(text: &str) -> Result<Option<Package>> {
     let heading = Node(heading).text();
     let (name, command) = match heading.split_once(' ') {
         Some(("Package", name)) => (name.trim(), false),
-        // A command's page is headed `Command <binary>`, and its package is always `main`.
         Some(("Command", _)) => ("main", true),
         _ => return Ok(None),
     };
@@ -36,8 +35,6 @@ pub(crate) fn read(text: &str) -> Result<Option<Package>> {
         return Ok(None);
     }
     let Some(path) = import_path(&page) else {
-        // A command links none of its files, so its import path is not on the page. A `main`
-        // package exports nothing another module can import, so the command is skipped.
         if command {
             return Ok(None);
         }

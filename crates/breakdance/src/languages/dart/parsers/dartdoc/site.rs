@@ -128,7 +128,6 @@ impl Site {
                 (owner.to_string(), *page)
             })
             .collect();
-        // Collected in reverse so that the first library of each package is the one kept.
         let entries: BTreeMap<&str, (&str, String)> = owned
             .iter()
             .rev()

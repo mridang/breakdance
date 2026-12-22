@@ -109,7 +109,6 @@ impl<'a> Code<'a> {
                 let skipped = rest.len() - trimmed.len();
                 if let Some(end) = Code(rest).close(skipped) {
                     let list = Self::unnamed_list(&rest[skipped + 1..end]);
-                    // One result needs no parentheses, named or not.
                     match Code(&list).split(',').len() == 1 && !list.is_empty() {
                         true => out.push_str(&format!("{}{list}", &rest[..skipped])),
                         false => out.push_str(&format!("{}({list})", &rest[..skipped])),
@@ -460,6 +459,17 @@ impl TypeDecl {
         })
     }
 
+    /// The type a defined type, a struct or an interface is written over, with the members of a
+    /// struct or interface joined by `; `. None for an alias, which is another name of its type.
+    pub(crate) fn underlying(&self) -> Option<String> {
+        match &self.shape {
+            Shape::Alias(_) => None,
+            Shape::Defined(text) => Some(text.clone()),
+            Shape::Struct(lines) => Some(format!("struct{{{}}}", lines.join("; "))),
+            Shape::Interface(lines) => Some(format!("interface{{{}}}", lines.join("; "))),
+        }
+    }
+
     /// The names of its type parameters.
     pub(crate) fn scope(&self) -> Vec<String> {
         self.tparams.iter().map(|p| p.name.clone()).collect()
@@ -482,23 +492,34 @@ impl TypeDecl {
     }
 
     /// The type-set lines of a constraint interface, such as `~int | ~string`, in order. Each
-    /// line is a union of terms; the lines intersect.
+    /// line is a union of terms, which may be a single type such as `int`; the lines intersect.
     pub(crate) fn type_set(&self) -> Vec<String> {
         match &self.shape {
             Shape::Interface(lines) => lines
                 .iter()
-                .filter(|l| Func::declared(l).is_none() && (l.contains('|') || l.starts_with('~')))
+                .filter(|l| Func::declared(l).is_none() && Self::terms(l))
                 .cloned()
                 .collect(),
             _ => vec![],
         }
     }
 
+    /// Whether an interface line lists type terms: a union, a `~` term, or one type that is not an
+    /// interface, such as `int`, `[]byte` or `map[string]int`.
+    fn terms(line: &str) -> bool {
+        const TYPES: &str = "bool byte complex64 complex128 float32 float64 int int8 int16 int32 \
+            int64 rune string uint uint8 uint16 uint32 uint64 uintptr";
+        let literal = ["[", "*", "map[", "chan ", "<-chan ", "func(", "struct"];
+        line.contains('|')
+            || line.starts_with('~')
+            || TYPES.split(' ').any(|name| name == line)
+            || literal.iter().any(|prefix| line.starts_with(prefix))
+    }
+
     /// The types it embeds: an interface's embedded types, or a struct's embedded fields. A
-    /// union, a `~` term and a method are not embedded.
+    /// union, a type term and a method are not embedded.
     pub(crate) fn embeds(&self) -> Vec<String> {
-        let embedded =
-            |l: &&String| Func::declared(l).is_none() && !l.contains('|') && !l.starts_with('~');
+        let embedded = |l: &&String| Func::declared(l).is_none() && !Self::terms(l);
         match &self.shape {
             Shape::Struct(_) => {
                 let fields = self.fields().into_iter().filter(|f| f.embedded);
@@ -595,7 +616,8 @@ impl ValueDecl {
     /// The values one line of a declaration gives. A constant spec without an expression repeats
     /// the type and expression of the last spec that had one, as Go does, and `iota` in the
     /// expression is replaced by the spec's index in its group. An integer expression is read as
-    /// its value, since the compiler evaluates it: `2 * 3` and `6` are the same constant.
+    /// its value, and so is a concatenation of strings, since the compiler evaluates it: `2 * 3` and `6`
+    /// are the same constant.
     fn line(
         kind: &'static str,
         index: usize,
@@ -617,7 +639,9 @@ impl ValueDecl {
         let value = match kind {
             "const" => {
                 let value = Self::with_iota(&value, index);
-                fold::integer(&value).unwrap_or(value)
+                fold::integer(&value)
+                    .or_else(|| fold::string(&value))
+                    .unwrap_or(value)
             }
             _ => value,
         };

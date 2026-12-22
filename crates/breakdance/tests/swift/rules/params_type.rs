@@ -77,3 +77,36 @@ fn a_dictionary_with_another_value_type_still_gives_one_finding() {
     let new = with_param_type(base(), "Dictionary<String, Double>");
     only(run("PARAMETER_TYPE_CHANGED", &old, &new));
 }
+
+#[test]
+fn spellings_of_one_function_or_composition_type_give_no_finding() {
+    for (was, now) in [
+        ("(Int) -> Void", "(_ x: Int) -> Void"),
+        ("() -> Void", "() -> ()"),
+        (
+            "CustomStringConvertible & Sendable",
+            "Sendable & CustomStringConvertible",
+        ),
+    ] {
+        let old = with_param_type(base(), was);
+        let new = with_param_type(base(), now);
+        assert!(
+            run("PARAMETER_TYPE_CHANGED", &old, &new).is_empty(),
+            "{was}"
+        );
+    }
+}
+
+#[test]
+fn a_function_or_composition_type_that_really_changes_still_gives_one_finding() {
+    for (was, now) in [
+        ("(Int) -> Void", "(_ x: String) -> Void"),
+        ("() -> Void", "() -> Int"),
+        ("(x: Int, y: Int)", "(a: Int, b: Int)"),
+        ("CustomStringConvertible & Sendable", "Sendable & Hashable"),
+    ] {
+        let old = with_param_type(base(), was);
+        let new = with_param_type(base(), now);
+        only(run("PARAMETER_TYPE_CHANGED", &old, &new));
+    }
+}

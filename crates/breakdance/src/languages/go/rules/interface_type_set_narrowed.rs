@@ -59,7 +59,7 @@ fn lines(symbol: &Symbol) -> Vec<BTreeSet<String>> {
 }
 
 /// The type set of the interface as written, lines joined by ` ; `, or an empty string.
-fn text(symbol: &Symbol) -> String {
+pub(crate) fn text(symbol: &Symbol) -> String {
     symbol
         .shape()
         .attribute("ext.typeSet")

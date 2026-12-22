@@ -47,6 +47,10 @@ pub(crate) trait SwiftChange {
 
     /// Whether the named symbol is public API of this kind on both sides.
     fn is_kind_on_both(&self, qualified: &str, kind: SymbolKind) -> bool;
+
+    /// Whether the new symbol is a typealias that names a public type of the kind the old symbol
+    /// had, so the old name keeps working as that type.
+    fn is_kept_as_alias(&self, pair: SymbolPair<'_>) -> bool;
 }
 
 impl SwiftChange for Change {
@@ -93,6 +97,8 @@ impl SwiftChange for Change {
             .unpublished_by_name()
             .into_iter()
             .filter(|old| !old.is_synthesized())
+            .filter(|old| !goes_with_its_type(self, old))
+            .filter(|old| !moved_to_alias_target(self, old))
             .filter(|old| successor_of(self, old).is_none())
             .filter(|old| overload_counterpart(self.head(), old).is_none())
             .chain(replaced)
@@ -155,6 +161,56 @@ impl SwiftChange for Change {
             side.is_public(qualified) && side.get(qualified).is_some_and(|s| s.is_kind(kind))
         })
     }
+
+    fn is_kept_as_alias(&self, pair: SymbolPair<'_>) -> bool {
+        pair.new.is_kind(SymbolKind::TypeAlias)
+            && alias_target(self.head(), pair.new)
+                .is_some_and(|target| target.display_kind() == pair.old.display_kind())
+    }
+}
+
+/// Whether the old symbol is a constructor of a type that is gone too: the removal of the type is
+/// the one finding, as the constructor goes with it.
+fn goes_with_its_type(change: &Change, old: &Symbol) -> bool {
+    old.is_kind(SymbolKind::Constructor)
+        && old.parent().is_some_and(|parent| {
+            change.base().is_public(parent) && !change.head().is_public(parent)
+        })
+}
+
+/// Whether the old member is declared again, under the same path, on the type that a typealias now
+/// standing in the place of its old container names: the old name still reaches it.
+fn moved_to_alias_target(change: &Change, old: &Symbol) -> bool {
+    let Some(parent) = old.parent() else {
+        return false;
+    };
+    let Some(target) = change
+        .head()
+        .get(parent)
+        .and_then(|alias| alias_target(change.head(), alias))
+    else {
+        return false;
+    };
+    let member = old.qualified().strip_prefix(parent).unwrap_or_default();
+    let moved = format!("{}{member}", target.qualified());
+    change.head().is_public(&moved)
+}
+
+/// The public type that a non-generic typealias names, when the alias writes only a type name.
+fn alias_target<'a>(side: &'a Side, alias: &Symbol) -> Option<&'a Symbol> {
+    let written = alias.type_text()?;
+    let plain = written
+        .chars()
+        .all(|c| c.is_alphanumeric() || c == '_' || c == '.');
+    let module = alias.qualified().split('.').next().unwrap_or_default();
+    (plain && alias.is_kind(SymbolKind::TypeAlias))
+        .then(|| {
+            [written.to_string(), format!("{module}.{written}")]
+                .iter()
+                .find(|name| side.is_public(name))
+                .and_then(|name| side.get(name))
+        })
+        .flatten()
 }
 
 /// Whether a declared old callable shares its name with a member the new type only inherits, and

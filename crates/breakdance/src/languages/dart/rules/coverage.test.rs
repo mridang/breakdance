@@ -722,3 +722,73 @@ fn a_representation_field_is_told_by_its_constructor_when_that_breaks() {
     };
     assert!(judged(ext("int"), ext("String"), "p.X.v", Field::Type));
 }
+
+#[test]
+fn losing_base_is_safe_and_gaining_it_is_not() {
+    assert!(modifier_safe(
+        "class",
+        &["base"],
+        &[],
+        Field::ModifierRemoved
+    ));
+    assert!(!modifier_safe(
+        "class",
+        &[],
+        &["base"],
+        Field::ModifierAdded
+    ));
+}
+
+/// A typedef of the kind the Dart reader records, written as `text`.
+fn typedef(qualified: &str, text: &str) -> Symbol {
+    let row = SymbolRow {
+        id: 1,
+        qualified: qualified.into(),
+        name: qualified.rsplit('.').next().unwrap_or(qualified).into(),
+        kind: Some("TypeAlias".into()),
+        source_kind: "typedef".into(),
+        visibility: Some("public".into()),
+        internal: false,
+        deprecated: false,
+        parent_id: None,
+        parent_name: None,
+        value: None,
+        type_text: Some(text.into()),
+        file: None,
+        line: None,
+    };
+    Symbol::new(row, None, false, Vec::new()).with_shape(Shape::default())
+}
+
+fn typedef_spelling_safe(old_typedef: &str, new_typedef: &str) -> bool {
+    let run = |ty: &str| {
+        let param = param(0, "f", ty, "positional", false);
+        symbol("p.A.run", Some("p.A"), None, Some("void"), vec![param])
+    };
+    let old = vec![
+        typedef("p.Callback", old_typedef),
+        run("void Function(int a)"),
+    ];
+    let new = vec![typedef("p.Callback", new_typedef), run("Callback")];
+    judged(old, new, "p.A.run", Field::ParamType(0))
+}
+
+#[test]
+fn a_parameter_spelled_through_a_typedef_of_its_old_type_is_safe() {
+    assert!(typedef_spelling_safe(
+        "void Function(int a)",
+        "void Function(int a)"
+    ));
+    assert!(typedef_spelling_safe(
+        "void Function(int a)",
+        "void Function(int b)"
+    ));
+}
+
+#[test]
+fn a_parameter_spelled_through_a_typedef_of_another_type_is_breaking() {
+    assert!(!typedef_spelling_safe(
+        "void Function(int a)",
+        "void Function(String a)"
+    ));
+}

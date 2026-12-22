@@ -395,3 +395,132 @@ fn a_method_whose_parameter_became_receive_only_is_still_breaking() {
         "parameter c",
     );
 }
+
+#[test]
+fn a_string_constant_written_as_an_equal_concatenation_is_not_reported() {
+    silent(
+        &consts("const Greeting = \"hello\""),
+        &consts("const Greeting = \"hel\" + \"lo\""),
+    );
+    silent(
+        &consts("const Greeting = \"hel\" + \"lo\""),
+        &consts("const Greeting = \"hello\""),
+    );
+}
+
+#[test]
+fn a_string_constant_whose_concatenation_differs_is_still_reported() {
+    reported(
+        &consts("const Greeting = \"hello\""),
+        &consts("const Greeting = \"hel\" + \"p\""),
+        "Greeting",
+    );
+    reported(
+        &consts("const Greeting = \"hel\" + \"lo\""),
+        &consts("const Greeting = \"world\""),
+        "Greeting",
+    );
+}
+
+#[test]
+fn an_array_length_written_as_a_constant_of_the_same_value_is_not_reported() {
+    let holder = |length: &str| {
+        ty(
+            "Arr",
+            &format!("type Arr struct {{\n\tPts [{length}]int\n}}"),
+        ) + &consts("const (\n\tThree = 3\n\tFour = 4\n)")
+    };
+    silent(&holder("3"), &holder("Three"));
+    silent(&holder("Three"), &holder("3"));
+}
+
+#[test]
+fn an_array_length_that_became_a_constant_of_another_value_is_still_reported() {
+    let holder = |length: &str| {
+        ty(
+            "Arr",
+            &format!("type Arr struct {{\n\tPts [{length}]int\n}}"),
+        ) + &consts("const (\n\tThree = 3\n\tFour = 4\n)")
+    };
+    reported(&holder("3"), &holder("Four"), "field Pts");
+    reported(&holder("Three"), &holder("Four"), "field Pts");
+}
+
+#[test]
+fn a_constraint_replaced_by_a_named_interface_with_the_same_type_set_is_not_reported() {
+    let inline = func("GU", "func GU[T int | string](v T)");
+    let named = |set: &str| {
+        func("GU", "func GU[T Either](v T)")
+            + &ty("Either", &format!("type Either interface {{\n\t{set}\n}}"))
+    };
+    silent(&inline, &named("int | string"));
+    silent(&inline, &named("string | int"));
+}
+
+#[test]
+fn a_constraint_replaced_by_a_named_interface_with_another_type_set_is_still_reported() {
+    let inline = func("GU", "func GU[T int | string](v T)");
+    let named = |set: &str| {
+        func("GU", "func GU[T Either](v T)")
+            + &ty("Either", &format!("type Either interface {{\n\t{set}\n}}"))
+    };
+    reported(&inline, &named("int | float64"), "GU");
+    reported(&inline, &named("int"), "GU");
+    reported(&inline, &named("int | string | bool"), "GU");
+}
+
+#[test]
+fn a_parameter_that_became_a_defined_type_over_the_old_type_is_for_review() {
+    let decls = ty("Ints", "type Ints []int")
+        + &ty("Callback", "type Callback func(int)")
+        + &ty("Named", "type Named interface {\n\tM()\n}");
+    for (old, new, name) in [
+        ("[]int", "Ints", "Sl"),
+        ("func(int)", "Callback", "Cb"),
+        ("interface{ M() }", "Named", "Lit"),
+    ] {
+        reported_once(
+            &func(name, &format!("func {name}(v {old})")),
+            &(func(name, &format!("func {name}(v {new})")) + &decls),
+            Severity::Review,
+            "parameter v",
+        );
+    }
+}
+
+#[test]
+fn a_parameter_that_became_a_defined_type_over_another_type_is_still_breaking() {
+    let decls = ty("Ints", "type Ints []string")
+        + &ty("Callback", "type Callback func(string)")
+        + &ty("Named", "type Named interface {\n\tN()\n}");
+    for (old, new, name) in [
+        ("[]int", "Ints", "Sl"),
+        ("func(int)", "Callback", "Cb"),
+        ("interface{ M() }", "Named", "Lit"),
+    ] {
+        reported_once(
+            &func(name, &format!("func {name}(v {old})")),
+            &(func(name, &format!("func {name}(v {new})")) + &decls),
+            Severity::Breaking,
+            "parameter v",
+        );
+    }
+}
+
+#[test]
+fn a_result_that_became_a_defined_type_over_the_old_type_is_still_breaking() {
+    reported_once(
+        &func("Sl", "func Sl() []int"),
+        &(func("Sl", "func Sl() Ints") + &ty("Ints", "type Ints []int")),
+        Severity::Breaking,
+        "now returns",
+    );
+}
+
+#[test]
+fn a_type_term_removed_from_a_constraint_is_reported_and_one_added_is_not() {
+    let set = |terms: &str| ty("Num", &format!("type Num interface {{\n\t{terms}\n}}"));
+    reported(&set("int | float64"), &set("int"), "Num");
+    reported(&set("int | float64"), &set("float64"), "Num");
+    silent(&set("int"), &set("int | float64"));
+}

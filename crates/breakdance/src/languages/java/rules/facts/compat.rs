@@ -73,9 +73,6 @@ pub(crate) fn call_still_resolves(change: &Change, old: &Symbol) -> bool {
         new.name() == old.name()
             && new.params().len() == old.params().len()
             && new.params().iter().zip(old.params()).all(|(n, o)| {
-                // A type parameter renamed in place, such as `<T> f(T)` to `<E> f(E)`, is the
-                // same parameter type, provided nothing else about the method changed: no other
-                // rule pairs the two signatures, so this row is the only one that could say so.
                 (canonical(o.written_type(), &before) == canonical(n.written_type(), &after)
                     && renamed_in_place(old, new, (&before, &after)))
                     || accepts(change, o.written_type(), n.written_type())
@@ -305,10 +302,16 @@ fn contained(change: &Change, narrow: &str, wide: &str) -> bool {
         || (wildcard(wide, "super")
             && wildcard(narrow, "super")
             && is_subtype(change, bound(wide), bound(narrow)))
+        || (wildcard(wide, "super")
+            && !wildcard(narrow, "extends")
+            && !wildcard(narrow, "super")
+            && narrow != "?"
+            && is_subtype(change, bound(wide), narrow))
 }
 
 /// Whether the type parameters of the new symbol accept everything the old ones did: the same
-/// number of them, in the same order, each with no bound the old one lacked, whatever the names.
+/// number of them, in the same order, each with only bounds that one of the old bounds already
+/// satisfies, whatever the names. `Comparable<T>` loosened to `Comparable<? super T>` qualifies.
 pub(crate) fn generics_loosened(change: &Change, pair: SymbolPair<'_>) -> bool {
     let (old, new) = (
         pair.old.shape().type_params(),
@@ -327,10 +330,27 @@ pub(crate) fn generics_loosened(change: &Change, pair: SymbolPair<'_>) -> bool {
             .iter()
             .map(|b| canonical(b, &old_names))
             .collect();
-        n.bounds()
-            .iter()
-            .all(|b| before.contains(&canonical(b, &new_names)))
+        n.bounds().iter().all(|b| {
+            let after = canonical(b, &new_names);
+            before.iter().any(|bound| is_subtype(change, bound, &after))
+        })
     })
+}
+
+/// Whether a parameter of the new type accepts every argument the old type accepted: the same
+/// type apart from type parameter names, or one whose type arguments are wildcards that contain
+/// the old arguments, such as `List<String>` widened to `List<? extends CharSequence>`.
+pub(crate) fn parameter_accepts(
+    change: &Change,
+    pair: SymbolPair<'_>,
+    before: &str,
+    after: &str,
+) -> bool {
+    let (old, new) = (
+        names(change, pair.old, true),
+        names(change, pair.new, false),
+    );
+    is_subtype(change, &canonical(before, &old), &canonical(after, &new))
 }
 
 /// The unit tests of this module.
