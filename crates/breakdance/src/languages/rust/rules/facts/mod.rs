@@ -15,8 +15,9 @@ pub(crate) use constant_value::same_value;
 pub use discriminant_value::DiscriminantValue;
 pub use discriminants::Discriminants;
 pub(crate) use equivalence::{
-    becomes_static, gained_auto_traits, implementable, names_dropped_parameter, relaxed_argument,
-    same_member_type, same_with_owner, same_written, widened_argument,
+    becomes_static, gained_auto_traits, generalized_to_impl, implementable,
+    names_dropped_parameter, relaxed_argument, same_member_type, same_with_owner, same_written,
+    widened_argument,
 };
 pub use extension::Extension;
 pub use target_features::TargetFeatures;
