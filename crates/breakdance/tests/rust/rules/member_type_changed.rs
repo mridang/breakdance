@@ -28,3 +28,22 @@ fn a_constant_changing_its_type_is_breaking() {
         ],
     );
 }
+
+#[test]
+fn a_constant_that_writes_the_static_lifetime_of_its_reference_is_not_reported() {
+    let findings = compat();
+    assert!(
+        !findings.iter().any(|f| f.symbol == "cx::GREET"),
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_constant_whose_reference_changes_its_target_is_still_reported() {
+    let findings = compat();
+    assert_eq!(
+        found(&findings, "MEMBER_TYPE_CHANGED", "cx::GREET_BYTES").len(),
+        1,
+        "{findings:?}"
+    );
+}

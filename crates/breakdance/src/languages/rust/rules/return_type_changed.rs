@@ -1,7 +1,7 @@
 //! Breakage rule `RETURN_TYPE_CHANGED`.
 
 use super::facts::{
-    Transition, becomes_static, gained_auto_traits, implementable, owner_named, same_written,
+    Transition, becomes_static, gained_auto_traits, implementable, same_with_owner, same_written,
 };
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::symbol::Symbol;
@@ -80,12 +80,7 @@ impl ReturnTypeChanged {
     /// Whether the two results are the same once `Self` is read as the name of the type that owns
     /// each callable. Inside a trait `Self` is the implementing type, so it is not resolved there.
     fn owner_resolved(old: &Symbol, new: &Symbol, before: &str, after: &str) -> bool {
-        same_written(
-            old,
-            new,
-            &owner_named(old, before),
-            &owner_named(new, after),
-        )
+        same_with_owner(old, new, before, after)
     }
 
     /// The results this rule compares for the pair, judged as the callable's owner allows.

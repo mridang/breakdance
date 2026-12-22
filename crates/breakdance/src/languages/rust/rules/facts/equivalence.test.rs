@@ -423,3 +423,47 @@ fn self_reads_as_the_name_of_the_owning_type() {
     assert_eq!(owner_named(&owner, "Selfish"), "Selfish");
     assert_eq!(owner_named(&owned, "Self"), "Self");
 }
+
+/// A reference to the owner written as `Self` is the same type as the one that names the owner.
+#[test]
+fn a_parameter_that_names_its_owner_as_self_is_the_same() {
+    let owned = Symbol::new(
+        SymbolRow {
+            id: 2,
+            qualified: "pkg::SelfP::same".into(),
+            name: "same".into(),
+            kind: None,
+            source_kind: "method".into(),
+            visibility: Some("public".into()),
+            internal: false,
+            deprecated: false,
+            parent_id: None,
+            parent_name: Some("pkg::SelfP".into()),
+            value: None,
+            type_text: None,
+            file: None,
+            line: None,
+        },
+        None,
+        false,
+        Vec::new(),
+    );
+    assert!(same_with_owner(&owned, &owned, "&SelfP", "&Self"));
+    assert!(!same_with_owner(&owned, &owned, "&SelfP", "&Other"));
+    assert!(!same_with_owner(&owned, &owned, "&SelfQ", "&Self"));
+}
+
+/// The written `'static` of a reference in a constant is the default, so it is the same type.
+#[test]
+fn a_static_reference_is_the_same_as_the_elided_one_in_a_member() {
+    assert!(same_member_type(None, None, "&str", "&'static str"));
+    assert!(same_member_type(None, None, "&'static str", "&str"));
+    assert!(same_member_type(
+        None,
+        None,
+        "Option<&str>",
+        "Option<&'static str>"
+    ));
+    assert!(!same_member_type(None, None, "&str", "&'static [u8]"));
+    assert!(!same_member_type(None, None, "&'a str", "&str"));
+}

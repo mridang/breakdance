@@ -72,3 +72,30 @@ fn a_re_export_that_is_removed_next_to_an_inlined_one_is_still_breaking() {
     assert_eq!(found.len(), 1, "{findings:?}");
     assert_eq!(found[0].severity, Severity::Breaking);
 }
+
+#[test]
+fn named_re_exports_replaced_by_a_glob_of_the_same_module_are_not_reported() {
+    let findings = compat();
+    assert!(
+        found(&findings, "REEXPORT_REMOVED", "cx::nb2::gl::G1").is_empty(),
+        "{findings:?}"
+    );
+    assert!(
+        found(&findings, "REEXPORT_REMOVED", "cx::nb2::gl::G2").is_empty(),
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_glob_that_no_longer_covers_a_name_still_reports_its_removal() {
+    let findings = compat();
+    assert_eq!(
+        found(&findings, "OBJECT_DECLARATION_REMOVED", "cx::nb2::gl3::H2").len(),
+        1,
+        "{findings:?}"
+    );
+    assert!(
+        found(&findings, "REEXPORT_REMOVED", "cx::nb2::gl3::H1").is_empty(),
+        "{findings:?}"
+    );
+}

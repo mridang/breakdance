@@ -123,3 +123,11 @@ fn a_const_parameter_without_a_default_has_none() {
     assert_eq!(generics[0].konst.as_deref(), Some("usize"));
     assert!(generics[0].default.is_none());
 }
+
+/// A glob re-export is told from a named one.
+#[test]
+fn a_glob_reexport_is_a_glob() {
+    assert!(Text("pub use self::gl::*;").is_glob());
+    assert!(!Text("pub use self::gl::G1;").is_glob());
+    assert!(!Text("pub use self::gl as other;").is_glob());
+}

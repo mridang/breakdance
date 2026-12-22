@@ -345,6 +345,16 @@ impl RustPage {
         (declaring != self.krate()).then_some(declaring)
     }
 
+    /// The own modules a module page re-exports with a glob, as `pub use self::gl::*;`.
+    pub(crate) fn glob_reexports(&self) -> Vec<&str> {
+        let listed = self.values.of_kind("reexport").into_iter();
+        listed
+            .filter(|re| re.values.text("text").is_some_and(|t| Text(t).is_glob()))
+            .filter_map(|re| re.values.text("target")?.split_once(' ').map(|t| t.1))
+            .filter(|path| self.is_own(path))
+            .collect()
+    }
+
     /// The re-exports a module page lists, each with the name it exports and the path its link
     /// names; globs are left out.
     pub(crate) fn reexports(&self) -> Vec<(&str, Option<&str>)> {

@@ -151,6 +151,8 @@ impl<'a> Conversion<'a> {
             .text("rust_kind", if root { "crate" } else { "module" })
             .text_opt("crate_version", page.own("crate_version").filter(|_| root))
             .when(root, "html_gaps", json!(Self::HTML_GAPS));
+        let globs = page.glob_reexports().into_iter().map(String::from);
+        let ext = Self::listed(ext, "glob_reexports", globs);
         reexports.chain(once(Ok(ext.apply(symbol)))).collect()
     }
 

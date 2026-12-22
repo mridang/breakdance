@@ -160,6 +160,11 @@ impl<'a> Text<'a> {
         })
     }
 
+    /// Whether a `pub use path::*;` re-export is a glob.
+    pub(crate) fn is_glob(self) -> bool {
+        self.0.trim_end_matches(';').trim().ends_with('*')
+    }
+
     /// The deprecation a stability badge records: `Deprecated since 1.2.0: use x`, or
     /// `Deprecated: x`.
     pub(crate) fn deprecation(self) -> Deprecation {

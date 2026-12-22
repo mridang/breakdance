@@ -113,6 +113,24 @@ fn closing_bracket(text: &str) -> Option<usize> {
         .next()
 }
 
+/// The text with the written `'static` of every reference left out, since a reference in a constant
+/// or a static is `'static` whether it is written or not: `&'static str` is `&str`.
+fn without_static_reference(text: &str) -> String {
+    text.replace("&'static ", "&")
+}
+
+/// Whether the written type `before` of the old symbol and `after` of the new one mean the same
+/// once `Self` is read as the type that owns each symbol. Inside a trait `Self` is the implementing
+/// type, so callers use this only for symbols that are not items of a trait.
+pub(crate) fn same_with_owner(old: &Symbol, new: &Symbol, before: &str, after: &str) -> bool {
+    same_written(
+        old,
+        new,
+        &owner_named(old, before),
+        &owner_named(new, after),
+    )
+}
+
 /// The text with the word `Self` replaced by the name of the type that owns the symbol, so a
 /// method that returns `Self` reads the same as one that returns the type by name. A symbol with
 /// no owner keeps its text.
@@ -190,6 +208,10 @@ pub(crate) fn same_member_type(
     old_text: &str,
     new_text: &str,
 ) -> bool {
+    let (old_text, new_text) = (
+        &without_static_reference(old_text),
+        &without_static_reference(new_text),
+    );
     if same_under_defaults(new_container, old_text, new_text) {
         return true;
     }

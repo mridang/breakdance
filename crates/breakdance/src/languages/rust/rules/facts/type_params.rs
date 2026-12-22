@@ -67,7 +67,16 @@ fn loosened_types(old: &Symbol, new: &Symbol) -> bool {
         return false;
     }
     let shared = before.iter().zip(&after).all(|(old, new)| {
-        let bounded = new.bounds.iter().all(|b| old.bounds.contains(b));
+        let bounded = new
+            .bounds
+            .iter()
+            .filter(|b| !b.starts_with('?'))
+            .all(|b| old.bounds.contains(b))
+            && old
+                .bounds
+                .iter()
+                .filter(|b| b.starts_with('?'))
+                .all(|b| new.bounds.contains(b));
         let defaults = match (&old.default, &new.default) {
             (None, _) => true,
             (Some(a), Some(b)) => a == b,

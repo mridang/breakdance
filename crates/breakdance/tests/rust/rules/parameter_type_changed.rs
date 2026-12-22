@@ -64,3 +64,22 @@ fn a_parameter_of_a_trait_method_that_is_loosened_is_still_breaking() {
         "{reported:?}"
     );
 }
+
+#[test]
+fn a_parameter_that_names_its_owner_as_self_is_not_reported() {
+    let findings = compat();
+    assert!(
+        !findings.iter().any(|f| f.symbol == "cx::SelfP::same"),
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_parameter_that_changes_to_another_type_is_still_reported() {
+    let findings = compat();
+    assert_eq!(
+        found(&findings, "PARAMETER_TYPE_CHANGED", "cx::SelfP::other").len(),
+        1,
+        "{findings:?}"
+    );
+}
