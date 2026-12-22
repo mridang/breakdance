@@ -51,6 +51,10 @@ pub(crate) trait SwiftChange {
     /// Whether the new symbol is a typealias that names a public type of the kind the old symbol
     /// had, so the old name keeps working as that type.
     fn is_kept_as_alias(&self, pair: SymbolPair<'_>) -> bool;
+
+    /// Whether a case of the enum gained an associated value, so the old case is gone and a case of
+    /// the same name that carries values stands where it was.
+    fn gained_payload(&self, enumeration: &Symbol) -> bool;
 }
 
 impl SwiftChange for Change {
@@ -148,6 +152,7 @@ impl SwiftChange for Change {
             .into_iter()
             .filter(|s| self.head().is_public(s.qualified()) && keep(s))
             .filter(|s| overload_counterpart(self.base(), s).is_none())
+            .filter(|s| !replaces_removed_case(self, s))
             .filter(|s| {
                 s.parent()
                     .is_some_and(|parent| self.is_kind_on_both(parent, container))
@@ -162,11 +167,28 @@ impl SwiftChange for Change {
         })
     }
 
+    fn gained_payload(&self, enumeration: &Symbol) -> bool {
+        self.added_by_name().into_iter().any(|case| {
+            case.parent() == Some(enumeration.qualified()) && replaces_removed_case(self, case)
+        })
+    }
+
     fn is_kept_as_alias(&self, pair: SymbolPair<'_>) -> bool {
         pair.new.is_kind(SymbolKind::TypeAlias)
             && alias_target(self.head(), pair.new)
                 .is_some_and(|target| target.display_kind() == pair.old.display_kind())
     }
+}
+
+/// Whether the new symbol is an enum case that carries values and takes the place of a public case
+/// of the same name that had none: DocC names it `a(_:)` where the old one was `a`.
+fn replaces_removed_case(change: &Change, new: &Symbol) -> bool {
+    let Some((name, _)) = new.qualified().split_once('(') else {
+        return false;
+    };
+    new.is_kind(SymbolKind::EnumMember)
+        && change.base().is_public(name)
+        && !change.head().is_public(name)
 }
 
 /// Whether the old symbol is a constructor of a type that is gone too: the removal of the type is

@@ -110,3 +110,41 @@ fn a_function_or_composition_type_that_really_changes_still_gives_one_finding() 
         only(run("PARAMETER_TYPE_CHANGED", &old, &new));
     }
 }
+
+fn error_function(parameter: &str) -> Vec<String> {
+    use crate::common::{lib_module, lib_page, tokens};
+    let declaration = tokens(&[
+        ("keyword", "func"),
+        ("text", " "),
+        ("identifier", "take"),
+        ("text", "("),
+        ("externalParam", "_"),
+        ("text", " "),
+        ("internalParam", "e"),
+        ("text", ": "),
+        ("text", parameter),
+        ("text", ")"),
+    ]);
+    vec![
+        lib_module(),
+        lib_page(&["take(_:)"], "Function", &declaration),
+    ]
+}
+
+#[test]
+fn a_parameter_that_gains_the_any_keyword_gives_no_finding_from_the_rendered_pages() {
+    let found =
+        crate::common::page_findings(&error_function("Error"), &error_function("any Error"));
+    assert!(
+        found.is_empty(),
+        "{:?}",
+        found.iter().map(|f| &f.message).collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn a_parameter_that_gains_any_and_another_protocol_is_still_reported_from_the_rendered_pages() {
+    let found =
+        crate::common::page_findings(&error_function("Error"), &error_function("any Equatable"));
+    assert!(!found.is_empty());
+}

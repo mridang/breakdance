@@ -179,6 +179,7 @@ pub(crate) fn shift(
     new_symbol: &Symbol,
     new_param: usize,
 ) -> Option<Shift> {
+    let marked = new.trim_start().starts_with("some ") || new.trim_start().starts_with("any ");
     let new = renames.new_view(new);
     let old = renames.old_view(old);
     let (old, old_escaping) = without_escaping(&old);
@@ -195,7 +196,7 @@ pub(crate) fn shift(
     }
     let widened = new_text.strip_suffix('?') == Some(old) && !old.ends_with('?')
         || any_to_generic(old, new_text, new_symbol, new_param, renames)
-        || array_to_collection(old, new_text);
+        || marked && array_to_collection(old, new_text);
     widened.then_some(Shift::Widened)
 }
 
@@ -261,7 +262,6 @@ fn array_to_collection(old: &str, new: &str) -> bool {
     COLLECTIONS
         .iter()
         .any(|name| protocol == format!("{name}<{element}>"))
-        && (new.starts_with("some ") || new.starts_with("any "))
 }
 
 /// Whether a result that was written `old` and is now written `new` can still be used wherever the
