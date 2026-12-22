@@ -63,3 +63,70 @@ fn a_class_that_keeps_its_interface_or_drops_a_base_is_not_an_implements_change(
     assert!(run(&ClassImplementsRemoved, &old, &new).is_empty());
     assert_eq!(run(&TypeSupertypeRemoved, &old, &new).len(), 1);
 }
+
+fn interface(name: &str, base: Option<&str>) -> Symbol {
+    let mut s = member(None, name, Kind::Interface);
+    s.supertypes = base
+        .map(|base| Supertype {
+            relation: "extends".into(),
+            ty: TypeRef::text(base),
+        })
+        .into_iter()
+        .collect();
+    s
+}
+
+fn inherited(mut s: Symbol, origin: &str) -> Symbol {
+    s.ext.insert("inherited_from".into(), origin.into());
+    s
+}
+
+fn found(rows: &[(&str, &str)]) -> Vec<(String, String)> {
+    rows.iter()
+        .map(|(rule, symbol)| (rule.to_string(), symbol.to_string()))
+        .collect()
+}
+
+#[test]
+fn a_property_that_goes_with_a_dropped_parent_is_only_the_parent_row() {
+    let base = [interface("Base", None), property("Base", "a", false, false)];
+    let old = snapshot(
+        [
+            base.to_vec(),
+            vec![
+                interface("X", Some("Base")),
+                inherited(property("X", "a", false, false), "Base#a"),
+                property("X", "b", false, false),
+            ],
+        ]
+        .concat(),
+    );
+    let new = snapshot(
+        [
+            base.to_vec(),
+            vec![interface("X", None), property("X", "b", false, false)],
+        ]
+        .concat(),
+    );
+    assert_eq!(
+        run_all(&old, &new),
+        found(&[("TYPE_SUPERTYPE_REMOVED", "X")])
+    );
+}
+
+#[test]
+fn a_property_of_the_interface_itself_is_still_removed_when_its_parent_goes() {
+    let old = snapshot(vec![
+        interface("Base", None),
+        interface("X", Some("Base")),
+        property("X", "b", false, false),
+    ]);
+    let new = snapshot(vec![interface("Base", None), interface("X", None)]);
+    assert_eq!(
+        run_all(&old, &new),
+        found(&[
+            ("OBJECT_DECLARATION_REMOVED", "X.b"),
+            ("TYPE_SUPERTYPE_REMOVED", "X"),
+        ])
+    );
+}
