@@ -114,7 +114,6 @@ impl Brackets {
     /// One mark per character of the text, in order.
     fn marks(self, s: &str) -> Vec<Mark> {
         let chars: Vec<(usize, char)> = s.char_indices().collect();
-        // The state before each character, then the state after the last one.
         let states: Vec<State> =
             std::iter::successors(Some((0, State::default())), |&(i, state)| {
                 chars.get(i).map(|&(_, c)| (i + 1, state.step(c, self)))

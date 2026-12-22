@@ -128,13 +128,12 @@ impl Change {
     }
 
     /// The snapshot before the change.
-    pub(crate) fn old(&self) -> &Side {
+    pub(crate) fn base(&self) -> &Side {
         &self.old
     }
 
-    /// The snapshot after the change. Named for the side it returns, not a constructor.
-    #[allow(clippy::new_ret_no_self, clippy::wrong_self_convention)]
-    pub(crate) fn new(&self) -> &Side {
+    /// The snapshot after the change.
+    pub(crate) fn head(&self) -> &Side {
         &self.new
     }
 

@@ -39,7 +39,7 @@ impl Api for Change {
     fn removed(&self, keep: impl Fn(&Symbol) -> bool) -> Vec<Hit> {
         self.removed_by_name()
             .into_iter()
-            .filter(|old| keep(old) && !old.is_widened_in(self.new()))
+            .filter(|old| keep(old) && !old.is_widened_in(self.head()))
             .map(Hit::at)
             .collect()
     }
@@ -48,7 +48,7 @@ impl Api for Change {
         self.added_by_name()
             .into_iter()
             .filter(|new| {
-                let parent = new.parent().and_then(|name| self.old().get(name));
+                let parent = new.parent().and_then(|name| self.base().get(name));
                 new.is_obligation() && parent.is_some_and(|parent| new.is_obliged_by(parent))
             })
             .map(Hit::at)

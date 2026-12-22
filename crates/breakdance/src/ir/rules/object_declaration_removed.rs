@@ -21,15 +21,15 @@ impl Compare for ObjectDeclarationRemoved {
 
     fn hits(change: &Change) -> Vec<Hit> {
         change
-            .old()
+            .base()
             .symbols()
             .iter()
             .filter(|symbol| symbol.visibility() == Some(Visibility::Public))
-            .filter(|symbol| !change.new().declares(symbol.qualified()))
+            .filter(|symbol| !change.head().declares(symbol.qualified()))
             .filter(|symbol| {
                 symbol
                     .parent()
-                    .is_none_or(|owner| change.new().declares(owner))
+                    .is_none_or(|owner| change.head().declares(owner))
             })
             .map(Hit::at)
             .collect()

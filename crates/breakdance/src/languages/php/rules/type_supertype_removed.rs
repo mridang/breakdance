@@ -29,16 +29,16 @@ impl Compare for TypeSupertypeRemoved {
                 return Vec::new();
             }
             let kept: HashSet<String> = change
-                .new()
+                .head()
                 .ancestors(name)
                 .iter()
-                .map(|ancestor| change.new().key_of(ancestor).into_owned())
+                .map(|ancestor| change.head().key_of(ancestor).into_owned())
                 .collect();
             change
-                .old()
+                .base()
                 .ancestors(name)
                 .into_iter()
-                .filter(|ancestor| !kept.contains(change.old().key_of(ancestor).as_ref()))
+                .filter(|ancestor| !kept.contains(change.base().key_of(ancestor).as_ref()))
                 .map(|ancestor| Graded::new(ancestor.clone()).before(ancestor))
                 .collect()
         })

@@ -56,7 +56,7 @@ fn accepts(change: &Change, narrow: &str, wide: &str) -> bool {
     if primitive(narrow) {
         return false;
     }
-    wide == "java.lang.Object" || change.new().ancestors(narrow).contains(wide)
+    wide == "java.lang.Object" || change.head().ancestors(narrow).contains(wide)
 }
 
 /// Whether a call written for the removed method still resolves to a method of the same name and
@@ -68,7 +68,7 @@ pub(crate) fn call_still_resolves(change: &Change, old: &Symbol) -> bool {
         return false;
     };
     let before = names(change, old, true);
-    change.new().children(parent).into_iter().any(|new| {
+    change.head().children(parent).into_iter().any(|new| {
         let after = names(change, new, false);
         new.name() == old.name()
             && new.params().len() == old.params().len()
@@ -110,7 +110,11 @@ fn renamed_in_place(old: &Symbol, new: &Symbol, (before, after): (&[Token], &[To
 /// The type parameter names of a symbol and of its enclosing type, as the tokens that stand for
 /// their positions.
 fn names(change: &Change, symbol: &Symbol, old_side: bool) -> Vec<(String, String)> {
-    let side = if old_side { change.old() } else { change.new() };
+    let side = if old_side {
+        change.base()
+    } else {
+        change.head()
+    };
     let own = symbol.shape().type_params().iter().enumerate();
     let outer = symbol
         .parent()
@@ -195,7 +199,7 @@ pub(crate) fn return_compatible(
 ) -> bool {
     same_type(change, pair, before, after)
         || before == "void"
-        || change.new().ancestors(after).contains(before)
+        || change.head().ancestors(after).contains(before)
         || is_subtype(change, after, before)
 }
 
@@ -219,7 +223,7 @@ pub(crate) fn return_unproven(change: &Change, before: &str, after: &str) -> boo
     let named = |raw: &str| raw.contains('.') && !raw.ends_with("[]");
     named(old.0)
         && named(new.0)
-        && !change.new().declares(new.0)
+        && !change.head().declares(new.0)
         && !jdk::knows(new.0)
         && (old.1 == new.1 || old.1.is_empty())
 }
@@ -285,7 +289,7 @@ fn is_subtype(change: &Change, sub: &str, sup: &str) -> bool {
                 .all(|(a, b)| contained(change, a, b));
     }
     let mut up = jdk::supertypes(low.0);
-    for ancestor in change.new().ancestors(low.0) {
+    for ancestor in change.head().ancestors(low.0) {
         up.extend(jdk::supertypes(split(&ancestor).0));
         up.insert(split(&ancestor).0.to_string());
     }

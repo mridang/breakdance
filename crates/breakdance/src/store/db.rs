@@ -36,10 +36,6 @@ impl ToSql for Bound {
                 Null.to_sql()
             }
             Value::Bytes(None) => Null.to_sql(),
-            #[allow(unreachable_patterns)]
-            other => Err(rusqlite::Error::ToSqlConversionFailure(
-                format!("unsupported value {other:?}").into(),
-            )),
         }
     }
 }

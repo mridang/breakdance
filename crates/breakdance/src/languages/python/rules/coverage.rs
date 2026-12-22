@@ -23,8 +23,8 @@ impl Coverage for Python {
             .public_pairs_by_name()
             .into_iter()
             .filter(|pair| {
-                !(PyChange::reexported(change.old(), pair.old)
-                    && PyChange::reexported(change.new(), pair.new))
+                !(PyChange::reexported(change.base(), pair.old)
+                    && PyChange::reexported(change.head(), pair.new))
             })
             .collect()
     }
@@ -37,11 +37,11 @@ impl Coverage for Python {
             .unpublished_by_name()
             .into_iter()
             .filter(|symbol| {
-                let owner = change.old().parent_of(symbol);
-                let kept = owner.and_then(|owner| change.new().get(owner.qualified()));
+                let owner = change.base().parent_of(symbol);
+                let kept = owner.and_then(|owner| change.head().get(owner.qualified()));
                 !owner.zip(kept).is_some_and(|(old, new)| {
-                    PyChange::reexported(change.old(), old)
-                        && PyChange::reexported(change.new(), new)
+                    PyChange::reexported(change.base(), old)
+                        && PyChange::reexported(change.head(), new)
                 })
             })
             .collect()

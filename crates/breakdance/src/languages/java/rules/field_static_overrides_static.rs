@@ -23,7 +23,7 @@ impl Compare for FieldStaticOverridesStatic {
 
     fn hits(change: &Change) -> Vec<Hit> {
         let found = change
-            .new()
+            .head()
             .symbols()
             .iter()
             .filter(|now| Self::hides_superclass_static(change, now));
@@ -41,13 +41,13 @@ impl FieldStaticOverridesStatic {
         now.is_any(&FIELDS)
             && now.has_modifier("static")
             && now.is_exposed()
-            && change.new().is_public(container)
-            && change.old().get(now.qualified()).is_none()
+            && change.head().is_public(container)
+            && change.base().get(now.qualified()).is_none()
             && change
-                .new()
+                .head()
                 .ancestors(container)
                 .iter()
-                .filter_map(|ancestor| change.new().get(ancestor))
+                .filter_map(|ancestor| change.head().get(ancestor))
                 .filter(|base| base.is_kind(SymbolKind::Class))
                 .any(|base| Self::shares_static_field(change, base, now))
     }
@@ -57,12 +57,12 @@ impl FieldStaticOverridesStatic {
     fn shares_static_field(change: &Change, base: &Symbol, now: &Symbol) -> bool {
         let name = now.name();
         let inherited = change
-            .new()
+            .head()
             .children(base.qualified())
             .into_iter()
             .find(|field| field.name() == name && field.is_any(&FIELDS));
         let kept = change
-            .old()
+            .base()
             .children(base.qualified())
             .into_iter()
             .any(|field| field.name() == name);

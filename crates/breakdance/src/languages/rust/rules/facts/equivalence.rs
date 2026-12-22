@@ -188,7 +188,7 @@ pub(crate) fn widened_argument(before: &str, after: &str) -> bool {
 /// implementation must keep the written parameters and result: loosening them breaks it.
 pub(crate) fn implementable(change: &Change, symbol: &Symbol) -> bool {
     change
-        .new()
+        .head()
         .parent_of(symbol)
         .is_some_and(|owner| owner.source_kind() == "trait")
 }

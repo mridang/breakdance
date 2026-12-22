@@ -56,8 +56,8 @@ impl Compare for ReturnTypeChanged {
                         *after == "(none)"
                             || !FunctionValueTypeChanged::result(change, pair, before, after)
                                 && !type_params::same(
-                                    (change.old(), pair.old, before),
-                                    (change.new(), pair.new, after),
+                                    (change.base(), pair.old, before),
+                                    (change.head(), pair.new, after),
                                 )
                     })
                     .or_else(|| Self::gained_result(pair))?;

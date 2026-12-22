@@ -52,10 +52,10 @@ pub(crate) trait SwiftChange {
 impl SwiftChange for Change {
     fn pairs_with_successors(&self) -> Vec<SymbolPair<'_>> {
         let successors = self
-            .old()
+            .base()
             .symbols_by_name()
             .into_iter()
-            .filter(|old| self.old().is_public(old.qualified()))
+            .filter(|old| self.base().is_public(old.qualified()))
             .filter_map(|old| {
                 Some(SymbolPair {
                     old,
@@ -63,13 +63,13 @@ impl SwiftChange for Change {
                 })
             });
         let overloads = self
-            .old()
+            .base()
             .symbols_by_name()
             .into_iter()
-            .filter(|old| self.old().is_public(old.qualified()))
-            .filter(|old| !self.new().is_public(old.qualified()))
+            .filter(|old| self.base().is_public(old.qualified()))
+            .filter(|old| !self.head().is_public(old.qualified()))
             .filter_map(|old| {
-                let new = overload_counterpart(self.new(), old)?;
+                let new = overload_counterpart(self.head(), old)?;
                 Some(SymbolPair { old, new })
             });
         let mut pairs: Vec<SymbolPair<'_>> = self
@@ -96,7 +96,7 @@ impl SwiftChange for Change {
             // source never declares it, so losing it is not a removal of the type's own API.
             .filter(|old| !old.is_synthesized())
             .filter(|old| successor_of(self, old).is_none())
-            .filter(|old| overload_counterpart(self.new(), old).is_none())
+            .filter(|old| overload_counterpart(self.head(), old).is_none())
             .chain(replaced)
             .collect();
         gone.sort_by(|a, b| a.qualified().cmp(b.qualified()));
@@ -142,8 +142,8 @@ impl SwiftChange for Change {
     fn added_to(&self, container: SymbolKind, keep: impl Fn(&Symbol) -> bool) -> Vec<Hit> {
         self.added_by_name()
             .into_iter()
-            .filter(|s| self.new().is_public(s.qualified()) && keep(s))
-            .filter(|s| overload_counterpart(self.old(), s).is_none())
+            .filter(|s| self.head().is_public(s.qualified()) && keep(s))
+            .filter(|s| overload_counterpart(self.base(), s).is_none())
             .filter(|s| {
                 s.parent()
                     .is_some_and(|parent| self.is_kind_on_both(parent, container))
@@ -153,7 +153,7 @@ impl SwiftChange for Change {
     }
 
     fn is_kind_on_both(&self, qualified: &str, kind: SymbolKind) -> bool {
-        [self.old(), self.new()].into_iter().all(|side| {
+        [self.base(), self.head()].into_iter().all(|side| {
             side.is_public(qualified) && side.get(qualified).is_some_and(|s| s.is_kind(kind))
         })
     }
@@ -222,24 +222,24 @@ fn is_replaced_by_inherited(pair: &SymbolPair<'_>) -> bool {
 /// because a subclass may override the old signature. When several callables match, none is taken,
 /// so the removal stays.
 fn successor_of<'a>(change: &'a Change, old: &Symbol) -> Option<&'a Symbol> {
-    let container = old.parent().and_then(|parent| change.old().get(parent));
+    let container = old.parent().and_then(|parent| change.base().get(parent));
     let is_protocol_member = container.is_some_and(Symbol::is_interface);
     let is_overridable = old.is_open() || container.is_some_and(Symbol::is_open);
     if !old.is_callable()
         || is_protocol_member
         || is_overridable
-        || change.new().declares(old.qualified())
-        || !change.old().is_public(old.qualified())
+        || change.head().declares(old.qualified())
+        || !change.base().is_public(old.qualified())
     {
         return None;
     }
     let labels = old.labels()?;
-    let mut takers = change.new().symbols().iter().filter(|new| {
+    let mut takers = change.head().symbols().iter().filter(|new| {
         new.is_callable()
             && new.name() == old.name()
             && new.parent() == old.parent()
-            && !change.old().declares(new.qualified())
-            && change.new().is_public(new.qualified())
+            && !change.base().declares(new.qualified())
+            && change.head().is_public(new.qualified())
             && extends_with_defaults(&labels, new)
     });
     let taker = takers.next()?;

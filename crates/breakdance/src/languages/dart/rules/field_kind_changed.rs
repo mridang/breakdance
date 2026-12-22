@@ -28,7 +28,7 @@ impl Compare for FieldKindChanged {
                 && !pair.old.has_modifier("final")
                 && !pair.old.has_modifier("const")
                 && !pair.new.has_modifier("set")
-                && !dart.new().declares(&setter);
+                && !dart.head().declares(&setter);
             read_only.then(|| {
                 Hit::about(pair.new, "field -> read-only property".to_string())
                     .modifier("read-only")

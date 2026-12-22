@@ -43,8 +43,8 @@ impl Compare for PromotedFieldAmbiguous {
             .filter(|pair| pair.old.source_kind() == "struct")
             .filter(|pair| pair.new.source_kind() == "struct")
             .flat_map(|pair| {
-                let before = ambiguous_names(change.old(), pair.old);
-                ambiguous_names(change.new(), pair.new)
+                let before = ambiguous_names(change.base(), pair.old);
+                ambiguous_names(change.head(), pair.new)
                     .into_iter()
                     .filter(move |name| !before.contains(name))
                     .map(move |name| Hit::about(pair.new, name.clone()).member_named("field", name))

@@ -19,7 +19,7 @@ impl ClassFinalAdded {
     /// outside the class can reach to extend it.
     pub(crate) fn extensible(change: &Change, class: &Symbol) -> bool {
         change
-            .old()
+            .base()
             .children(class.qualified())
             .into_iter()
             .any(|member| {

@@ -19,7 +19,7 @@ impl Compare for PropertyRequiredChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        let interfaces = change.new().groups_named(|g| g == Group::Interface);
+        let interfaces = change.head().groups_named(|g| g == Group::Interface);
         change.grouped_hits(|pair| {
             let on_interface = interfaces.contains(pair.new.container());
             (pair.old.is_optional() && !pair.new.is_optional() && on_interface)

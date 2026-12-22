@@ -16,18 +16,19 @@ pub fn insert_config(conn: &Connection, explicit: bool) -> rusqlite::Result<usiz
     )
 }
 
-#[allow(clippy::too_many_arguments)]
+/// A symbol row, as the tables store it.
+pub struct SymbolRow<'a> {
+    pub id: &'a str,
+    pub kind: String,
+    pub name: &'a str,
+    pub visibility: String,
+    pub internal: bool,
+    pub marked: bool,
+    pub parent: Option<&'a str>,
+}
+
 /// Inserts a symbol row, ignoring a repeated id.
-pub fn insert_symbol(
-    conn: &Connection,
-    id: &str,
-    kind: String,
-    name: &str,
-    visibility: String,
-    internal: bool,
-    marked: bool,
-    parent: Option<&str>,
-) -> rusqlite::Result<usize> {
+pub fn insert_symbol(conn: &Connection, row: SymbolRow<'_>) -> rusqlite::Result<usize> {
     db::exec(
         conn,
         Query::insert()
@@ -42,13 +43,13 @@ pub fn insert_symbol(
                 Symbol::ParentId,
             ])
             .values_panic([
-                id.into(),
-                kind.into(),
-                name.into(),
-                visibility.into(),
-                internal.into(),
-                marked.into(),
-                parent.map(str::to_string).into(),
+                row.id.into(),
+                row.kind.into(),
+                row.name.into(),
+                row.visibility.into(),
+                row.internal.into(),
+                row.marked.into(),
+                row.parent.map(str::to_string).into(),
             ])
             .on_conflict(OnConflict::new().do_nothing().to_owned()),
     )

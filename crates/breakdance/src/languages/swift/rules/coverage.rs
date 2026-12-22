@@ -58,7 +58,7 @@ impl Coverage for Swift {
         let container = pair
             .old
             .parent()
-            .and_then(|parent| change.old().get(parent));
+            .and_then(|parent| change.base().get(parent));
         let renames = || types::Renames::of(change, pair);
         match field.field() {
             Field::ModifierRemoved if field.before() == "mutating" => {

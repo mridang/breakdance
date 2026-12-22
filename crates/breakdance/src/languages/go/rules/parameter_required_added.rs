@@ -75,6 +75,6 @@ impl ParameterRequiredAdded {
 
 /// Whether the symbol is a method of an interface in the new snapshot.
 pub(crate) fn in_interface(change: &Change, symbol: &Symbol) -> bool {
-    let parent = symbol.parent().and_then(|parent| change.new().get(parent));
+    let parent = symbol.parent().and_then(|parent| change.head().get(parent));
     parent.is_some_and(|parent| parent.is_interface())
 }

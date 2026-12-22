@@ -28,24 +28,24 @@ impl Compare for MemberVisibilityNarrowed {
             SymbolKind::Constructor,
             SymbolKind::EnumMember,
         ];
-        let containers = change.old().public_symbols();
+        let containers = change.base().public_symbols();
         let members = containers.flat_map(|container| {
             let subclassable = !container.has_modifier("final");
             change
-                .old()
+                .base()
                 .children(container.qualified())
                 .into_iter()
                 .map(move |member| (member, subclassable))
         });
         let found = members.filter(|&(old, subclassable)| {
-            let new = change.new().get(old.qualified());
+            let new = change.head().get(old.qualified());
             let reachable = subclassable || old.visibility() == Some(Visibility::Public);
             old.is_any(&kinds)
                 && reachable
                 && new.is_some_and(|new| old.shares_kind(new, &kinds) && old.narrows_to(new))
         });
         let pairs = found.filter_map(|(old, _)| {
-            let new = change.new().get(old.qualified())?;
+            let new = change.head().get(old.qualified())?;
             Some(SymbolPair { old, new })
         });
         fill_pairs(pairs.collect(), |hit, pair| {

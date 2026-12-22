@@ -25,9 +25,9 @@ impl Compare for ObjectVisibilityNarrowed {
 
     fn hits(change: &Change) -> Vec<Hit> {
         change
-            .old()
+            .base()
             .public_symbols()
-            .filter_map(|old| change.new().get(old.qualified()))
+            .filter_map(|old| change.head().get(old.qualified()))
             .filter(|new| new.visibility() == Some(Visibility::Internal))
             .map(|new| Hit::about(new, "pub(crate)".to_string()).change("pub", "pub(crate)"))
             .collect()

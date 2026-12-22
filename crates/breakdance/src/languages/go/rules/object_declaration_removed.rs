@@ -36,9 +36,9 @@ impl Compare for ObjectDeclarationRemoved {
 
     fn hits(change: &Change) -> Vec<Hit> {
         change
-            .old()
+            .base()
             .public_symbols()
-            .filter(|symbol| !change.new().declares(symbol.qualified()))
+            .filter(|symbol| !change.head().declares(symbol.qualified()))
             .filter(|symbol| !carried_by_alias(change, symbol))
             .filter(|symbol| !carried_by_embedding(change, symbol))
             .filter(|symbol| !inside_removed(change, symbol))
@@ -51,22 +51,22 @@ impl Compare for ObjectDeclarationRemoved {
 /// interface or the function of a removed package. Removing the container is one change, reported
 /// on the container.
 pub(crate) fn inside_removed(change: &Change, symbol: &Symbol) -> bool {
-    symbol
-        .parent()
-        .is_some_and(|parent| change.old().get(parent).is_some() && !change.new().declares(parent))
+    symbol.parent().is_some_and(|parent| {
+        change.base().get(parent).is_some() && !change.head().declares(parent)
+    })
 }
 
 /// Whether the symbol is a method of an interface that still has it, now through an interface it
 /// embeds. Writing `Read()` and `Close()` out or embedding the interfaces that have them gives the
 /// interface the same methods, so nothing that used the method stops working.
 pub(crate) fn carried_by_embedding(change: &Change, symbol: &Symbol) -> bool {
-    let Some(parent) = symbol.parent().and_then(|name| change.new().get(name)) else {
+    let Some(parent) = symbol.parent().and_then(|name| change.head().get(name)) else {
         return false;
     };
     symbol.source_kind() == "method"
         && parent.is_interface()
         && change
-            .new()
+            .head()
             .interface_methods(parent.qualified())
             .contains(symbol.name())
 }
@@ -74,12 +74,12 @@ pub(crate) fn carried_by_embedding(change: &Change, symbol: &Symbol) -> bool {
 /// Whether the symbol is a member of a type that is now an alias of a type that declares the same
 /// member, as the members of a type moved to another package are.
 pub(crate) fn carried_by_alias(change: &Change, symbol: &Symbol) -> bool {
-    let Some(parent) = symbol.parent().and_then(|name| change.new().get(name)) else {
+    let Some(parent) = symbol.parent().and_then(|name| change.head().get(name)) else {
         return false;
     };
     parent.source_kind() == "type_alias"
         && parent.has_modifier("alias")
         && change
-            .new()
+            .head()
             .declares(&format!("{}.{}", parent.written_type(), symbol.name()))
 }

@@ -81,8 +81,8 @@ fn keeps_calls(change: &Change, pair: SymbolPair<'_>, flow: Flow, old: &str, new
         let scope = type_params::scope(side, symbol);
         type_params::canonical(text, &scope)
     };
-    let before = canon(change.old(), pair.old, old);
-    let after = canon(change.new(), pair.new, new);
+    let before = canon(change.base(), pair.old, old);
+    let after = canon(change.head(), pair.new, new);
     let channels = match flow {
         Flow::Argument => narrowed(&before, &after),
         Flow::Result => narrowed(&after, &before),

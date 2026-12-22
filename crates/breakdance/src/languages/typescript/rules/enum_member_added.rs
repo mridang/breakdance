@@ -21,7 +21,7 @@ impl Compare for EnumMemberAdded {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        let (old, new) = (change.old(), change.new());
+        let (old, new) = (change.base(), change.head());
         let old_paths = Paths::of(old);
         let (old_enums, new_enums) = (
             old.groups_named(|g| g == Group::Enum),

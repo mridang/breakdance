@@ -33,11 +33,11 @@ impl Compare for ObjectDeclarationRemoved {
     fn hits(change: &Change) -> Vec<Hit> {
         let aliases = Self::aliases(change);
         change
-            .old()
+            .base()
             .symbols()
             .iter()
             .filter(|symbol| symbol.visibility() == Some(Visibility::Public))
-            .filter(|symbol| !change.new().declares(symbol.qualified()))
+            .filter(|symbol| !change.head().declares(symbol.qualified()))
             .filter(|symbol| Self::removed(change, &aliases, symbol))
             .map(Hit::at)
             .collect()
@@ -56,7 +56,7 @@ impl ObjectDeclarationRemoved {
     /// Each path the new snapshot re-exports an item of the crate under, with the item.
     pub(crate) fn aliases(change: &Change) -> Vec<(String, &Symbol)> {
         change
-            .new()
+            .head()
             .symbols()
             .iter()
             .flat_map(|symbol| {
@@ -85,7 +85,7 @@ impl ObjectDeclarationRemoved {
     pub(crate) fn kept(change: &Change, aliases: &[(String, &Symbol)], symbol: &Symbol) -> bool {
         match Self::carried(aliases, symbol) {
             Some(Carried::Item) => true,
-            Some(Carried::Member(now)) => change.new().declares(&now),
+            Some(Carried::Member(now)) => change.head().declares(&now),
             None => false,
         }
     }
@@ -109,8 +109,8 @@ impl ObjectDeclarationRemoved {
             .iter()
             .filter(|(_, item)| item.qualified() == symbol.qualified())
             .any(|(name, _)| {
-                !change.new().declares(name)
-                    && change.old().get(name).is_some_and(|old| {
+                !change.head().declares(name)
+                    && change.base().get(name).is_some_and(|old| {
                         old.visibility() == Some(Visibility::Public)
                             && old.source_kind() == symbol.source_kind()
                     })
@@ -122,12 +122,12 @@ impl ObjectDeclarationRemoved {
         match Self::carried(aliases, symbol) {
             Some(Carried::Item) => false,
             Some(Carried::Member(now)) => {
-                !change.new().declares(&now)
-                    && owner_of(&now).is_some_and(|owner| change.new().declares(owner))
+                !change.head().declares(&now)
+                    && owner_of(&now).is_some_and(|owner| change.head().declares(owner))
             }
             None => symbol
                 .parent()
-                .is_none_or(|owner| change.new().declares(owner)),
+                .is_none_or(|owner| change.head().declares(owner)),
         }
     }
 }

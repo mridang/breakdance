@@ -26,7 +26,7 @@ impl Compare for ObjectDeclarationRemoved {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        let (old, new) = (change.old(), change.new());
+        let (old, new) = (change.base(), change.head());
         let new_paths = Paths::of(new);
         let removed = old.public_members(new).into_iter();
         let removed = removed

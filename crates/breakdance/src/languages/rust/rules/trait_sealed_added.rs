@@ -33,7 +33,7 @@ impl Compare for TraitSealedAdded {
                 p.gained_relations("extends", WrittenType::key)
                     .into_iter()
                     .map(WrittenType::new)
-                    .filter(move |t| t.is_crate_path() && !change.new().has_name(t.name()))
+                    .filter(move |t| t.is_crate_path() && !change.head().has_name(t.name()))
                     .map(move |t| Hit::about(p.new, t.text().to_string()).modifier("sealed"))
             })
             .collect()

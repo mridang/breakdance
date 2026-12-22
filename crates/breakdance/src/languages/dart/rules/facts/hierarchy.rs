@@ -34,7 +34,7 @@ pub(crate) struct Hierarchy {
 impl Hierarchy {
     /// Collects the hierarchy of both sides of the change.
     pub(crate) fn of(change: &Change) -> Self {
-        let sides = [change.old(), change.new()];
+        let sides = [change.base(), change.head()];
         let symbols = || sides.iter().flat_map(|side| side.symbols());
         let edges = symbols()
             .flat_map(|s| {

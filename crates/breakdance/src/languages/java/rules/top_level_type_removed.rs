@@ -20,9 +20,9 @@ impl Compare for TopLevelTypeRemoved {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        let old = change.old().public_symbols();
+        let old = change.base().public_symbols();
         let found = old.filter(|old| {
-            old.is_type() && old.parent().is_none() && !change.new().declares(old.qualified())
+            old.is_type() && old.parent().is_none() && !change.head().declares(old.qualified())
         });
         found.map(Hit::at).collect()
     }

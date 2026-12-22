@@ -17,10 +17,10 @@ impl Dotnet {
     /// The widened counterpart of an old symbol the new side does not declare by name, if the new
     /// side has it as a widened overload.
     fn widened<'a>(change: &'a Change, old: &'a Symbol) -> Option<SymbolPair<'a>> {
-        if change.new().declares(old.qualified()) {
+        if change.head().declares(old.qualified()) {
             return None;
         }
-        old.widened_in(change.new())
+        old.widened_in(change.head())
             .map(|new| SymbolPair { old, new })
     }
 }
@@ -32,10 +32,10 @@ impl Coverage for Dotnet {
             .into_iter()
             .chain(
                 change
-                    .old()
+                    .base()
                     .symbols_by_name()
                     .into_iter()
-                    .filter(|old| change.old().is_public(old.qualified()))
+                    .filter(|old| change.base().is_public(old.qualified()))
                     .filter_map(|old| Self::widened(change, old)),
             )
             .collect()

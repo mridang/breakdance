@@ -51,7 +51,7 @@ impl Compare for StructFieldAdded {
 /// True when the old struct has fields and every one of them is exported.
 fn built_by_position(change: &Change, container: &str) -> bool {
     let fields: Vec<_> = change
-        .old()
+        .base()
         .children(container)
         .into_iter()
         .filter(|symbol| symbol.source_kind() == "field")

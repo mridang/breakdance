@@ -84,8 +84,8 @@ fn takes_all_of(old: &Symbol, new: &Symbol) -> bool {
 
 impl TypeScriptChange for Change {
     fn paired(&self) -> Vec<SymbolPair<'_>> {
-        let (old_paths, new_paths) = (Paths::of(self.old()), Paths::of(self.new()));
-        let old = self.old().public_members(self.new()).into_iter();
+        let (old_paths, new_paths) = (Paths::of(self.base()), Paths::of(self.head()));
+        let old = self.base().public_members(self.head()).into_iter();
         old.flat_map(|old| {
             let new = counterparts(old, &old_paths, &new_paths).into_iter();
             new.map(move |new| SymbolPair { old, new })
@@ -94,15 +94,15 @@ impl TypeScriptChange for Change {
     }
 
     fn removed_members(&self) -> Vec<&Symbol> {
-        let new_paths = Paths::of(self.new());
-        let old = self.old().public_members(self.new()).into_iter();
+        let new_paths = Paths::of(self.head());
+        let old = self.base().public_members(self.head()).into_iter();
         old.filter(|old| !new_paths.has(old.container(), old.name()))
             .collect()
     }
 
     fn removed_overloads(&self) -> Vec<&Symbol> {
-        let (old_paths, new_paths) = (Paths::of(self.old()), Paths::of(self.new()));
-        let old = self.old().public_members(self.new()).into_iter();
+        let (old_paths, new_paths) = (Paths::of(self.base()), Paths::of(self.head()));
+        let old = self.base().public_members(self.head()).into_iter();
         let overloaded = old.filter(|old| {
             old.group() == Some(Group::Callable)
                 && old_paths.at(old.container(), old.name()).len() > 1

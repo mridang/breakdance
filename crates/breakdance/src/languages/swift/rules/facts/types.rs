@@ -59,8 +59,8 @@ impl Renames {
                 .collect::<Vec<_>>()
         };
         let (old, new) = (
-            levels(pair.old, change.old()),
-            levels(pair.new, change.new()),
+            levels(pair.old, change.base()),
+            levels(pair.new, change.head()),
         );
         let names = old.iter().zip(&new).flat_map(|(was, now)| {
             let same_arity = was.len() == now.len();
@@ -71,7 +71,7 @@ impl Renames {
         let renamed = names.map(|(was, now)| (now.clone(), was.clone())).collect();
         Self(
             renamed,
-            (aliases_of(change.old()), aliases_of(change.new())),
+            (aliases_of(change.base()), aliases_of(change.head())),
         )
     }
 
@@ -288,7 +288,7 @@ pub(crate) fn narrowed(change: &Change, pair: SymbolPair<'_>, old: &str, new: &s
     }
     let module = pair.new.qualified().split('.').next().unwrap_or("");
     let qualified = |name: &str| format!("{module}.{name}");
-    let ancestors: BTreeSet<String> = change.new().ancestors(&qualified(&now));
+    let ancestors: BTreeSet<String> = change.head().ancestors(&qualified(&now));
     ancestors.contains(&qualified(&was))
         || ancestors.contains(&was)
         || ancestors

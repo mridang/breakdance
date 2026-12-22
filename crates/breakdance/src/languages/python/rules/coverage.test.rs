@@ -58,8 +58,8 @@ fn change(old: Vec<Symbol>, new: Vec<Symbol>) -> Change {
 fn passing_is_safe(old: Symbol, new: Symbol) -> bool {
     let change = change(vec![old], vec![new]);
     let pair = SymbolPair {
-        old: named(change.old().symbols()),
-        new: named(change.new().symbols()),
+        old: named(change.base().symbols()),
+        new: named(change.head().symbols()),
     };
     let field = FieldChange::between(pair.old, pair.new)
         .into_iter()
@@ -79,8 +79,8 @@ fn returning(returns: Option<&str>) -> Symbol {
 fn returns_is_safe(old: Symbol, new: Symbol) -> bool {
     let change = change(vec![old], vec![new]);
     let pair = SymbolPair {
-        old: named(change.old().symbols()),
-        new: named(change.new().symbols()),
+        old: named(change.base().symbols()),
+        new: named(change.head().symbols()),
     };
     let field = FieldChange::between(pair.old, pair.new)
         .into_iter()
@@ -100,8 +100,8 @@ fn typed(ty: &str) -> Symbol {
 fn param_type_is_safe(old: Symbol, new: Symbol) -> bool {
     let change = change(vec![old], vec![new]);
     let pair = SymbolPair {
-        old: named(change.old().symbols()),
-        new: named(change.new().symbols()),
+        old: named(change.base().symbols()),
+        new: named(change.head().symbols()),
     };
     let field = FieldChange::between(pair.old, pair.new)
         .into_iter()
@@ -122,8 +122,8 @@ fn field_with(value: Option<&str>) -> Symbol {
 fn value_is_safe(old: Option<&str>, new: Option<&str>) -> bool {
     let change = change(vec![field_with(old)], vec![field_with(new)]);
     let pair = SymbolPair {
-        old: named(change.old().symbols()),
-        new: named(change.new().symbols()),
+        old: named(change.base().symbols()),
+        new: named(change.head().symbols()),
     };
     let field = FieldChange::between(pair.old, pair.new)
         .into_iter()
@@ -264,8 +264,8 @@ fn a_type_change_that_comes_with_a_kind_change_is_safe() {
     new.ty = Some(TypeRef::text("int"));
     let change = change(vec![old], vec![new]);
     let pair = SymbolPair {
-        old: named(change.old().symbols()),
-        new: named(change.new().symbols()),
+        old: named(change.base().symbols()),
+        new: named(change.head().symbols()),
     };
     let field = FieldChange::between(pair.old, pair.new)
         .into_iter()
@@ -284,8 +284,8 @@ fn an_added_overload_is_safe_and_a_removed_one_is_not() {
     let find = |old: Symbol, new: Symbol, added: bool| {
         let change = change(vec![old], vec![new]);
         let pair = SymbolPair {
-            old: named(change.old().symbols()),
-            new: named(change.new().symbols()),
+            old: named(change.base().symbols()),
+            new: named(change.head().symbols()),
         };
         let field = FieldChange::between(pair.old, pair.new)
             .into_iter()
@@ -323,8 +323,8 @@ fn safe_in_a_family(field: Field, old: Symbol, new: Symbol, classes: Vec<Symbol>
     };
     let change = change(both(old), both(new));
     let pair = SymbolPair {
-        old: change.old().get("pkg.a").unwrap(),
-        new: change.new().get("pkg.a").unwrap(),
+        old: change.base().get("pkg.a").unwrap(),
+        new: change.head().get("pkg.a").unwrap(),
     };
     let changed = FieldChange::between(pair.old, pair.new)
         .into_iter()
@@ -420,8 +420,8 @@ fn an_annotation_that_appears_on_an_attribute_that_had_none_is_safe() {
     };
     let change = change(vec![attribute(None)], vec![attribute(Some("int"))]);
     let pair = SymbolPair {
-        old: named(change.old().symbols()),
-        new: named(change.new().symbols()),
+        old: named(change.base().symbols()),
+        new: named(change.head().symbols()),
     };
     let field = FieldChange::between(pair.old, pair.new)
         .into_iter()

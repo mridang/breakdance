@@ -28,7 +28,7 @@ impl Compare for FunctionDeclarationAdded {
             .into_iter()
             .filter(|s| {
                 s.parent()
-                    .and_then(|parent| change.new().get(parent))
+                    .and_then(|parent| change.head().get(parent))
                     .is_some_and(|parent| parent.source_kind() == "package")
             })
             .map(Hit::named)

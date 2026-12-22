@@ -280,7 +280,7 @@ fn covered<C: Coverage>(change: &Change, symbol: &Symbol, named: &Named<'_>) -> 
         || enclosers(change, symbol).iter().any(|parent| {
             named.enclosing.contains(parent)
                 || change
-                    .old()
+                    .base()
                     .get(parent)
                     .is_some_and(|p| reported(p, &named.enclosing))
         })
@@ -290,9 +290,9 @@ fn covered<C: Coverage>(change: &Change, symbol: &Symbol, named: &Named<'_>) -> 
 /// of parents ends the walk.
 fn enclosers<'a>(change: &'a Change, symbol: &'a Symbol) -> Vec<&'a str> {
     std::iter::successors(symbol.parent(), |name| {
-        change.old().get(name).and_then(Symbol::parent)
+        change.base().get(name).and_then(Symbol::parent)
     })
-    .take(change.old().symbols().len())
+    .take(change.base().symbols().len())
     .collect()
 }
 

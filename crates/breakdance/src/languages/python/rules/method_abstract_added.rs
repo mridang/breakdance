@@ -27,7 +27,7 @@ impl Compare for MethodAbstractAdded {
             .filter(|pair| pair.is_function() && py.in_class(pair))
             .filter(|pair| !pair.old.has_modifier("abstract") && pair.new.has_modifier("abstract"))
             .filter_map(|pair| {
-                let owner = change.old().parent_of(pair.old)?;
+                let owner = change.base().parent_of(pair.old)?;
                 let container = Container::of(owner)?;
                 Some(Hit::about(pair.new, container.detail(owner.qualified())).modifier("abstract"))
             })

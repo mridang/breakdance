@@ -82,7 +82,7 @@ impl Ruby {
         let writes = || {
             let setter = format!("{}=", pair.new.qualified());
             change
-                .new()
+                .head()
                 .get(&setter)
                 .is_some_and(|found| !found.is_private())
         };

@@ -106,7 +106,7 @@ fn implies(change: &Change, symbol: &Symbol, was: &str, now: &str) -> bool {
     }
     let module = symbol.qualified().split('.').next().unwrap_or("");
     let mut known: BTreeSet<String> = BTreeSet::from([was_protocol.to_string()]);
-    let own = change.old().ancestors(&format!("{module}.{was_protocol}"));
+    let own = change.base().ancestors(&format!("{module}.{was_protocol}"));
     known.extend(
         own.iter()
             .map(|name| name.rsplit('.').next().unwrap_or(name).to_string()),

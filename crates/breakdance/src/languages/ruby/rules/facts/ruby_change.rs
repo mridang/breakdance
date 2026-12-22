@@ -121,7 +121,7 @@ impl<'a> RubyChange<'a> {
     /// part of the API of every subclass, and a documentation run that hides private members shows
     /// a protected member made private as one that is gone.
     pub(crate) fn removed(self) -> Vec<Hit> {
-        let (old, new) = (self.change.old(), self.change.new());
+        let (old, new) = (self.change.base(), self.change.head());
         let gone = old
             .symbols()
             .iter()
@@ -135,7 +135,7 @@ impl<'a> RubyChange<'a> {
     /// Whether an enclosing class or module of the symbol is itself gone from the new snapshot, so
     /// the symbol goes with it and the enclosing one is the single removal worth reporting.
     fn goes_with_owner(self, symbol: &Symbol) -> bool {
-        let (old, new) = (self.change.old(), self.change.new());
+        let (old, new) = (self.change.base(), self.change.head());
         std::iter::successors(symbol.parent(), |name| old.get(name)?.parent())
             .take(MAX_ANCESTORS)
             .any(|owner| old.declares(owner) && !new.declares(owner))
@@ -144,7 +144,7 @@ impl<'a> RubyChange<'a> {
     /// A hit at each public member of the old snapshot, written with the `from` separator, that
     /// moved to the other scope, located at its twin there.
     pub(crate) fn scope_changes(self, from: &str) -> Vec<Hit> {
-        let members = self.change.old().symbols_by_name().into_iter();
+        let members = self.change.base().symbols_by_name().into_iter();
         members
             .filter(|o| o.is_public() && o.separator() == Some(from))
             .filter_map(|o| Some(Hit::at(o).located_at(self.scope_twin(o)?)))
@@ -169,7 +169,7 @@ impl<'a> RubyChange<'a> {
 
     /// The recursive step of `lists_supertype`, following at most `MAX_ANCESTORS` superclasses.
     fn lists_within(self, class: &str, relation: &str, text: &str, depth: usize) -> bool {
-        let Some(symbol) = self.change.new().get(class) else {
+        let Some(symbol) = self.change.head().get(class) else {
             return false;
         };
         let listed = symbol
@@ -188,7 +188,7 @@ impl<'a> RubyChange<'a> {
     /// new snapshot records and, for a class it does not declare, the exception classes of Ruby
     /// core. At most `MAX_ANCESTORS` superclasses are followed.
     pub(crate) fn is_subclass_of(self, class: &str, ancestor: &str) -> bool {
-        let new = self.change.new();
+        let new = self.change.head();
         let parent = |name: &String| match new.get(name) {
             Some(declared) => declared.superclass(),
             None => CORE_EXCEPTIONS
@@ -206,7 +206,7 @@ impl<'a> RubyChange<'a> {
     /// or through a module it extends (for a singleton member). A module's own included modules
     /// count too.
     fn provided_by(self, member: &Symbol, class: &str, seen: &mut Vec<String>) -> bool {
-        let new = self.change.new();
+        let new = self.change.head();
         let Some(sep) = member.separator() else {
             return false;
         };
@@ -242,7 +242,7 @@ impl<'a> RubyChange<'a> {
     /// own. A module's instance methods are what an including class has and what an extending
     /// class gets as singleton methods.
     fn module_provides(self, member: &Symbol, module: &str, seen: &mut Vec<String>) -> bool {
-        let new = self.change.new();
+        let new = self.change.head();
         if seen.len() >= MAX_ANCESTORS || seen.iter().any(|done| done == module) {
             return false;
         }
@@ -305,7 +305,7 @@ impl<'a> RubyChange<'a> {
     /// names a singleton method and an instance method of one name with different separators, so a
     /// method that moved between the two has no symbol under its old name in the new snapshot.
     fn scope_twin(self, member: &Symbol) -> Option<&'a Symbol> {
-        let new = self.change.new();
+        let new = self.change.head();
         if !member.is_any(&MEMBERS) || new.declares(member.qualified()) {
             return None;
         }

@@ -17,7 +17,7 @@ impl TypeSupertypeRemoved {
     /// The written supertypes of `old` that the new side no longer reaches, sorted and joined by
     /// commas.
     pub(crate) fn dropped_supertypes(change: &Change, old: &Symbol) -> String {
-        let reached = change.new().ancestors(old.qualified());
+        let reached = change.head().ancestors(old.qualified());
         old.shape()
             .supertype_names()
             .iter()
@@ -28,7 +28,7 @@ impl TypeSupertypeRemoved {
     }
 
     pub(crate) fn drops_a_supertype(change: &Change, old: &Symbol) -> bool {
-        let reached = change.new().ancestors(old.qualified());
+        let reached = change.head().ancestors(old.qualified());
         old.shape()
             .supertype_names()
             .iter()

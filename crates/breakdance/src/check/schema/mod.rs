@@ -18,6 +18,6 @@ mod paths;
 
 pub use create::create;
 pub use derive::derive;
-pub use insert::{insert_config, insert_edge, insert_node, insert_symbol};
+pub use insert::{SymbolRow, insert_config, insert_edge, insert_node, insert_symbol};
 pub use names::{KIND_ARG, KIND_MENTION};
 pub use paths::paths;
