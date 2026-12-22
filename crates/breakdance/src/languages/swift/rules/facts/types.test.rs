@@ -136,3 +136,13 @@ fn an_existential_widens_to_a_generic_used_once_with_that_bound() {
     let returned = function(&[("S", "Shape")], &["S"], Some("S"));
     assert_eq!(shift(&none, "any Shape", "S", &returned, 0), None);
 }
+
+#[test]
+fn a_protocol_refines_the_ones_it_inherits_from_and_not_the_reverse() {
+    assert!(refines("Hashable", "Equatable"));
+    assert!(refines("Swift.Comparable", "Swift.Equatable"));
+    assert!(refines("Codable", "Decodable"));
+    assert!(!refines("Equatable", "Hashable"));
+    assert!(!refines("Hashable", "Comparable"));
+    assert!(!refines("Hashable", "Hashable"));
+}

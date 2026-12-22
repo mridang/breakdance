@@ -297,6 +297,33 @@ pub(crate) fn narrowed(change: &Change, pair: SymbolPair<'_>, old: &str, new: &s
 }
 
 /// The unit tests of this module.
+/// Whether the standard-library protocol `held` refines `wanted`, so a type that meets `held`
+/// meets `wanted` too and a bound that falls from `held` to `wanted` only lets more types in.
+pub(crate) fn refines(held: &str, wanted: &str) -> bool {
+    let bare = |ty: &str| ty.rsplit('.').next().unwrap_or(ty).to_string();
+    let (held, wanted) = (bare(held), bare(wanted));
+    let above: &[&str] = match held.as_str() {
+        "Hashable" | "Comparable" => &["Equatable"],
+        "Codable" => &["Encodable", "Decodable"],
+        "Error" => &["Sendable"],
+        "BidirectionalCollection" | "MutableCollection" | "RangeReplaceableCollection" => {
+            &["Collection", "Sequence"]
+        }
+        "RandomAccessCollection" => &["BidirectionalCollection", "Collection", "Sequence"],
+        "Collection" => &["Sequence"],
+        "FixedWidthInteger" => &[
+            "BinaryInteger",
+            "Numeric",
+            "Hashable",
+            "Equatable",
+            "Comparable",
+        ],
+        "BinaryInteger" => &["Numeric", "Hashable", "Equatable", "Comparable"],
+        _ => &[],
+    };
+    above.contains(&wanted.as_str())
+}
+
 #[cfg(test)]
 #[path = "types.test.rs"]
 mod tests;
