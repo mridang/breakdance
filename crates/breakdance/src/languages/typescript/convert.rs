@@ -566,8 +566,6 @@ impl<'a> Conversion<'a> {
         outer: &Scope,
     ) -> Option<Symbol> {
         let params = sig.params.as_ref()?;
-        // A constructor cannot declare type parameters: TypeDoc prints the class's own after
-        // `new`, and the class symbol already carries them.
         let type_params = if placed.kind == Kind::Constructor {
             Vec::new()
         } else {
