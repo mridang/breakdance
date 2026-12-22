@@ -31,9 +31,19 @@ pub(crate) trait Member {
     /// Whether the callable is marked `@discardableResult`, so callers may drop its result.
     fn is_discardable(&self) -> bool;
 
+    /// The type the callable declares it throws: `any Error` for a plain `throws`, the written
+    /// type for typed throws. Nothing for a callable that does not throw, or only rethrows.
+    fn thrown(&self) -> Option<String>;
+
     /// Whether the member is one the type only inherits from a protocol, which DocC synthesizes a
     /// page for.
     fn is_synthesized(&self) -> bool;
+}
+
+/// The text the adapter recorded under an `ext` key.
+fn ext_text(symbol: &Symbol, key: &str) -> Option<String> {
+    let raw = symbol.shape().attribute(&format!("ext.{key}"))?;
+    serde_json::from_str(raw).ok()
 }
 
 impl Member for Symbol {
@@ -73,6 +83,10 @@ impl Member for Symbol {
 
     fn is_discardable(&self) -> bool {
         self.shape().attribute("ext.discardable_result") == Some("true")
+    }
+
+    fn thrown(&self) -> Option<String> {
+        ext_text(self, "throws")
     }
 
     fn is_synthesized(&self) -> bool {

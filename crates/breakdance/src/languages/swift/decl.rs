@@ -415,6 +415,13 @@ impl Callable {
         }
     }
 
+    /// The type a plain or typed `throws` writes: `any Error` for a bare `throws`. A `rethrows`
+    /// callable throws only what its closure throws, so it has none.
+    pub(crate) fn thrown_type(&self) -> Option<&str> {
+        let thrown = self.throws.first().filter(|_| !self.rethrows)?;
+        Some(thrown.text.as_str())
+    }
+
     /// The `async` and `rethrows` modifiers the tail writes.
     pub(crate) fn modifiers(&self) -> Vec<String> {
         let words = [(self.is_async, "async"), (self.rethrows, "rethrows")];

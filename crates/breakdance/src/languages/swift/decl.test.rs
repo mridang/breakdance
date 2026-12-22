@@ -56,6 +56,23 @@ fn thrown_types_are_read() {
 }
 
 #[test]
+/// The thrown type is read for `throws`, and a `rethrows` callable has none of its own.
+fn the_thrown_type_is_none_for_rethrows() {
+    let types = Types::new(&[]);
+    assert_eq!(
+        Callable::tail("throws", &types).thrown_type(),
+        Some("any Error")
+    );
+    assert_eq!(Callable::tail("throws(E)", &types).thrown_type(), Some("E"));
+    assert_eq!(
+        Callable::tail("async throws -> Int", &types).thrown_type(),
+        Some("any Error")
+    );
+    assert_eq!(Callable::tail("rethrows", &types).thrown_type(), None);
+    assert_eq!(Callable::tail("async", &types).thrown_type(), None);
+}
+
+#[test]
 /// An escaping function type is a block parameter, and an unnamed parameter takes its position.
 fn closures_are_blocks_and_unnamed_parameters_take_a_position() {
     let types = Types::new(&[]);

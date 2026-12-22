@@ -187,7 +187,7 @@ impl<'a> Conversion<'a> {
         self.ext(page, callable.as_ref(), requirement).apply(symbol)
     }
 
-    /// The ext entries of a page's symbol: a callable's labels and failable mark, the constraints,
+    /// The ext entries of a page's symbol: a callable's labels, failable mark and thrown type, the constraints,
     /// `where` clause and availability, the symbol and relationship records, the page key, the
     /// kind and declaration as written, and the container of a member whose parent is missing.
     fn ext(&self, page: &DocPage, callable: Option<&Callable>, requirement: Option<&str>) -> Ext {
@@ -213,6 +213,7 @@ impl<'a> Conversion<'a> {
         });
         ext.opt_value("param_labels", labels.map(Value::Array))
             .text_opt("failable", failable.map(String::from))
+            .text_opt("throws", callable.and_then(Callable::thrown_type))
             .text_opt("where", decl.where_clause())
             .value("swift_symbol", page.record())
             .text("html_key", page.key())

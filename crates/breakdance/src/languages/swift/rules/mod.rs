@@ -3,6 +3,7 @@
 //! what SwiftPM's diagnose counts. Each rule owns one breaking kind.
 
 mod argument_label_changed;
+mod callable_throws_added;
 mod class_final_added;
 mod constant_value_changed;
 pub(crate) mod coverage;
@@ -32,6 +33,7 @@ mod type_supertype_removed;
 
 use crate::ir::rule::Rule;
 use argument_label_changed::ArgumentLabelChanged;
+use callable_throws_added::CallableThrowsAdded;
 use class_final_added::ClassFinalAdded;
 use constant_value_changed::ConstantValueChanged;
 use discardable_result_removed::DiscardableResultRemoved;
@@ -83,5 +85,6 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(ParameterReferenceChanged),
         Box::new(ArgumentLabelChanged),
         Box::new(DiscardableResultRemoved),
+        Box::new(CallableThrowsAdded),
     ]
 }

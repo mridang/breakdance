@@ -90,3 +90,42 @@ fn findings(old: &Snapshot, new: &Snapshot) -> Vec<Finding> {
     findings.extend(unexplained);
     findings
 }
+
+/// A declaration's code as DocC renders it, from `(class, spelling)` pairs: `keyword`,
+/// `identifier`, `attribute`, `externalParam`, `genericParameter` and `typeIdentifier` tokens get
+/// their classes, and any other class is plain text.
+pub fn tokens(pairs: &[(&str, &str)]) -> String {
+    let spans: String = pairs
+        .iter()
+        .map(|(kind, text)| {
+            let text = text.replace('&', "&amp;").replace('<', "&lt;");
+            match *kind {
+                "typeIdentifier" => {
+                    format!(r#"<span class="type-identifier-link"><span>{text}</span></span>"#)
+                }
+                "text" => format!("<span>{text}</span>"),
+                kind => format!(r#"<span class="token-{kind}">{text}</span>"#),
+            }
+        })
+        .collect();
+    html_decl(&spans)
+}
+
+/// The page of the module `Lib`, the same on both sides.
+pub fn lib_module() -> String {
+    docc_page("lib", &[], "Framework", "Lib", "", "")
+}
+
+/// The page of a symbol of the module `Lib`: `path` names its containers and then itself, `eyebrow`
+/// is the kind DocC prints above the title and `declaration` is its tokens.
+pub fn lib_page(path: &[&str], eyebrow: &str, declaration: &str) -> String {
+    let (name, containers) = path.split_last().expect("a name");
+    let crumbs: Vec<&str> = ["Lib"]
+        .into_iter()
+        .chain(containers.iter().copied())
+        .collect();
+    let url = path.iter().fold("lib".to_string(), |url, part| {
+        format!("{url}/{}", part.to_lowercase())
+    });
+    docc_page(&url, &crumbs, eyebrow, name, "", declaration)
+}

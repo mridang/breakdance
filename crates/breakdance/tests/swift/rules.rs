@@ -15,6 +15,7 @@ mod readonly;
 mod removal;
 mod snapshots;
 mod static_member;
+mod throws;
 mod type_param;
 mod types;
 mod visibility;
