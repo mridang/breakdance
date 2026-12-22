@@ -226,6 +226,25 @@ fn a_return_annotation_that_narrows_is_safe() {
 }
 
 #[test]
+fn a_parameter_annotation_that_appears_where_there_was_none_is_safe() {
+    let mut old = typed("int");
+    old.signature.as_mut().unwrap().params[0].ty = None;
+    assert!(param_type_is_safe(old, typed("int")));
+}
+
+#[test]
+fn a_return_annotation_that_narrows_a_union_is_safe() {
+    let old = returning(Some("Union[int, str]"));
+    assert!(returns_is_safe(old, returning(Some("int"))));
+}
+
+#[test]
+fn a_return_annotation_that_widens_a_union_is_not_safe() {
+    let new = returning(Some("Union[int, str]"));
+    assert!(!returns_is_safe(returning(Some("int")), new));
+}
+
+#[test]
 fn a_return_annotation_that_disappears_is_not_safe() {
     assert!(!returns_is_safe(returning(Some("int")), returning(None)));
 }
