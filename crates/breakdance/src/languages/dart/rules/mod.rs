@@ -2,6 +2,7 @@
 //! `Compare` of the shared rules core, which loads both snapshots and pairs their symbols by
 //! qualified name. The facts only the Dart rules read live in `facts`.
 
+mod abstract_class_member_added;
 mod class_abstract_added;
 mod class_final_added;
 mod constant_value_changed;
@@ -15,6 +16,7 @@ mod internal_marked;
 mod member_became_abstract;
 mod member_static_added;
 mod member_static_removed;
+mod mixin_constraint_added;
 mod named_parameter_renamed;
 mod object_declaration_removed;
 mod object_kind_changed;
@@ -43,6 +45,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
     vec![
         Box::new(object_declaration_removed::ObjectDeclarationRemoved),
         Box::new(type_supertype_removed::TypeSupertypeRemoved),
+        Box::new(mixin_constraint_added::MixinConstraintAdded),
         Box::new(parameter_declaration_removed::ParameterDeclarationRemoved),
         Box::new(parameter_required_added::ParameterRequiredAdded),
         Box::new(parameter_required_changed::ParameterRequiredChanged),
@@ -57,6 +60,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(class_abstract_added::ClassAbstractAdded),
         Box::new(field_kind_changed::FieldKindChanged),
         Box::new(interface_member_added::InterfaceMemberAdded),
+        Box::new(abstract_class_member_added::AbstractClassMemberAdded),
         Box::new(class_final_added::ClassFinalAdded),
         Box::new(object_kind_changed::ObjectKindChanged),
         Box::new(object_visibility_narrowed::ObjectVisibilityNarrowed),

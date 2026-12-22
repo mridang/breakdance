@@ -1,6 +1,8 @@
 //! Member rules: instance and static changes, and members added to implementable or final classes.
 
 use super::*;
+use breakdance::ir::rule::Severity;
+use breakdance::model::Kind;
 
 #[test]
 fn an_instance_member_that_becomes_static_is_became_static() {
@@ -23,33 +25,63 @@ fn an_instance_member_that_becomes_static_is_became_static() {
 }
 
 #[test]
-fn a_member_added_to_an_abstract_class_is_added_to_implementable() {
-    let abstract_c = with_modifiers(class("C"), &["abstract"]);
-    let old = snapshot(vec![abstract_c.clone()]);
-    let new = snapshot(vec![abstract_c, method("C", "extra", &[], None)]);
+fn a_member_added_to_an_interface_class_is_added_to_implementable() {
+    let interface_c = with_modifiers(class("C"), &["abstract", "interface"]);
+    let old = snapshot(vec![interface_c.clone()]);
+    let new = snapshot(vec![interface_c, method("C", "extra", &[], None)]);
     let findings = run("INTERFACE_MEMBER_ADDED", &old, &new);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].facts.code, Code::MemberRequirementAdded);
     assert_eq!(findings[0].facts.owner.as_deref(), Some("pkg.C"));
     assert_eq!(findings[0].facts.kind, "method");
     assert_eq!(findings[0].facts.name, "extra");
+    assert!(run("ABSTRACT_CLASS_MEMBER_ADDED", &old, &new).is_empty());
+}
+
+#[test]
+fn a_member_added_to_an_interface_type_is_added_to_implementable() {
+    let interface = public(Symbol::new("pkg.C", Kind::Interface, "C"));
+    let old = snapshot(vec![interface.clone()]);
+    let new = snapshot(vec![interface, method("C", "extra", &[], None)]);
+    assert_eq!(run("INTERFACE_MEMBER_ADDED", &old, &new).len(), 1);
+    assert!(run("ABSTRACT_CLASS_MEMBER_ADDED", &old, &new).is_empty());
+}
+
+#[test]
+fn a_member_added_to_an_abstract_class_is_a_review_row_not_a_break() {
+    let abstract_c = with_modifiers(class("C"), &["abstract"]);
+    let old = snapshot(vec![abstract_c.clone()]);
+    let new = snapshot(vec![abstract_c, method("C", "extra", &[], None)]);
+    assert!(run("INTERFACE_MEMBER_ADDED", &old, &new).is_empty());
+    let findings = run("ABSTRACT_CLASS_MEMBER_ADDED", &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].severity, Severity::Review);
+    assert_eq!(findings[0].facts.code, Code::MemberRequirementAdded);
+    assert_eq!(findings[0].facts.owner.as_deref(), Some("pkg.C"));
+    assert_eq!(findings[0].facts.name, "extra");
 }
 
 #[test]
 fn a_member_of_a_class_new_to_the_snapshot_is_not_added_to_implementable() {
     let old = snapshot(vec![class("Other")]);
-    let abstract_c = with_modifiers(class("C"), &["abstract"]);
-    let new = snapshot(vec![abstract_c, method("C", "extra", &[], None)]);
-    assert!(run("INTERFACE_MEMBER_ADDED", &old, &new).is_empty());
+    for words in [&["abstract"][..], &["abstract", "interface"][..]] {
+        let abstract_c = with_modifiers(class("C"), words);
+        let new = snapshot(vec![abstract_c, method("C", "extra", &[], None)]);
+        assert!(run("INTERFACE_MEMBER_ADDED", &old, &new).is_empty());
+        assert!(run("ABSTRACT_CLASS_MEMBER_ADDED", &old, &new).is_empty());
+    }
 }
 
 #[test]
 fn a_member_added_to_a_class_that_was_final_is_not_added_to_implementable() {
     let final_c = with_modifiers(class("C"), &["final"]);
-    let abstract_c = with_modifiers(class("C"), &["abstract"]);
     let old = snapshot(vec![final_c]);
-    let new = snapshot(vec![abstract_c, method("C", "extra", &[], None)]);
-    assert!(run("INTERFACE_MEMBER_ADDED", &old, &new).is_empty());
+    for words in [&["abstract"][..], &["abstract", "interface"][..]] {
+        let abstract_c = with_modifiers(class("C"), words);
+        let new = snapshot(vec![abstract_c, method("C", "extra", &[], None)]);
+        assert!(run("INTERFACE_MEMBER_ADDED", &old, &new).is_empty());
+        assert!(run("ABSTRACT_CLASS_MEMBER_ADDED", &old, &new).is_empty());
+    }
 }
 
 #[test]
@@ -58,6 +90,7 @@ fn a_member_added_to_a_final_class_is_not_added_to_implementable() {
     let old = snapshot(vec![final_c.clone()]);
     let new = snapshot(vec![final_c, method("C", "extra", &[], None)]);
     assert!(run("INTERFACE_MEMBER_ADDED", &old, &new).is_empty());
+    assert!(run("ABSTRACT_CLASS_MEMBER_ADDED", &old, &new).is_empty());
 }
 
 #[test]

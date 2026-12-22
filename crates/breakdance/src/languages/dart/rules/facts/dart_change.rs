@@ -181,6 +181,18 @@ impl<'a> DartChange<'a> {
         })
     }
 
+    /// Whether a type the new symbol is `on` is already required by the old one: the old symbol
+    /// was on the same text, or on a type that is a subtype of it, so every use of the old symbol
+    /// already satisfies it.
+    pub(crate) fn on_implied(pair: SymbolPair<'_>, new: &str, hierarchy: &Hierarchy) -> bool {
+        let supertypes = pair.old.shape().supertypes().iter();
+        let mut targets = supertypes.filter(|(relation, _)| relation == "on");
+        targets.any(|(_, old)| {
+            let grade = TypeChange::new(old, new, hierarchy);
+            old == new || (!grade.is_undecided() && grade.accepted_as_argument())
+        })
+    }
+
     /// The written type of a symbol without a signature that records a type or a value: a
     /// field, property or constant. An absent type reads as empty.
     pub(crate) fn attribute_type(symbol: &Symbol) -> Option<&str> {

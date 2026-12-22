@@ -11,7 +11,8 @@ use crate::ir::rules::core::{change::SymbolPair, param::Param};
 ///
 /// A positional parameter renamed in place is not an addition: the callable keeps its number of
 /// parameters and the renamed one sits at the position of the old one, so positional callers
-/// still bind the same value.
+/// still bind the same value. A named parameter that takes the place of a named parameter that is
+/// gone is not an addition either: NAMED_PARAMETER_RENAMED reports it once.
 pub struct ParameterRequiredAdded;
 
 impl Compare for ParameterRequiredAdded {
@@ -29,14 +30,18 @@ impl Compare for ParameterRequiredAdded {
             pair.params_from_new()
                 .into_iter()
                 .filter(|(old, new)| {
-                    old.is_none()
-                        && !new.is_optional()
-                        && !(same_arity && renamed_in_place(pair, new))
+                    old.is_none() && !new.is_optional() && !is_rename(pair, new, same_arity)
                 })
                 .map(|(_, new)| Hit::about(pair.new, new.name().to_string()).parameter(new.name()))
                 .collect::<Vec<_>>()
         })
     }
+}
+
+/// Whether the new parameter is a rename that another rule reports: a positional parameter renamed
+/// in place of a callable with the same number of parameters, or a named parameter renamed.
+fn is_rename(pair: SymbolPair<'_>, new: &Param, same_arity: bool) -> bool {
+    (same_arity && renamed_in_place(pair, new)) || renames_named(pair, new)
 }
 
 /// Whether the new positional parameter takes the place of an old positional parameter it renames:
@@ -47,4 +52,14 @@ fn renamed_in_place(pair: SymbolPair<'_>, new: &Param) -> bool {
             .old
             .parameter_at(new.position())
             .is_some_and(|old| old.is_positional() && pair.new.param_named(old.name()).is_none())
+}
+
+/// Whether the new named parameter sits at the position of an old named parameter whose name is
+/// gone, which NAMED_PARAMETER_RENAMED reports as one rename.
+fn renames_named(pair: SymbolPair<'_>, new: &Param) -> bool {
+    new.is_named()
+        && pair
+            .old
+            .parameter_at(new.position())
+            .is_some_and(|old| old.is_named() && pair.new.param_named(old.name()).is_none())
 }
