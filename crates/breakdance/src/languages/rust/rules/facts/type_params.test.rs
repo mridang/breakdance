@@ -173,3 +173,27 @@ fn a_lifetime_that_is_added_is_not_dropped() {
     assert!(!lifetimes_dropped(&old, &new));
     assert!(!lifetimes_dropped(&new, &new));
 }
+
+/// Relaxing the implicit `Sized` bound with `?Sized` accepts every type the old one did.
+#[test]
+fn relaxing_the_sized_bound_is_loosened() {
+    let old = function(&[], vec![generic("T", &[], None)]);
+    let new = function(&[], vec![generic("T", &["?Sized"], None)]);
+    assert!(loosened(&old, &new));
+}
+
+/// Dropping `?Sized` requires `Sized` again, so callers that passed an unsized type fail.
+#[test]
+fn restoring_the_sized_bound_is_not_loosened() {
+    let old = function(&[], vec![generic("T", &["?Sized"], None)]);
+    let new = function(&[], vec![generic("T", &[], None)]);
+    assert!(!loosened(&old, &new));
+}
+
+/// A real bound added next to `?Sized` still narrows what callers may pass.
+#[test]
+fn a_bound_added_beside_unsized_is_not_loosened() {
+    let old = function(&[], vec![generic("T", &[], None)]);
+    let new = function(&[], vec![generic("T", &["?Sized", "Debug"], None)]);
+    assert!(!loosened(&old, &new));
+}

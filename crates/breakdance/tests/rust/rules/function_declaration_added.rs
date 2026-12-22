@@ -90,3 +90,32 @@ function_previously_depending_on_A()</code></pre>"#,
     let findings = html_findings(&[&old], &[&new_root, &new_fn]);
     assert!(any_breaking(&findings), "{findings:?}");
 }
+
+#[test]
+fn a_function_in_a_module_renamed_with_its_old_name_kept_as_an_alias_is_not_new() {
+    let findings = compat();
+    assert!(
+        found(
+            &findings,
+            "FUNCTION_DECLARATION_ADDED",
+            "cx::nb2::newmod::inner"
+        )
+        .is_empty(),
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_function_in_a_module_renamed_without_an_alias_is_still_new() {
+    let findings = compat();
+    assert_eq!(
+        found(
+            &findings,
+            "FUNCTION_DECLARATION_ADDED",
+            "cx::nb2::newgone::lost"
+        )
+        .len(),
+        1,
+        "{findings:?}"
+    );
+}

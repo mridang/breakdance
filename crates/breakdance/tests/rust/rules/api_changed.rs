@@ -239,3 +239,22 @@ fn enum_discriminants_written_out_with_other_values_are_still_breaking() {
         assert_eq!(found[0].severity, breakdance::ir::rule::Severity::Breaking);
     }
 }
+
+#[test]
+fn a_type_parameter_that_relaxes_sized_is_not_reported() {
+    let findings = compat();
+    assert!(
+        !findings.iter().any(|f| f.symbol == "cx::unsz"),
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_type_parameter_that_restores_the_sized_bound_is_still_reported() {
+    let findings = compat();
+    assert_eq!(
+        found(&findings, "API_CHANGED", "cx::resized").len(),
+        1,
+        "{findings:?}"
+    );
+}

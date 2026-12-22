@@ -49,3 +49,22 @@ pub mod nb {
     #[doc(inline)]
     pub use self::inl::Item;
 }
+pub const GREET: &'static str = "hi";
+pub const GREET_BYTES: &'static [u8] = b"hi";
+pub struct SelfP;
+impl SelfP {
+    pub fn same(&self, _o: &Self) {}
+    pub fn other(&self, _o: &SelfQ) {}
+}
+pub struct SelfQ;
+pub fn unsz<T: ?Sized>(_x: &T) {}
+pub fn resized<T>(_x: &T) {}
+pub mod nb2 {
+    pub mod gl { pub struct G1; pub struct G2; }
+    pub use self::gl::*;
+    pub mod gl3 { pub struct H1; }
+    pub use self::gl3::*;
+    pub mod newmod { pub fn inner() {} }
+    pub use self::newmod as oldmod;
+    pub mod newgone { pub fn lost() {} }
+}

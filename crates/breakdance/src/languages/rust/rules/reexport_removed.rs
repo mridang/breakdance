@@ -15,7 +15,7 @@ use crate::ir::taxonomy::Code;
 /// resolves.
 ///
 /// Exceptions: names the item is still re-exported under, names the new snapshot shows as the item
-/// itself, as `#[doc(inline)]` does, and items that are no longer public.
+/// itself, as `#[doc(inline)]` does, names a glob re-export of the new snapshot still gives, and items that are no longer public.
 pub struct ReexportRemoved;
 
 impl Compare for ReexportRemoved {
@@ -37,6 +37,7 @@ impl Compare for ReexportRemoved {
                 dropped(&before, &after)
                     .into_iter()
                     .filter(|name| !ObjectDeclarationRemoved::inlined(change, p.old, name))
+                    .filter(|name| !ObjectDeclarationRemoved::globbed(change, p.old, name))
                     .map(move |name| {
                         Hit::about(p.new, name.clone()).member_named("re-export", name)
                     })

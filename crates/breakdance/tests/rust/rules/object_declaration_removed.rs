@@ -39,7 +39,27 @@ fn a_member_the_item_behind_a_re_export_lost_is_still_removed() {
     let reported = reported(&findings, "OBJECT_DECLARATION_REMOVED");
     assert_eq!(
         reported,
-        ["cx::GoneS", "cx::Moved.gone", "cx::MovedBare"],
+        [
+            "cx::GoneS",
+            "cx::Moved.gone",
+            "cx::MovedBare",
+            "cx::nb2::gl3::H2",
+            "cx::nb2::oldgone"
+        ],
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_module_renamed_without_an_alias_is_still_removed() {
+    let findings = compat();
+    assert_eq!(
+        found(&findings, "OBJECT_DECLARATION_REMOVED", "cx::nb2::oldgone").len(),
+        1,
+        "{findings:?}"
+    );
+    assert!(
+        found(&findings, "OBJECT_DECLARATION_REMOVED", "cx::nb2::oldmod").is_empty(),
         "{findings:?}"
     );
 }

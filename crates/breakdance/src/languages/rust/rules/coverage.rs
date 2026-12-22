@@ -3,8 +3,8 @@
 
 use super::facts::{
     DiscriminantValue, Transition, added_for_impl_args, implementable, lifetimes_dropped, loosened,
-    names_dropped_parameter, relaxed_argument, same_member_type, same_value, same_written,
-    widened_argument,
+    names_dropped_parameter, relaxed_argument, same_member_type, same_value, same_with_owner,
+    same_written, widened_argument,
 };
 use super::object_declaration_removed::ObjectDeclarationRemoved;
 use super::return_type_changed::ReturnTypeChanged;
@@ -66,6 +66,7 @@ impl Coverage for Rust {
             Field::ModifierRemoved if field.before() == "non_exhaustive" => true,
             Field::ParamType(_) => {
                 same_written(pair.old, pair.new, field.before(), field.after())
+                    || same_with_owner(pair.old, pair.new, field.before(), field.after())
                     || widened_argument(field.before(), field.after())
                     || relaxed_argument(field.before(), field.after())
             }

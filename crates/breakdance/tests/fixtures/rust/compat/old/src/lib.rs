@@ -47,3 +47,23 @@ pub mod nb {
     pub use self::inl::Item;
     pub use self::inl::Dropped;
 }
+pub const GREET: &str = "hi";
+pub const GREET_BYTES: &str = "hi";
+pub struct SelfP;
+impl SelfP {
+    pub fn same(&self, _o: &SelfP) {}
+    pub fn other(&self, _o: &SelfP) {}
+}
+pub struct SelfQ;
+pub fn unsz<T>(_x: &T) {}
+pub fn resized<T: ?Sized>(_x: &T) {}
+pub mod nb2 {
+    pub mod gl { pub struct G1; pub struct G2; }
+    pub use self::gl::G1;
+    pub use self::gl::G2;
+    pub mod gl3 { pub struct H1; pub struct H2; }
+    pub use self::gl3::H1;
+    pub use self::gl3::H2;
+    pub mod oldmod { pub fn inner() {} }
+    pub mod oldgone { pub fn lost() {} }
+}

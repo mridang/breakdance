@@ -81,6 +81,24 @@ impl ObjectDeclarationRemoved {
         })
     }
 
+    /// Whether a glob re-export of the new snapshot gives the path to the item: the module that
+    /// holds the path re-exports a module that declares a public item of the same kind under the
+    /// last name of the path, as `pub use self::gl::*;` does for `gl::Item`.
+    pub(crate) fn globbed(change: &Change, original: &Symbol, path: &str) -> bool {
+        let Some((module, name)) = path.rsplit_once("::") else {
+            return false;
+        };
+        change.head().get(module).is_some_and(|holder| {
+            Extension::list(holder, "glob_reexports")
+                .iter()
+                .filter_map(|source| change.head().get(&format!("{source}::{name}")))
+                .any(|shown| {
+                    shown.visibility() == Some(Visibility::Public)
+                        && shown.source_kind() == original.source_kind()
+                })
+        })
+    }
+
     /// Whether the new item is the one the path was a re-export of in the old snapshot.
     fn was_reexported(change: &Change, symbol: &Symbol) -> bool {
         Self::reexports(change.base())
@@ -149,18 +167,23 @@ impl ObjectDeclarationRemoved {
     }
 
     /// Whether an old public item of the same kind lost its path to the new symbol: the new
-    /// snapshot does not declare the old path, and a re-export of the new symbol gives it back.
+    /// snapshot does not declare the old path, and a re-export of the new symbol, or of the module
+    /// that holds it, gives it back.
     fn moved(change: &Change, aliases: &[(String, &Symbol)], symbol: &Symbol) -> bool {
-        aliases
-            .iter()
-            .filter(|(_, item)| item.qualified() == symbol.qualified())
-            .any(|(name, _)| {
-                !change.head().declares(name)
-                    && change.base().get(name).is_some_and(|old| {
-                        old.visibility() == Some(Visibility::Public)
-                            && old.source_kind() == symbol.source_kind()
-                    })
-            })
+        aliases.iter().any(|(name, item)| {
+            symbol
+                .qualified()
+                .strip_prefix(item.qualified())
+                .filter(|rest| rest.is_empty() || rest.starts_with("::"))
+                .map(|rest| format!("{name}{rest}"))
+                .is_some_and(|old| {
+                    !change.head().declares(&old)
+                        && change.base().get(&old).is_some_and(|was| {
+                            was.visibility() == Some(Visibility::Public)
+                                && was.source_kind() == symbol.source_kind()
+                        })
+                })
+        })
     }
 
     /// Whether the symbol, which the new snapshot does not declare, counts as removed.

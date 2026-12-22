@@ -1,5 +1,6 @@
 //! Breakage rule `FUNCTION_DECLARATION_ADDED`.
 
+use super::object_declaration_removed::ObjectDeclarationRemoved;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 use crate::ir::taxonomy::Code;
@@ -10,7 +11,8 @@ use crate::ir::taxonomy::Code;
 ///
 /// Why review: a new name can collide with a glob import in a downstream crate.
 ///
-/// Exceptions: functions inside modules, which are not package-root functions.
+/// Exceptions: functions inside modules, which are not package-root functions, and a function that
+/// only moved, as when its module is renamed and the old module name is kept as a re-export.
 pub struct FunctionDeclarationAdded;
 
 impl Compare for FunctionDeclarationAdded {
@@ -23,8 +25,7 @@ impl Compare for FunctionDeclarationAdded {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change
-            .added(&["function"])
+        ObjectDeclarationRemoved::added(change, &["function"])
             .into_iter()
             .filter(|s| {
                 s.parent()
