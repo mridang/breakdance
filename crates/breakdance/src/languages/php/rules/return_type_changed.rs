@@ -9,7 +9,10 @@ use super::prelude::*;
 ///
 /// Breaks callers that use the returned value as the old type.
 ///
-/// Exceptions: adding `|null` to the return type is not reported.
+/// Exceptions: removing `|null` from the return type is not reported, and neither is any
+/// narrowing of the return type of a function (`int|string` to `int`), because a function cannot be
+/// overridden and every caller that handled the old type still works. A narrowed method is still
+/// reported, since a class that overrides it with the old type no longer compiles.
 pub struct ReturnTypeChanged;
 
 impl Compare for ReturnTypeChanged {
@@ -27,9 +30,13 @@ impl Compare for ReturnTypeChanged {
                 .old
                 .returns()
                 .filter(|_| PhpChange::is_callable(pair.old))?;
+            let narrowed = |new: &str| {
+                PhpChange::is_null_of(old, new)
+                    || (pair.old.is_kind(SymbolKind::Function) && PhpChange::accepts(old, new))
+            };
             match pair.new.returns() {
                 None => Some(Graded::new(format!("{old} -> no type")).change(old, "(none)")),
-                Some(new) if !old.eq_ignore_ascii_case(new) && !PhpChange::is_null_of(old, new) => {
+                Some(new) if !old.eq_ignore_ascii_case(new) && !narrowed(new) => {
                     Some(Graded::new(format!("{old} -> {new}")).change(old, new))
                 }
                 Some(_) => None,
