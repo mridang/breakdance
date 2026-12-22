@@ -1,9 +1,10 @@
 //! Rule-level Rust tests: each rule run on pairs of snapshots through the public rule set.
 
+mod api_changed;
 mod auto_trait_impl_removed;
 mod blanket_impl_added;
 mod blanket_impl_removed;
-mod constant_value_changed;
+mod constant_value_review;
 mod derive_helper_removed;
 mod enum_discriminant_changed;
 mod enum_discriminants_undefined;
@@ -24,6 +25,7 @@ mod impl_associated_type_changed;
 mod inherent_method_receiver_changed;
 mod member_type_changed;
 mod modifier_query;
+mod object_declaration_removed;
 mod object_kind_changed;
 mod object_visibility_narrowed;
 mod parameter_declaration_removed;
@@ -37,6 +39,7 @@ mod struct_field_added;
 mod struct_kind_changed;
 mod target_feature_added;
 mod trait_associated_type_added;
+mod trait_associated_type_bounds_changed;
 mod trait_constant_added;
 mod trait_deprecation_added;
 mod trait_dyn_removed;
@@ -100,7 +103,7 @@ fn a_finding_names_the_crate_as_package_and_the_module_path_as_namespace() {
     symbol_mut(&mut old, "sample_api::MAX").value = Some("1".into());
     let mut new = old.clone();
     symbol_mut(&mut new, "sample_api::MAX").value = Some("2".into());
-    let found = run("CONSTANT_VALUE_CHANGED", &old, &new);
+    let found = run("CONSTANT_VALUE_REVIEW", &old, &new);
     assert_facts(
         &found[0],
         &[("package", "sample_api"), ("namespace", "sample_api")],
