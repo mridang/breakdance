@@ -72,6 +72,10 @@ pub(crate) trait Reshaped<'a> {
     /// `**opts`.
     fn removed_params(self) -> Vec<&'a str>;
 
+    /// Each old keyword that was renamed to another keyword (see `SymbolPair::renamed_keywords`).
+    /// Nothing is renamed when the new side takes `**opts`, which still accepts the old name.
+    fn renamed(self) -> Vec<(&'a Param, &'a Param)>;
+
     /// Names of required parameters the new side asks for that the old side did not require: the
     /// first required positional the old side had no parameter of that name for, then each required keyword the old side had no
     /// keyword of that name for. A keyword that lost its default is a changed parameter, not a new one.
@@ -118,6 +122,14 @@ impl<'a> Reshaped<'a> for SymbolPair<'a> {
         found.filter_map(|(o, n)| Some((o, n?))).collect()
     }
 
+    fn renamed(self) -> Vec<(&'a Param, &'a Param)> {
+        let open = self.new.takes(ParamKind::VarKeyword);
+        let renamed = self.renamed_keywords().into_iter();
+        renamed
+            .filter(|(_, new)| !open && new.passing() == Some(ParamKind::KeywordOnly))
+            .collect()
+    }
+
     fn removed_params(self) -> Vec<&'a str> {
         let (old, new) = (self.old, self.new);
         let (before, after) = (old.passed_as(&POSITIONAL), new.passed_as(&POSITIONAL));
@@ -130,7 +142,12 @@ impl<'a> Reshaped<'a> for SymbolPair<'a> {
         let keywords = old
             .passed_as(&KEYWORD)
             .into_iter()
-            .filter(|kw| !new.takes(ParamKind::VarKeyword) && new.param_named(kw.name()).is_none());
+            .filter(|kw| !new.takes(ParamKind::VarKeyword) && new.param_named(kw.name()).is_none())
+            .filter(|kw| {
+                self.renamed()
+                    .iter()
+                    .all(|(old, _)| old.name() != kw.name())
+            });
         let catch_alls = [ParamKind::VarPositional, ParamKind::VarKeyword]
             .into_iter()
             .filter(|&kind| !new.takes(kind) && !SymbolPair::swapped_catch_all(old, new, kind))
@@ -158,7 +175,9 @@ impl<'a> Reshaped<'a> for SymbolPair<'a> {
                 .passed_as(&POSITIONAL)
                 .iter()
                 .any(|o| o.name() == kw.name());
-            !kw.is_optional() && !was_keyword && !was_positional
+            let renamed = self.renamed();
+            let replaced = renamed.iter().any(|(_, new)| new.name() == kw.name());
+            !kw.is_optional() && !was_keyword && !was_positional && !replaced
         });
         positional
             .into_iter()
