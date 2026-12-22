@@ -1,0 +1,17 @@
+pub fn widen_mut(_x: &mut u32) {}
+pub fn widen_send(_f: Box<dyn Fn() + Send>) {}
+pub fn tighten_shared(_x: &u32) {}
+pub fn lose_send(_f: Box<dyn Fn()>) {}
+pub fn narrow_lifetime<'a>(_s: &'a str) -> &'a str { "" }
+pub fn widen_lifetime() -> &'static str { "" }
+pub fn opaque_range() -> impl Iterator<Item = u16> { 0..1u16 }
+pub fn opaque_vec() -> impl Iterator<Item = u32> { vec![1u32].into_iter() }
+pub fn renamed() {}
+pub struct Moved { pub kept: u8, pub gone: u8 }
+pub const FLIP: u32 = 1;
+pub static REVERSE: u32 = 1;
+pub const BUMP: u32 = 1;
+pub trait Named {
+    fn label<'a>(&self, x: &'a str) -> &'a str;
+    fn set(&self, v: &mut u32);
+}

@@ -1,6 +1,6 @@
 //! Breakage rule `PARAMETER_TYPE_CHANGED`.
 
-use super::facts::{Transition, same_written, widened_argument};
+use super::facts::{Transition, implementable, relaxed_argument, same_written, widened_argument};
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 use crate::ir::taxonomy::Code;
@@ -11,7 +11,9 @@ use crate::ir::taxonomy::Code;
 ///
 /// Why it breaks: callers that pass the old type no longer compile.
 ///
-/// Exceptions: changes where either snapshot records no written type.
+/// Exceptions: changes where either snapshot records no written type, and, outside a trait, a
+/// parameter that accepts everything it accepted: `&mut T` that became `&T`, a dropped `Send` or `Sync` bound, or
+/// a `'static` reference that became any reference.
 pub struct ParameterTypeChanged;
 
 impl Compare for ParameterTypeChanged {
@@ -28,6 +30,7 @@ impl Compare for ParameterTypeChanged {
             .pairs(&["function", "method"])
             .into_iter()
             .flat_map(|p| {
+                let relaxable = !implementable(change, p.new);
                 p.old
                     .params()
                     .iter()
@@ -37,6 +40,7 @@ impl Compare for ParameterTypeChanged {
                             (from.type_text().unwrap_or(""), to.type_text().unwrap_or(""));
                         if same_written(p.old, p.new, before, after)
                             || widened_argument(before, after)
+                            || (relaxable && relaxed_argument(before, after))
                         {
                             return None;
                         }

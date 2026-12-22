@@ -19,3 +19,23 @@ fn a_kept_associated_constant_of_an_inherent_impl_is_not_reported() {
     let findings = changes();
     assert!(!findings.iter().any(|f| f.symbol == "fx::Assoc::KEEP"));
 }
+
+#[test]
+fn an_item_renamed_with_its_old_name_kept_as_a_re_export_is_not_removed() {
+    let findings = compat();
+    assert!(
+        !findings.iter().any(|f| f.symbol == "cx::renamed"),
+        "{findings:?}"
+    );
+    assert!(
+        !findings.iter().any(|f| f.symbol == "cx::Moved"),
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_member_the_item_behind_a_re_export_lost_is_still_removed() {
+    let findings = compat();
+    let reported = reported(&findings, "OBJECT_DECLARATION_REMOVED");
+    assert_eq!(reported, ["cx::Moved.gone"], "{findings:?}");
+}

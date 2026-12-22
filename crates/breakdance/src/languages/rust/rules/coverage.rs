@@ -2,11 +2,14 @@
 //! the way RETURN_TYPE_CHANGED judges them, so the two never disagree about a change.
 
 use super::facts::{
-    Transition, added_for_impl_args, loosened, same_under_defaults, same_written, widened_argument,
+    Transition, added_for_impl_args, implementable, loosened, relaxed_argument,
+    same_under_defaults, same_written, widened_argument,
 };
+use super::object_declaration_removed::ObjectDeclarationRemoved;
 use super::return_type_changed::ReturnTypeChanged;
 use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::field::{Field, FieldChange};
+use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::rules::core::unexplained::{Coverage, Generic};
 
 /// The Rust coverage of the complete comparison. It pairs symbols by qualified name, as the named
@@ -14,24 +17,49 @@ use crate::ir::rules::core::unexplained::{Coverage, Generic};
 pub(crate) struct Rust;
 
 impl Coverage for Rust {
+    /// The symbols that have no public counterpart in the new snapshot, except those a re-export
+    /// keeps reachable under their old path, such as a function renamed with its old name kept as
+    /// `pub use self::new_name as old_name;`.
+    fn removed(change: &Change) -> Vec<&Symbol> {
+        let aliases = ObjectDeclarationRemoved::aliases(change);
+        change
+            .unpublished_by_name()
+            .into_iter()
+            .filter(|symbol| !ObjectDeclarationRemoved::kept(change, &aliases, symbol))
+            .collect()
+    }
+
     fn safe_in(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
         match field.field() {
             Field::Type => Self::type_safe(field, pair, change),
+            _ if implementable(change, pair.new) => {
+                Self::trait_item_safe(field, pair).unwrap_or_else(|| Self::safe(field, pair))
+            }
             _ => Self::safe(field, pair),
         }
     }
 
-    /// A result change, or an `async` change that moves the result into or out of a future, is
+    /// A value or `static` change of an item that also changed kind is part of the kind change,
+    /// which is reported once, as when a `const` becomes a `static` and rustdoc shows no value for
+    /// the static. A result change, or an `async` change that moves the result into or out of a future, is
     /// safe whenever RETURN_TYPE_CHANGED has nothing to report for the pair. That includes a bare
     /// `impl Future`, whose output the page does not write, so there is nothing to compare.
     fn safe(field: &FieldChange, pair: SymbolPair<'_>) -> bool {
         match field.field() {
             Field::Returns => Self::result_safe(pair),
             Field::ModifierAdded if matches!(field.after(), "const" | "default") => true,
+            Field::Value if pair.old.source_kind() != pair.new.source_kind() => true,
+            Field::ModifierAdded | Field::ModifierRemoved
+                if pair.old.source_kind() != pair.new.source_kind()
+                    && (field.after() == "static" || field.before() == "static") =>
+            {
+                true
+            }
             Field::ModifierRemoved if field.before() == "non_exhaustive" => true,
             Field::ParamType(_) => {
                 same_written(pair.old, pair.new, field.before(), field.after())
                     || widened_argument(field.before(), field.after())
+                    || relaxed_argument(field.before(), field.after())
             }
             Field::TypeParams => {
                 loosened(pair.old, pair.new) || added_for_impl_args(pair.old, pair.new)
@@ -47,6 +75,25 @@ impl Coverage for Rust {
 }
 
 impl Rust {
+    /// Whether a change to a parameter or result of a trait item is safe, or none when the field is
+    /// not one of those. An implementation of the trait must keep the written parameters and
+    /// result, so only a spelling that means the same is safe there.
+    fn trait_item_safe(field: &FieldChange, pair: SymbolPair<'_>) -> Option<bool> {
+        match field.field() {
+            Field::ParamType(_) => Some(
+                same_written(pair.old, pair.new, field.before(), field.after())
+                    || widened_argument(field.before(), field.after()),
+            ),
+            Field::Returns => Some(Self::result_safe_for(pair, true)),
+            Field::ModifierAdded | Field::ModifierRemoved
+                if field.before() == "async" || field.after() == "async" =>
+            {
+                Some(Self::result_safe_for(pair, true))
+            }
+            _ => None,
+        }
+    }
+
     /// A member type that names a defaulted const parameter of its container is the same type as
     /// the one that spells the default, so it is safe; every other change is judged by `safe`.
     fn type_safe(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
@@ -56,7 +103,12 @@ impl Rust {
     /// Whether RETURN_TYPE_CHANGED would stay silent about the pair: either nothing is compared,
     /// or the compared results are equal.
     fn result_safe(pair: SymbolPair<'_>) -> bool {
-        match ReturnTypeChanged::compared(pair.old, pair.new) {
+        Self::result_safe_for(pair, false)
+    }
+
+    /// As `result_safe`, for a pair that is an item of a trait when `implementable` is true.
+    fn result_safe_for(pair: SymbolPair<'_>, implementable: bool) -> bool {
+        match ReturnTypeChanged::compared_for(pair.old, pair.new, implementable) {
             None => true,
             Some((before, after)) => {
                 Transition::between(None, Some(&before), Some(&after)).is_none()

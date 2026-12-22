@@ -32,3 +32,34 @@ fn the_compatible_changes_leave_no_breaking_finding_for_their_symbols() {
         );
     }
 }
+
+#[test]
+fn a_const_that_becomes_a_static_is_reported_once() {
+    let findings = compat();
+    let rows: Vec<_> = findings.iter().filter(|f| f.symbol == "cx::FLIP").collect();
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(
+        rows[0].message,
+        "FLIP changed kind from constant to variable. Code that relies on the old kind fails."
+    );
+}
+
+#[test]
+fn a_static_that_becomes_a_const_is_reported_once() {
+    let findings = compat();
+    let rows: Vec<_> = findings
+        .iter()
+        .filter(|f| f.symbol == "cx::REVERSE")
+        .collect();
+    assert_eq!(rows.len(), 1, "{rows:?}");
+}
+
+#[test]
+fn a_const_whose_value_changes_is_still_reviewed() {
+    let findings = compat();
+    assert_eq!(
+        found(&findings, "CONSTANT_VALUE_REVIEW", "cx::BUMP").len(),
+        1,
+        "{findings:?}"
+    );
+}

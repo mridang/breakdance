@@ -1,0 +1,59 @@
+//! The rustdoc pages of the `compat` fixture crate before and after changes that keep every caller
+//! working, next to the neighbouring changes that break them (generated with `cargo doc --no-deps`
+//! from tests/fixtures/rust/compat).
+
+use breakdance::ir::rule::Finding;
+
+/// The pages of the old version of the `compat` crate.
+pub const COMPAT_OLD: &[&str] = &[
+    include_str!("../../fixtures/rust/compat/old/html/index.html"),
+    include_str!("../../fixtures/rust/compat/old/html/constant.BUMP.html"),
+    include_str!("../../fixtures/rust/compat/old/html/constant.FLIP.html"),
+    include_str!("../../fixtures/rust/compat/old/html/fn.lose_send.html"),
+    include_str!("../../fixtures/rust/compat/old/html/fn.narrow_lifetime.html"),
+    include_str!("../../fixtures/rust/compat/old/html/fn.opaque_range.html"),
+    include_str!("../../fixtures/rust/compat/old/html/fn.opaque_vec.html"),
+    include_str!("../../fixtures/rust/compat/old/html/fn.renamed.html"),
+    include_str!("../../fixtures/rust/compat/old/html/fn.tighten_shared.html"),
+    include_str!("../../fixtures/rust/compat/old/html/fn.widen_lifetime.html"),
+    include_str!("../../fixtures/rust/compat/old/html/fn.widen_mut.html"),
+    include_str!("../../fixtures/rust/compat/old/html/fn.widen_send.html"),
+    include_str!("../../fixtures/rust/compat/old/html/static.REVERSE.html"),
+    include_str!("../../fixtures/rust/compat/old/html/struct.Moved.html"),
+    include_str!("../../fixtures/rust/compat/old/html/trait.Named.html"),
+];
+
+/// The pages of the new version of the `compat` crate.
+pub const COMPAT_NEW: &[&str] = &[
+    include_str!("../../fixtures/rust/compat/new/html/index.html"),
+    include_str!("../../fixtures/rust/compat/new/html/constant.BUMP.html"),
+    include_str!("../../fixtures/rust/compat/new/html/constant.REVERSE.html"),
+    include_str!("../../fixtures/rust/compat/new/html/fn.lose_send.html"),
+    include_str!("../../fixtures/rust/compat/new/html/fn.narrow_lifetime.html"),
+    include_str!("../../fixtures/rust/compat/new/html/fn.opaque_range.html"),
+    include_str!("../../fixtures/rust/compat/new/html/fn.opaque_vec.html"),
+    include_str!("../../fixtures/rust/compat/new/html/fn.renamed_to.html"),
+    include_str!("../../fixtures/rust/compat/new/html/fn.tighten_shared.html"),
+    include_str!("../../fixtures/rust/compat/new/html/fn.widen_lifetime.html"),
+    include_str!("../../fixtures/rust/compat/new/html/fn.widen_mut.html"),
+    include_str!("../../fixtures/rust/compat/new/html/fn.widen_send.html"),
+    include_str!("../../fixtures/rust/compat/new/html/static.FLIP.html"),
+    include_str!("../../fixtures/rust/compat/new/html/struct.MovedTo.html"),
+    include_str!("../../fixtures/rust/compat/new/html/trait.Named.html"),
+];
+
+/// Every finding of the Rust rules and the complete comparison between the two versions.
+pub fn compat() -> Vec<Finding> {
+    super::html_findings(COMPAT_OLD, COMPAT_NEW)
+}
+
+/// The symbols the findings of `rule` are about, sorted.
+pub fn reported(findings: &[Finding], rule: &str) -> Vec<String> {
+    let mut symbols: Vec<String> = findings
+        .iter()
+        .filter(|f| f.rule == rule)
+        .map(|f| f.symbol.clone())
+        .collect();
+    symbols.sort();
+    symbols
+}

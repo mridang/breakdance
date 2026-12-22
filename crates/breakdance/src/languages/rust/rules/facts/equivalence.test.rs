@@ -237,3 +237,68 @@ fn a_number_argument_widened_to_impl_as_ref_is_not_the_same_argument() {
 fn a_str_argument_widened_to_an_unknown_bound_is_not_the_same_argument() {
     assert!(!widened_argument("&str", "impl Iterator<Item = u8>"));
 }
+
+/// A `&mut` argument that became the shared reference of the same type still takes every argument,
+/// since a `&mut` coerces to `&`.
+#[test]
+fn a_mutable_reference_argument_made_shared_is_relaxed() {
+    assert!(relaxed_argument("&mut u32", "&u32"));
+    assert!(relaxed_argument("&'a mut Vec<u8>", "&'a Vec<u8>"));
+}
+
+/// A shared reference argument that became `&mut` refuses the shared references it took, and a
+/// different pointee is another type.
+#[test]
+fn a_shared_reference_argument_made_mutable_is_not_relaxed() {
+    assert!(!relaxed_argument("&u32", "&mut u32"));
+    assert!(!relaxed_argument("&mut u32", "&u64"));
+    assert!(!relaxed_argument("Vec<&mut u32>", "Vec<&u32>"));
+}
+
+/// An argument that lost a `Send` or `Sync` bound takes every value it took, and one that gained
+/// the bound refuses the values that lack it.
+#[test]
+fn an_argument_that_lost_an_auto_trait_is_relaxed() {
+    assert!(relaxed_argument("Box<dyn Fn() + Send>", "Box<dyn Fn()>"));
+    assert!(relaxed_argument(
+        "Box<dyn Fn() + Send + Sync>",
+        "Box<dyn Fn()>"
+    ));
+    assert!(!relaxed_argument("Box<dyn Fn()>", "Box<dyn Fn() + Send>"));
+    assert!(!relaxed_argument("Box<dyn Fn() + Send>", "Box<dyn Gn()>"));
+}
+
+/// A `'static` reference argument that became a reference of any lifetime takes every value it
+/// took, and the other way round refuses the references that do not live forever.
+#[test]
+fn a_static_reference_argument_made_any_lifetime_is_relaxed() {
+    assert!(relaxed_argument("&'static str", "&'a str"));
+    assert!(relaxed_argument("&'static str", "&str"));
+    assert!(!relaxed_argument("&'a str", "&'static str"));
+}
+
+/// A lifetime made `'static` is narrowed, and any other lifetime change is not.
+#[test]
+fn only_a_lifetime_made_static_becomes_static() {
+    assert!(becomes_static("&'a str", "&'static str"));
+    assert!(becomes_static("&str", "&'static str"));
+    assert!(becomes_static("Ref<'a, u8>", "Ref<'static, u8>"));
+    assert!(!becomes_static("&'static str", "&'a str"));
+    assert!(!becomes_static("&'a str", "&'b str"));
+    assert!(!becomes_static("&'a str", "&'a str"));
+    assert!(!becomes_static("&'a str", "&'static String"));
+}
+
+/// Only `Send` and `Sync` count as the auto traits a type may gain.
+#[test]
+fn only_send_and_sync_are_gained_auto_traits() {
+    assert!(gained_auto_traits(
+        "Box<dyn Speak>",
+        "Box<dyn Speak + Send>"
+    ));
+    assert!(!gained_auto_traits(
+        "Box<dyn Speak>",
+        "Box<dyn Speak + Clone>"
+    ));
+    assert!(!gained_auto_traits("Box<dyn Speak>", "Box<dyn Speak>"));
+}
