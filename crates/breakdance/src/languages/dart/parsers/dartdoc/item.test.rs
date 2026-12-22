@@ -177,3 +177,64 @@ fn an_initializer_is_the_text_after_the_name_without_the_semicolon() {
     let longer = Source("const int maxLimit = 9;");
     assert_eq!(longer.initializer("limit"), None);
 }
+
+/// A site of the class `Api` whose getter `count` and field `size` have pages that link to `line`.
+fn linked_site(line: u32) -> Site {
+    let library = page(
+        "API docs for the demo library.",
+        "demo/",
+        "<h1><span class=\"kind-library\">demo</span> library</h1>",
+    );
+    let rows = [property("size", "", &[]), property("count", "&#8594;", &[])];
+    let class = page(
+        "API docs for the Api class from the demo library.",
+        "demo/Api-class-sidebar.html",
+        &format!(
+            "<h1><span class=\"kind-class\">Api</span> class</h1>\
+             <section class=\"summary\" id=\"instance-properties\"><dl>{}</dl></section>",
+            rows.concat()
+        ),
+    );
+    let linked = |name: &str| {
+        let source = if name == "count" {
+            "int get count =&gt; 1;"
+        } else {
+            "int size;"
+        };
+        page(
+            &format!("API docs for the {name} property from Class Api from the demo library."),
+            "demo/Api-class-sidebar.html",
+            &format!(
+                "<a class=\"source-link\" href=\"https://h/r/lib/demo.dart#L{line}\">source</a>\
+                 <h1><span class=\"kind-property\">{name}</span> property</h1>\
+                 <section class=\"multi-line-signature\"><pre>{source}</pre></section>"
+            ),
+        )
+    };
+    let (size, count) = (linked("size"), linked("count"));
+    Site::read(&[&library, &class, &size, &count]).expect("the pages name a library")
+}
+
+/// The line the page of the member `name` of `Api` links to, if any.
+fn linked_line(site: &Site, name: &str) -> Option<u32> {
+    let pages = site.declarations();
+    let items = site.members(pages[0]);
+    let item = items.iter().find(|i| i.name() == name)?;
+    item.location().and_then(|l| l.line)
+}
+
+#[test]
+fn an_accessor_linked_to_line_one_is_linked_to_its_file_only() {
+    let site = linked_site(1);
+    assert_eq!(linked_line(&site, "count"), None);
+    let file = site.members(site.declarations()[0]);
+    let count = file.iter().find(|i| i.name() == "count");
+    let location = count.and_then(|i| i.location());
+    assert_eq!(location.map(|l| l.file), Some("lib/demo.dart".into()));
+}
+
+#[test]
+fn a_field_linked_to_line_one_and_an_accessor_linked_further_down_keep_their_lines() {
+    assert_eq!(linked_line(&linked_site(1), "size"), Some(1));
+    assert_eq!(linked_line(&linked_site(9), "count"), Some(9));
+}

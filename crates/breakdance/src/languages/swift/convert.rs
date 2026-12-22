@@ -326,6 +326,14 @@ impl<'a> Conversion<'a> {
             )
             .flag("synthesized", page.synthesized())
             .flag(
+                "extension_only",
+                requirement.is_none()
+                    && kind != "swift.associatedtype"
+                    && self
+                        .parent(page)
+                        .is_some_and(|parent| parent.kind() == "swift.protocol"),
+            )
+            .flag(
                 "has_default",
                 self.defaulted.contains(&page.key()) || decl.has_associated_default(),
             )

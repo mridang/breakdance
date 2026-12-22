@@ -29,3 +29,35 @@ fn a_changed_default_gives_one_finding_with_the_parameter_and_both_values() {
     assert_eq!(finding.facts.before.as_deref(), Some("0"));
     assert_eq!(finding.facts.after.as_deref(), Some("1"));
 }
+
+fn with_default(text: &str) -> breakdance::model::Snapshot {
+    let mut snap = base();
+    sym(&mut snap, STATUS_INIT)
+        .signature
+        .as_mut()
+        .unwrap()
+        .params[0]
+        .default = Some(text.into());
+    snap
+}
+
+#[test]
+fn a_default_that_is_only_parenthesised_gives_no_finding() {
+    assert!(
+        run(
+            "PARAMETER_DEFAULT_CHANGED",
+            &with_default("1"),
+            &with_default("(1)")
+        )
+        .is_empty()
+    );
+}
+
+#[test]
+fn a_default_that_changes_in_value_still_gives_one_finding() {
+    only(run(
+        "PARAMETER_DEFAULT_CHANGED",
+        &with_default("1"),
+        &with_default("(2)"),
+    ));
+}

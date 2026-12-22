@@ -71,6 +71,14 @@ impl TypeScriptCoverage {
             .zip(new.iter())
             .map(|(before, after)| (before.name().to_string(), after.name().to_string()))
             .collect();
+        let names: Vec<&str> = old.iter().map(|p| p.name()).collect();
+        let swapped = old
+            .iter()
+            .zip(new.iter())
+            .any(|(before, after)| after.name() != before.name() && names.contains(&after.name()));
+        if swapped {
+            return false;
+        }
         let seen = |text: &str| TypeText::substitute(text, &renames);
         let kept = old.iter().zip(new.iter()).all(|(before, after)| {
             let bounds: Vec<String> = before.bounds().iter().map(|b| seen(b)).collect();

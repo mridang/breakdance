@@ -121,3 +121,28 @@ fn a_member_that_a_class_unrelated_to_it_declares_is_still_removed() {
     ]);
     assert_eq!(run("OBJECT_DECLARATION_REMOVED", &old, &new).len(), 1);
 }
+
+/// An extension type whose page lists `supers` and whose unnamed constructor takes `representation`.
+fn extension_type(supers: &[&str], representation: &str) -> Vec<Symbol> {
+    let mut ext = with_supers(class("X"), supers);
+    ext.ext
+        .insert("dartKind".into(), serde_json::json!("extension_type"));
+    let ctor = method("X", "new", &[("v", representation, false)], None);
+    vec![ext, ctor]
+}
+
+#[test]
+fn the_representation_type_of_an_extension_type_is_not_a_removed_supertype() {
+    let old = snapshot(extension_type(&["int"], "int"));
+    let new = snapshot(extension_type(&[], "String"));
+    assert!(run("TYPE_SUPERTYPE_REMOVED", &old, &new).is_empty());
+}
+
+#[test]
+fn another_supertype_an_extension_type_drops_is_still_a_removed_supertype() {
+    let old = snapshot(extension_type(&["int", "Base"], "int"));
+    let new = snapshot(extension_type(&[], "String"));
+    let findings = run("TYPE_SUPERTYPE_REMOVED", &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].facts.before.as_deref(), Some("Base"));
+}

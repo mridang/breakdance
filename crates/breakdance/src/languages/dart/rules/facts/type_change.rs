@@ -17,6 +17,108 @@ impl TypeText {
         text.ends_with('?') || text == "dynamic" || text == "Null"
     }
 
+    /// The text with the parameter names of its function types left out: `void Function(int a)`
+    /// is `void Function(int)`. A name is no part of a function type, so two texts that differ
+    /// only in these names are the same type.
+    pub fn without_parameter_names(text: &str) -> String {
+        let Some(at) = text.find("Function(") else {
+            return text.to_string();
+        };
+        let open = at + "Function".len();
+        let mut depth = 0i64;
+        let mut close = None;
+        for (i, c) in text[open..].char_indices() {
+            match c {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        close = Some(open + i);
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let Some(close) = close else {
+            return text.to_string();
+        };
+        let params = Self::split_top_level(&text[open + 1..close]);
+        let params: Vec<String> = params.iter().map(|p| Self::unnamed(p)).collect();
+        let rest = Self::without_parameter_names(&text[close + 1..]);
+        format!("{}({}){}", &text[..open], params.join(", "), rest)
+    }
+
+    /// The text split at its top-level commas.
+    fn split_top_level(text: &str) -> Vec<&str> {
+        let mut parts = Vec::new();
+        let mut depth = 0i64;
+        let mut start = 0;
+        for (i, c) in text.char_indices() {
+            match c {
+                '<' | '(' => depth += 1,
+                '>' | ')' => depth -= 1,
+                ',' if depth == 0 => {
+                    parts.push(text[start..i].trim());
+                    start = i + 1;
+                }
+                _ => {}
+            }
+        }
+        parts.push(text[start..].trim());
+        parts.into_iter().filter(|p| !p.is_empty()).collect()
+    }
+
+    /// One parameter of a function type without its name, keeping its brackets.
+    fn unnamed(param: &str) -> String {
+        let open = param.starts_with(['{', '[']);
+        let close = param.ends_with(['}', ']']);
+        let inner = param
+            .trim_start_matches(['{', '['])
+            .trim_end_matches(['}', ']']);
+        let inner = Self::without_parameter_names(inner.trim());
+        let words = inner.trim().rsplit_once(char::is_whitespace);
+        let named = words.filter(|(rest, last)| {
+            let ident = last
+                .chars()
+                .all(|c| c.is_alphanumeric() || c == '_' || c == '$')
+                && !last.is_empty();
+            let rest = rest.trim();
+            ident && !rest.is_empty() && rest != "required" && rest != "covariant"
+        });
+        let kept = named.map_or(inner.trim().to_string(), |(rest, _)| {
+            rest.trim().to_string()
+        });
+        format!(
+            "{}{}{}",
+            if open { &param[..1] } else { "" },
+            kept,
+            if close { &param[param.len() - 1..] } else { "" }
+        )
+    }
+
+    /// The text with each identifier named in `renames` replaced by the name it maps to, all at
+    /// once: `T?` with `T` to `E` is `E?`.
+    pub fn renamed(text: &str, renames: &[(String, String)]) -> String {
+        let mut out = String::new();
+        let mut word = String::new();
+        let flush = |word: &mut String, out: &mut String| {
+            let to = renames.iter().find(|(from, _)| from == word);
+            out.push_str(to.map_or(word.as_str(), |(_, to)| to.as_str()));
+            word.clear();
+        };
+        for c in text.chars() {
+            if c.is_alphanumeric() || c == '_' || c == '$' {
+                word.push(c);
+            } else {
+                flush(&mut word, &mut out);
+                out.push(c);
+            }
+        }
+        flush(&mut word, &mut out);
+        out
+    }
+
     /// A record type, written with a leading parenthesis.
     pub(crate) fn is_record(text: &str) -> bool {
         text.trim_start().starts_with('(')
