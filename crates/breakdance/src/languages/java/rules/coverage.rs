@@ -1,6 +1,7 @@
 //! The Java reading of the complete comparison: how a removed member is told apart from one the
 //! class still inherits, the way the named member rules tell them apart.
 
+use super::class_final_added::ClassFinalAdded;
 use super::facts::compat;
 use super::facts::inheritance::Inheritance;
 use super::facts::member::Member;
@@ -47,6 +48,11 @@ impl Java {
 }
 
 impl Java {
+    /// Whether the modifier word changes no signature a caller can see: `transient` or `volatile`.
+    fn serialization_or_memory_only(word: &str) -> bool {
+        matches!(word, "transient" | "volatile")
+    }
+
     /// Whether the type change is the one of a record component that has an accessor: the
     /// accessor's own result change says it, so the property does not say it again.
     fn component_type(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
@@ -86,8 +92,9 @@ impl Coverage for Java {
             .collect()
     }
 
-    /// `transient` only changes how instances are serialized, never how callers compile or link,
-    /// so adding or removing it is safe. A type parameter list that goes from none to some is safe
+    /// `transient` only changes how instances are serialized, and `volatile` only how the field is
+    /// read and written across threads; neither changes how callers compile or link (the JLS lists
+    /// no compatibility rule for either), so adding or removing them is safe. A type parameter list that goes from none to some is safe
     /// too: the erasure is unchanged and existing raw uses still compile, with a warning. An
     /// abstract method that becomes `default` keeps every implementer compiling, and an array
     /// parameter that becomes varargs of the same type is safe for the same reason. The value of a
@@ -96,7 +103,8 @@ impl Coverage for Java {
     fn safe(field: &FieldChange, pair: SymbolPair<'_>) -> bool {
         match field.field() {
             Field::ModifierAdded | Field::ModifierRemoved
-                if field.before() == "transient" || field.after() == "transient" =>
+                if Self::serialization_or_memory_only(field.before())
+                    || Self::serialization_or_memory_only(field.after()) =>
             {
                 true
             }
@@ -130,7 +138,19 @@ impl Coverage for Java {
     /// supertypes, as TYPE_SUPERTYPE_REMOVED judges it.
     fn safe_in(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
         match field.field() {
-            Field::SupertypeRemoved => !TypeSupertypeRemoved::drops_a_supertype(change, pair.old),
+            Field::SupertypeRemoved => {
+                !TypeSupertypeRemoved::drops_a_supertype(change, pair.old)
+                    && !compat::supertype_arguments_changed(change, pair, field.before())
+            }
+            // A class that no code outside it can extend, since the page documents no public or
+            // protected constructor, loses nothing when it becomes final.
+            Field::ModifierAdded
+                if field.after() == "final"
+                    && pair.old.is_kind(SymbolKind::Class)
+                    && !ClassFinalAdded::extensible(change, pair.old) =>
+            {
+                true
+            }
             Field::TypeParams if compat::generics_loosened(change, pair) => true,
             Field::Type | Field::ParamType(_) => {
                 compat::same_type(change, pair, field.before(), field.after())
