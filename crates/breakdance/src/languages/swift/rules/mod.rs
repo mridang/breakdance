@@ -37,6 +37,7 @@ mod property_readonly_added;
 mod protocol_class_constraint_changed;
 mod protocol_requirement_added;
 mod protocol_setter_added;
+mod protocol_supertype_added;
 mod return_type_changed;
 mod type_supertype_removed;
 
@@ -73,6 +74,7 @@ use property_readonly_added::PropertyReadonlyAdded;
 use protocol_class_constraint_changed::ProtocolClassConstraintChanged;
 use protocol_requirement_added::ProtocolRequirementAdded;
 use protocol_setter_added::ProtocolSetterAdded;
+use protocol_supertype_added::ProtocolSupertypeAdded;
 use return_type_changed::ReturnTypeChanged;
 use type_supertype_removed::TypeSupertypeRemoved;
 
@@ -89,6 +91,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(CallableAsyncRemoved),
         Box::new(ParameterRequiredChanged),
         Box::new(TypeSupertypeRemoved),
+        Box::new(ProtocolSupertypeAdded),
         Box::new(EnumCaseAdded),
         Box::new(ClassFinalAdded),
         Box::new(MemberFinalAdded),
