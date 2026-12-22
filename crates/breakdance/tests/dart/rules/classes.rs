@@ -2,7 +2,7 @@
 
 use super::*;
 use breakdance::ir::rule::Severity;
-use breakdance::model::{Kind, Snapshot};
+use breakdance::model::{Kind, Snapshot, Symbol};
 
 #[test]
 fn a_class_that_becomes_abstract_is_became_abstract() {
@@ -229,4 +229,71 @@ fn a_mixin_page_that_gains_a_superclass_constraint_is_reported_once() {
     assert_eq!(found[0].rule, "MIXIN_CONSTRAINT_ADDED");
     let dropped = checked(&mixin_page(Some("Object")), &mixin_page(None));
     assert!(dropped.iter().all(|f| f.rule != "MIXIN_CONSTRAINT_ADDED"));
+}
+
+fn ctor(owner: &str, name: &str, words: &[&str]) -> Symbol {
+    let mut c = public(Symbol::new(
+        format!("pkg.{owner}.{name}"),
+        Kind::Constructor,
+        name,
+    ));
+    c.parent = Some(format!("pkg.{owner}"));
+    with_modifiers(c, words)
+}
+
+fn rows(findings: &[Finding]) -> Vec<(&str, &str)> {
+    findings
+        .iter()
+        .map(|f| (f.rule, f.symbol.as_str()))
+        .collect()
+}
+
+#[test]
+fn a_class_that_becomes_sealed_is_one_row_and_not_its_hidden_constructors() {
+    let old = snapshot(vec![class("C"), ctor("C", "new", &[])]);
+    let new = snapshot(vec![with_modifiers(class("C"), &["sealed"])]);
+    assert_eq!(rows(&checked(&old, &new)), [("API_CHANGED", "pkg.C")]);
+}
+
+#[test]
+fn a_factory_removed_as_the_class_becomes_sealed_is_still_reported() {
+    let old = snapshot(vec![class("C"), ctor("C", "make", &["factory"])]);
+    let new = snapshot(vec![with_modifiers(class("C"), &["sealed"])]);
+    assert_eq!(
+        rows(&checked(&old, &new)),
+        [
+            ("OBJECT_DECLARATION_REMOVED", "pkg.C.make"),
+            ("API_CHANGED", "pkg.C"),
+        ]
+    );
+}
+
+#[test]
+fn a_constructor_removed_from_a_class_that_was_already_sealed_is_reported() {
+    let sealed = with_modifiers(class("C"), &["sealed"]);
+    let old = snapshot(vec![sealed.clone(), ctor("C", "named", &[])]);
+    let new = snapshot(vec![sealed]);
+    assert_eq!(
+        rows(&checked(&old, &new)),
+        [("OBJECT_DECLARATION_REMOVED", "pkg.C.named")]
+    );
+}
+
+#[test]
+fn a_mixin_that_loses_a_constraint_is_not_reported() {
+    for (before, after) in [(&["A"][..], &[][..]), (&["A", "B"], &["A"])] {
+        let old = snapshot(vec![mixin("M", before), class("A"), class("B")]);
+        let new = snapshot(vec![mixin("M", after), class("A"), class("B")]);
+        assert_eq!(rows(&checked(&old, &new)), [], "{before:?} to {after:?}");
+    }
+}
+
+#[test]
+fn a_mixin_that_swaps_its_constraint_is_only_the_added_constraint() {
+    let old = snapshot(vec![mixin("M", &["A"]), class("A"), class("B")]);
+    let new = snapshot(vec![mixin("M", &["B"]), class("A"), class("B")]);
+    assert_eq!(
+        rows(&checked(&old, &new)),
+        [("MIXIN_CONSTRAINT_ADDED", "pkg.M")]
+    );
 }

@@ -181,6 +181,27 @@ impl<'a> DartChange<'a> {
         })
     }
 
+    /// Whether losing the `on` type `old` leaves every use working. A mixin that drops a
+    /// constraint asks less of the classes that apply it, and an extension may only widen.
+    pub(crate) fn on_relaxed(pair: SymbolPair<'_>, old: &str, hierarchy: &Hierarchy) -> bool {
+        pair.old.is_kind(SymbolKind::Mixin) || Self::on_kept(pair, old, hierarchy)
+    }
+
+    /// Whether a removed symbol is a generative constructor of a class that became sealed. A
+    /// sealed class cannot be constructed from outside, so the row that reports the `sealed`
+    /// modifier already accounts for it. A factory stays callable, so losing one is its own row.
+    pub(crate) fn sealed_away(change: &Change, symbol: &Symbol) -> bool {
+        symbol.is_kind(SymbolKind::Constructor)
+            && !symbol.has_modifier("factory")
+            && change.base().parent_of(symbol).is_some_and(|old| {
+                !old.has_modifier("sealed")
+                    && change
+                        .head()
+                        .get(old.qualified())
+                        .is_some_and(|new| new.has_modifier("sealed"))
+            })
+    }
+
     /// Whether a type the new symbol is `on` is already required by the old one: the old symbol
     /// was on the same text, or on a type that is a subtype of it, so every use of the old symbol
     /// already satisfies it.

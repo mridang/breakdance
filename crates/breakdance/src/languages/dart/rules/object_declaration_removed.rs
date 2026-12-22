@@ -10,7 +10,8 @@ use super::prelude::*;
 /// leaves the inherited member in place. An enum's constructors are exempt, because an enum
 /// cannot be constructed outside its library. A member of a removed declaration is told by the
 /// declaration's own finding. A member that a supertype of the class now provides, such as a
-/// mixin the class applies, is exempt, because callers keep working.
+/// mixin the class applies, is exempt, because callers keep working. So is a generative
+/// constructor of a class that became sealed, which the row for `sealed` accounts for.
 pub struct ObjectDeclarationRemoved;
 
 impl ObjectDeclarationRemoved {
@@ -45,6 +46,7 @@ impl Compare for ObjectDeclarationRemoved {
                 && !Self::OBJECT_MEMBERS.contains(&s.name())
                 && !enum_ctor
                 && !DartChange::provided_by_supertype(change, s)
+                && !DartChange::sealed_away(change, s)
         });
         Hit::distinct(removed.map(Hit::at).collect())
     }
