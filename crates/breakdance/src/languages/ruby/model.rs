@@ -16,6 +16,10 @@ pub(crate) struct Namespace {
     name: String,
     /// The superclass the page names, for a class.
     superclass: Option<String>,
+    /// The modules the sidebar lists as included, as written.
+    includes: Vec<String>,
+    /// The modules the sidebar lists as extended, as written.
+    extends: Vec<String>,
     /// The content element, with its docstring, tags, summary, constants, terms and blocks.
     content: Member,
 }
@@ -29,6 +33,8 @@ impl Namespace {
             kind,
             name,
             superclass: superclass.map(String::from),
+            includes: page.own.list("includes").to_vec(),
+            extends: page.own.list("extends").to_vec(),
             content: page.members.into_iter().next()?,
         })
     }
@@ -147,12 +153,19 @@ impl Namespace {
             .collect()
     }
 
-    /// The modules listed under `label`, such as `Includes:` or `Extends:`.
+    /// The modules listed under `label`, such as `Includes:` or `Extends:`: the names of a
+    /// definition term in the page's content (YARD), then the ones a sidebar list gives (RDoc).
     pub(crate) fn mixins(&self, label: &str) -> Vec<&str> {
+        let sidebar: &[String] = match label {
+            "Includes:" => &self.includes,
+            "Extends:" => &self.extends,
+            _ => &[],
+        };
         self.definition(label, "names")
             .unwrap_or("")
             .split(',')
             .map(str::trim)
+            .chain(sidebar.iter().map(|name| name.trim()))
             .filter(|name| !name.is_empty())
             .collect()
     }

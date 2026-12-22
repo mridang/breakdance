@@ -102,14 +102,30 @@ fn an_attribute_badge_gives_its_access_and_a_writer_its_equals() {
     assert_eq!(readonly[0].1, "name");
 }
 
-/// The included modules are read from the sidebar, as the names of its linked modules.
+/// A page with its sidebar module lists, as RDoc's Aliki theme writes them outside `main`.
+fn page_with_sidebar(lists: &str) -> String {
+    page("").replace("</aside>", &format!("{lists}</aside>"))
+}
+
+/// The included modules are read from the sidebar, as the names of its linked or unlinked modules.
 #[test]
 fn included_modules_are_read_from_the_sidebar() {
-    let ns = namespace(&page(
+    let ns = namespace(&page_with_sidebar(
         "<div id=\"includes-section\"><ul><li><a class=\"include\">Demo::Mix</a></li>\
-         <li><a class=\"include\">Demo::Util</a></li></ul></div>",
+         <li><span class=\"include\">Comparable</span></li></ul></div>",
     ));
-    assert_eq!(ns.mixins("Includes:"), vec!["Demo::Mix", "Demo::Util"]);
+    assert_eq!(ns.mixins("Includes:"), vec!["Demo::Mix", "Comparable"]);
+    assert!(ns.mixins("Extends:").is_empty());
+}
+
+/// The extended modules are read from the sidebar's `Extended With Modules` list.
+#[test]
+fn extended_modules_are_read_from_the_sidebar() {
+    let ns = namespace(&page_with_sidebar(
+        "<div id=\"extends-section\"><ul><li><a class=\"extend\">Demo::Tools</a></li></ul></div>",
+    ));
+    assert_eq!(ns.mixins("Extends:"), vec!["Demo::Tools"]);
+    assert!(ns.mixins("Includes:").is_empty());
 }
 
 /// A method block that names its source file and line, as RDoc's source toggle does.

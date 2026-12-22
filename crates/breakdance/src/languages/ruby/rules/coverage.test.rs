@@ -128,3 +128,59 @@ fn losing_a_superclass_that_the_new_one_does_not_inherit_from_is_not_safe() {
     assert!(!losing_is_safe("RuntimeError", "StandardError"));
     assert!(!losing_is_safe("StandardError", "Other"));
 }
+
+/// A method with one parameter of the given kind and optionality.
+fn method_taking(kind: &str, name: &str, optional: bool) -> Symbol {
+    let param = crate::ir::rules::core::param::Param::new(0, name.into(), None).with_passing(
+        optional,
+        kind.into(),
+        None,
+    );
+    let shape = Shape::new(BTreeSet::new(), Vec::new(), Vec::new(), BTreeMap::new());
+    let mut row = SymbolRow {
+        id: 1,
+        qualified: "C#m".into(),
+        name: "m".into(),
+        kind: Some("Method".into()),
+        source_kind: "Method".into(),
+        visibility: Some("public".into()),
+        internal: false,
+        deprecated: false,
+        parent_id: None,
+        parent_name: Some("C".into()),
+        value: None,
+        type_text: None,
+        file: None,
+        line: None,
+    };
+    row.id = 1;
+    Symbol::new(row, None, false, vec![param]).with_shape(shape)
+}
+
+/// Whether the Ruby coverage counts a parameter changing from `before` to `after` as safe.
+fn passing_is_safe(before: &str, after: &str) -> bool {
+    let old = method_taking(before, "a", false);
+    let new = method_taking(after, "args", true);
+    let change = Change::of(side(vec![]), side(vec![]));
+    let field = FieldChange::new(Field::ParamPassing(0), before, after);
+    Ruby::safe_in(
+        &field,
+        SymbolPair {
+            old: &old,
+            new: &new,
+        },
+        &change,
+    )
+}
+
+#[test]
+fn a_parameter_replaced_by_a_catch_all_that_accepts_it_is_safe() {
+    assert!(passing_is_safe("positional", "variadic"));
+    assert!(passing_is_safe("keyword_only", "keyword_variadic"));
+}
+
+#[test]
+fn a_parameter_replaced_by_a_catch_all_that_rejects_it_is_not_safe() {
+    assert!(!passing_is_safe("positional", "keyword_variadic"));
+    assert!(!passing_is_safe("keyword_only", "variadic"));
+}
