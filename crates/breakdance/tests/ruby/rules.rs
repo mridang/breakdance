@@ -8,6 +8,7 @@ mod internal_marked;
 mod member_static_added;
 mod method_now_abstract;
 mod mixin_removed;
+mod named_parameter_renamed;
 mod object_declaration_removed;
 mod object_kind_changed;
 mod object_visibility_narrowed;

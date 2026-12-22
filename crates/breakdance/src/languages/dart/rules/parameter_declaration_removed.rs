@@ -20,12 +20,17 @@ impl Compare for ParameterDeclarationRemoved {
 
     fn hits(change: &Change) -> Vec<Hit> {
         DartChange::of(change).facts_of(|pair| {
+            let renamed = pair.renamed_keywords();
             pair.old
                 .params()
                 .iter()
                 .filter(|p| {
                     pair.new.param_named(p.name()).is_none()
-                        && pair.new.parameter_at(p.position()).is_none()
+                        && if p.is_named() {
+                            renamed.iter().all(|(old, _)| old.name() != p.name())
+                        } else {
+                            pair.new.parameter_at(p.position()).is_none()
+                        }
                 })
                 .map(|p| Hit::about(pair.new, p.name().to_string()).parameter(p.name()))
                 .collect::<Vec<_>>()
