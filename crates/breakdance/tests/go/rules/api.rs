@@ -22,7 +22,7 @@ fn the_rules_are_the_apidiff_breakages_in_order() {
             "RETURN_TYPE_CHANGED",
             "TYPE_INTERFACE_REMOVED",
             "INTERFACE_METHOD_ADDED",
-            "STRUCT_FIELD_ADDED",
+            "STRUCT_UNKEYED_FIELD_ADDED",
             "STRUCT_NOT_COMPARABLE",
             "STRUCT_TAG_NAME_CHANGED",
             "PROMOTED_FIELD_AMBIGUOUS",
@@ -151,7 +151,8 @@ fn struct_page(fields: &str) -> String {
 }
 
 /// A struct whose fields are all exported gains an exported field, so a literal that lists the
-/// fields by position no longer compiles. It is breaking.
+/// fields by position no longer compiles. The Go 1 promise excludes unkeyed literals, so it is
+/// for review.
 #[test]
 fn an_exported_field_added_to_a_struct_of_exported_fields_is_flagged() {
     let old = struct_page(
@@ -163,8 +164,8 @@ fn an_exported_field_added_to_a_struct_of_exported_fields_is_flagged() {
     );
     let findings = html_findings(&[&old], &[&new]);
     assert!(
-        findings.iter().any(|f| f.rule == "STRUCT_FIELD_ADDED"
-            && f.severity == Severity::Breaking
+        findings.iter().any(|f| f.rule == "STRUCT_UNKEYED_FIELD_ADDED"
+            && f.severity == Severity::Review
             && f.message == "example.com/apidiff_struct.Item has a new field Score. Code that matches or builds every member fails."),
         "{findings:?}"
     );
@@ -188,7 +189,9 @@ fn an_exported_field_added_to_a_struct_that_cannot_be_built_by_position_is_not_f
     for (old, new) in [(&unexported, &unexported_new), (&empty, &empty_new)] {
         let findings = html_findings(&[old], &[new]);
         assert!(
-            findings.iter().all(|f| f.rule != "STRUCT_FIELD_ADDED"),
+            findings
+                .iter()
+                .all(|f| f.rule != "STRUCT_UNKEYED_FIELD_ADDED"),
             "{findings:?}"
         );
     }
@@ -370,7 +373,7 @@ fn an_added_exported_field_reports_the_struct_as_owner_and_the_field_as_member()
     let findings = html_findings(&[&old], &[&new]);
     let facts = &findings
         .iter()
-        .find(|f| f.rule == "STRUCT_FIELD_ADDED")
+        .find(|f| f.rule == "STRUCT_UNKEYED_FIELD_ADDED")
         .unwrap()
         .facts;
     assert_eq!(facts.code, Code::MemberAdded);
