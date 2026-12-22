@@ -1,5 +1,6 @@
 //! The MEMBER_TYPE_CHANGED rule: a public Go symbol that is not callable changed its declared type.
 
+use super::type_params;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::compare::Compare;
@@ -19,7 +20,8 @@ use crate::ir::taxonomy::Code;
 ///
 /// It breaks users because values of the old type no longer assign to or compare with the new one.
 ///
-/// Exceptions: a variable whose type is not written and cannot be read from its value, such as
+/// Exceptions: a type that differs only in the names of the type parameters of its type is the
+/// same type, a variable whose type is not written and cannot be read from its value, such as
 /// `var V = New()`, has no type the pages show, so a change to or from it is not reported;
 /// callables are left to the parameter and return rules, and symbols whose source kind
 /// changed are left to OBJECT_KIND_CHANGED.
@@ -42,7 +44,12 @@ impl Compare for MemberTypeChanged {
                 pair.same_source_kind()
                     && !pair.old.has_signature()
                     && !pair.new.has_signature()
-                    && (pair.type_changed() && !unknown_variable_type(*pair)
+                    && (pair.type_changed()
+                        && !unknown_variable_type(*pair)
+                        && !type_params::same(
+                            (change.old(), pair.old, pair.old.written_type()),
+                            (change.new(), pair.new, pair.new.written_type()),
+                        )
                         || pair.alias_became_defined())
             })
             .map(|pair| {

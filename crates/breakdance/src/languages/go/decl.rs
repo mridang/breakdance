@@ -2,6 +2,7 @@
 //! parameters, parameters and results; a named type with its shape; and the names a constant or
 //! variable declaration gives. Type text is kept as written, to be qualified by `types`.
 
+use super::fold;
 use crate::base::html::{Brackets, collapse_whitespace};
 use std::iter::once;
 
@@ -574,7 +575,8 @@ impl ValueDecl {
 
     /// The values one line of a declaration gives. A constant spec without an expression repeats
     /// the type and expression of the last spec that had one, as Go does, and `iota` in the
-    /// expression is replaced by the spec's index in its group.
+    /// expression is replaced by the spec's index in its group. An integer expression is read as
+    /// its value, since the compiler evaluates it: `2 * 3` and `6` are the same constant.
     fn line(
         kind: &'static str,
         index: usize,
@@ -594,7 +596,10 @@ impl ValueDecl {
             *repeated = Some((ty.clone(), value.clone()));
         }
         let value = match kind {
-            "const" => Self::with_iota(&value, index),
+            "const" => {
+                let value = Self::with_iota(&value, index);
+                fold::integer(&value).unwrap_or(value)
+            }
             _ => value,
         };
         names

@@ -9,6 +9,8 @@ mod blocks;
 mod convert;
 /// Declaration text read into functions, named types and values.
 mod decl;
+/// The value of an integer constant expression.
+mod fold;
 /// The Go package model every generator's reader fills, and the source-link reads it needs.
 mod model;
 /// The parser entry points: the Go language parser, the generator detection and the HTML adapter.

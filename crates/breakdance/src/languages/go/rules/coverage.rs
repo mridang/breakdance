@@ -1,6 +1,7 @@
 //! The Go reading of the complete comparison: a change of alias, or of pointer receiver, that
 //! leaves every Go caller working is safe here, the way the named Go rules judge it.
 
+use super::type_params;
 use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::field::{Field, FieldChange};
 use crate::ir::rules::core::symbol::Symbol;
@@ -59,6 +60,22 @@ impl Coverage for Go {
                 | "STRUCT_TAG_NAME_CHANGED"
                 | "PROMOTED_FIELD_AMBIGUOUS"
         )
+    }
+
+    /// A rename of the type parameters leaves every caller working: the types and the type
+    /// parameters are the same once each name is replaced by its position.
+    fn safe_in(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
+        let (old, new) = ((change.old(), pair.old), (change.new(), pair.new));
+        let same = |before: &str, after: &str| {
+            type_params::same((old.0, old.1, before), (new.0, new.1, after))
+        };
+        let renamed = match field.field() {
+            Field::TypeParams => type_params::same_params(old, new),
+            Field::Type | Field::Returns => same(field.before(), field.after()),
+            Field::ParamType(_) => same(field.before(), field.after()),
+            _ => false,
+        };
+        renamed || Self::safe(field, pair)
     }
 
     /// A defined type that becomes an alias of the type it was defined from keeps every caller
