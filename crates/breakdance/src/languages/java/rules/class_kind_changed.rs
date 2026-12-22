@@ -2,10 +2,12 @@
 
 use super::prelude::*;
 
-/// Catches a public type whose kind changes between class, interface, enum and annotation type.
+/// Catches a public type whose kind changes between class, interface, enum, record and annotation type.
 /// Example: `public class Shape {}` becomes `public interface Shape {}`.
 /// It breaks users because code that extends, implements or instantiates the type no longer
 /// compiles.
+/// The members the new kind implies or drops, such as a constructor, `values()` or an enum
+/// constant, and the `final` a record implies, are not reported again.
 /// Exceptions: a type that keeps its kind, and a type missing from the new side, which
 /// OBJECT_DECLARATION_REMOVED reports.
 pub struct ClassKindChanged;
@@ -21,12 +23,9 @@ impl Compare for ClassKindChanged {
 
     fn hits(change: &Change) -> Vec<Hit> {
         let pairs = change.public_pairs().into_iter();
-        let found = pairs.filter(|pair| {
-            let (old, new) = (pair.old, pair.new);
-            old.is_type() && new.is_type() && !old.shares_kind(new, &TYPES)
-        });
+        let found = pairs.filter(|pair| pair.old.changed_kind(pair.new));
         fill_pairs(found.collect(), |hit, pair| {
-            hit.change(pair.old.source_kind(), pair.new.source_kind())
+            hit.change(pair.old.declared_kind(), pair.new.declared_kind())
         })
     }
 }

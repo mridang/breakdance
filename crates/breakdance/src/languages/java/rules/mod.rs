@@ -67,6 +67,8 @@ pub mod method_throws_added;
 pub mod method_throws_removed;
 /// The RETURN_TYPE_CHANGED breakage rule.
 pub mod return_type_changed;
+/// The RETURN_TYPE_NARROWED review rule.
+pub mod return_type_narrowed;
 /// The SUPERCLASS_FIELD_REMOVED breakage rule.
 pub mod superclass_field_removed;
 /// The SUPERCLASS_METHOD_REMOVED breakage rule.
@@ -108,6 +110,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(constant_value_removed::ConstantValueRemoved),
         Box::new(field_type_changed::FieldTypeChanged),
         Box::new(return_type_changed::ReturnTypeChanged),
+        Box::new(return_type_narrowed::ReturnTypeNarrowed),
         Box::new(interface_method_added::InterfaceMethodAdded),
         Box::new(annotation_element_added::AnnotationElementAdded),
         Box::new(annotation_element_default_removed::AnnotationElementDefaultRemoved),

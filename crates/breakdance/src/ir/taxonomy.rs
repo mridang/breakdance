@@ -448,6 +448,9 @@ impl Facts {
             Code::ParameterPassingChanged if self.parameter.is_none() => {
                 "The parameters of the {kind} {name} are now passed as {after}, not {before}. Calls written for the old form can fail."
             }
+            Code::ReturnTypeChanged if self.impact == Impact::Behavior => {
+                "The {kind} {name} now returns {after}, not {before}. If {after} is a subtype of {before}, only code compiled against the old method fails. Review it."
+            }
             Code::ReturnTypeChanged if self.before.as_deref().is_some_and(is_nothing) => {
                 "The {kind} {name} now returns {after}, and returned nothing before. Code that calls it can fail."
             }

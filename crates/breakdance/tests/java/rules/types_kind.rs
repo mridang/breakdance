@@ -6,6 +6,7 @@ use breakdance::ir::taxonomy::Code;
 use breakdance::languages::java::rules::class_abstract_added::ClassAbstractAdded;
 use breakdance::languages::java::rules::class_final_added::ClassFinalAdded;
 use breakdance::languages::java::rules::class_kind_changed::ClassKindChanged;
+use breakdance::model::Snapshot;
 
 #[test]
 fn a_type_that_changes_kind_is_reported_once() {
@@ -88,4 +89,78 @@ fn a_finding_carries_the_package_and_namespace_of_its_symbol() {
     let facts = &found[0].facts;
     assert_eq!(facts.package.as_deref(), Some("com.acme"));
     assert_eq!(facts.namespace.as_deref(), Some("com.acme"));
+}
+
+/// A public type `p.K` of the given kind, with a constructor and, for an enum, its members.
+fn kinded(kind: &str, java_kind: Option<&str>, members: &[(&str, &str)]) -> Snapshot {
+    let mut container = sym("p.K", kind, "public", None, &[]);
+    if let Some(word) = java_kind {
+        container["ext"] = serde_json::json!({ "java_kind": word });
+    }
+    let mut out = vec![container];
+    out.extend(
+        members
+            .iter()
+            .map(|(id, kind)| sym(&format!("p.K{id}"), kind, "public", Some("p.K"), &[])),
+    );
+    snapshot(out)
+}
+
+#[test]
+fn a_class_that_becomes_an_interface_or_an_enum_is_reported_once_without_its_constructor() {
+    let class = kinded("class", None, &[("#<init>()", "constructor")]);
+    for kind in ["interface", "enum"] {
+        let new = kinded(kind, None, &[]);
+        assert_eq!(
+            run_all(&class, &new),
+            [("CLASS_KIND_CHANGED".to_string(), "p.K".to_string())],
+            "{kind}"
+        );
+    }
+}
+
+#[test]
+fn an_enum_that_becomes_a_class_is_reported_once_without_its_generated_members() {
+    let members = [
+        ("#values()", "method"),
+        ("#valueOf(java.lang.String)", "method"),
+        ("#A", "enum_case"),
+    ];
+    let old = kinded("enum", None, &members);
+    let new = kinded("class", None, &[]);
+    assert_eq!(
+        run_all(&old, &new),
+        [("CLASS_KIND_CHANGED".to_string(), "p.K".to_string())]
+    );
+}
+
+#[test]
+fn a_class_that_becomes_a_record_is_reported_as_a_kind_change_without_its_final_or_constructor() {
+    let old = kinded("class", Some("class"), &[("#<init>()", "constructor")]);
+    let mut new = kinded("class", Some("record"), &[("#<init>(int)", "constructor")]);
+    new.symbols[0].modifiers.push("final".into());
+    let found = run(&ClassKindChanged, &old, &new);
+    assert_eq!(reported(&found), ["p.K"]);
+    let facts = &found[0].facts;
+    assert_eq!(facts.before.as_deref(), Some("class"));
+    assert_eq!(facts.after.as_deref(), Some("record"));
+    assert_eq!(
+        run_all(&old, &new),
+        [("CLASS_KIND_CHANGED".to_string(), "p.K".to_string())]
+    );
+}
+
+#[test]
+fn a_class_that_keeps_its_kind_still_reports_a_removed_constructor_and_a_gained_final() {
+    let old = kinded("class", Some("class"), &[("#<init>()", "constructor")]);
+    let mut new = kinded("class", Some("class"), &[]);
+    new.symbols[0].modifiers.push("final".into());
+    let rows: Vec<String> = run_all(&old, &new)
+        .into_iter()
+        .map(|(rule, _)| rule)
+        .collect();
+    assert_eq!(
+        rows,
+        ["CLASS_FINAL_ADDED", "CONSTRUCTOR_DECLARATION_REMOVED"]
+    );
 }
