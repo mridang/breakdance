@@ -234,10 +234,17 @@ fn described(field: &FieldChange, pair: SymbolPair<'_>) -> Hit {
         Field::ModifierRemoved => hit
             .code(Code::ModifierRemoved)
             .modifier(spelled(field.before())),
-        Field::SupertypeAdded => hit.code(Code::ParentAdded).after(after),
-        Field::SupertypeRemoved => hit.code(Code::ParentRemoved).before(before),
+        Field::SupertypeAdded => hit.code(Code::ParentAdded).after(parent(&after)),
+        Field::SupertypeRemoved => hit.code(Code::ParentRemoved).before(parent(&before)),
         Field::TypeParams => hit.code(Code::TypeGenericsChanged).change(before, after),
     }
+}
+
+/// The name of a parent from its `relation name` text, since the sentence says the relation.
+fn parent(text: &str) -> String {
+    text.split_once(' ')
+        .map_or(text, |(_, name)| name)
+        .to_string()
 }
 
 /// The modifier word as the taxonomy spells it.

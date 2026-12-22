@@ -53,7 +53,7 @@ fn an_alias_that_becomes_a_defined_type_is_flagged_even_with_the_same_type() {
     assert_eq!(findings.len(), 1);
     assert_eq!(
         findings[0].message,
-        "The type of the type_alias U changed from alias of int to defined type int. Code that expects alias of int fails."
+        "The type of the type alias U changed from alias of int to defined type int. Code that expects alias of int fails."
     );
 }
 
@@ -64,10 +64,10 @@ fn an_alias_that_stays_an_alias_is_not_a_type_change() {
     assert!(run("MEMBER_TYPE_CHANGED", &old, &new).is_empty());
 }
 
-/// A function that becomes a variable holding a function of the same signature keeps every call
-/// working, so it is not flagged.
+/// A function that becomes a variable holding a function of the same signature can still be
+/// called, but any package can now assign to it, so it is a kind change.
 #[test]
-fn a_function_that_becomes_a_variable_of_the_same_signature_is_not_flagged() {
+fn a_function_that_becomes_a_variable_of_the_same_signature_is_flagged() {
     let old = package_page(
         "example.com/apidiff_funcvar",
         r##"<h3 id="Hello" data-kind="function"><span>func Hello</span></h3>
@@ -80,7 +80,12 @@ fn a_function_that_becomes_a_variable_of_the_same_signature_is_not_flagged() {
 }</span></pre></div></section>"##,
     );
     let findings = html_findings(&[&old], &[&new]);
-    assert!(findings.is_empty(), "{findings:?}");
+    assert!(
+        findings
+            .iter()
+            .any(|f| f.rule == "OBJECT_KIND_CHANGED" && f.message.contains("variable")),
+        "{findings:?}"
+    );
 }
 
 /// A function that becomes a variable with a different result type still breaks its callers.

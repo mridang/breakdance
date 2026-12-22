@@ -18,7 +18,7 @@ fn an_enum_member_with_a_different_number_is_one_finding() {
     assert_eq!(findings[0].symbol, "pkg.Color.RED");
     assert_eq!(
         findings[0].message,
-        "The value of the enum_case RED changed from 1 to 2. Programs behave differently."
+        "The value of the enum member RED changed from 1 to 2. Programs behave differently."
     );
 }
 

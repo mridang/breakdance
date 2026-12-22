@@ -251,3 +251,49 @@ fn a_symbol_named_like_its_kind_is_named_once() {
             .starts_with("The parameter _options of the constructor changed from Options to")
     );
 }
+
+#[test]
+fn every_kind_reads_as_words_in_every_language_and_code() {
+    let languages = [
+        "dart",
+        "dotnet",
+        "go",
+        "java",
+        "php",
+        "python",
+        "ruby",
+        "rust",
+        "swift",
+        "typescript",
+    ];
+    for kind in crate::model::Kind::ALL {
+        let raw = crate::ir::load::model_word(&kind);
+        for language in languages {
+            let word = kind_word(language, &raw);
+            assert!(!word.contains('_') && !word.is_empty(), "{language} {raw}");
+            for &code in Code::ALL {
+                let mut facts = Facts::new(code, word.clone(), "Run");
+                facts.owner = Some("Job".into());
+                facts.parameter = Some("p".into());
+                facts.modifier = Some("final".into());
+                facts.before = Some("Before".into());
+                facts.after = Some("After".into());
+                let sentence = facts.sentence();
+                assert!(!sentence.contains('_'), "{language} {raw}: {sentence}");
+                assert!(!sentence.contains("implements implements"), "{sentence}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_kind_with_an_underscore_is_said_in_words() {
+    let facts = Facts::new(Code::TypeChanged, "type_alias", "Id");
+    assert!(
+        facts
+            .sentence()
+            .starts_with("The type of the type alias Id")
+    );
+    assert_eq!(kind_word("rust", "enum_case"), "variant");
+    assert_eq!(kind_word("rust", "type_alias"), "type alias");
+}

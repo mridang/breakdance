@@ -31,6 +31,35 @@ pub enum Kind {
     Other,
 }
 
+impl Kind {
+    /// Every kind, so a check can cover them all.
+    pub const ALL: [Kind; 23] = [
+        Kind::Package,
+        Kind::Class,
+        Kind::Interface,
+        Kind::Trait,
+        Kind::Struct,
+        Kind::Enum,
+        Kind::EnumCase,
+        Kind::Union,
+        Kind::Protocol,
+        Kind::Mixin,
+        Kind::Extension,
+        Kind::TypeAlias,
+        Kind::Function,
+        Kind::Method,
+        Kind::Constructor,
+        Kind::Property,
+        Kind::Field,
+        Kind::Constant,
+        Kind::Variable,
+        Kind::Event,
+        Kind::Macro,
+        Kind::Annotation,
+        Kind::Other,
+    ];
+}
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
 #[serde(rename_all = "snake_case")]
 /// The visibility level a symbol declares.
