@@ -5,13 +5,13 @@ use super::prelude::*;
 
 /// CLASS_FINAL_ADDED catches a public class that gains `final`.
 ///
-/// Old: `open class Base`. New: `final class Base`. A subclass of `Base` in another module stops
+/// Old: `class Base`. New: `final class Base`. A subclass of `Base` in another module stops
 /// compiling.
 ///
-/// It breaks users because every subclass of the class is now rejected. Exceptions: only an `open`
-/// class can be subclassed outside its module, so a public class that was not `open` is not
-/// reported; a class that was already `final`, or that gains another modifier only, is not reported
-/// either.
+/// It breaks users because every subclass of the class is now rejected. DocC prints a class as
+/// `class` whether it is `open` or only `public`, so every class that gains `final` is reported.
+/// Exceptions: a class that was already `final`, or that gains another modifier only, is not
+/// reported.
 pub struct ClassFinalAdded;
 
 impl Compare for ClassFinalAdded {
@@ -25,10 +25,8 @@ impl Compare for ClassFinalAdded {
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.changed(|pair| {
-            (pair.new.is_kind(SymbolKind::Class)
-                && pair.old.is_open()
-                && pair.gained_modifier("final"))
-            .then(|| Hit::at(pair.new).modifier("final"))
+            (pair.new.is_kind(SymbolKind::Class) && pair.gained_modifier("final"))
+                .then(|| Hit::at(pair.new).modifier("final"))
         })
     }
 }

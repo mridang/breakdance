@@ -3,6 +3,8 @@
 //! what SwiftPM's diagnose counts. Each rule owns one breaking kind.
 
 mod argument_label_changed;
+mod associated_type_constraint_added;
+mod callable_throws_added;
 mod class_final_added;
 mod constant_value_changed;
 pub(crate) mod coverage;
@@ -10,6 +12,7 @@ mod discardable_result_removed;
 mod enum_case_added;
 mod facts;
 mod generic_constraint_added;
+mod initializer_made_failable;
 mod member_final_added;
 mod member_static_added;
 mod member_static_removed;
@@ -32,11 +35,14 @@ mod type_supertype_removed;
 
 use crate::ir::rule::Rule;
 use argument_label_changed::ArgumentLabelChanged;
+use associated_type_constraint_added::AssociatedTypeConstraintAdded;
+use callable_throws_added::CallableThrowsAdded;
 use class_final_added::ClassFinalAdded;
 use constant_value_changed::ConstantValueChanged;
 use discardable_result_removed::DiscardableResultRemoved;
 use enum_case_added::EnumCaseAdded;
 use generic_constraint_added::GenericConstraintAdded;
+use initializer_made_failable::InitializerMadeFailable;
 use member_final_added::MemberFinalAdded;
 use member_static_added::MemberStaticAdded;
 use member_static_removed::MemberStaticRemoved;
@@ -83,5 +89,8 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(ParameterReferenceChanged),
         Box::new(ArgumentLabelChanged),
         Box::new(DiscardableResultRemoved),
+        Box::new(CallableThrowsAdded),
+        Box::new(AssociatedTypeConstraintAdded),
+        Box::new(InitializerMadeFailable),
     ]
 }

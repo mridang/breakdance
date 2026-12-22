@@ -31,9 +31,35 @@ pub(crate) trait Member {
     /// Whether the callable is marked `@discardableResult`, so callers may drop its result.
     fn is_discardable(&self) -> bool;
 
+    /// The type the callable declares it throws: `any Error` for a plain `throws`, the written
+    /// type for typed throws. Nothing for a callable that does not throw, or only rethrows.
+    fn thrown(&self) -> Option<String>;
+
+    /// The `?` or `!` that makes an initializer failable.
+    fn failable(&self) -> Option<String>;
+
+    /// Whether the property or variable has a getter and no setter, so it cannot be assigned.
+    fn is_get_only(&self) -> bool;
+
+    /// Whether the symbol is an associated type of a protocol.
+    fn is_associated_type(&self) -> bool;
+
+    /// The types an associated type must conform to or inherit from, as written.
+    fn associated_bounds(&self) -> Vec<String>;
+
+    /// Whether a protocol extension gives the requirement a default implementation, so a type that
+    /// conforms need not write it.
+    fn has_default(&self) -> bool;
+
     /// Whether the member is one the type only inherits from a protocol, which DocC synthesizes a
     /// page for.
     fn is_synthesized(&self) -> bool;
+}
+
+/// The text the adapter recorded under an `ext` key.
+fn ext_text(symbol: &Symbol, key: &str) -> Option<String> {
+    let raw = symbol.shape().attribute(&format!("ext.{key}"))?;
+    serde_json::from_str(raw).ok()
 }
 
 impl Member for Symbol {
@@ -73,6 +99,32 @@ impl Member for Symbol {
 
     fn is_discardable(&self) -> bool {
         self.shape().attribute("ext.discardable_result") == Some("true")
+    }
+
+    fn thrown(&self) -> Option<String> {
+        ext_text(self, "throws")
+    }
+
+    fn failable(&self) -> Option<String> {
+        ext_text(self, "failable")
+    }
+
+    fn is_get_only(&self) -> bool {
+        self.shape().attribute("ext.get_only") == Some("true")
+    }
+
+    fn is_associated_type(&self) -> bool {
+        ext_text(self, "swift_kind").as_deref() == Some("swift.associatedtype")
+    }
+
+    fn associated_bounds(&self) -> Vec<String> {
+        let raw = self.shape().attribute("ext.bounds");
+        raw.and_then(|raw| serde_json::from_str(raw).ok())
+            .unwrap_or_default()
+    }
+
+    fn has_default(&self) -> bool {
+        self.shape().attribute("ext.has_default") == Some("true")
     }
 
     fn is_synthesized(&self) -> bool {

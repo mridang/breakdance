@@ -11,7 +11,11 @@ use super::prelude::*;
 ///
 /// It breaks users because every use that relied on the lost protocol no longer type-checks.
 /// Exceptions: a conformance that is gained is never reported, and a type that is not public on
-/// both sides is skipped.
+/// both sides is skipped. DocC lists the conformances a type gets from another one, so a lost
+/// conformance that a lost one implies is not reported again: losing `Actor` also loses
+/// `AnyActor`, `Sendable` and `SendableMetatype`, and losing `Sendable` loses `SendableMetatype`.
+/// `Copyable` and `Escapable` are inferred for every type, so they are not reported next to another
+/// lost conformance.
 pub struct TypeSupertypeRemoved;
 
 impl Compare for TypeSupertypeRemoved {
@@ -25,9 +29,40 @@ impl Compare for TypeSupertypeRemoved {
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.pair_hits(|pair| {
-            pair.lost_supertypes()
+            let lost = pair.lost_supertypes();
+            let stated: Vec<&str> = lost
+                .iter()
+                .copied()
+                .filter(|ty| !lost.iter().any(|other| implies(other, ty)))
+                .collect();
+            stated
                 .into_iter()
                 .map(move |ty| Hit::at(pair.new).before(ty).with("conformance", ty))
         })
     }
 }
+
+/// The name of a supertype without its module, as in `Sendable` for `Swift.Sendable`.
+fn bare(ty: &str) -> &str {
+    ty.rsplit('.').next().unwrap_or(ty)
+}
+
+/// Whether losing `lost` also loses `implied`: the standard library makes `Actor` imply `AnyActor`,
+/// `Sendable` and `SendableMetatype`, and the compiler infers `Copyable` and `Escapable`, which are
+/// implied by any other lost supertype.
+fn implies(lost: &str, implied: &str) -> bool {
+    let (lost, implied) = (bare(lost), bare(implied));
+    let by = match lost {
+        "Actor" => &["AnyActor", "Sendable", "SendableMetatype"][..],
+        "AnyActor" | "GlobalActor" | "Error" => &["Sendable", "SendableMetatype"],
+        "Sendable" => &["SendableMetatype"],
+        _ => &[],
+    };
+    let inferred = |name: &str| matches!(name, "Copyable" | "Escapable");
+    by.contains(&implied) || (inferred(implied) && !inferred(lost) && lost != implied)
+}
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "type_supertype_removed.test.rs"]
+mod tests;

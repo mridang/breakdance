@@ -10,6 +10,33 @@ use serde_json::{Value, json};
 use std::iter::repeat_n;
 use std::ops::ControlFlow::{Break, Continue};
 
+/// The attributes that do not change how a caller uses a declaration: availability, Objective-C
+/// and linkage hints, inlining and attributes that only guide the compiler.
+const COMPILER_ATTRIBUTES: &[&str] = &[
+    "available",
+    "backDeployed",
+    "discardableResult",
+    "dynamicCallable",
+    "dynamicMemberLookup",
+    "exclusivity",
+    "frozen",
+    "implementation",
+    "inline",
+    "inlinable",
+    "main",
+    "NSApplicationMain",
+    "nonobjc",
+    "objc",
+    "objcMembers",
+    "preconcurrency",
+    "retroactive",
+    "testable",
+    "UIApplicationMain",
+    "unsafe",
+    "usableFromInline",
+    "warn_unqualified_access",
+];
+
 /// A declaration: the kind of the symbol it declares and its tokens.
 pub(crate) struct Decl<'a> {
     /// The `swift.*` kind of the symbol.
@@ -47,6 +74,25 @@ impl<'a> Decl<'a> {
     pub(crate) fn annotations(&self) -> Vec<String> {
         let attributes = self.spellings("attribute").into_iter();
         attributes.map(String::from).collect()
+    }
+
+    /// The attributes written before the introducer that a caller can see: `@MainActor`, or the
+    /// property wrapper of a property. An attribute that only guides the compiler or the linker,
+    /// such as `@available` or `@inlinable`, is left out, and so is one with a leading underscore.
+    pub(crate) fn leading_attributes(&self) -> Vec<String> {
+        let before = &self.tokens[..self.intro().unwrap_or(0)];
+        let written = before.iter().filter(|t| t.kind == "attribute");
+        let names = written.map(|t| t.spelling.trim()).filter(|name| {
+            let bare = name.trim_start_matches('@');
+            !name.starts_with("@_") && !COMPILER_ATTRIBUTES.contains(&bare)
+        });
+        let mut seen: Vec<String> = Vec::new();
+        for name in names {
+            if !seen.iter().any(|s| s == name) {
+                seen.push(name.to_string());
+            }
+        }
+        seen
     }
 
     /// The index of the keyword that introduces the declaration, when one of its kind is there.
@@ -224,6 +270,50 @@ impl<'a> Decl<'a> {
     pub(crate) fn failable(&self) -> Option<char> {
         let first = self.rest()?.trim_start().chars().next();
         first.filter(|c| matches!(c, '?' | '!'))
+    }
+
+    /// The accessors a property or variable writes in its `{ ... }` block, such as `get` and `set`.
+    /// A stored property writes none.
+    fn accessors(&self) -> Vec<&str> {
+        let rest = self.rest().unwrap_or("");
+        let block = Types::BRACKETS
+            .find_top(rest, " {")
+            .map(|at| rest[at + 2..].trim().trim_end_matches('}'));
+        let words = block
+            .into_iter()
+            .flat_map(|b| b.split(|c: char| !c.is_alphanumeric()));
+        words.filter(|w| !w.is_empty()).collect()
+    }
+
+    /// Whether a property or variable writes an accessor block that has a getter and no setter,
+    /// such as `var count: Int { get }`.
+    pub(crate) fn is_get_only(&self) -> bool {
+        let accessors = self.accessors();
+        accessors.contains(&"get") && !accessors.contains(&"set")
+    }
+
+    /// The types an associated type must conform to or inherit from: the comma-separated list after
+    /// its `:`, without a default or a `where` clause.
+    pub(crate) fn associated_bounds(&self) -> Vec<String> {
+        let rest = self.rest().unwrap_or("");
+        let Some(at) = Types::BRACKETS.find_top(rest, " : ") else {
+            return Vec::new();
+        };
+        let bounds = rest[at + 3..].split(" where ").next().unwrap_or("");
+        let bounds = Types::BRACKETS
+            .find_top(bounds, " = ")
+            .map_or(bounds, |e| &bounds[..e]);
+        let parts = Types::BRACKETS.split_trimmed(bounds, ',', true);
+        parts
+            .iter()
+            .map(|b| collapse_whitespace(b))
+            .filter(|b| !b.is_empty())
+            .collect()
+    }
+
+    /// Whether an associated type writes a default: `associatedtype Item = Int`.
+    pub(crate) fn has_associated_default(&self) -> bool {
+        self.kind == "swift.associatedtype" && self.alias_type().is_some()
     }
 
     /// The raw value of an enum case: the text after its `=`.
@@ -413,6 +503,13 @@ impl Callable {
             Some(rest) => Self::unattributed(rest.split_once(' ').map_or("", |x| x.1).trim()),
             None => ty,
         }
+    }
+
+    /// The type a plain or typed `throws` writes: `any Error` for a bare `throws`. A `rethrows`
+    /// callable throws only what its closure throws, so it has none.
+    pub(crate) fn thrown_type(&self) -> Option<&str> {
+        let thrown = self.throws.first().filter(|_| !self.rethrows)?;
+        Some(thrown.text.as_str())
     }
 
     /// The `async` and `rethrows` modifiers the tail writes.
