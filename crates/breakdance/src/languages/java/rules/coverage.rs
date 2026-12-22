@@ -29,8 +29,6 @@ impl Java {
         {
             return true;
         }
-        // A record component is listed as a property and again as its accessor method, which is
-        // the row that reports the loss.
         if symbol.is_kind(SymbolKind::Property) {
             let accessor = format!("{}()", symbol.qualified());
             if change.base().get(&accessor).is_some() {
@@ -116,13 +114,9 @@ impl Coverage for Java {
             Field::TypeParams if field.before().is_empty() => true,
             Field::ParamPassing(at) if Self::array_became_varargs(pair, *at) => true,
             Field::Value if pair.old.is_kind(SymbolKind::Field) => true,
-            // An annotation element that gains a default keeps every use of the annotation
-            // working, and the uses that left it out now compile.
             Field::Value if pair.old.is_kind(SymbolKind::Method) && field.before().is_empty() => {
                 true
             }
-            // A field that becomes a constant did so by gaining `final` or `static`, which the
-            // modifier change already says.
             Field::Kind
                 if field.before() == "field"
                     && field.after() == "constant"
@@ -142,8 +136,6 @@ impl Coverage for Java {
                 !TypeSupertypeRemoved::drops_a_supertype(change, pair.old)
                     && !compat::supertype_arguments_changed(change, pair, field.before())
             }
-            // A class that no code outside it can extend, since the page documents no public or
-            // protected constructor, loses nothing when it becomes final.
             Field::ModifierAdded
                 if field.after() == "final"
                     && pair.old.is_kind(SymbolKind::Class)
