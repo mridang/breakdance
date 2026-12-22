@@ -36,6 +36,7 @@ impl Coverage for Python {
         change
             .unpublished_by_name()
             .into_iter()
+            .filter(|symbol| !change.lost_with_parent(symbol))
             .filter(|symbol| {
                 let owner = change.base().parent_of(symbol);
                 let kept = owner.and_then(|owner| change.head().get(owner.qualified()));

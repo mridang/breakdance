@@ -41,6 +41,7 @@ impl<'a> PyChange<'a> {
         let (old, new) = (self.change.base(), self.change.head());
         self.public_members()
             .filter(|member| Self::member(new, member.qualified()).is_none())
+            .filter(|member| !self.change.lost_with_parent(member))
             .filter(|member| {
                 let owner = old.parent_of(member);
                 let kept = owner.and_then(|owner| new.get(owner.qualified()));

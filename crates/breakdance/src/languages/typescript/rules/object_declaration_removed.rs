@@ -31,6 +31,7 @@ impl Compare for ObjectDeclarationRemoved {
         let removed = old.public_members(new).into_iter();
         let removed = removed
             .filter(|m| !new_paths.has(m.container(), m.name()))
+            .filter(|m| !change.lost_with_parent(m))
             .map(|m| m.hit("").with("visibility", m.visibility_word()));
         let overloads = change.removed_overloads().into_iter().map(|m| {
             let hit = m.hit("").with("visibility", m.visibility_word());

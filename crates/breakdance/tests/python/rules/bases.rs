@@ -1,7 +1,8 @@
 //! TYPE_SUPERTYPE_REMOVED: a class no longer inherits from a base it had before.
 
-use super::testing::{alias, base, class, package, run, run_all};
+use super::testing::{alias, base, class, member, package, run, run_all};
 use breakdance::languages::python::rules::type_supertype_removed::*;
+use breakdance::model::Kind;
 
 fn with_base(text: &str) -> breakdance::model::Symbol {
     let mut c = class("pkg.C", "pkg");
@@ -118,4 +119,89 @@ fn a_base_replaced_by_an_unrelated_class_is_still_one_finding() {
     let old = package(vec![with_base("ValueError")]);
     let new = package(vec![with_base("OSError")]);
     assert_eq!(run(&TypeSupertypeRemoved, &old, &new).len(), 1);
+}
+
+fn heir(id: &str, bases: &[&str]) -> breakdance::model::Symbol {
+    let mut c = class(id, "pkg");
+    c.supertypes = bases.iter().map(|text| base(text)).collect();
+    c
+}
+
+fn method(owner: &str, name: &str, origin: Option<&str>) -> breakdance::model::Symbol {
+    let mut m = member(&format!("{owner}.{name}"), Kind::Method, owner);
+    m.ext.extend(origin.map(|origin| {
+        (
+            "inherited_from".to_string(),
+            serde_json::Value::from(origin),
+        )
+    }));
+    m
+}
+
+fn found(rows: &[(&str, &str)]) -> Vec<(String, String)> {
+    rows.iter()
+        .map(|(rule, symbol)| (rule.to_string(), symbol.to_string()))
+        .collect()
+}
+
+#[test]
+fn a_member_that_goes_with_a_dropped_base_is_only_the_parent_row() {
+    let parent = vec![heir("pkg.Base", &[]), method("pkg.Base", "run", None)];
+    let old = package(
+        [
+            parent.clone(),
+            vec![
+                heir("pkg.C", &["pkg.Base"]),
+                method("pkg.C", "run", Some("pkg.Base.run")),
+            ],
+        ]
+        .concat(),
+    );
+    let new = package([parent, vec![heir("pkg.C", &[])]].concat());
+    assert_eq!(
+        run_all(&old, &new),
+        found(&[("TYPE_SUPERTYPE_REMOVED", "pkg.C")])
+    );
+}
+
+#[test]
+fn a_member_of_the_class_itself_is_still_removed_when_its_base_goes() {
+    let old = package(vec![
+        heir("pkg.Base", &[]),
+        heir("pkg.C", &["pkg.Base"]),
+        method("pkg.C", "own", None),
+    ]);
+    let new = package(vec![heir("pkg.Base", &[]), heir("pkg.C", &[])]);
+    assert_eq!(
+        run_all(&old, &new),
+        found(&[
+            ("OBJECT_DECLARATION_REMOVED", "pkg.C.own"),
+            ("TYPE_SUPERTYPE_REMOVED", "pkg.C"),
+        ])
+    );
+}
+
+#[test]
+fn a_member_lost_two_levels_up_is_only_the_parent_row_of_the_class_that_dropped_it() {
+    let shared = vec![
+        heir("pkg.A", &[]),
+        method("pkg.A", "run", None),
+        heir("pkg.C", &["pkg.B"]),
+    ];
+    let old = package(
+        [
+            shared.clone(),
+            vec![
+                heir("pkg.B", &["pkg.A"]),
+                method("pkg.B", "run", Some("pkg.A.run")),
+                method("pkg.C", "run", Some("pkg.A.run")),
+            ],
+        ]
+        .concat(),
+    );
+    let new = package([shared, vec![heir("pkg.B", &[])]].concat());
+    assert_eq!(
+        run_all(&old, &new),
+        found(&[("TYPE_SUPERTYPE_REMOVED", "pkg.B")])
+    );
 }
