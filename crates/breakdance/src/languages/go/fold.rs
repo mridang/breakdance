@@ -1,6 +1,34 @@
-//! The value of a Go integer constant expression. The compiler evaluates a constant, so `2 * 3`
-//! and `6` are the same constant: the pages are compared by the folded value, not by how it is
-//! written.
+//! The value of a Go constant expression. The compiler evaluates a constant, so `2 * 3` and `6`
+//! are the same constant, and so are `"hel" + "lo"` and `"hello"`: the pages are compared by the
+//! folded value, not by how it is written.
+
+/// The one interpreted string literal that a concatenation of interpreted string literals comes
+/// to, such as `"hel" + "lo"` giving `"hello"`. None for any other text, including a raw string,
+/// so the text stays as written.
+pub(crate) fn string(expr: &str) -> Option<String> {
+    let mut rest = expr.trim();
+    let mut body = String::new();
+    loop {
+        let (literal, after) = literal_at(rest)?;
+        body.push_str(literal);
+        match after.trim_start().strip_prefix('+') {
+            Some(next) => rest = next.trim_start(),
+            None => return after.trim().is_empty().then(|| format!("\"{body}\"")),
+        }
+    }
+}
+
+/// The inside of the interpreted string literal the text starts with, and the text after it.
+fn literal_at(text: &str) -> Option<(&str, &str)> {
+    let inner = text.strip_prefix('"')?;
+    let mut escaped = false;
+    let end = inner.char_indices().find_map(|(at, c)| {
+        let closes = c == '"' && !escaped;
+        escaped = c == '\\' && !escaped;
+        closes.then_some(at)
+    })?;
+    Some((&inner[..end], &inner[end + 1..]))
+}
 
 /// The decimal value of an integer constant expression made of integer literals, parentheses and
 /// the operators `+ - * / % << >> & | ^ &^`, with the unary `+ - ^`. None for any other text,

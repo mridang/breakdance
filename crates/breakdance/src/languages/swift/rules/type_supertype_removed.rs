@@ -43,14 +43,14 @@ impl Compare for TypeSupertypeRemoved {
 }
 
 /// The name of a supertype without its module, as in `Sendable` for `Swift.Sendable`.
-fn bare(ty: &str) -> &str {
+pub(super) fn bare(ty: &str) -> &str {
     ty.rsplit('.').next().unwrap_or(ty)
 }
 
 /// Whether losing `lost` also loses `implied`: the standard library makes `Actor` imply `AnyActor`,
 /// `Sendable` and `SendableMetatype`, and the compiler infers `Copyable` and `Escapable`, which are
 /// implied by any other lost supertype.
-fn implies(lost: &str, implied: &str) -> bool {
+pub(super) fn implies(lost: &str, implied: &str) -> bool {
     let (lost, implied) = (bare(lost), bare(implied));
     let by = match lost {
         "Actor" => &["AnyActor", "Sendable", "SendableMetatype"][..],

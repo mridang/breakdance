@@ -144,7 +144,11 @@ impl Coverage for Java {
                 true
             }
             Field::TypeParams if compat::generics_loosened(change, pair) => true,
-            Field::Type | Field::ParamType(_) => {
+            Field::ParamType(_) => {
+                compat::parameter_accepts(change, pair, field.before(), field.after())
+                    || Self::safe(field, pair)
+            }
+            Field::Type => {
                 compat::same_type(change, pair, field.before(), field.after())
                     || Self::safe(field, pair)
                     || Self::component_type(field, pair, change)

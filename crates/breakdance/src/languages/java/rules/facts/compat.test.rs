@@ -118,3 +118,19 @@ fn generic_arguments_that_differ_beyond_their_wildcard_bounds_are_not_unproven()
     ));
     assert!(!return_unproven(&change, "a.Box<a.X>", "a.Box<b.Y>"));
 }
+
+#[test]
+fn a_plain_argument_fits_a_super_wildcard_of_itself_or_a_subtype() {
+    let change = empty();
+    assert!(contained(&change, "T", "? super T"));
+    assert!(contained(
+        &change,
+        "java.lang.Number",
+        "? super java.lang.Integer"
+    ));
+    assert!(!contained(
+        &change,
+        "java.lang.Integer",
+        "? super java.lang.Number"
+    ));
+}

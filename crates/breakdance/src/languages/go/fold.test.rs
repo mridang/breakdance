@@ -47,3 +47,34 @@ fn text_that_is_not_an_integer_expression_stays() {
         assert_eq!(integer(text), None, "{text}");
     }
 }
+
+#[test]
+fn a_concatenation_of_strings_folds_to_one_literal() {
+    assert_eq!(string("\"hel\" + \"lo\"").as_deref(), Some("\"hello\""));
+    assert_eq!(string("\"hello\"").as_deref(), Some("\"hello\""));
+    assert_eq!(string("\"a\" +\"b\"+ \"c\"").as_deref(), Some("\"abc\""));
+    assert_eq!(string("\"a+\" + \"b\"").as_deref(), Some("\"a+b\""));
+    assert_eq!(string("\"q\\\"\" + \"x\"").as_deref(), Some("\"q\\\"x\""));
+}
+
+#[test]
+fn a_different_concatenation_folds_differently() {
+    assert_ne!(string("\"hel\" + \"lo\""), string("\"hel\" + \"p\""));
+    assert_ne!(string("\"hel\" + \"lo\""), string("\"world\""));
+}
+
+#[test]
+fn text_that_is_not_a_string_concatenation_stays() {
+    for text in [
+        "",
+        "\"a\" +",
+        "\"a\" \"b\"",
+        "`a` + `b`",
+        "\"a\" + x",
+        "x",
+        "\"a",
+        "\"a\" * 2",
+    ] {
+        assert_eq!(string(text), None, "{text}");
+    }
+}

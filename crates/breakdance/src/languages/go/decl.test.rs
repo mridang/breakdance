@@ -89,6 +89,38 @@ fn an_interface_reads_methods_and_embeds() {
     assert_eq!(t.embeds(), ["fmt.Stringer"]);
 }
 
+/// A single type term is a type set, so it is not an embedded interface, while a name is.
+#[test]
+fn an_interface_with_one_type_term_has_a_type_set() {
+    let set = |line: &str| TypeDecl::parse(&format!("type I interface {{\n\t{line}\n}}")).unwrap();
+    for term in ["int", "float64", "[]byte", "map[string]int", "*int"] {
+        assert_eq!(set(term).type_set(), [term], "{term}");
+        assert!(set(term).embeds().is_empty(), "{term}");
+    }
+    for name in ["fmt.Stringer", "Reader", "comparable", "error"] {
+        assert!(set(name).type_set().is_empty(), "{name}");
+        assert_eq!(set(name).embeds(), [name], "{name}");
+    }
+}
+
+/// A defined type, a struct and an interface give the type they are written over, and an alias
+/// gives none.
+#[test]
+fn a_declaration_gives_the_type_it_is_written_over() {
+    let under = |text: &str| TypeDecl::parse(text).unwrap().underlying();
+    assert_eq!(under("type Ints []int").as_deref(), Some("[]int"));
+    assert_eq!(under("type Cb func(int)").as_deref(), Some("func(int)"));
+    assert_eq!(
+        under("type N interface {\n\tM()\n\tK()\n}").as_deref(),
+        Some("interface{M(); K()}")
+    );
+    assert_eq!(
+        under("type S struct {\n\tA int\n}").as_deref(),
+        Some("struct{A int}")
+    );
+    assert_eq!(under("type A = int"), None);
+}
+
 /// A line that opens a block runs on until the block closes.
 #[test]
 fn a_multi_line_member_stays_whole() {
@@ -276,7 +308,9 @@ fn an_integer_expression_is_read_as_its_value() {
     assert_eq!(value("const Six = 6"), "6");
     assert_eq!(value("const Mask int = 0xff &^ 0xf"), "240");
     assert_eq!(value("const Seven = 2*3 + 1"), "7");
-    assert_eq!(value("const S = \"a\" + \"b\""), "\"a\" + \"b\"");
+    assert_eq!(value("const S = \"a\" + \"b\""), "\"ab\"");
+    assert_eq!(value("const S = \"ab\""), "\"ab\"");
+    assert_eq!(value("const S = `a` + `b`"), "`a` + `b`");
     assert_eq!(value("const D = time.Second * 2"), "time.Second * 2");
     assert_eq!(value("var V = 2 * 3"), "2 * 3");
 }
