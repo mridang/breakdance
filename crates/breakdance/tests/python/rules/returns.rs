@@ -228,3 +228,45 @@ fn a_return_changed_to_an_unrelated_builtin_is_still_a_finding() {
         assert_eq!(run(&ReturnTypeChanged, &before, &after).len(), 1, "{old}");
     }
 }
+
+fn returning_type(
+    old: &str,
+    new: &str,
+) -> (breakdance::model::Snapshot, breakdance::model::Snapshot) {
+    let side = |ty: &str| {
+        package(vec![function(
+            "pkg.f",
+            Kind::Function,
+            "pkg",
+            vec![],
+            Some(ty),
+        )])
+    };
+    (side(old), side(new))
+}
+
+#[test]
+fn narrowing_a_return_from_any_gives_no_finding() {
+    let (old, new) = returning_type("Any", "int");
+    assert!(run(&ReturnTypeChanged, &old, &new).is_empty());
+    assert!(run_all(&old, &new).is_empty());
+}
+
+#[test]
+fn widening_a_return_to_any_is_one_finding() {
+    let (old, new) = returning_type("int", "Any");
+    assert_eq!(run(&ReturnTypeChanged, &old, &new).len(), 1);
+}
+
+#[test]
+fn narrowing_a_return_from_a_sequence_to_a_list_gives_no_finding() {
+    let (old, new) = returning_type("Sequence[int]", "List[int]");
+    assert!(run(&ReturnTypeChanged, &old, &new).is_empty());
+    assert!(run_all(&old, &new).is_empty());
+}
+
+#[test]
+fn widening_a_return_from_a_list_to_a_sequence_is_one_finding() {
+    let (old, new) = returning_type("List[int]", "Sequence[int]");
+    assert_eq!(run(&ReturnTypeChanged, &old, &new).len(), 1);
+}

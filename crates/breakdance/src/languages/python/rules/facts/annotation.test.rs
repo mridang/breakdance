@@ -120,3 +120,71 @@ fn a_different_type_is_not_any() {
     assert!(!Annotation::between("Any", "int").unwrap().widens_to_any());
     assert!(!Annotation::between("int", "str").unwrap().widens_to_any());
 }
+
+#[test]
+fn a_list_widened_to_a_sequence_with_the_same_arguments_widens_as_a_collection() {
+    for (from, to) in [
+        ("List[int]", "Sequence[int]"),
+        ("list[int]", "Sequence[int]"),
+        ("typing.List[int]", "typing.Sequence[int]"),
+        ("List[int]", "Iterable[int]"),
+        ("Dict[str, int]", "Mapping[str, int]"),
+        ("Set[str]", "collections.abc.Set[str]"),
+        ("Sequence[int]", "Collection[int]"),
+        ("List[int] | None", "Sequence[int] | None"),
+    ] {
+        let change = Annotation::between(from, to).unwrap();
+        assert!(change.widens_collection(), "{from} -> {to}");
+        assert!(!change.narrows_collection(), "{from} -> {to}");
+    }
+}
+
+#[test]
+fn a_sequence_narrowed_to_a_list_narrows_as_a_collection_and_does_not_widen() {
+    let change = Annotation::between("Sequence[int]", "List[int]").unwrap();
+    assert!(change.narrows_collection());
+    assert!(!change.widens_collection());
+}
+
+#[test]
+fn a_collection_with_other_arguments_or_an_unrelated_type_is_not_widened() {
+    for (from, to) in [
+        ("List[int]", "Sequence[str]"),
+        ("List[int]", "Sequence"),
+        ("List[int]", "Mapping[int, int]"),
+        ("Set[int]", "Sequence[int]"),
+        ("Sequence[int]", "Set[int]"),
+        ("Dict[str, int]", "Sequence[str]"),
+    ] {
+        let change = Annotation::between(from, to).unwrap();
+        assert!(!change.widens_collection(), "{from} -> {to}");
+        assert!(!change.narrows_collection(), "{from} -> {to}");
+    }
+}
+
+#[test]
+fn any_narrowing_to_a_concrete_type_narrows_from_any() {
+    for from in ["Any", "typing.Any", "object"] {
+        let change = Annotation::between(from, "int").unwrap();
+        assert!(change.narrows_from_any(), "{from}");
+    }
+}
+
+#[test]
+fn a_concrete_type_widening_to_any_does_not_narrow_from_any() {
+    assert!(
+        !Annotation::between("int", "Any")
+            .unwrap()
+            .narrows_from_any()
+    );
+    assert!(
+        !Annotation::between("int", "str")
+            .unwrap()
+            .narrows_from_any()
+    );
+    assert!(
+        !Annotation::between("Any", "object")
+            .unwrap()
+            .narrows_from_any()
+    );
+}
