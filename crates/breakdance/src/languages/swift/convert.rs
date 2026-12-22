@@ -27,6 +27,9 @@ pub(crate) struct Conversion<'a> {
     urls: BTreeMap<&'a str, String>,
     /// The modules of every module page and of every symbol page kept, in name order.
     modules: BTreeSet<String>,
+    /// The keys of the protocol requirements that a second page documents under the same name: the
+    /// default implementation that a protocol extension gives them.
+    defaulted: BTreeSet<String>,
     /// The generator that read the pages.
     generator: Generator,
 }
@@ -51,7 +54,18 @@ impl<'a> Conversion<'a> {
             .iter()
             .filter(|p| p.is_module())
             .chain(symbols.copied());
+        let mut by_key: BTreeMap<String, (BTreeSet<&str>, bool)> = BTreeMap::new();
+        for page in pages.iter().filter(|p| !p.is_module()) {
+            let (urls, required) = by_key.entry(page.key()).or_default();
+            urls.insert(page.url());
+            *required |= page.requirement() == Some("requirementOf");
+        }
+        let defaulted = by_key
+            .into_iter()
+            .filter(|(_, (urls, required))| *required && urls.len() > 1)
+            .map(|(key, _)| key);
         Self {
+            defaulted: defaulted.collect(),
             urls: pages.iter().rev().map(|p| (p.url(), p.key())).collect(),
             modules: modules.map(|p| p.module().to_string()).collect(),
             pages: kept,
@@ -231,6 +245,7 @@ impl<'a> Conversion<'a> {
                 decl.annotations().iter().any(|a| a == "@discardableResult"),
             )
             .flag("synthesized", page.synthesized())
+            .flag("has_default", self.defaulted.contains(&page.key()))
     }
 
     /// The model kind of a page. A function outside any type is a function and a method inside

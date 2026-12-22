@@ -41,6 +41,10 @@ pub(crate) trait Member {
     /// Whether the property or variable has a getter and no setter, so it cannot be assigned.
     fn is_get_only(&self) -> bool;
 
+    /// Whether a protocol extension gives the requirement a default implementation, so a type that
+    /// conforms need not write it.
+    fn has_default(&self) -> bool;
+
     /// Whether the member is one the type only inherits from a protocol, which DocC synthesizes a
     /// page for.
     fn is_synthesized(&self) -> bool;
@@ -101,6 +105,10 @@ impl Member for Symbol {
 
     fn is_get_only(&self) -> bool {
         self.shape().attribute("ext.get_only") == Some("true")
+    }
+
+    fn has_default(&self) -> bool {
+        self.shape().attribute("ext.has_default") == Some("true")
     }
 
     fn is_synthesized(&self) -> bool {

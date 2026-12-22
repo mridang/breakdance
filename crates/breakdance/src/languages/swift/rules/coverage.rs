@@ -39,9 +39,47 @@ impl Coverage for Swift {
                 !is_global_actor(field.after())
             }
             Field::ModifierRemoved if is_global_actor(field.before()) => true,
+            Field::ModifierRemoved if field.before() == "let" => true,
+            Field::ModifierAdded if field.after() == "indirect" => true,
+            Field::TypeParams => only_loosened(pair),
             _ => Generic::safe(field, pair),
         }
     }
+
+    /// A method that stops being `mutating` still works for every caller, but a protocol
+    /// requirement that stops being `mutating` no longer accepts a `mutating` witness, so that one
+    /// is judged by the generic rules.
+    fn safe_in(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
+        let container = pair
+            .old
+            .parent()
+            .and_then(|parent| change.old().get(parent));
+        match field.field() {
+            Field::ModifierRemoved if field.before() == "mutating" => {
+                !container.is_some_and(|c| c.is_kind(SymbolKind::Protocol))
+            }
+            _ => Self::safe(field, pair),
+        }
+    }
+}
+
+/// Whether the type parameters of the pair keep their names, order and defaults, and every bound
+/// the new side writes was already written on the old side. A bound that is dropped lets callers
+/// pass more types, so existing calls still compile.
+fn only_loosened(pair: SymbolPair<'_>) -> bool {
+    let (old, new) = (
+        pair.old.shape().type_params(),
+        pair.new.shape().type_params(),
+    );
+    old.len() == new.len()
+        && old.iter().zip(new).all(|(was, now)| {
+            was.name() == now.name()
+                && was.default() == now.default()
+                && now
+                    .bounds()
+                    .iter()
+                    .all(|bound| was.bounds().contains(bound))
+        })
 }
 
 /// Whether an attribute names a global actor such as `@MainActor`, which a caller must hop to.
