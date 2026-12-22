@@ -5,6 +5,7 @@
 use crate::ir::rules::core::Change;
 use crate::ir::rules::core::change::SymbolPair;
 use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::rules::core::type_param::TypeParam;
 
 /// The widening conversions between primitive types (JLS 5.1.2), each as narrow then wide.
 const WIDENING: &[(&str, &str)] = &[
@@ -59,20 +60,50 @@ fn accepts(change: &Change, narrow: &str, wide: &str) -> bool {
 
 /// Whether a call written for the removed method still resolves to a method of the same name and
 /// number of parameters in the same type on the new side, because each new parameter accepts the
-/// old one's argument. Such a change breaks binary compatibility only.
+/// old one's argument, or is the old one's type under a renamed type parameter. Such a change
+/// breaks binary compatibility only, or nothing at all when only a type parameter was renamed.
 pub(crate) fn call_still_resolves(change: &Change, old: &Symbol) -> bool {
     let Some(parent) = old.parent() else {
         return false;
     };
+    let before = names(change, old, true);
     change.new().children(parent).into_iter().any(|new| {
+        let after = names(change, new, false);
         new.name() == old.name()
             && new.params().len() == old.params().len()
-            && new
-                .params()
-                .iter()
-                .zip(old.params())
-                .all(|(n, o)| accepts(change, o.written_type(), n.written_type()))
+            && new.params().iter().zip(old.params()).all(|(n, o)| {
+                // A type parameter renamed in place, such as `<T> f(T)` to `<E> f(E)`, is the
+                // same parameter type, provided nothing else about the method changed: no other
+                // rule pairs the two signatures, so this row is the only one that could say so.
+                (canonical(o.written_type(), &before) == canonical(n.written_type(), &after)
+                    && renamed_in_place(old, new, (&before, &after)))
+                    || accepts(change, o.written_type(), n.written_type())
+            })
     })
+}
+
+/// A type parameter name and the token of its position.
+type Token = (String, String);
+
+/// Whether the new method is the old one with only its type parameters renamed: the same result
+/// type, visibility and modifiers, and type parameters that keep their bounds.
+fn renamed_in_place(old: &Symbol, new: &Symbol, (before, after): (&[Token], &[Token])) -> bool {
+    let result = |s: &Symbol, names: &[Token]| s.returns().map(|r| canonical(r, names));
+    let (own_old, own_new) = (old.shape().type_params(), new.shape().type_params());
+    let bounds = |p: &TypeParam, names: &[Token]| {
+        p.bounds()
+            .iter()
+            .map(|b| canonical(b, names))
+            .collect::<Vec<_>>()
+    };
+    result(old, before) == result(new, after)
+        && old.visibility_text() == new.visibility_text()
+        && old.shape().modifiers() == new.shape().modifiers()
+        && own_old.len() == own_new.len()
+        && own_old
+            .iter()
+            .zip(own_new)
+            .all(|(o, n)| bounds(o, before) == bounds(n, after))
 }
 
 /// The type parameter names of a symbol and of its enclosing type, as the tokens that stand for
@@ -94,7 +125,7 @@ fn names(change: &Change, symbol: &Symbol, old_side: bool) -> Vec<(String, Strin
 }
 
 /// The text with each type parameter name replaced by the token of its position.
-fn canonical(text: &str, names: &[(String, String)]) -> String {
+fn canonical(text: &str, names: &[Token]) -> String {
     let mut out = String::new();
     let mut word = String::new();
     let flush = |word: &mut String, out: &mut String| {
