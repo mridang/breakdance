@@ -5,6 +5,7 @@ use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::taxonomy::Code;
 
 /// Breaking rule: a public object that the old snapshot declares is no longer declared.
@@ -18,7 +19,8 @@ use crate::ir::taxonomy::Code;
 /// It breaks users because any caller of the removed object stops compiling.
 ///
 /// Exceptions: a symbol that is still declared under the same name is not removed, whatever its
-/// kind, and a non-public symbol is never reported.
+/// kind, a non-public symbol is never reported, and a member of a type that is now an alias is not
+/// reported when the type it aliases declares a member of the same name.
 pub struct ObjectDeclarationRemoved;
 
 impl Compare for ObjectDeclarationRemoved {
@@ -35,7 +37,21 @@ impl Compare for ObjectDeclarationRemoved {
             .old()
             .public_symbols()
             .filter(|symbol| !change.new().declares(symbol.qualified()))
+            .filter(|symbol| !carried_by_alias(change, symbol))
             .map(|symbol| Hit::about(symbol, String::new()))
             .collect()
     }
+}
+
+/// Whether the symbol is a member of a type that is now an alias of a type that declares the same
+/// member, as the members of a type moved to another package are.
+pub(crate) fn carried_by_alias(change: &Change, symbol: &Symbol) -> bool {
+    let Some(parent) = symbol.parent().and_then(|name| change.new().get(name)) else {
+        return false;
+    };
+    parent.source_kind() == "type_alias"
+        && parent.has_modifier("alias")
+        && change
+            .new()
+            .declares(&format!("{}.{}", parent.written_type(), symbol.name()))
 }

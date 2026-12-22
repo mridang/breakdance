@@ -7,7 +7,7 @@ use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
 use crate::ir::taxonomy::Code;
 
-use super::coverage::function_became_variable;
+use super::coverage::{function_became_variable, moved_behind_alias};
 
 /// Breaking rule: a public symbol that both snapshots declare now has a different source kind.
 ///
@@ -38,7 +38,11 @@ impl Compare for ObjectKindChanged {
         change
             .public_pairs()
             .into_iter()
-            .filter(|pair| pair.source_kind_changed() && !function_became_variable(*pair))
+            .filter(|pair| {
+                pair.source_kind_changed()
+                    && !function_became_variable(*pair)
+                    && !moved_behind_alias(*pair)
+            })
             .map(|pair| {
                 Hit::about(pair.new, pair.kind_transition())
                     .change(pair.old.source_kind(), pair.new.source_kind())
