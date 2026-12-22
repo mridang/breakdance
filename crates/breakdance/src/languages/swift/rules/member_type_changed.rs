@@ -24,6 +24,9 @@ impl Compare for MemberTypeChanged {
     fn hits(change: &Change) -> Vec<Hit> {
         change.pair_hits(|pair| {
             let (from, to) = pair.type_change()?;
+            if types::Renames::of(change, pair).same(from, to) {
+                return None;
+            }
             Some(
                 Hit::at(pair.new)
                     .change(from, to)

@@ -5,6 +5,7 @@ pub(crate) use super::facts::api::SwiftChange;
 pub(crate) use super::facts::member::Member;
 pub(crate) use super::facts::pair::SwiftPair;
 pub(crate) use super::facts::param::Passing;
+pub(crate) use super::facts::types;
 pub(crate) use crate::ir::rule::{Category, Severity};
 pub(crate) use crate::ir::rules::core::{
     change::Change, compare::Compare, hit::Hit, spec::RuleSpec,

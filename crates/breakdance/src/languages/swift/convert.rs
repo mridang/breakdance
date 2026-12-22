@@ -30,9 +30,27 @@ pub(crate) struct Conversion<'a> {
     /// The keys of the protocol requirements that a second page documents under the same name: the
     /// default implementation that a protocol extension gives them.
     defaulted: BTreeSet<String>,
+    /// The overloads of each key that holds callables with different parameter types: the page of
+    /// each, under the parameter types it writes. A key listed here has no entry of its own in
+    /// `symbols`; each overload is its own symbol, so a pair of snapshots can match them by type.
+    overloads: BTreeMap<String, BTreeMap<String, &'a DocPage>>,
     /// The generator that read the pages.
     generator: Generator,
 }
+
+/// The kinds of a callable that Swift lets a module overload by its parameter types.
+const OVERLOADABLE: [&str; 6] = [
+    "swift.func",
+    "swift.method",
+    "swift.type.method",
+    "swift.init",
+    "swift.subscript",
+    "swift.type.subscript",
+];
+
+/// The text between an id and the parameter types that tell its overload from the others, as in
+/// `Lib.f(_:)#Int`. A name written by DocC never has it.
+pub(crate) const OVERLOAD_MARK: char = '#';
 
 impl<'a> Conversion<'a> {
     /// The conversion of the pages read from the input, in input order.
@@ -60,27 +78,83 @@ impl<'a> Conversion<'a> {
             urls.insert(page.url());
             *required |= page.requirement() == Some("requirementOf");
         }
-        let defaulted = by_key
+        let defaulted: BTreeSet<String> = by_key
             .into_iter()
             .filter(|(_, (urls, required))| *required && urls.len() > 1)
-            .map(|(key, _)| key);
-        Self {
-            defaulted: defaulted.collect(),
+            .map(|(key, _)| key)
+            .collect();
+        let mut conversion = Self {
+            overloads: BTreeMap::new(),
+            defaulted,
             urls: pages.iter().rev().map(|p| (p.url(), p.key())).collect(),
             modules: modules.map(|p| p.module().to_string()).collect(),
             pages: kept,
             generator,
+        };
+        conversion.overloads = conversion.overloads_of(pages);
+        conversion
+    }
+
+    /// The overloads of every key whose pages write callables with different parameter types.
+    /// Pages that write the same types are one overload, of which the one naming a source line
+    /// wins, then the first. A protocol requirement that a second page gives a default, an
+    /// operator and a member the type only inherits are never split.
+    fn overloads_of(
+        &self,
+        pages: &'a [DocPage],
+    ) -> BTreeMap<String, BTreeMap<String, &'a DocPage>> {
+        let lined = |p: &DocPage| p.location().is_some_and(|l| l.line.is_some());
+        let mut groups: BTreeMap<String, BTreeMap<String, &'a DocPage>> = BTreeMap::new();
+        let mut excluded: BTreeSet<String> = BTreeSet::new();
+        for page in pages.iter().filter(|p| !p.is_module()) {
+            let key = page.key();
+            if !OVERLOADABLE.contains(&page.kind())
+                || page.synthesized()
+                || self.defaulted.contains(&key)
+            {
+                excluded.insert(key);
+                continue;
+            }
+            let signature = self.signature(page);
+            let group = groups.entry(key).or_default();
+            match group.get(&signature) {
+                Some(first) if lined(first) || !lined(page) => {}
+                _ => {
+                    group.insert(signature, page);
+                }
+            }
         }
+        groups
+            .into_iter()
+            .filter(|(key, group)| group.len() > 1 && !excluded.contains(key))
+            .collect()
+    }
+
+    /// The parameter types a page's callable writes, comma-separated.
+    fn signature(&self, page: &DocPage) -> String {
+        let callable = page.decl().callable(&self.types(page));
+        let params = callable.iter().flat_map(|c| c.params.iter());
+        let types: Vec<String> = params
+            .map(|p| p.ty.as_ref().map_or(String::new(), |t| t.text.clone()))
+            .collect();
+        types.join(",")
     }
 
     /// The snapshot of the pages, the first symbol carrying the graph headers and `gaps`.
     pub(crate) fn snapshot(&self, gaps: &[&str]) -> Snapshot {
-        let symbols: BTreeMap<String, Symbol> = self
+        let single = self
             .pages
-            .values()
-            .filter(|p| !p.is_module())
-            .map(|p| (p.id(), self.symbol(p)))
-            .collect();
+            .iter()
+            .filter(|(key, p)| !p.is_module() && !self.overloads.contains_key(*key))
+            .map(|(_, p)| (p.id(), self.symbol(p)));
+        let overloaded = self.overloads.values().flat_map(|group| {
+            group.iter().map(|(signature, p)| {
+                let id = format!("{}{OVERLOAD_MARK}{signature}", p.id());
+                let symbol = self.symbol(p);
+                (id.clone(), Symbol { id, ..symbol })
+            })
+        });
+        let symbols: BTreeMap<String, Symbol> = single.chain(overloaded).collect();
         let tool = self.generator.tool();
         let graphs = self.modules.iter().map(|module| {
             let version = json!({"major": 0, "minor": 6, "patch": 0});
@@ -240,7 +314,12 @@ impl<'a> Conversion<'a> {
             .text("declaration", collapse_whitespace(decl.text()))
             .text_opt("container", container)
             .text_opt("protocol_requirement", requirement)
+            .text_opt(
+                "conformance_constraints",
+                page.constraints().map(String::from),
+            )
             .flag("get_only", is_property && decl.is_get_only())
+            .flag("class_bound", decl.is_class_bound())
             .flag(
                 "discardable_result",
                 decl.annotations().iter().any(|a| a == "@discardableResult"),

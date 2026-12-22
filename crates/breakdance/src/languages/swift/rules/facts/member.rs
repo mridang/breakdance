@@ -41,6 +41,17 @@ pub(crate) trait Member {
     /// Whether the property or variable has a getter and no setter, so it cannot be assigned.
     fn is_get_only(&self) -> bool;
 
+    /// Whether the protocol is limited to classes, by listing `AnyObject` among its parents.
+    fn is_class_bound(&self) -> bool;
+
+    /// The platforms the symbol is offered on, each with the version it starts at, or none for a
+    /// platform it is unavailable on.
+    fn platforms(&self) -> Vec<Platform>;
+
+    /// The constraints of the extension that declares the member, one per requirement, as the page
+    /// writes them without the closing full stop: `Element conforms to Equatable`.
+    fn extension_constraints(&self) -> Vec<String>;
+
     /// Whether the symbol is an associated type of a protocol.
     fn is_associated_type(&self) -> bool;
 
@@ -54,6 +65,26 @@ pub(crate) trait Member {
     /// Whether the member is one the type only inherits from a protocol, which DocC synthesizes a
     /// page for.
     fn is_synthesized(&self) -> bool;
+}
+
+/// A platform a symbol is offered on and the version it starts at, or none when it is unavailable.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Platform {
+    /// The platform's name, such as `macOS`.
+    pub(crate) name: String,
+    /// The major, minor and patch version it starts at, or none for an unavailable platform.
+    pub(crate) introduced: Option<(u64, u64, u64)>,
+}
+
+impl Platform {
+    /// The platform and version as a page writes them: `macOS 14.0`, or `macOS unavailable`.
+    pub(crate) fn describe(&self) -> String {
+        match self.introduced {
+            Some((major, minor, 0)) => format!("{} {major}.{minor}", self.name),
+            Some((major, minor, patch)) => format!("{} {major}.{minor}.{patch}", self.name),
+            None => format!("{} unavailable", self.name),
+        }
+    }
 }
 
 /// The text the adapter recorded under an `ext` key.
@@ -111,6 +142,50 @@ impl Member for Symbol {
 
     fn is_get_only(&self) -> bool {
         self.shape().attribute("ext.get_only") == Some("true")
+    }
+
+    fn is_class_bound(&self) -> bool {
+        self.shape().attribute("ext.class_bound") == Some("true")
+    }
+
+    fn platforms(&self) -> Vec<Platform> {
+        let raw = self.shape().attribute("ext.availability");
+        let entries: Vec<serde_json::Value> = raw
+            .and_then(|raw| serde_json::from_str(raw).ok())
+            .unwrap_or_default();
+        entries
+            .iter()
+            .filter_map(|entry| {
+                let domain = entry.get("domain")?.as_str()?;
+                if domain == "*" {
+                    return None;
+                }
+                let number = |key: &str| {
+                    let found = entry.pointer(&format!("/introduced/{key}"));
+                    found.and_then(serde_json::Value::as_u64).unwrap_or(0)
+                };
+                let unavailable = entry
+                    .get("isUnconditionallyUnavailable")
+                    .and_then(serde_json::Value::as_bool)
+                    .unwrap_or(false);
+                Some(Platform {
+                    name: domain.to_string(),
+                    introduced: (!unavailable)
+                        .then(|| (number("major"), number("minor"), number("patch"))),
+                })
+            })
+            .collect()
+    }
+
+    fn extension_constraints(&self) -> Vec<String> {
+        ext_text(self, "conformance_constraints")
+            .map(|text| {
+                let text = text.trim().trim_end_matches('.');
+                text.split(" and ")
+                    .map(|part| part.trim().to_string())
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     fn is_associated_type(&self) -> bool {

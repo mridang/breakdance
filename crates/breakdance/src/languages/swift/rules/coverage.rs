@@ -3,6 +3,8 @@
 
 use super::facts::api::SwiftChange;
 use super::facts::member::Member;
+use super::facts::param::ParamPair;
+use super::facts::types;
 use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::field::{Field, FieldChange};
 use crate::ir::rules::core::symbol::Symbol;
@@ -40,6 +42,9 @@ impl Coverage for Swift {
             }
             Field::ModifierRemoved if is_global_actor(field.before()) => true,
             Field::ModifierRemoved if field.before() == "let" => true,
+            Field::ModifierRemoved if field.before() == "static" => pair.new.has_modifier("class"),
+            Field::ModifierAdded if field.after() == "class" => pair.old.has_modifier("static"),
+            Field::ModifierAdded if field.after() == "static" => pair.old.has_modifier("class"),
             Field::ModifierAdded if field.after() == "indirect" => true,
             Field::TypeParams => only_loosened(pair),
             _ => Generic::safe(field, pair),
@@ -54,17 +59,34 @@ impl Coverage for Swift {
             .old
             .parent()
             .and_then(|parent| change.old().get(parent));
+        let renames = || types::Renames::of(change, pair);
         match field.field() {
             Field::ModifierRemoved if field.before() == "mutating" => {
                 !container.is_some_and(|c| c.is_kind(SymbolKind::Protocol))
             }
+            Field::ParamType(at) => {
+                match (pair.old.parameter_at(*at), pair.new.parameter_at(*at)) {
+                    (Some(old), Some(new)) => {
+                        let matched = ParamPair {
+                            symbol: pair,
+                            old,
+                            new,
+                        };
+                        types::shift_of(&renames(), matched).is_some()
+                    }
+                    _ => false,
+                }
+            }
+            Field::Returns => types::narrowed(change, pair, field.before(), field.after()),
+            Field::Type => renames().same(field.before(), field.after()),
             _ => Self::safe(field, pair),
         }
     }
 }
 
-/// Whether the type parameters of the pair keep their names, order and defaults, and every bound
-/// the new side writes was already written on the old side. A bound that is dropped lets callers
+/// Whether the type parameters of the pair keep their order and defaults, and every bound the new
+/// side writes was already written on the old side. A renamed parameter is the same parameter: a
+/// caller cannot name it, apart from specialising a type by position. A bound that is dropped lets callers
 /// pass more types, so existing calls still compile.
 fn only_loosened(pair: SymbolPair<'_>) -> bool {
     let (old, new) = (
@@ -73,8 +95,7 @@ fn only_loosened(pair: SymbolPair<'_>) -> bool {
     );
     old.len() == new.len()
         && old.iter().zip(new).all(|(was, now)| {
-            was.name() == now.name()
-                && was.default() == now.default()
+            was.default() == now.default()
                 && now
                     .bounds()
                     .iter()

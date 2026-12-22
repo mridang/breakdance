@@ -72,8 +72,34 @@ impl<'a> Decl<'a> {
 
     /// The attributes the declaration writes, such as `@discardableResult`.
     pub(crate) fn annotations(&self) -> Vec<String> {
-        let attributes = self.spellings("attribute").into_iter();
-        attributes.map(String::from).collect()
+        Self::attribute_names(&self.tokens)
+    }
+
+    /// The attributes the tokens write, each whole. DocC writes `@MainActor` as an `@` token and a
+    /// `MainActor` token, both of the attribute kind, and `@escaping` as one token.
+    fn attribute_names(tokens: &[Token<'_>]) -> Vec<String> {
+        let mut names: Vec<String> = Vec::new();
+        let mut open = false;
+        for token in tokens {
+            if token.kind != "attribute" {
+                open = false;
+                continue;
+            }
+            match (open, token.spelling.trim()) {
+                (_, "@") => {
+                    names.push("@".into());
+                    open = true;
+                }
+                (true, name) => {
+                    if let Some(last) = names.last_mut() {
+                        last.push_str(name);
+                    }
+                    open = false;
+                }
+                (false, name) => names.push(name.into()),
+            }
+        }
+        names
     }
 
     /// The attributes written before the introducer that a caller can see: `@MainActor`, or the
@@ -81,15 +107,14 @@ impl<'a> Decl<'a> {
     /// such as `@available` or `@inlinable`, is left out, and so is one with a leading underscore.
     pub(crate) fn leading_attributes(&self) -> Vec<String> {
         let before = &self.tokens[..self.intro().unwrap_or(0)];
-        let written = before.iter().filter(|t| t.kind == "attribute");
-        let names = written.map(|t| t.spelling.trim()).filter(|name| {
+        let names = Self::attribute_names(before).into_iter().filter(|name| {
             let bare = name.trim_start_matches('@');
             !name.starts_with("@_") && !COMPILER_ATTRIBUTES.contains(&bare)
         });
         let mut seen: Vec<String> = Vec::new();
         for name in names {
-            if !seen.iter().any(|s| s == name) {
-                seen.push(name.to_string());
+            if !seen.contains(&name) {
+                seen.push(name);
             }
         }
         seen
@@ -309,6 +334,23 @@ impl<'a> Decl<'a> {
             .map(|b| collapse_whitespace(b))
             .filter(|b| !b.is_empty())
             .collect()
+    }
+
+    /// Whether a protocol lists `AnyObject`, or the older `class`, among the types it inherits
+    /// from, so only classes can conform to it.
+    pub(crate) fn is_class_bound(&self) -> bool {
+        if self.kind != "swift.protocol" {
+            return false;
+        }
+        let rest = self.rest().unwrap_or("");
+        let Some(at) = Types::BRACKETS.find_top(rest, " : ") else {
+            return false;
+        };
+        let inherited = rest[at + 3..].split(" where ").next().unwrap_or("");
+        let parts = Types::BRACKETS.split_trimmed(inherited, ',', true);
+        parts
+            .iter()
+            .any(|part| matches!(collapse_whitespace(part).as_str(), "AnyObject" | "class"))
     }
 
     /// Whether an associated type writes a default: `associatedtype Item = Int`.

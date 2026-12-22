@@ -6,3 +6,4 @@ pub(crate) mod api;
 pub(crate) mod member;
 pub(crate) mod pair;
 pub(crate) mod param;
+pub(crate) mod types;

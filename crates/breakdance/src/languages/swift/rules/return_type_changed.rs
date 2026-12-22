@@ -23,6 +23,9 @@ impl Compare for ReturnTypeChanged {
     fn hits(change: &Change) -> Vec<Hit> {
         change.pair_hits(|pair| {
             let (from, to) = pair.return_transition()?;
+            if types::narrowed(change, pair, from, to) {
+                return None;
+            }
             Some(
                 Hit::at(pair.new)
                     .change(from, to)

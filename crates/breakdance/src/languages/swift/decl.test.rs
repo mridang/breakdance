@@ -236,3 +236,62 @@ fn an_associated_type_reads_its_bounds_and_default() {
     assert!(!item(&[("text", " : Hashable")]).has_associated_default());
     assert!(item(&[("text", " = Int")]).has_associated_default());
 }
+
+#[test]
+/// An attribute DocC writes as an `@` token and a name token is one attribute, `@escaping` stays
+/// one, and the attributes that only guide the compiler are left out of the ones a caller sees.
+fn attributes_written_in_two_tokens_are_read_whole() {
+    let d = decl(
+        "swift.func",
+        &[
+            ("attribute", "@"),
+            ("attribute", "MainActor"),
+            ("text", " "),
+            ("attribute", "@"),
+            ("attribute", "available"),
+            ("text", "(macOS 14, *) "),
+            ("attribute", "@discardableResult"),
+            ("text", " "),
+            ("keyword", "func"),
+            ("text", " "),
+            ("identifier", "f"),
+            ("text", "()"),
+        ],
+    );
+    assert_eq!(
+        d.annotations(),
+        ["@MainActor", "@available", "@discardableResult"]
+    );
+    assert_eq!(d.leading_attributes(), ["@MainActor"]);
+}
+
+#[test]
+/// A protocol is class-bound when `AnyObject` or `class` is among its parents, and no other
+/// declaration is.
+fn a_protocol_lists_its_class_constraint() {
+    let header = |parents: &'static str| {
+        let tokens = [
+            ("keyword", "protocol"),
+            ("text", " "),
+            ("identifier", "P"),
+            ("text", parents),
+        ];
+        decl("swift.protocol", &tokens).is_class_bound()
+    };
+    assert!(header(" : AnyObject"));
+    assert!(header(" : Sendable, AnyObject"));
+    assert!(header(" : class"));
+    assert!(!header(""));
+    assert!(!header(" : Sendable"));
+    assert!(!header(" : AnyObjectLike"));
+    let structure = decl(
+        "swift.struct",
+        &[
+            ("keyword", "struct"),
+            ("text", " "),
+            ("identifier", "S"),
+            ("text", " : AnyObject"),
+        ],
+    );
+    assert!(!structure.is_class_bound());
+}

@@ -95,3 +95,72 @@ fn an_attribute_that_only_guides_the_compiler_gives_no_finding() {
         );
     }
 }
+
+/// `func f()` with the global actor `@MainActor` written the way DocC writes it: an `@` token and a
+/// `MainActor` token, both of the attribute kind.
+fn split_func(actor: bool) -> Vec<String> {
+    let written: &[(&str, &str)] = if actor {
+        &[
+            ("attribute", "@"),
+            ("attribute", "MainActor"),
+            ("text", "\n"),
+        ]
+    } else {
+        &[]
+    };
+    let tail = [
+        ("keyword", "func"),
+        ("text", " "),
+        ("identifier", "f"),
+        ("text", "()"),
+    ];
+    let declaration = tokens(&[written, &tail[..]].concat());
+    vec![lib_module(), lib_page(&["f()"], "Function", &declaration)]
+}
+
+/// `var value: Int` of a structure with the wrapper `@Wrapped` written as two tokens.
+fn split_property(wrapped: bool) -> Vec<String> {
+    let written: &[(&str, &str)] = if wrapped {
+        &[("attribute", "@"), ("attribute", "Wrapped"), ("text", " ")]
+    } else {
+        &[]
+    };
+    let tail = [
+        ("keyword", "var"),
+        ("text", " "),
+        ("identifier", "value"),
+        ("text", ": "),
+        ("typeIdentifier", "Int"),
+    ];
+    let declaration = tokens(&[written, &tail[..]].concat());
+    let owner = tokens(&[("keyword", "struct"), ("text", " "), ("identifier", "W")]);
+    vec![
+        lib_module(),
+        lib_page(&["W"], "Structure", &owner),
+        lib_page(&["W", "value"], "Instance Property", &declaration),
+    ]
+}
+
+#[test]
+fn a_main_actor_written_as_two_tokens_gives_no_finding_when_it_is_removed() {
+    assert!(rows(&split_func(true), &split_func(false)).is_empty());
+}
+
+#[test]
+fn a_main_actor_written_as_two_tokens_gives_one_finding_when_it_is_added() {
+    let found = page_findings(&split_func(false), &split_func(true));
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].facts.modifier.as_deref(), Some("@MainActor"));
+    assert_eq!(found[0].message, "The function f is now @MainActor.");
+}
+
+#[test]
+fn a_wrapper_written_as_two_tokens_gives_one_row_named_by_the_attribute() {
+    let found = page_findings(&split_property(true), &split_property(false));
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].facts.modifier.as_deref(), Some("@Wrapped"));
+    assert_eq!(
+        found[0].message,
+        "The property value is no longer @Wrapped."
+    );
+}

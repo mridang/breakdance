@@ -58,3 +58,38 @@ fn a_malformed_escape_is_kept_as_written() {
     let key = DocPage::url_key("/documentation/a%zz%2");
     assert_eq!(key.as_deref(), Some("a%zz%2"));
 }
+
+/// A page of a symbol whose platforms are `platforms`.
+fn page_with(platforms: &[&str]) -> DocPage {
+    DocPage::new(Parts {
+        generator: Generator::DoccArchive,
+        heading: "Function".into(),
+        url: "doc://Lib/documentation/Lib/f()".into(),
+        ancestors: vec!["Lib".into()],
+        title: "f()".into(),
+        tokens: vec![],
+        platforms: platforms.iter().map(|p| p.to_string()).collect(),
+        constraints: None,
+        deprecated: false,
+        synthesized: false,
+        requirement: None,
+        source: None,
+        prose: vec![],
+        relations: vec![],
+    })
+    .expect("a page")
+}
+
+#[test]
+/// A platform keeps its major, minor and patch version, and an unavailable one is marked so.
+fn availability_keeps_the_version_and_the_unavailable_platforms() {
+    let page = page_with(&["macOS 14.2.1+", "iOS 17.0+", "tvOS unavailable"]);
+    assert_eq!(
+        page.availability(),
+        [
+            json!({"domain": "macOS", "introduced": {"major": 14, "minor": 2, "patch": 1}}),
+            json!({"domain": "iOS", "introduced": {"major": 17, "minor": 0}}),
+            json!({"domain": "tvOS", "isUnconditionallyUnavailable": true}),
+        ]
+    );
+}

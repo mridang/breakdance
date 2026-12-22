@@ -233,3 +233,42 @@ fn a_requirement_documented_twice_is_defaulted() {
     let defaulted: Vec<&str> = conversion.defaulted.iter().map(String::as_str).collect();
     assert_eq!(defaulted, [pages[1].key()]);
 }
+
+/// A function page `over(_:)` in `Lib` whose parameter has the type `ty`, under the URL `url`.
+fn over(url: &str, ty: &str) -> DocPage {
+    let declaration = format!(
+        "<section class='declaration'><pre class='source'><code>\
+        <span class='token-keyword'>func</span> <span class='token-identifier'>over</span>(\
+        <span class='token-externalParam'>_</span> <span class='token-internalParam'>a</span>: \
+        <span class='type-identifier-link'><span>{ty}</span></span>)</code></pre></section>"
+    );
+    page(url, "Function", &["Lib"], "over(_:)", &declaration)
+}
+
+#[test]
+/// Overloads that write different parameter types are one symbol each, named by those types, and
+/// a function that is not overloaded keeps its plain name.
+fn overloads_are_told_apart_by_their_parameter_types() {
+    let pages = [
+        over("lib/over(_:)-1aaaa", "Int"),
+        over("lib/over(_:)-2bbbb", "String"),
+    ];
+    let snapshot = Conversion::new(&pages, Generator::DoccHtml).snapshot(&[]);
+    let ids: Vec<&str> = snapshot.symbols.iter().map(|s| s.id.as_str()).collect();
+    assert_eq!(ids, ["Lib.over(_:)#Int", "Lib.over(_:)#String"]);
+    let single = [over("lib/over(_:)", "Int")];
+    let snapshot = Conversion::new(&single, Generator::DoccHtml).snapshot(&[]);
+    assert_eq!(snapshot.symbols[0].id, "Lib.over(_:)");
+}
+
+#[test]
+/// Two pages that write the same parameter types are one overload, not two symbols.
+fn pages_with_the_same_parameter_types_stay_one_symbol() {
+    let pages = [
+        over("lib/over(_:)-1aaaa", "Int"),
+        over("lib/over(_:)-2bbbb", "Int"),
+    ];
+    let snapshot = Conversion::new(&pages, Generator::DoccHtml).snapshot(&[]);
+    assert_eq!(snapshot.symbols.len(), 1);
+    assert_eq!(snapshot.symbols[0].id, "Lib.over(_:)");
+}

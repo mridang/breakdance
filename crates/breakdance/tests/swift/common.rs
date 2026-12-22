@@ -149,3 +149,58 @@ pub fn lib_struct_with(member: &str, eyebrow: &str, declaration: &[(&str, &str)]
         lib_page(&["W", member], eyebrow, &tokens(declaration)),
     ]
 }
+
+/// The render JSON of a page of the module `Lib`, as an archive keeps it: `path` names the
+/// containers and then the symbol, `role` is its role heading, `declaration` its tokens, and
+/// `metadata` the entries to add to the page's metadata, such as `platforms` or `conformance`.
+pub fn render_page(
+    path: &[&str],
+    role: &str,
+    declaration: &[(&str, &str)],
+    metadata: serde_json::Value,
+) -> String {
+    use serde_json::{Value, json};
+    let url = |n: usize| {
+        let parts: Vec<&str> = path.iter().take(n).copied().collect();
+        std::iter::once("doc://lib/documentation/Lib")
+            .chain(parts)
+            .collect::<Vec<_>>()
+            .join("/")
+    };
+    let ancestors: Vec<String> = (0..path.len()).map(url).collect();
+    let tokens: Vec<Value> = declaration
+        .iter()
+        .map(|(kind, text)| json!({"kind": kind, "text": text}))
+        .collect();
+    let mut meta = json!({
+        "roleHeading": role,
+        "title": path.last().copied().unwrap_or("Lib"),
+    });
+    if let (Some(base), Some(extra)) = (meta.as_object_mut(), metadata.as_object()) {
+        base.extend(extra.clone());
+    }
+    json!({
+        "identifier": {"interfaceLanguage": "swift", "url": url(path.len())},
+        "metadata": meta,
+        "hierarchy": {"paths": [ancestors]},
+        "primaryContentSections": [{
+            "kind": "declarations",
+            "declarations": [{"languages": ["swift"], "tokens": tokens}],
+        }],
+    })
+    .to_string()
+}
+
+/// The module page of `Lib` as render JSON.
+pub fn render_module() -> String {
+    render_page(&[], "Framework", &[], serde_json::json!({"title": "Lib"}))
+}
+
+/// The same as `json_findings`, for documents held as owned strings.
+pub fn doc_findings(old: &[String], new: &[String]) -> Vec<Finding> {
+    let (old, new): (Vec<&str>, Vec<&str>) = (
+        old.iter().map(String::as_str).collect(),
+        new.iter().map(String::as_str).collect(),
+    );
+    json_findings(&old, &new)
+}

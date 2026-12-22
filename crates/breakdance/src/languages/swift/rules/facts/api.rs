@@ -7,8 +7,10 @@ use super::param::ParamPair;
 use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::param::Param;
+use crate::ir::rules::core::side::Side;
 use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::vocab::SymbolKind;
+use crate::languages::swift::convert::OVERLOAD_MARK;
 
 /// The Swift reading of a change. A symbol is public API when it is public and every ancestor is
 /// public too, which is what SwiftPM's diagnose counts.
@@ -60,10 +62,21 @@ impl SwiftChange for Change {
                     new: successor_of(self, old)?,
                 })
             });
+        let overloads = self
+            .old()
+            .symbols_by_name()
+            .into_iter()
+            .filter(|old| self.old().is_public(old.qualified()))
+            .filter(|old| !self.new().is_public(old.qualified()))
+            .filter_map(|old| {
+                let new = overload_counterpart(self.new(), old)?;
+                Some(SymbolPair { old, new })
+            });
         let mut pairs: Vec<SymbolPair<'_>> = self
             .public_pairs_by_name()
             .into_iter()
             .filter(|pair| !is_replaced_by_inherited(pair))
+            .chain(overloads)
             .chain(successors)
             .collect();
         pairs.sort_by(|a, b| a.old.qualified().cmp(b.old.qualified()));
@@ -83,6 +96,7 @@ impl SwiftChange for Change {
             // source never declares it, so losing it is not a removal of the type's own API.
             .filter(|old| !old.is_synthesized())
             .filter(|old| successor_of(self, old).is_none())
+            .filter(|old| overload_counterpart(self.new(), old).is_none())
             .chain(replaced)
             .collect();
         gone.sort_by(|a, b| a.qualified().cmp(b.qualified()));
@@ -129,6 +143,7 @@ impl SwiftChange for Change {
         self.added_by_name()
             .into_iter()
             .filter(|s| self.new().is_public(s.qualified()) && keep(s))
+            .filter(|s| overload_counterpart(self.old(), s).is_none())
             .filter(|s| {
                 s.parent()
                     .is_some_and(|parent| self.is_kind_on_both(parent, container))
@@ -150,6 +165,36 @@ impl SwiftChange for Change {
 /// meet in one pair. Removing the overload leaves the inherited operator, which is a different
 /// callable, so it is a removal and not a change of parameter types. `Self` stands for the type
 /// that inherits the member.
+/// The overload of `symbol` on the other side: the public callable that shares its name up to the
+/// overload mark and writes the same parameter types. A function that is overloaded on one side
+/// only has the mark there alone, so the names differ although it is the same function.
+fn overload_counterpart<'a>(side: &'a Side, symbol: &Symbol) -> Option<&'a Symbol> {
+    if !symbol.is_callable() || side.declares(symbol.qualified()) {
+        return None;
+    }
+    let base = overload_base(symbol.qualified());
+    let types = written_types(symbol);
+    side.symbols().iter().find(|other| {
+        other.is_callable()
+            && other.qualified().starts_with(base)
+            && overload_base(other.qualified()) == base
+            && side.is_public(other.qualified())
+            && written_types(other) == types
+    })
+}
+
+/// The qualified name without the mark and the parameter types that tell an overload apart.
+fn overload_base(qualified: &str) -> &str {
+    qualified
+        .split_once(OVERLOAD_MARK)
+        .map_or(qualified, |(base, _)| base)
+}
+
+/// The parameter types of a callable as written, in order.
+fn written_types(symbol: &Symbol) -> Vec<&str> {
+    symbol.params().iter().map(Param::written_type).collect()
+}
+
 fn is_replaced_by_inherited(pair: &SymbolPair<'_>) -> bool {
     let (old, new) = (pair.old, pair.new);
     if old.is_synthesized() || !new.is_synthesized() || !old.is_callable() {

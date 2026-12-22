@@ -21,8 +21,11 @@ pub(crate) struct DocPage {
     url: String,
     /// The declaration's tokens, each its class and its spelling, in order.
     tokens: Vec<(String, String)>,
-    /// The availability texts, each a domain and a version such as `macOS 12.0+`.
+    /// The availability texts, each a domain and a version such as `macOS 12.0+`, or a domain that
+    /// the symbol is unavailable on such as `macOS unavailable`.
     platforms: Vec<String>,
+    /// The constraints the page lists for a member of a constrained extension, as one sentence.
+    constraints: Option<String>,
     /// Whether the page shows the deprecation badge.
     deprecated: bool,
     /// Whether the page documents a member the type only inherits, which DocC synthesizes.
@@ -51,8 +54,11 @@ pub(crate) struct Parts {
     pub(crate) title: String,
     /// The declaration's tokens, each its class and its spelling.
     pub(crate) tokens: Vec<(String, String)>,
-    /// The availability texts, each a domain and a version.
+    /// The availability texts, each a domain and a version, or a domain and `unavailable`.
     pub(crate) platforms: Vec<String>,
+    /// The constraints of the extension that declares the member, as one sentence such as
+    /// `Element conforms to Equatable.`
+    pub(crate) constraints: Option<String>,
     /// Whether the page shows the deprecation badge.
     pub(crate) deprecated: bool,
     /// Whether the page documents a member the type only inherits.
@@ -110,6 +116,7 @@ impl DocPage {
             url,
             tokens: parts.tokens,
             platforms: parts.platforms,
+            constraints: parts.constraints,
             deprecated: parts.deprecated,
             synthesized: parts.synthesized,
             requirement: parts.requirement,
@@ -291,6 +298,11 @@ impl DocPage {
         })
     }
 
+    /// The constraints of the extension that declares the member, when the page lists them.
+    pub(crate) fn constraints(&self) -> Option<&str> {
+        self.constraints.as_deref()
+    }
+
     /// Whether the page shows the deprecation badge after its title.
     pub(crate) fn deprecated(&self) -> bool {
         self.deprecated
@@ -323,18 +335,27 @@ impl DocPage {
         (!text.is_empty()).then_some(text)
     }
 
-    /// The availability entries: each platform as `macOS 12.0+` lists it with its version, and an
+    /// The availability entries: each platform as `macOS 12.0+` lists it with its version, a platform
+    /// the symbol is unavailable on, and an
     /// unconditional deprecation for every platform when the badge shows.
     pub(crate) fn availability(&self) -> Vec<Value> {
         let platforms = self.platforms.iter().filter_map(|text| {
             let (domain, rest) = text.split_once(' ')?;
+            if rest.trim() == "unavailable" {
+                return Some(json!({"domain": domain, "isUnconditionallyUnavailable": true}));
+            }
             let digits = rest
                 .split(|c: char| !c.is_ascii_digit() && c != '.')
                 .next()?;
             let parts: Vec<Option<u64>> = digits.split('.').map(|p| p.parse().ok()).collect();
             let major = parts.first().copied().flatten()?;
             let minor = parts.get(1).copied().flatten().unwrap_or(0);
-            Some(json!({"domain": domain, "introduced": {"major": major, "minor": minor}}))
+            let patch = parts.get(2).copied().flatten().unwrap_or(0);
+            let mut introduced = json!({"major": major, "minor": minor});
+            if patch > 0 {
+                introduced["patch"] = json!(patch);
+            }
+            Some(json!({"domain": domain, "introduced": introduced}))
         });
         let deprecation = json!({"domain": "*", "isUnconditionallyDeprecated": true});
         platforms
