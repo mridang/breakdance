@@ -124,3 +124,12 @@ fn an_any_that_became_a_type_parameter_is_reported_only_when_it_is_constrained_b
     );
     assert!(closed.is_empty(), "{closed:?}");
 }
+
+#[test]
+fn a_type_written_over_several_lines_compacts_to_the_same_text() {
+    assert_eq!(
+        compact("interface {\n\tM()\n\tN()\n}"),
+        compact("interface{M(); N()}")
+    );
+    assert_ne!(compact("interface{M()}"), compact("interface{N()}"));
+}

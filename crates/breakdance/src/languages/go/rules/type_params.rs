@@ -3,9 +3,11 @@
 //! `Map[A, B any](v A) B` are the same function. The rules compare type text after each type
 //! parameter is replaced by its position.
 
+use super::interface_type_set_narrowed;
 use crate::ir::rules::core::side::Side;
 use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::rules::core::type_param::TypeParam;
+use std::collections::BTreeSet;
 
 /// The names of the type parameters in scope of a symbol, in position order: its own, then those
 /// its receiver names, or else those of the type that holds it, as a field's do.
@@ -85,9 +87,21 @@ pub(crate) fn canonical(text: &str, scope: &[String]) -> String {
     out
 }
 
-/// The text with each name of an alias the side declares replaced by the type it stands for. An
-/// alias is another name of its type, so `type IntAlias = int` makes `IntAlias` and `int` one
-/// type. A generic alias is left as written, since its type depends on the arguments.
+/// The value of the constant a name stands for when it is a decimal integer, as it is where it
+/// gives an array length.
+fn length_of(symbol: &Symbol) -> Option<&str> {
+    symbol
+        .is_constant()
+        .then(|| symbol.value())
+        .flatten()
+        .filter(|value| !value.is_empty() && value.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// The text with each name of an alias the side declares replaced by the type it stands for, and
+/// each name of an integer constant that gives an array length replaced by its value. An alias is
+/// another name of its type, so `type IntAlias = int` makes `IntAlias` and `int` one type, and
+/// `[Three]int` is `[3]int` when `Three` is `3`. A generic alias is left as written, since its
+/// type depends on the arguments.
 fn unaliased(side: &Side, text: &str) -> String {
     let name = |c: char| c.is_alphanumeric() || "_./-".contains(c);
     let mut out = String::new();
@@ -98,13 +112,17 @@ fn unaliased(side: &Side, text: &str) -> String {
             false => first.len_utf8(),
         };
         let (token, after) = rest.split_at(end);
-        let target = side
-            .get(token)
-            .filter(|symbol| {
-                symbol.has_modifier("alias") && symbol.shape().type_params().is_empty()
-            })
-            .map(|symbol| symbol.written_type())
-            .filter(|target| !target.is_empty());
+        let symbol = side.get(token);
+        let length = out.ends_with('[') && after.starts_with(']');
+        let target = match length {
+            true => symbol.and_then(length_of),
+            false => symbol
+                .filter(|symbol| {
+                    symbol.has_modifier("alias") && symbol.shape().type_params().is_empty()
+                })
+                .map(|symbol| symbol.written_type())
+                .filter(|target| !target.is_empty()),
+        };
         out.push_str(target.unwrap_or(token));
         rest = after;
     }
@@ -120,13 +138,36 @@ pub(crate) fn same(old: (&Side, &Symbol, &str), new: (&Side, &Symbol, &str)) -> 
     canon(old) == canon(new)
 }
 
+/// The terms of a bound, each written canonically. A bound that names an interface of the side
+/// with nothing but one union of terms stands for those terms, since a constraint is its type set:
+/// `T Either` with `type Either interface{ int | string }` is `T int | string`. The terms are a
+/// union, so their order and repeats do not matter.
+fn terms(side: &Side, bound: &str, scope: &[String]) -> BTreeSet<String> {
+    let named = side.get(bound).filter(|symbol| {
+        symbol.is_interface()
+            && symbol.shape().supertype_names().is_empty()
+            && side.methods_of(symbol.qualified()).is_none()
+    });
+    let set = named.map(interface_type_set_narrowed::text);
+    let set = set.filter(|set| !set.is_empty() && !set.contains(" ; "));
+    let written = |text: &str| canonical(text.trim(), scope);
+    match set {
+        Some(set) => set.split('|').map(written).collect(),
+        None => BTreeSet::from([written(bound)]),
+    }
+}
+
 /// Whether two lists of type parameters are the same once the names are replaced by positions:
 /// the same count, and the same bounds and defaults at each position.
 pub(crate) fn same_params(old: (&Side, &Symbol), new: (&Side, &Symbol)) -> bool {
     let (before, after) = (old.1.shape().type_params(), new.1.shape().type_params());
     let (old_scope, new_scope) = (scope(old.0, old.1), scope(new.0, new.1));
-    let text = |param: &TypeParam, scope: &[String]| {
-        let bounds: Vec<String> = param.bounds().iter().map(|b| canonical(b, scope)).collect();
+    let text = |side: &Side, param: &TypeParam, scope: &[String]| {
+        let bounds: BTreeSet<String> = param
+            .bounds()
+            .iter()
+            .flat_map(|bound| terms(side, bound, scope))
+            .collect();
         let default = param.default().map(|d| canonical(d, scope));
         (bounds, default)
     };
@@ -134,7 +175,7 @@ pub(crate) fn same_params(old: (&Side, &Symbol), new: (&Side, &Symbol)) -> bool 
         && before
             .iter()
             .zip(after)
-            .all(|(b, a)| text(b, &old_scope) == text(a, &new_scope))
+            .all(|(b, a)| text(old.0, b, &old_scope) == text(new.0, a, &new_scope))
 }
 
 /// The unit tests of this module.
