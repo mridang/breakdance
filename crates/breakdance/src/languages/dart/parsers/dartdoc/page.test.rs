@@ -190,3 +190,25 @@ fn a_row_reads_the_constructor_call_of_an_enum_value() {
     let rows = level.rows();
     assert_eq!(rows[0].call(), Some("Level(1)"));
 }
+
+/// A class page listing the types it mixes in, as dartdoc writes the list: `Mixed-in types`.
+#[test]
+fn the_mixed_in_types_are_read_under_either_spelling_of_the_label() {
+    let page = page(
+        "API docs for the Mixed class from the demo library.",
+        "demo/Mixed-class-sidebar.html",
+        "<h1><span class=\"kind-class\">Mixed</span> class</h1><section><dl>\
+         <dt>Mixed-in types</dt><dd><ul class=\"comma-separated clazz-relationships\">\
+         <li><a href=\"../demo/Greeter-mixin.html\">Greeter</a></li>\
+         <li><a href=\"../demo/Walker-mixin.html\">Walker</a></li></ul></dd></dl></section>",
+    );
+    for label in ["Mixed in types", "Mixed-in types"] {
+        let names: Vec<String> = page
+            .supers(label)
+            .concat()
+            .iter()
+            .map(|t| t.text().to_string())
+            .collect();
+        assert_eq!(names, ["Greeter", "Walker"]);
+    }
+}
