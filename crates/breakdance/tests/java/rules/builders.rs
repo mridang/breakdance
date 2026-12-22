@@ -49,3 +49,46 @@ pub fn with_base(mut class: serde_json::Value) -> serde_json::Value {
 pub fn class(id: &str, vis: &str, mods: &[&str]) -> serde_json::Value {
     sym(id, "class", vis, None, mods)
 }
+
+/// The symbol with a signature: its parameter types, its result and its thrown exceptions.
+pub fn with_signature(
+    mut symbol: serde_json::Value,
+    params: &[&str],
+    returns: Option<&str>,
+    throws: &[&str],
+) -> serde_json::Value {
+    let params: Vec<_> = params
+        .iter()
+        .enumerate()
+        .map(|(at, t)| {
+            serde_json::json!({
+                "name": format!("a{at}"), "kind": "positional", "ty": ty_json(t),
+                "optional": false, "default": null
+            })
+        })
+        .collect();
+    symbol["signature"] = serde_json::json!({
+        "params": params,
+        "returns": returns.map(ty_json),
+        "throws": throws.iter().map(|t| ty_json(t)).collect::<Vec<_>>(),
+    });
+    symbol
+}
+
+/// The symbol with type parameters, each a name and its bounds.
+pub fn with_generics(
+    mut symbol: serde_json::Value,
+    params: &[(&str, &[&str])],
+) -> serde_json::Value {
+    symbol["type_params"] = params
+        .iter()
+        .map(|(name, bounds)| {
+            serde_json::json!({
+                "name": name,
+                "bounds": bounds.iter().map(|b| ty_json(b)).collect::<Vec<_>>(),
+                "variance": null, "default": null
+            })
+        })
+        .collect();
+    symbol
+}

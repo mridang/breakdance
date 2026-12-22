@@ -308,6 +308,7 @@ pub fn kind_word(language: &str, kind: &str) -> String {
         ("swift" | "php", "enum_case") => "case",
         ("dart", "enum_case") => "enum value",
         (_, "enum_case") => "enum member",
+        ("typescript", "other") => "namespace",
         _ => return kind.replace('_', " "),
     }
     .into()

@@ -1,4 +1,4 @@
-//! INTERFACE_MEMBER_ADDED: a member is added to a Protocol or an abstract base class.
+//! INTERFACE_MEMBER_ADDED: a member is added to a Protocol or an abstract base class, or a required key to a TypedDict.
 
 use super::testing::{base, class, member, package, run};
 use breakdance::languages::python::rules::interface_member_added::*;
@@ -77,4 +77,45 @@ fn a_member_added_to_a_protocol_names_the_owner_the_kind_and_the_member() {
     assert_eq!(facts.owner.as_deref(), Some("pkg.P"));
     assert_eq!(facts.kind, "method");
     assert_eq!(facts.name, "stop");
+}
+
+/// The typed dictionary `pkg.D` whose bases are `bases`.
+fn typed_dict(bases: &[&str]) -> Symbol {
+    let mut d = member("pkg.D", Kind::Struct, "pkg");
+    d.supertypes.extend(bases.iter().map(|text| base(text)));
+    d
+}
+
+/// The key `pkg.D.k` of a typed dictionary, annotated `ty`.
+fn key(ty: &str) -> Symbol {
+    let mut k = member("pkg.D.k", Kind::Field, "pkg.D");
+    k.ty = Some(breakdance::model::TypeRef::text(ty));
+    k
+}
+
+#[test]
+fn a_required_key_added_to_a_typed_dictionary_is_one_finding() {
+    let old = package(vec![typed_dict(&["typing.TypedDict"])]);
+    let new = package(vec![typed_dict(&["typing.TypedDict"]), key("int")]);
+    let findings = run(&InterfaceMemberAdded, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(
+        findings[0].message,
+        "pkg.D now requires the field k. Every implementation must add it."
+    );
+}
+
+#[test]
+fn a_not_required_key_added_to_a_typed_dictionary_gives_no_finding() {
+    let old = package(vec![typed_dict(&["TypedDict"])]);
+    let new = package(vec![typed_dict(&["TypedDict"]), key("NotRequired[int]")]);
+    assert!(run(&InterfaceMemberAdded, &old, &new).is_empty());
+}
+
+#[test]
+fn a_key_added_to_a_typed_dictionary_that_is_not_total_gives_no_finding() {
+    let bases = ["TypedDict", "total=False"];
+    let old = package(vec![typed_dict(&bases)]);
+    let new = package(vec![typed_dict(&bases), key("int")]);
+    assert!(run(&InterfaceMemberAdded, &old, &new).is_empty());
 }

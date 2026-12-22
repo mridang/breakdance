@@ -30,6 +30,16 @@ impl Passing for Param {
     }
 }
 
+/// How Ruby writes the way a parameter is passed: `positional`, `keyword`, `*args` or `**opts`.
+pub(crate) fn passing_word(kind: ParamKind) -> &'static str {
+    match kind {
+        ParamKind::PositionalOnly | ParamKind::PositionalOrKeyword => "positional",
+        ParamKind::KeywordOnly => "keyword",
+        ParamKind::VarPositional => "*args",
+        ParamKind::VarKeyword => "**opts",
+    }
+}
+
 /// The parameters of a callable, grouped by how they are passed.
 pub(crate) trait Takes {
     /// The parameters of one of `kinds`, in declaration order.
@@ -72,6 +82,36 @@ pub(crate) trait Reshaped<'a> {
     fn retyped(self) -> Vec<(&'a str, &'a str, &'a str)>;
 }
 
+impl<'a> SymbolPair<'a> {
+    /// Whether the catch-all of `kind` on the old side is now the other catch-all on the new side,
+    /// which the kind rule reports as one change.
+    pub(crate) fn swapped_catch_all(old: &Symbol, new: &Symbol, kind: ParamKind) -> bool {
+        let other = match kind {
+            ParamKind::VarPositional => ParamKind::VarKeyword,
+            _ => ParamKind::VarPositional,
+        };
+        old.takes(kind) && !new.takes(kind) && new.takes(other) && !old.takes(other)
+    }
+
+    /// The catch-all parameter pairs that swapped kind: old `*args` now `**opts`, or the reverse.
+    pub(crate) fn swapped_catch_alls(self) -> Vec<(&'a Param, &'a Param)> {
+        [ParamKind::VarPositional, ParamKind::VarKeyword]
+            .into_iter()
+            .filter(|&kind| Self::swapped_catch_all(self.old, self.new, kind))
+            .filter_map(|kind| {
+                let other = match kind {
+                    ParamKind::VarPositional => ParamKind::VarKeyword,
+                    _ => ParamKind::VarPositional,
+                };
+                Some((
+                    *self.old.passed_as(&[kind]).first()?,
+                    *self.new.passed_as(&[other]).first()?,
+                ))
+            })
+            .collect()
+    }
+}
+
 impl<'a> Reshaped<'a> for SymbolPair<'a> {
     fn same_named(self) -> Vec<(&'a Param, &'a Param)> {
         let found = self.params_from_old().into_iter();
@@ -82,14 +122,18 @@ impl<'a> Reshaped<'a> for SymbolPair<'a> {
         let (old, new) = (self.old, self.new);
         let (before, after) = (old.passed_as(&POSITIONAL), new.passed_as(&POSITIONAL));
         let cut = after.len() < before.len() && !new.takes(ParamKind::VarPositional);
-        let positional = before.iter().skip(after.len()).filter(|_| cut).copied();
-        let kept = new.passed_as(&KEYWORD);
-        let keywords = old.passed_as(&KEYWORD).into_iter().filter(|kw| {
-            !new.takes(ParamKind::VarKeyword) && !kept.iter().any(|n| n.name() == kw.name())
-        });
+        let positional = before
+            .iter()
+            .skip(after.len())
+            .filter(|p| cut && new.param_named(p.name()).is_none())
+            .copied();
+        let keywords = old
+            .passed_as(&KEYWORD)
+            .into_iter()
+            .filter(|kw| !new.takes(ParamKind::VarKeyword) && new.param_named(kw.name()).is_none());
         let catch_alls = [ParamKind::VarPositional, ParamKind::VarKeyword]
             .into_iter()
-            .filter(|&kind| !new.takes(kind))
+            .filter(|&kind| !new.takes(kind) && !SymbolPair::swapped_catch_all(old, new, kind))
             .flat_map(|kind| old.passed_as(&[kind]));
         let removed = positional.chain(keywords).chain(catch_alls);
         removed.map(Param::name).collect()
@@ -101,12 +145,7 @@ impl<'a> Reshaped<'a> for SymbolPair<'a> {
             found.filter(|p| !p.is_optional()).collect()
         };
         let (before, after) = (required(self.old), required(self.new));
-        let known: Vec<&str> = self
-            .old
-            .passed_as(&POSITIONAL)
-            .iter()
-            .map(|p| p.name())
-            .collect();
+        let known: Vec<&str> = self.old.params().iter().map(|p| p.name()).collect();
         let extra = after.len() > before.len();
         let positional = after
             .into_iter()
@@ -116,7 +155,12 @@ impl<'a> Reshaped<'a> for SymbolPair<'a> {
             let was_required = old_keywords
                 .iter()
                 .any(|o| o.name() == kw.name() && !o.is_optional());
-            !kw.is_optional() && !was_required
+            let was_positional = self
+                .old
+                .passed_as(&POSITIONAL)
+                .iter()
+                .any(|o| o.name() == kw.name());
+            !kw.is_optional() && !was_required && !was_positional
         });
         positional
             .into_iter()
