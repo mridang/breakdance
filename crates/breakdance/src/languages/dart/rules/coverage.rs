@@ -111,7 +111,25 @@ impl Coverage for Dart {
     /// change of its type.
     fn safe_in(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
         match field.field() {
+            Field::Kind if Self::kind_is_reported_by_modifier(field, pair) => true,
             Field::Kind => Self::became_accessors(pair, change),
+            Field::ModifierAdded if field.after() == "final" && pair.old.has_modifier("const") => {
+                true
+            }
+            Field::Value
+                if pair.old.has_modifier("const")
+                    && !pair.new.has_modifier("const")
+                    && field.after().is_empty() =>
+            {
+                true
+            }
+            Field::Type
+                if field.after().is_empty()
+                    && pair.old.is_kind(SymbolKind::Property)
+                    && pair.new.is_kind(SymbolKind::Function) =>
+            {
+                true
+            }
             Field::ModifierAdded if matches!(field.after(), "get" | "set") => {
                 Self::became_accessors(pair, change)
             }
