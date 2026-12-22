@@ -297,3 +297,93 @@ fn a_setter_that_widens_its_value_type_is_safe() {
     let new = vec![member("p.A.size=", "property", Some("num"), None, &["set"])];
     assert!(every_change_safe(old, new, "p.A.size="));
 }
+
+/// A public symbol of the given kind with the modifier words.
+fn modified(qualified: &str, kind: &str, words: &[&str]) -> Symbol {
+    let row = SymbolRow {
+        id: 1,
+        qualified: qualified.into(),
+        name: qualified.rsplit('.').next().unwrap_or(qualified).into(),
+        kind: Some(kind.into()),
+        source_kind: kind.into(),
+        visibility: Some("public".into()),
+        internal: false,
+        deprecated: false,
+        parent_id: None,
+        parent_name: None,
+        value: None,
+        type_text: None,
+        file: None,
+        line: None,
+    };
+    let words = words.iter().map(|w| w.to_string()).collect();
+    let shape = Shape::new(words, Vec::new(), Vec::new(), BTreeMap::new());
+    Symbol::new(row, None, false, Vec::new()).with_shape(shape)
+}
+
+/// Whether the coverage judges gaining or losing the modifier on a symbol of the kind as safe.
+fn modifier_safe(kind: &str, before: &[&str], after: &[&str], field: Field) -> bool {
+    let old = vec![modified("p.A", kind, before)];
+    let new = vec![modified("p.A", kind, after)];
+    judged(old, new, "p.A", field)
+}
+
+#[test]
+fn gaining_late_const_or_mixin_where_callers_keep_working_is_safe() {
+    assert!(modifier_safe(
+        "Field",
+        &["final"],
+        &["final", "late"],
+        Field::ModifierAdded
+    ));
+    assert!(modifier_safe(
+        "Constructor",
+        &[],
+        &["const"],
+        Field::ModifierAdded
+    ));
+    assert!(modifier_safe(
+        "Class",
+        &[],
+        &["mixin"],
+        Field::ModifierAdded
+    ));
+}
+
+#[test]
+fn gaining_those_words_on_another_kind_is_not_safe() {
+    assert!(!modifier_safe(
+        "Method",
+        &[],
+        &["late"],
+        Field::ModifierAdded
+    ));
+    assert!(!modifier_safe(
+        "Method",
+        &[],
+        &["const"],
+        Field::ModifierAdded
+    ));
+    assert!(!modifier_safe(
+        "Enum",
+        &[],
+        &["mixin"],
+        Field::ModifierAdded
+    ));
+}
+
+#[test]
+fn a_factory_constructor_becoming_generative_is_safe_and_losing_const_is_not() {
+    assert!(modifier_safe(
+        "Constructor",
+        &["factory"],
+        &[],
+        Field::ModifierRemoved
+    ));
+    assert!(!modifier_safe(
+        "Constructor",
+        &["const"],
+        &[],
+        Field::ModifierRemoved
+    ));
+}

@@ -83,3 +83,25 @@ class="language-dart">factory Api.empty() =&gt; Api();</code></pre></section>"#,
         json!("factory")
     );
 }
+
+#[test]
+fn html_enum_values_are_located_at_the_enum_not_at_the_line_dartdoc_links() {
+    let level = page(
+        "API docs for the Level enum from the demo_lib library, for the Dart programming language.",
+        r#"<a class="source-link" href="https://h/r/lib/demo.dart#L10">source</a>
+<h1><span class="kind-enum">Level</span> enum</h1>
+<section class="summary offset-anchor" id="constants"><h2>Constants</h2><dl class="properties">
+<dt id="values" class="constant"><span class="name"><a
+href="../demo_lib/Level/values-constant.html">values</a></span> <span class="signature">&#8594;
+const List&lt;<a href="../demo_lib/Level.html">Level</a>&gt;</span></dt>
+<dd>All values.</dd></dl></section>"#,
+    );
+    let values = page(
+        "API docs for the values constant from the Level enum, for the Dart programming language.",
+        r#"<a class="source-link" href="https://h/r/lib/demo.dart#L1">source</a>
+<h1><span class="kind-constant">values</span> constant</h1>"#,
+    );
+    let s = snap(&[library(""), level, values]);
+    let found = get(&s, "package:demo_lib/demo_lib.dart#Level.values");
+    assert_eq!(found.location.as_ref().and_then(|l| l.line), Some(10));
+}

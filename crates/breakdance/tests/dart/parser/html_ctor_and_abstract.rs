@@ -98,3 +98,30 @@ class="language-dart">String describe();</code></pre></section>"#,
             .contains(&"abstract".to_string())
     );
 }
+
+#[test]
+fn html_const_constructor_carries_the_const_modifier() {
+    let class = page(
+        API_DESC,
+        r#"<h1><span class="kind-class">Api</span> class</h1>
+<section class="summary offset-anchor" id="constructors"><dl class="constructor-summary-list">
+<dt id="Api.fixed" class="callable"><span class="name"><a
+href="../demo_lib/Api/Api.fixed.html">Api.fixed</a></span><span class="signature">()</span></dt>
+<dd><div class="constructor-modifier features">const</div></dd>
+<dt id="Api.plain" class="callable"><span class="name"><a
+href="../demo_lib/Api/Api.plain.html">Api.plain</a></span><span class="signature">()</span></dt>
+<dd>Plain.</dd></dl></section>"#,
+    );
+    let s = snap(&[library(""), class]);
+    let id = "package:demo_lib/demo_lib.dart#Api";
+    assert!(
+        get(&s, &format!("{id}.fixed"))
+            .modifiers
+            .contains(&"const".to_string())
+    );
+    assert!(
+        !get(&s, &format!("{id}.plain"))
+            .modifiers
+            .contains(&"const".to_string())
+    );
+}
