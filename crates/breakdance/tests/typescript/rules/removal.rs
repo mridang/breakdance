@@ -97,3 +97,75 @@ fn a_removed_function_carries_the_snapshot_package_and_no_namespace() {
     assert_eq!(findings[0].facts.package.as_deref(), Some("demo"));
     assert_eq!(findings[0].facts.namespace, None);
 }
+
+fn overloads(name: &str, params: &[&str]) -> Vec<Symbol> {
+    params
+        .iter()
+        .map(|ty| callable(None, name, &[("a", ty, false)], Some("void")))
+        .collect()
+}
+
+#[test]
+fn a_removed_overload_of_a_function_is_reported_under_its_signature() {
+    let old = snapshot(overloads("parse", &["string", "number"]));
+    let new = snapshot(overloads("parse", &["string"]));
+    let findings = run(&ObjectDeclarationRemoved, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].symbol, "parse(number)");
+    assert_eq!(findings[0].facts.name, "parse(number)");
+    assert_eq!(
+        findings[0].message,
+        "The function parse(number) was removed. Code that uses it fails."
+    );
+}
+
+#[test]
+fn a_removed_overload_of_a_constructor_is_reported() {
+    let ctor = |ty: &str| {
+        let mut s = callable(Some("Box"), "constructor", &[("a", ty, false)], Some("Box"));
+        s.kind = Kind::Constructor;
+        s
+    };
+    let old = snapshot(vec![class("Box"), ctor("string"), ctor("number")]);
+    let new = snapshot(vec![class("Box"), ctor("string")]);
+    let findings = run(&ObjectDeclarationRemoved, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].symbol, "Box.constructor(number)");
+    assert_eq!(findings[0].facts.kind, "constructor");
+}
+
+#[test]
+fn overloads_merged_into_one_that_takes_both_are_not_removed() {
+    let old = snapshot(overloads("parse", &["string", "number"]));
+    let new = snapshot(overloads("parse", &["string | number"]));
+    assert!(run(&ObjectDeclarationRemoved, &old, &new).is_empty());
+}
+
+#[test]
+fn overloads_that_all_remain_are_not_removed() {
+    let old = snapshot(overloads("parse", &["string", "number"]));
+    let new = snapshot(overloads("parse", &["number", "string", "boolean"]));
+    assert!(run(&ObjectDeclarationRemoved, &old, &new).is_empty());
+}
+
+#[test]
+fn an_overload_replaced_by_one_that_does_not_take_its_calls_is_removed() {
+    let old = snapshot(overloads("parse", &["string", "number"]));
+    let new = snapshot(overloads("parse", &["string", "boolean"]));
+    let findings = run(&ObjectDeclarationRemoved, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].symbol, "parse(number)");
+}
+
+#[test]
+fn a_removed_namespace_reads_as_a_namespace() {
+    let mut ns = member(None, "Legacy", Kind::Other);
+    ns.ext.insert("ts_kind".into(), "namespace".into());
+    let old = snapshot(vec![ns]);
+    let findings = run(&ObjectDeclarationRemoved, &old, &snapshot(vec![]));
+    assert_eq!(findings.len(), 1);
+    assert_eq!(
+        findings[0].message,
+        "The namespace Legacy was removed. Code that uses it fails."
+    );
+}

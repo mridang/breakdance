@@ -479,3 +479,50 @@ fn the_namespace_of_a_symbol_is_its_package_path() {
     assert_eq!(facts.namespace.as_deref(), Some("example.com/lib"));
     assert_eq!(facts.package.as_deref(), Some("example.com/lib"));
 }
+
+/// The page of `example.com/apidiff_recv`: the interface `Maker` with `Make`, and the defined type
+/// `ErrCode` with `Error` on the given receiver, and `Make` when `make` is set.
+fn errcode_page(receiver: &str, make: bool) -> String {
+    let make = if make {
+        r##"<div class="Documentation-typeMethod">
+<h4 id="ErrCode.Make" data-kind="method"><span>func (e <a href="#ErrCode">ErrCode</a>) Make</span></h4>
+<div class="Documentation-declaration"><pre>func (e <a href="#ErrCode">ErrCode</a>) Make()</pre></div>
+</div>"##
+    } else {
+        ""
+    };
+    package_page(
+        "example.com/apidiff_recv",
+        &format!(
+            r##"<h3 id="Maker" data-kind="type"><span>type Maker</span></h3>
+<div class="Documentation-declaration"><pre>type Maker interface {{
+<span id="Maker.Make" data-kind="method">	Make()
+</span>}}</pre></div>
+<h3 id="ErrCode" data-kind="type"><span>type ErrCode</span></h3>
+<div class="Documentation-declaration"><pre>type ErrCode <a href="/builtin#int">int</a></pre></div>
+<div class="Documentation-typeMethod">
+<h4 id="ErrCode.Error" data-kind="method"><span>func ({receiver}) Error</span></h4>
+<div class="Documentation-declaration"><pre>func ({receiver}) Error() <a href="/builtin#string">string</a></pre></div>
+</div>{make}"##
+        ),
+    )
+}
+
+/// A defined type that stops implementing an interface is reported on the type, and its method that
+/// moves to a pointer receiver is still reported on the method, as it is for a struct.
+#[test]
+fn a_receiver_change_on_a_defined_type_is_reported_beside_its_lost_interface() {
+    let old = errcode_page("e <a href=\"#ErrCode\">ErrCode</a>", true);
+    let new = errcode_page("e *<a href=\"#ErrCode\">ErrCode</a>", false);
+    let findings = html_findings(&[&old], &[&new]);
+    let reported = |rule: &str, symbol: &str| {
+        findings
+            .iter()
+            .any(|f| f.rule == rule && f.symbol == format!("example.com/apidiff_recv.{symbol}"))
+    };
+    assert!(
+        reported("TYPE_INTERFACE_REMOVED", "ErrCode"),
+        "{findings:?}"
+    );
+    assert!(reported("API_CHANGED", "ErrCode.Error"), "{findings:?}");
+}
