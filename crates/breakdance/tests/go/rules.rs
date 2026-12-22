@@ -13,6 +13,7 @@ mod api;
 mod api_removal;
 mod constants;
 mod gopages;
+mod interface_embedding;
 mod interfaces;
 mod queries;
 mod snapshots;

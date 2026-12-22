@@ -33,6 +33,24 @@ pub(crate) fn moved_behind_alias(pair: SymbolPair<'_>) -> bool {
         && target.contains('.')
 }
 
+impl Go {
+    /// Whether an interface that stopped embedding the interface in `removed` (a `relation name`
+    /// text) has every method of it now, written out or through another embedded interface. The
+    /// interface must be declared in the old version, so its methods are known: an embedded
+    /// interface the pages do not show says nothing about what it required.
+    fn still_provided(removed: &str, pair: SymbolPair<'_>, change: &Change) -> bool {
+        let name = removed.split_once(' ').map_or(removed, |(_, name)| name);
+        let declared = change.old().get(name).is_some_and(Symbol::is_interface);
+        let required = change.old().interface_methods(name);
+        let provided = change.new().interface_methods(pair.new.qualified());
+        declared
+            && pair.old.is_interface()
+            && pair.new.is_interface()
+            && !required.is_empty()
+            && required.is_subset(&provided)
+    }
+}
+
 /// The Go coverage of the complete comparison. It pairs symbols by qualified name, as the named Go
 /// rules do, and counts two changes as safe that the generic rules do not allow.
 pub(crate) struct Go;
@@ -43,6 +61,9 @@ impl Coverage for Go {
         let gone = change.unpublished_by_name();
         gone.into_iter()
             .filter(|symbol| !super::object_declaration_removed::carried_by_alias(change, symbol))
+            .filter(|symbol| {
+                !super::object_declaration_removed::carried_by_embedding(change, symbol)
+            })
             .collect()
     }
 
@@ -69,13 +90,17 @@ impl Coverage for Go {
         let same = |before: &str, after: &str| {
             type_params::same((old.0, old.1, before), (new.0, new.1, after))
         };
+        let kept = match field.field() {
+            Field::SupertypeRemoved => Self::still_provided(field.before(), pair, change),
+            _ => false,
+        };
         let renamed = match field.field() {
             Field::TypeParams => type_params::same_params(old, new),
             Field::Type | Field::Returns => same(field.before(), field.after()),
             Field::ParamType(_) => same(field.before(), field.after()),
             _ => false,
         };
-        renamed || Self::safe(field, pair)
+        kept || renamed || Self::safe(field, pair)
     }
 
     /// A defined type that becomes an alias of the type it was defined from keeps every caller
