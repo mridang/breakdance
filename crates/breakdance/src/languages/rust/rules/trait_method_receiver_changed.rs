@@ -60,6 +60,15 @@ fn receiver(attribute: Option<&str>) -> Option<(String, String)> {
     ))
 }
 
+/// Whether a `&mut self` receiver became `&self`. Every call on the method still compiles, since a
+/// mutable reference coerces to a shared one, so only a trait's implementors can be broken by it.
+pub(crate) fn mut_relaxed(old: Option<&str>, new: Option<&str>) -> bool {
+    matches!(
+        (receiver(old), receiver(new)),
+        (Some((before, _)), Some((after, _))) if before == "ref_mut" && after == "ref"
+    )
+}
+
 /// The receivers as written, before and after, when the method takes a different one: another
 /// kind, or a typed receiver such as `self: Box<Self>` spelled another way.
 /// The receiver change as its change code, the old receiver text and the new one. A typed

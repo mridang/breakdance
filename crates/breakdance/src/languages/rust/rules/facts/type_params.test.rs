@@ -140,3 +140,36 @@ fn an_unused_added_parameter_is_not_added_for_impl_args() {
     );
     assert!(!added_for_impl_args(&old, &new));
 }
+
+/// A lifetime that no written parameter, result or bound names any more can be dropped.
+#[test]
+fn a_dropped_lifetime_that_is_no_longer_named_is_dropped_unused() {
+    let old = function(&[], vec![generic("'a", &[], None)]);
+    let new = function(&[], vec![]);
+    assert!(lifetimes_dropped(&old, &new));
+}
+
+/// A lifetime that the new parameters still name is not dropped unused.
+#[test]
+fn a_dropped_lifetime_that_is_still_named_is_not_dropped_unused() {
+    let old = function(&[("s", "&'a str")], vec![generic("'a", &[], None)]);
+    let new = function(&[("s", "&'a str")], vec![]);
+    assert!(!lifetimes_dropped(&old, &new));
+}
+
+/// A lifetime dropped together with a required type parameter added is still a change.
+#[test]
+fn a_dropped_lifetime_with_a_required_type_parameter_added_is_not_dropped_unused() {
+    let old = function(&[], vec![generic("'a", &[], None)]);
+    let new = function(&[], vec![generic("T", &[], None)]);
+    assert!(!lifetimes_dropped(&old, &new));
+}
+
+/// A lifetime that is added, or that stays, is not a dropped one.
+#[test]
+fn a_lifetime_that_is_added_is_not_dropped() {
+    let old = function(&[], vec![]);
+    let new = function(&[], vec![generic("'a", &[], None)]);
+    assert!(!lifetimes_dropped(&old, &new));
+    assert!(!lifetimes_dropped(&new, &new));
+}

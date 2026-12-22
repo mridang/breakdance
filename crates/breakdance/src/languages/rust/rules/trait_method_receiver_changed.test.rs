@@ -60,3 +60,16 @@ fn a_method_without_a_receiver_is_not_compared() {
     assert!(changed(None, Some(&new)).is_none());
     assert!(changed(Some(&new), None).is_none());
 }
+
+/// A `&mut self` receiver that becomes `&self` is relaxed, and no other change of receiver is.
+#[test]
+fn a_mut_receiver_that_becomes_shared_is_relaxed_and_the_reverse_is_not() {
+    let (shared, exclusive) = (shaped("ref", "&self"), shaped("ref_mut", "&mut self"));
+    assert!(mut_relaxed(Some(&exclusive), Some(&shared)));
+    assert!(!mut_relaxed(Some(&shared), Some(&exclusive)));
+    assert!(!mut_relaxed(
+        Some(&exclusive),
+        Some(&shaped("value", "self"))
+    ));
+    assert!(!mut_relaxed(None, Some(&shared)));
+}

@@ -15,3 +15,11 @@ pub trait Named {
     fn label<'a>(&self, x: &'a str) -> &'a str;
     fn set(&self, v: &mut u32);
 }
+pub fn narrow_str<'a>() -> &'a str { "" }
+pub fn lifetime_and_type<'a>() -> &'a str { "" }
+pub struct RecvM;
+impl RecvM { pub fn m(&mut self) {} }
+pub struct RecvB;
+impl RecvB { pub fn m(&self) {} }
+pub trait Recv { fn rm(&mut self); }
+pub trait UT {}

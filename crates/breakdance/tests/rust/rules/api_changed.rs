@@ -63,3 +63,67 @@ fn a_const_whose_value_changes_is_still_reviewed() {
         "{findings:?}"
     );
 }
+
+#[test]
+fn a_function_that_drops_an_unused_lifetime_parameter_is_not_reported() {
+    let findings = compat();
+    assert!(
+        !findings.iter().any(|f| f.symbol == "cx::narrow_str"),
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_function_that_drops_a_lifetime_and_gains_a_type_parameter_is_still_reported() {
+    let findings = compat();
+    assert_eq!(
+        found(&findings, "API_CHANGED", "cx::lifetime_and_type").len(),
+        1,
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_method_that_relaxes_its_receiver_from_mut_to_shared_is_not_reported() {
+    let findings = compat();
+    assert!(
+        !findings.iter().any(|f| f.symbol == "cx::RecvM::m"),
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_method_that_tightens_its_receiver_from_shared_to_mut_is_still_reported() {
+    let findings = compat();
+    assert_eq!(
+        found(
+            &findings,
+            "INHERENT_METHOD_RECEIVER_CHANGED",
+            "cx::RecvB::m"
+        )
+        .len(),
+        1,
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_trait_method_that_relaxes_its_receiver_is_still_reported() {
+    let findings = compat();
+    assert_eq!(
+        found(&findings, "TRAIT_METHOD_RECEIVER_CHANGED", "cx::Recv::rm").len(),
+        1,
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_trait_that_becomes_unsafe_says_that_safe_implementations_fail() {
+    let findings = compat();
+    let rows: Vec<_> = findings.iter().filter(|f| f.symbol == "cx::UT").collect();
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(
+        rows[0].message,
+        "The trait UT is now unsafe. Existing safe implementations of it fail."
+    );
+}

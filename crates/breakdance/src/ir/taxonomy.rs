@@ -356,6 +356,9 @@ impl Facts {
         // A final field stops writes, which hurts the code that uses it.
         let impact = if word == "final" && self.is_storage() {
             Impact::Callers
+        } else if word == "unsafe" && self.code == Code::ModifierAdded && self.kind == "trait" {
+            // An unsafe trait is not called: it can only be implemented with an `unsafe impl`.
+            Impact::Implementers
         } else {
             impact
         };
@@ -417,6 +420,11 @@ impl Facts {
                 if self.modifier.as_deref() == Some("final") && self.is_storage() =>
             {
                 "The {kind} {name} is now final. Code that writes to it fails."
+            }
+            Code::ModifierAdded
+                if self.modifier.as_deref() == Some("unsafe") && self.kind == "trait" =>
+            {
+                "The {kind} {name} is now unsafe. Existing safe implementations of it fail."
             }
             Code::ModifierAdded | Code::ModifierRemoved => {
                 let word = self.modifier.as_deref().unwrap_or("");

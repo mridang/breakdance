@@ -317,3 +317,19 @@ fn a_dart_extension_type_is_said_in_words() {
     assert_eq!(kind_word("dart", "other"), "extension type");
     assert_eq!(kind_word("typescript", "other"), "namespace");
 }
+
+#[test]
+fn an_unsafe_trait_says_that_safe_implementations_fail_and_an_unsafe_function_says_calls_fail() {
+    let unsafe_trait = Facts::new(Code::ModifierAdded, "trait", "UT").with_modifier("unsafe");
+    assert_eq!(
+        unsafe_trait.sentence(),
+        "The trait UT is now unsafe. Existing safe implementations of it fail."
+    );
+    assert_eq!(unsafe_trait.impact, Impact::Implementers);
+    let unsafe_fn = Facts::new(Code::ModifierAdded, "function", "read").with_modifier("unsafe");
+    assert_eq!(
+        unsafe_fn.sentence(),
+        "The function read is now unsafe. Safe code can no longer call it."
+    );
+    assert_eq!(unsafe_fn.impact, Impact::Callers);
+}
