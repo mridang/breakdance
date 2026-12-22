@@ -184,3 +184,27 @@ fn an_object_parameter_that_loses_an_optional_member_is_reported() {
         1
     );
 }
+
+#[test]
+fn a_parameter_respelled_between_a_record_and_an_index_signature_is_not_reported() {
+    for (old, new) in [
+        ("Record<string, number>", "{ [key: string]: number }"),
+        ("{ [key: string]: number }", "Record<string, number>"),
+    ] {
+        assert!(run(&ParameterTypeChanged, &takes(old), &takes(new)).is_empty());
+    }
+}
+
+#[test]
+fn a_record_parameter_whose_value_type_changes_is_reported() {
+    for (old, new) in [
+        ("Record<string, number>", "{ [key: string]: string }"),
+        ("Record<string, number>", "Record<string, string>"),
+        ("{ [key: string]: number }", "Record<string, string>"),
+    ] {
+        assert_eq!(
+            run(&ParameterTypeChanged, &takes(old), &takes(new)).len(),
+            1
+        );
+    }
+}

@@ -141,6 +141,12 @@ impl TypeText {
         {
             return (dst_ro || !src_ro) && Self::fits(src_item, dst_item, aliases, depth - 1);
         }
+        if let (Some((src_key, src_value)), Some((dst_key, dst_value))) =
+            (Self::keyed(src), Self::keyed(dst))
+        {
+            return Self::fits(&src_key, &dst_key, aliases, depth - 1)
+                && Self::fits(&src_value, &dst_value, aliases, depth - 1);
+        }
         if let (Some((head, args)), Some((dst_head, dst_args))) =
             (Self::generic(src), Self::generic(dst))
         {
@@ -155,6 +161,18 @@ impl TypeText {
             return Self::tuple_fits(&from, &to, aliases, depth - 1);
         }
         Self::literal_base(src).is_some_and(|base| base == dst)
+    }
+
+    /// The key type and the value type of a type that maps one key type to one value type, written
+    /// `Record<K, T>` or as the index signature `{ [key: K]: T }`, which are the same type.
+    fn keyed(text: &str) -> Option<(String, String)> {
+        match Self::generic(text) {
+            Some(("Record", args)) => match args.as_slice() {
+                [key, value] => Some((key.trim().to_string(), value.trim().to_string())),
+                _ => None,
+            },
+            _ => ObjectLiteral::index_signature(text),
+        }
     }
 
     /// Whether the text is a type predicate, `value is Type` or `this is Type`, which a function
