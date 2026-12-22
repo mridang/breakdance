@@ -20,8 +20,9 @@ use crate::ir::taxonomy::Code;
 ///
 /// Exceptions: a symbol that is still declared under the same name is not removed, whatever its
 /// kind, a non-public symbol is never reported, and a member of a type that is now an alias is not
-/// reported when the type it aliases declares a member of the same name, and neither is a method of
-/// an interface that has the method now through an interface it embeds.
+/// reported when the type it aliases declares a member of the same name, a member of a container
+/// that was removed too is reported once, on the container, and a method of an interface that has
+/// the method now through an interface it embeds is not reported.
 pub struct ObjectDeclarationRemoved;
 
 impl Compare for ObjectDeclarationRemoved {
@@ -40,9 +41,19 @@ impl Compare for ObjectDeclarationRemoved {
             .filter(|symbol| !change.new().declares(symbol.qualified()))
             .filter(|symbol| !carried_by_alias(change, symbol))
             .filter(|symbol| !carried_by_embedding(change, symbol))
+            .filter(|symbol| !inside_removed(change, symbol))
             .map(|symbol| Hit::about(symbol, String::new()))
             .collect()
     }
+}
+
+/// Whether the symbol belongs to a container that is gone too, such as the method of a removed
+/// interface or the function of a removed package. Removing the container is one change, reported
+/// on the container.
+pub(crate) fn inside_removed(change: &Change, symbol: &Symbol) -> bool {
+    symbol
+        .parent()
+        .is_some_and(|parent| change.old().get(parent).is_some() && !change.new().declares(parent))
 }
 
 /// Whether the symbol is a method of an interface that still has it, now through an interface it

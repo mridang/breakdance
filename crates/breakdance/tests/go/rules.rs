@@ -16,6 +16,7 @@ mod gopages;
 mod interface_embedding;
 mod interfaces;
 mod queries;
+mod removed_containers;
 mod snapshots;
 mod symbols;
 mod values;

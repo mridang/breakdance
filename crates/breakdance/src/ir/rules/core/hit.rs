@@ -85,11 +85,20 @@ impl Hit {
             extra: Vec::new(),
             subject: symbol.qualified().to_string(),
             given: Given {
-                kind: symbol.source_kind().to_string(),
+                kind: Self::kind_of(symbol),
                 name: symbol.name().to_string(),
                 owner: symbol.parent().map(str::to_string),
                 ..Given::default()
             },
+        }
+    }
+
+    /// The kind a finding names the symbol by: its source kind, but `defined type` for a Go type
+    /// declared without an equals sign, which is no alias of another type.
+    fn kind_of(symbol: &Symbol) -> String {
+        match symbol.source_kind() {
+            "type_alias" if symbol.has_modifier("defined") => "defined_type".to_string(),
+            kind => kind.to_string(),
         }
     }
 
