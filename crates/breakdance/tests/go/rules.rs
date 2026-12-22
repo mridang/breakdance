@@ -12,6 +12,7 @@ use std::collections::BTreeMap;
 mod api;
 mod api_removal;
 mod constants;
+mod gopages;
 mod interfaces;
 mod queries;
 mod snapshots;

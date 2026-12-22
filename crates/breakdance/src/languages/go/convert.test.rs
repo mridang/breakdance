@@ -156,3 +156,29 @@ fn a_function_variable_has_the_signature_of_its_literal() {
     assert_eq!(sig.params[0].ty.as_ref().unwrap().text, "[]string");
     assert_eq!(sig.returns.as_ref().unwrap().text, "string");
 }
+
+/// An alias of another alias is the type the last alias stands for, and an alias of a defined type
+/// is that type, so retargeting an alias to another name of the same type changes nothing.
+#[test]
+fn an_alias_of_an_alias_is_the_type_it_stands_for() {
+    let pages = [page(
+        "ex.com/m",
+        "<h3 id=\"Base\" data-kind=\"type\">t</h3><pre>type Base = int</pre>\
+         <h3 id=\"Mid\" data-kind=\"type\">t</h3><pre>type Mid = Base</pre>\
+         <h3 id=\"Chain\" data-kind=\"type\">t</h3><pre>type Chain = Mid</pre>\
+         <h3 id=\"Named\" data-kind=\"type\">t</h3><pre>type Named string</pre>\
+         <h3 id=\"ToNamed\" data-kind=\"type\">t</h3><pre>type ToNamed = Named</pre>\
+         <h3 id=\"Of\" data-kind=\"type\">t</h3><pre>type Of Base</pre>",
+    )];
+    let snapshot = Conversion::new(&pages).snapshot();
+    let ty = |name: &str| {
+        let id = format!("ex.com/m.{name}");
+        let symbol = snapshot.symbols.iter().find(|s| s.id == id).unwrap();
+        symbol.ty.as_ref().unwrap().text.clone()
+    };
+    assert_eq!(ty("Chain"), "int");
+    assert_eq!(ty("Mid"), "int");
+    assert_eq!(ty("Base"), "int");
+    assert_eq!(ty("ToNamed"), "ex.com/m.Named");
+    assert_eq!(ty("Of"), "int");
+}
