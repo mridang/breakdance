@@ -60,6 +60,81 @@ impl<'a> Code<'a> {
         own.matching_close(self.0, open)
     }
 
+    /// The text with the parameter and result names of every `func(...)` type dropped, since the
+    /// names are not part of a function type: `func(a, b int) (n int)` is `func(int, int) (int)`.
+    pub(crate) fn without_func_names(self) -> String {
+        let text = self.0;
+        let mut out = String::new();
+        let mut at = 0;
+        while let Some(found) = text[at..].find("func(") {
+            let start = at + found;
+            let open = start + "func".len();
+            let boundary = text[..start]
+                .chars()
+                .next_back()
+                .is_none_or(|c| !(c.is_alphanumeric() || c == '_' || c == '.'));
+            let Some(close) = Code(text).close(open).filter(|_| boundary) else {
+                out.push_str(&text[at..open + 1]);
+                at = open + 1;
+                continue;
+            };
+            out.push_str(&text[at..open]);
+            out.push('(');
+            out.push_str(&Self::unnamed_list(&text[open + 1..close]));
+            out.push(')');
+            at = close + 1;
+            let rest = &text[at..];
+            let trimmed = rest.trim_start();
+            if trimmed.starts_with('(') {
+                let skipped = rest.len() - trimmed.len();
+                if let Some(end) = Code(rest).close(skipped) {
+                    let list = Self::unnamed_list(&rest[skipped + 1..end]);
+                    // One result needs no parentheses, named or not.
+                    match Code(&list).split(',').len() == 1 && !list.is_empty() {
+                        true => out.push_str(&format!("{}{list}", &rest[..skipped])),
+                        false => out.push_str(&format!("{}({list})", &rest[..skipped])),
+                    }
+                    at += end + 1;
+                }
+            }
+        }
+        out.push_str(&text[at..]);
+        out
+    }
+
+    /// A parameter or result list's inside as `(` has it, with each name dropped. A name stands
+    /// before its type, or alone when the next name's type is shared: `a, b int`.
+    fn unnamed_list(list: &str) -> String {
+        let items = Code(list).split(',');
+        let split = |item: &String| {
+            let text = Code(item);
+            let space = text.top_space()?;
+            let (name, ty) = (item[..space].trim(), item[space..].trim());
+            let keyword = ["chan", "map", "func", "struct", "interface"].contains(&name);
+            (Code(name).is_ident() && !keyword && !ty.is_empty()).then_some(ty.to_string())
+        };
+        let named = items.iter().any(|item| split(item).is_some());
+        let mut shared = String::new();
+        let mut types: Vec<String> = items
+            .iter()
+            .rev()
+            .map(|item| match (named, split(item)) {
+                (true, Some(ty)) => {
+                    shared = ty.clone();
+                    ty
+                }
+                (true, None) if Code(item).is_ident() => shared.clone(),
+                _ => item.clone(),
+            })
+            .collect();
+        types.reverse();
+        let types: Vec<String> = types
+            .iter()
+            .map(|ty| Code(ty).without_func_names())
+            .collect();
+        types.join(", ")
+    }
+
     /// The contents of the bracket the text opens with, and the text after its close. None when
     /// the text opens with no bracket, or the bracket never closes.
     fn group(self) -> Option<(&'a str, &'a str)> {
@@ -551,6 +626,70 @@ impl ValueDecl {
         }
         out.pop();
         out
+    }
+
+    /// The type Go gives a variable that names none, as written: the default type of a value
+    /// that is one literal (`int`, `float64`, `rune`, `string`, `bool`) or the type a composite
+    /// literal names, with `&` becoming `*`. Empty when the value says neither, such as a call or
+    /// an expression like `5 * time.Second`, whose type the page does not show.
+    pub(crate) fn inferred(&self) -> String {
+        let value = self.value.trim();
+        let body = value.trim_start_matches(['-', '+']);
+        let token = |c: char| c.is_alphanumeric() || c == '_' || c == '.';
+        let quoted = |q: char| {
+            let inner = body.strip_prefix(q).and_then(|r| r.strip_suffix(q));
+            let mut chars = inner.unwrap_or("\"").chars();
+            while let Some(c) = chars.next() {
+                match c {
+                    '\\' => _ = chars.next(),
+                    c if c == q => return false,
+                    _ => {}
+                }
+            }
+            inner.is_some()
+        };
+        let number = body.starts_with(|c: char| c.is_ascii_digit() || c == '.')
+            && body.chars().all(|c| token(c) || c == '+' || c == '-')
+            && !body.ends_with('i');
+        let hex = body.starts_with("0x") || body.starts_with("0X");
+        let float = number
+            && (body.contains('.')
+                || (!hex && body.contains(['e', 'E']))
+                || body.contains(['p', 'P']));
+        match body {
+            "true" | "false" if body == value => return "bool".into(),
+            _ if number && float => return "float64".into(),
+            _ if number && body.chars().all(token) => return "int".into(),
+            _ if body.starts_with('"') && quoted('"') => return "string".into(),
+            _ if body.starts_with('`')
+                && body.ends_with('`')
+                && body.len() > 1
+                && !body[1..body.len() - 1].contains('`') =>
+            {
+                return "string".into();
+            }
+            _ if body.starts_with('\'') && quoted('\'') => return "rune".into(),
+            _ => {}
+        }
+        let value = self.value.trim();
+        let (pointer, body) = match value.strip_prefix('&') {
+            Some(rest) => ("*", rest.trim_start()),
+            None => ("", value),
+        };
+        let named = body.starts_with(|c: char| c.is_alphabetic() || c == '_' || c == '[');
+        let Some(open) = Code(body).find_top("{").filter(|_| named) else {
+            return String::new();
+        };
+        let ty = body[..open].trim();
+        let literal = Code(body).close(open) == Some(body.len() - 1);
+        let unknown = ty.contains("...")
+            || ["struct", "func", "interface"]
+                .iter()
+                .any(|w| ty.starts_with(w));
+        match literal && !unknown {
+            true => format!("{pointer}{ty}"),
+            false => String::new(),
+        }
     }
 
     /// The untyped kind of the value's literal, or empty when it is not a literal.

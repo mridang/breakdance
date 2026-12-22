@@ -265,3 +265,131 @@ fn a_type_moved_behind_an_alias_is_not_flagged() {
     let findings = html_findings(&old, &new);
     assert!(findings.is_empty(), "{findings:?}");
 }
+
+/// The page of `example.com/apidiff_infer` with the variable `V` declared as the given text.
+fn variable_page(declaration: &str) -> String {
+    package_page(
+        "example.com/apidiff_infer",
+        &format!(
+            r##"<section class="Documentation-variables"><div class="Documentation-declaration"><pre><span id="V" data-kind="variable">{declaration}</span></pre></div></section>"##
+        ),
+    )
+}
+
+/// The page of `example.com/apidiff_infer` with the type `Cb` declared as the given text.
+fn callback_page(declaration: &str) -> String {
+    package_page(
+        "example.com/apidiff_infer",
+        &format!(
+            r##"<h3 id="Cb" data-kind="type"><span>type Cb</span></h3>
+<div class="Documentation-declaration"><pre>{declaration}</pre></div>"##
+        ),
+    )
+}
+
+/// A variable that names the type its literal already gives it is the same variable.
+#[test]
+fn a_variable_that_names_the_type_of_its_literal_is_not_a_type_change() {
+    for (before, after) in [
+        ("var V = 1", "var V int = 1"),
+        ("var V = 1.5", "var V float64 = 1.5"),
+        ("var V = &#34;s&#34;", "var V string = &#34;s&#34;"),
+        ("var V = true", "var V bool = true"),
+        (
+            "var V = [2]<a href=\"/builtin#int\">int</a>{}",
+            "var V [2]<a href=\"/builtin#int\">int</a> = [2]<a href=\"/builtin#int\">int</a>{}",
+        ),
+    ] {
+        let findings = html_findings(&[&variable_page(before)], &[&variable_page(after)]);
+        assert!(findings.is_empty(), "{before}: {findings:?}");
+    }
+}
+
+/// A variable whose literal gives it another type has changed type.
+#[test]
+fn a_variable_whose_literal_gives_another_type_is_a_type_change() {
+    for (before, after) in [
+        ("var V = 1", "var V = &#34;s&#34;"),
+        ("var V = 1", "var V = 1.5"),
+        (
+            "var V = [2]<a href=\"/builtin#int\">int</a>{}",
+            "var V = [3]<a href=\"/builtin#int\">int</a>{}",
+        ),
+        (
+            "var V = []<a href=\"/builtin#int\">int</a>{}",
+            "var V = []<a href=\"/builtin#string\">string</a>{}",
+        ),
+    ] {
+        let findings = html_findings(&[&variable_page(before)], &[&variable_page(after)]);
+        assert!(
+            findings.iter().any(|f| f.rule == "MEMBER_TYPE_CHANGED"),
+            "{before} -> {after}: {findings:?}"
+        );
+    }
+}
+
+/// A constant that becomes typed is still a change of its type.
+#[test]
+fn a_constant_that_becomes_typed_is_still_a_type_change() {
+    let page = |declaration: &str| {
+        package_page(
+            "example.com/apidiff_infer",
+            &format!(
+                r##"<section class="Documentation-constants"><div class="Documentation-declaration"><pre><span id="V" data-kind="constant">{declaration}</span></pre></div></section>"##
+            ),
+        )
+    };
+    let findings = html_findings(&[&page("const V = 1")], &[&page("const V int = 1")]);
+    assert!(
+        findings.iter().any(|f| f.rule == "MEMBER_TYPE_CHANGED"),
+        "{findings:?}"
+    );
+}
+
+/// The names of the parameters of a func type are not part of the type.
+#[test]
+fn a_renamed_parameter_of_a_func_type_is_not_a_type_change() {
+    let int = "<a href=\"/builtin#int\">int</a>";
+    let old = callback_page(&format!("type Cb func(a {int}) (n {int})"));
+    let new = callback_page(&format!("type Cb func(b {int}) (m {int})"));
+    let findings = html_findings(&[&old], &[&new]);
+    assert!(findings.is_empty(), "{findings:?}");
+}
+
+/// A func type whose parameter type or result changes is a type change, names aside.
+#[test]
+fn a_changed_parameter_type_of_a_func_type_is_a_type_change() {
+    let int = "<a href=\"/builtin#int\">int</a>";
+    let string = "<a href=\"/builtin#string\">string</a>";
+    let old = callback_page(&format!("type Cb func(a {int})"));
+    for new in [
+        format!("type Cb func(a {string})"),
+        format!("type Cb func(b {string})"),
+        format!("type Cb func(a {int}, b {int})"),
+        format!("type Cb func(a {int}) {int}"),
+    ] {
+        let findings = html_findings(&[&old], &[&callback_page(&new)]);
+        assert!(
+            findings.iter().any(|f| f.rule == "MEMBER_TYPE_CHANGED"),
+            "{new}: {findings:?}"
+        );
+    }
+}
+
+/// A variable whose type the page does not show, because its value is a call or an expression, is
+/// not reported when it changes to or from a declaration that names a type.
+#[test]
+fn a_variable_whose_type_is_not_shown_is_not_a_type_change() {
+    for (before, after) in [
+        ("var V = Box{}", "var V = NewBox()"),
+        ("var V = NewBox()", "var V = Box{}"),
+        (
+            "var V = 5 * time.Second",
+            "var V time.Duration = 5 * time.Second",
+        ),
+        ("var V = New()", "var V int = 1"),
+    ] {
+        let findings = html_findings(&[&variable_page(before)], &[&variable_page(after)]);
+        assert!(findings.is_empty(), "{before} -> {after}: {findings:?}");
+    }
+}

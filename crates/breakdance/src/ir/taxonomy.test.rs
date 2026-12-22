@@ -1,11 +1,11 @@
 use super::*;
 
 #[test]
-fn there_are_thirty_four_codes_and_each_has_a_distinct_word() {
+fn there_are_thirty_five_codes_and_each_has_a_distinct_word() {
     let mut words: Vec<&str> = Code::ALL.iter().map(|code| code.as_str()).collect();
     words.sort_unstable();
     words.dedup();
-    assert_eq!(words.len(), 34);
+    assert_eq!(words.len(), 35);
 }
 
 #[test]

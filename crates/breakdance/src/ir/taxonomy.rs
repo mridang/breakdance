@@ -75,6 +75,8 @@ codes! {
     DeclarationKindChanged: "declaration.kind-changed", Callers, [before, after], "{name} changed kind from {before} to {after}. Code that relies on the old kind fails.";
     /// A parameter appeared.
     ParameterAdded: "parameter.added", Callers, [parameter], "The {kind} {name} has a new parameter {parameter}. Calls written for the old signature can fail.";
+    /// A variadic parameter appeared at the end, so calls still compile.
+    ParameterVariadicAdded: "parameter.variadic-added", Callers, [parameter], "The {kind} {name} has a new variadic parameter {parameter}. Calls written for the old signature still compile, but the {kind} can no longer be assigned to a variable of its old function type.";
     /// A parameter is gone.
     ParameterRemoved: "parameter.removed", Callers, [parameter], "The parameter {parameter} of the {kind} {name} was removed. Calls that pass it fail.";
     /// A parameter has another name.

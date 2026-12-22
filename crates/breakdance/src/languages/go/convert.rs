@@ -280,9 +280,13 @@ impl<'a> Conversion<'a> {
                 })
             }
             None => {
-                let ty = match v.ty.is_empty() {
-                    true => types.reference(v.untyped(), &[]),
-                    false => types.read(&v.ty, &[]),
+                let ty = match (v.ty.is_empty(), v.kind == "const") {
+                    (false, _) => types.read(&v.ty, &[]),
+                    (true, true) => types.reference(v.untyped(), &[]),
+                    (true, false) => match v.inferred().as_str() {
+                        "" => types.reference("", &[]),
+                        inferred => types.read(inferred, &[]),
+                    },
                 };
                 Symbol {
                     ty: Some(ty),
