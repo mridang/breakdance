@@ -235,3 +235,41 @@ fn a_return_annotation_that_changes_to_another_type_is_not_safe() {
     let old = returning(Some("int"));
     assert!(!returns_is_safe(old, returning(Some("str"))));
 }
+
+#[test]
+fn an_added_overload_is_safe_and_a_removed_one_is_not() {
+    let overloaded = |texts: &[&str]| {
+        let mut s = function(&[("x", ParamKind::Positional, false)]);
+        s.modifiers = texts.iter().map(|t| format!("overload {t}")).collect();
+        s
+    };
+    let find = |old: Symbol, new: Symbol, added: bool| {
+        let change = change(vec![old], vec![new]);
+        let pair = SymbolPair {
+            old: named(change.old().symbols()),
+            new: named(change.new().symbols()),
+        };
+        let field = FieldChange::between(pair.old, pair.new)
+            .into_iter()
+            .find(|field| {
+                field.field()
+                    == if added {
+                        &Field::ModifierAdded
+                    } else {
+                        &Field::ModifierRemoved
+                    }
+            })
+            .expect("a modifier changed");
+        Python::safe(&field, pair)
+    };
+    assert!(find(
+        overloaded(&["f(int)"]),
+        overloaded(&["f(int)", "f(str)"]),
+        true
+    ));
+    assert!(!find(
+        overloaded(&["f(int)", "f(str)"]),
+        overloaded(&["f(int)"]),
+        false
+    ));
+}

@@ -13,6 +13,7 @@ use crate::ir::vocab::SymbolKind;
 pub(crate) struct Python;
 
 impl Coverage for Python {
+    /// An overload that is added keeps every call that worked, so only a removed one is reported.
     /// A change in how a parameter is passed is safe when the kind rules of PARAMETER_KIND_CHANGED
     /// allow it and an optional parameter does not become required (PARAMETER_REQUIRED_CHANGED).
     /// Positional-only to `*args` is always safe, and positional or keyword-only to `*args` is safe
@@ -23,6 +24,7 @@ impl Coverage for Python {
             Field::ParamPassing(at) => {
                 ParamChange::new(pair.old.params(), pair.new.params()).passing_safe_at(*at)
             }
+            Field::ModifierAdded if field.after().starts_with("overload ") => true,
             Field::Returns => Self::returns_safe(pair),
             Field::Value => field.before().is_empty() && pair.new.is_kind(SymbolKind::Field),
             Field::ParamType(at) => Self::param_widened(pair, *at),
