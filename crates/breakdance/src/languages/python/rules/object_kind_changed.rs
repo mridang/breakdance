@@ -8,7 +8,8 @@ use super::prelude::*;
 /// Old: `pkg.f` is a function; new: `pkg.f` is an attribute.
 /// Callers that use the member in its old shape, such as calling it, fail once it has the new kind.
 /// Exceptions: members whose kind has no Griffe equivalent are never paired, so they are never
-/// compared.
+/// compared, and a function that is kept as an alias of another function that takes the same calls,
+/// `old_name = new_name`.
 pub struct ObjectKindChanged;
 
 impl Compare for ObjectKindChanged {
@@ -23,7 +24,11 @@ impl Compare for ObjectKindChanged {
     fn hits(change: &Change) -> Vec<Hit> {
         PyChange::of(change).hits(MemberPair::kind_changed, |pair| {
             let (before, after) = pair.kinds();
-            vec![Hit::about(pair.new, format!("{before} -> {after}")).change(before, after)]
+            let alias = PyChange::kept_as_alias(change, pair.old, pair.new);
+            (!alias)
+                .then(|| Hit::about(pair.new, format!("{before} -> {after}")).change(before, after))
+                .into_iter()
+                .collect()
         })
     }
 }

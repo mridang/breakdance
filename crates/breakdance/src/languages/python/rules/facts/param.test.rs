@@ -136,3 +136,57 @@ fn a_removed_parameter_names_only_itself() {
     assert_eq!(found[0].parameter, "b");
     assert_eq!(found[0].change, None);
 }
+
+#[test]
+fn a_positional_only_parameter_renamed_in_place_is_neither_removed_nor_added() {
+    let old = [param(0, "a", "positional_only")];
+    let new = [param(0, "value", "positional_only")];
+    let change = ParamChange::new(&old, &new);
+    assert!(details(change.removed()).is_empty());
+    assert!(details(change.added_required()).is_empty());
+}
+
+#[test]
+fn a_positional_or_keyword_parameter_renamed_in_place_is_removed_and_added() {
+    let old = [param(0, "a", "positional")];
+    let new = [param(0, "value", "positional")];
+    let change = ParamChange::new(&old, &new);
+    assert_eq!(details(change.removed()), vec!["a".to_string()]);
+    assert_eq!(details(change.added_required()), vec!["value".to_string()]);
+}
+
+#[test]
+fn a_keyword_only_parameter_renamed_is_removed_and_added() {
+    let old = [param(0, "key", "keyword_only")];
+    let new = [param(0, "name", "keyword_only")];
+    let change = ParamChange::new(&old, &new);
+    assert_eq!(details(change.removed()), vec!["key".to_string()]);
+    assert_eq!(details(change.added_required()), vec!["name".to_string()]);
+}
+
+#[test]
+fn a_positional_parameter_that_becomes_positional_only_under_a_new_name_is_removed() {
+    let old = [param(0, "a", "positional")];
+    let new = [param(0, "value", "positional_only")];
+    assert_eq!(
+        details(ParamChange::new(&old, &new).removed()),
+        vec!["a".to_string()]
+    );
+}
+
+#[test]
+fn a_positional_only_parameter_dropped_or_added_is_still_reported() {
+    let old = [
+        param(0, "a", "positional_only"),
+        param(1, "b", "positional_only"),
+    ];
+    let new = [param(0, "a", "positional_only")];
+    assert_eq!(
+        details(ParamChange::new(&old, &new).removed()),
+        vec!["b".to_string()]
+    );
+    assert_eq!(
+        details(ParamChange::new(&new, &old).added_required()),
+        vec!["b".to_string()]
+    );
+}

@@ -83,3 +83,17 @@ fn an_annotation_removed_from_an_attribute_is_still_reported() {
         [("API_CHANGED".to_string(), "pkg.C.a".to_string())]
     );
 }
+
+fn type_variable(declaration: &str) -> breakdance::model::Snapshot {
+    let mut bound = member("pkg.T", Kind::Variable, "pkg");
+    bound.value = Some(declaration.into());
+    package(vec![bound])
+}
+
+#[test]
+fn a_type_variable_whose_bound_widens_gives_no_finding_and_one_that_narrows_does() {
+    let int = type_variable("TypeVar('T', bound=int)");
+    let float = type_variable("TypeVar('T', bound=float)");
+    assert!(run_all(&int, &float).is_empty());
+    assert_eq!(run_all(&float, &int).len(), 1);
+}

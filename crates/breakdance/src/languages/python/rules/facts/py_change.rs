@@ -111,6 +111,52 @@ impl<'a> PyChange<'a> {
         })
     }
 
+    /// Whether a function of the old side is, on the new side, an attribute that names another
+    /// function of the new side, `old_name = new_name`, and that function takes every call the old
+    /// one took, so the old name still works.
+    pub(crate) fn kept_as_alias(change: &Change, old: &Symbol, new: &Symbol) -> bool {
+        let callable = |symbol: &Symbol| {
+            MemberPair::griffe(symbol.kind()) == Some("function")
+                && !symbol.is_kind(SymbolKind::Property)
+        };
+        let target = || {
+            let value = new
+                .value_text()
+                .map(str::trim)
+                .filter(|value| value.split('.').all(Self::is_identifier))?;
+            let side = change.head();
+            let sibling = new.parent().map(|parent| format!("{parent}.{value}"));
+            sibling
+                .and_then(|path| side.get(&path))
+                .or_else(|| side.get(value))
+                .filter(|target| callable(target))
+        };
+        let takes_calls = |target: &Symbol| {
+            let params = ParamChange::new(old.params(), target.params())
+                .with_lineage(Lineage::of(change, old, target));
+            [
+                params.removed(),
+                params.added_required(),
+                params.kind_changed(),
+                params.type_changed(),
+            ]
+            .iter()
+            .all(Vec::is_empty)
+        };
+        callable(old)
+            && MemberPair::griffe(new.kind()) == Some("attribute")
+            && target().is_some_and(takes_calls)
+    }
+
+    /// Whether the text is one Python identifier.
+    fn is_identifier(text: &str) -> bool {
+        let mut chars = text.chars();
+        chars
+            .next()
+            .is_some_and(|first| first.is_alphabetic() || first == '_')
+            && chars.all(|c| c.is_alphanumeric() || c == '_')
+    }
+
     /// The canonical bases of the old class of a pair that the new class no longer lists.
     pub(crate) fn removed_bases(&self, pair: &MemberPair<'a>) -> Vec<String> {
         let after = Self::bases(self.change.head(), pair.new);

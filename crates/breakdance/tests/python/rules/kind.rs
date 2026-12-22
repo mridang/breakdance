@@ -47,3 +47,46 @@ fn a_kind_change_carries_the_griffe_kinds_before_and_after() {
     assert_eq!(findings[0].facts.before.as_deref(), Some("function"));
     assert_eq!(findings[0].facts.after.as_deref(), Some("attribute"));
 }
+
+fn callable(name: &str, parameter: &str) -> breakdance::model::Symbol {
+    function(
+        &format!("pkg.{name}"),
+        Kind::Function,
+        "pkg",
+        vec![param(parameter, ParamKind::Positional, false, None)],
+        None,
+    )
+}
+
+fn alias_of(name: &str, target: &str) -> breakdance::model::Symbol {
+    let mut s = member(&format!("pkg.{name}"), Kind::Variable, "pkg");
+    s.value = Some(target.into());
+    s
+}
+
+#[test]
+fn a_function_kept_as_an_alias_of_its_replacement_is_not_a_finding() {
+    let old = package(vec![callable("old_name", "x")]);
+    let new = package(vec![
+        callable("new_name", "x"),
+        alias_of("old_name", "new_name"),
+    ]);
+    assert!(run(&ObjectKindChanged, &old, &new).is_empty());
+}
+
+#[test]
+fn a_function_kept_as_an_alias_of_a_function_that_takes_other_calls_is_a_finding() {
+    let old = package(vec![callable("old_name", "x")]);
+    let new = package(vec![
+        callable("new_name", "y"),
+        alias_of("old_name", "new_name"),
+    ]);
+    assert_eq!(run(&ObjectKindChanged, &old, &new).len(), 1);
+}
+
+#[test]
+fn a_function_that_becomes_a_plain_value_is_a_finding() {
+    let old = package(vec![callable("old_name", "x")]);
+    let new = package(vec![callable("new_name", "x"), alias_of("old_name", "5")]);
+    assert_eq!(run(&ObjectKindChanged, &old, &new).len(), 1);
+}

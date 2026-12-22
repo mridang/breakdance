@@ -7,7 +7,9 @@ use super::prelude::*;
 /// no `*args` or `**kwargs` in the new signature absorbs.
 /// Old: `def f(a, b)`; new: `def f(a)`.
 /// Callers that pass `b`, by keyword or by position, fail with a `TypeError`.
-/// Exceptions: a removed parameter that a variadic parameter of the new signature swallows.
+/// Exceptions: a removed parameter that a variadic parameter of the new signature swallows, and a
+/// positional-only parameter that a positional-only parameter at the same position replaces, since
+/// no caller can name it.
 pub struct ParameterDeclarationRemoved;
 
 impl Compare for ParameterDeclarationRemoved {

@@ -8,7 +8,7 @@ use super::prelude::*;
 /// Old: `def f(a: Union[str, bytes])`; new: `def f(a: str)`: callers that pass bytes stop checking.
 /// Exceptions: widening to `| None`, `Optional[...]` or a union that keeps the old members, such as
 /// `def f(a: str)` to `def f(a: Union[str, bytes])`, which keeps every argument the old annotation
-/// accepted, a standard collection widened to a supertype with the same type arguments, such as
+/// accepted, a name that is an alias of the old type (`IntAlias` after `IntAlias = int`), a standard collection widened to a supertype with the same type arguments, such as
 /// `List[int]` to `Sequence[int]`, and an annotation present on one side only.
 pub struct ParameterTypeChanged;
 

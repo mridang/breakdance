@@ -5,8 +5,9 @@ use super::prelude::*;
 /// Catches a new required parameter whose name did not exist in the old function.
 /// Old: `def f(a)`; new: `def f(a, b)`.
 /// Every existing call that omits `b` fails with a `TypeError`.
-/// Exceptions: a new parameter with a default, and a required parameter whose name existed
-/// before.
+/// Exceptions: a new parameter with a default, a required parameter whose name existed before, and
+/// a positional-only parameter that takes the position of a positional-only parameter of the old
+/// function.
 pub struct ParameterRequiredAdded;
 
 impl Compare for ParameterRequiredAdded {
