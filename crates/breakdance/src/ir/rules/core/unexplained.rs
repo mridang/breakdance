@@ -72,6 +72,14 @@ pub(crate) trait Coverage {
         true
     }
 
+    /// Whether a finding of the named rule accounts for the whole symbol, which is the default. A
+    /// rule that says something mild about one parameter should say false, so that it replaces only
+    /// the row of the same change code and parameter, and any other change to the symbol still
+    /// fails the check.
+    fn explains_symbol(_rule: &str) -> bool {
+        true
+    }
+
     /// Whether the field change leaves every caller and implementer working.
     fn safe(field: &FieldChange, pair: SymbolPair<'_>) -> bool {
         Generic::safe(field, pair)
@@ -146,9 +154,14 @@ pub(crate) fn findings<C: Coverage>(
 ) -> Result<Vec<Finding>> {
     let change = Change::load(conn, pair)?;
     let named = Named {
-        symbols: reported.iter().map(|f| f.symbol.as_str()).collect(),
+        symbols: reported
+            .iter()
+            .filter(|f| C::explains_symbol(f.rule))
+            .map(|f| f.symbol.as_str())
+            .collect(),
         enclosing: reported
             .iter()
+            .filter(|f| C::explains_symbol(f.rule))
             .filter(|f| C::explains_members(f.rule))
             .map(|f| f.symbol.as_str())
             .collect(),
@@ -160,6 +173,14 @@ pub(crate) fn findings<C: Coverage>(
     Ok(Hit::distinct(hits)
         .into_iter()
         .map(|hit| hit.placed(&change).into_finding(&SPEC))
+        .filter(|found| {
+            !reported.iter().any(|named| {
+                !C::explains_symbol(named.rule)
+                    && named.symbol == found.symbol
+                    && named.facts.code == found.facts.code
+                    && named.facts.parameter == found.facts.parameter
+            })
+        })
         .collect())
 }
 

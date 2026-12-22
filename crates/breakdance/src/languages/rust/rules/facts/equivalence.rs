@@ -283,17 +283,36 @@ pub(crate) fn generalized_to_impl(function: &Symbol, before: &str, after: &str) 
             .is_none_or(|(item, element)| item == element)
 }
 
-/// The `Item` an `impl` bound asks for, as in `impl IntoIterator<Item = u8>`.
+/// The `Item` an `impl` bound asks for, as `u8` in `impl IntoIterator<Item = u8> + Send`.
 fn item_of(bound: &str) -> Option<&str> {
-    let (_, rest) = bound.split_once("<Item = ")?;
-    rest.strip_suffix('>')
+    let (_, rest) = bound.split_once("Item = ")?;
+    let mut depth = 0_usize;
+    let end = rest.char_indices().find(|&(_, c)| {
+        let closes = depth == 0 && matches!(c, ',' | '>');
+        match c {
+            '<' | '(' | '[' => depth += 1,
+            '>' | ')' | ']' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        closes
+    });
+    end.map(|(at, _)| &rest[..at])
 }
 
-/// The only type argument of a generic type such as `Vec<u8>`.
+/// The element an owned standard collection yields when it is iterated by value. Any other type,
+/// a reference or a trait object included, can yield something else than its type argument.
 fn element_of(written: &str) -> Option<&str> {
-    let (_, rest) = written.split_once('<')?;
-    let element = rest.strip_suffix('>')?;
-    (!element.contains(',')).then_some(element)
+    const OWNED: &[&str] = &[
+        "Vec",
+        "VecDeque",
+        "LinkedList",
+        "HashSet",
+        "BTreeSet",
+        "BinaryHeap",
+        "Option",
+    ];
+    let (head, rest) = written.split_once('<')?;
+    OWNED.contains(&head).then(|| rest.strip_suffix('>'))?
 }
 
 /// Whether the symbol is an item of a trait. Other crates implement a trait's items, so an

@@ -497,4 +497,17 @@ fn only_a_concrete_type_is_generalized_to_an_impl_bound() {
     assert!(!generalized("Vec<i32>", "impl IntoIterator<Item = String>"));
     assert!(!generalized("impl IntoIterator<Item = i32>", "Vec<i32>"));
     assert!(!generalized("impl Display", "impl Debug"));
+    assert!(!generalized(
+        "Vec<i32>",
+        "impl IntoIterator<Item = String> + Send"
+    ));
+    assert!(generalized(
+        "Box<dyn Iterator<Item = i32>>",
+        "impl Iterator<Item = i32>"
+    ));
+    assert!(generalized("&Vec<i32>", "impl IntoIterator<Item = &i32>"));
+    assert!(generalized(
+        "Vec<(u8, u8)>",
+        "impl IntoIterator<Item = (u8, u8)>"
+    ));
 }
