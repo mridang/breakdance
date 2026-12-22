@@ -68,6 +68,36 @@ fn a_class_with_a_name_no_other_module_defines_is_kept() {
     );
 }
 
+#[test]
+fn a_class_a_package_re_exports_is_kept_as_a_bare_name_in_the_package() {
+    let modules = vec![entry(
+        "module",
+        "pkg",
+        vec![
+            entry("class", "pkg.C", vec![entry("function", "pkg.C.m", vec![])]),
+            entry(
+                "module",
+                "pkg.models",
+                vec![entry("class", "pkg.models.C", vec![])],
+            ),
+        ],
+    )];
+    let places = BTreeMap::from([
+        ("pkg.C".to_string(), at("pkg/models.py")),
+        ("pkg.models.C".to_string(), at("pkg/models.py")),
+    ]);
+    let mut objects = module_tree::objects(modules, &places).unwrap();
+    let defined = ModulePages::defined(&objects);
+    objects
+        .values_mut()
+        .for_each(|object| ModulePages::without_imports(object, &defined));
+    let kept = &objects["pkg"].members["C"];
+    assert!(kept.members.is_empty());
+    let file = kept.place.as_ref().map(|place| place.location().file);
+    assert_eq!(file.as_deref(), Some("pkg/__init__.py"));
+    assert!(objects["pkg"].members["models"].members.contains_key("C"));
+}
+
 /// The line each of `names` has in the objects read from `page`, a page of the module `pkg.mod`.
 fn lines(page: &str, names: &[&str]) -> Vec<Option<u32>> {
     let objects = ModulePages(&[page]).read().unwrap();
