@@ -41,7 +41,11 @@ impl Compare for ParameterRequiredAdded {
 /// Whether the new parameter is a rename that another rule reports: a positional parameter renamed
 /// in place of a callable with the same number of parameters, or a named parameter renamed.
 fn is_rename(pair: SymbolPair<'_>, new: &Param, same_arity: bool) -> bool {
-    (same_arity && renamed_in_place(pair, new)) || renames_named(pair, new)
+    (same_arity && renamed_in_place(pair, new))
+        || pair
+            .renamed_keywords()
+            .iter()
+            .any(|(_, renamed)| renamed.name() == new.name())
 }
 
 /// Whether the new positional parameter takes the place of an old positional parameter it renames:
@@ -52,14 +56,4 @@ fn renamed_in_place(pair: SymbolPair<'_>, new: &Param) -> bool {
             .old
             .parameter_at(new.position())
             .is_some_and(|old| old.is_positional() && pair.new.param_named(old.name()).is_none())
-}
-
-/// Whether the new named parameter sits at the position of an old named parameter whose name is
-/// gone, which NAMED_PARAMETER_RENAMED reports as one rename.
-fn renames_named(pair: SymbolPair<'_>, new: &Param) -> bool {
-    new.is_named()
-        && pair
-            .old
-            .parameter_at(new.position())
-            .is_some_and(|old| old.is_named() && pair.new.param_named(old.name()).is_none())
 }
