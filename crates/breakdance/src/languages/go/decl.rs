@@ -386,6 +386,19 @@ impl TypeDecl {
         }
     }
 
+    /// The type-set lines of a constraint interface, such as `~int | ~string`, in order. Each
+    /// line is a union of terms; the lines intersect.
+    pub(crate) fn type_set(&self) -> Vec<String> {
+        match &self.shape {
+            Shape::Interface(lines) => lines
+                .iter()
+                .filter(|l| Func::declared(l).is_none() && (l.contains('|') || l.starts_with('~')))
+                .cloned()
+                .collect(),
+            _ => vec![],
+        }
+    }
+
     /// The types it embeds: an interface's embedded types, or a struct's embedded fields. A
     /// union, a `~` term and a method are not embedded.
     pub(crate) fn embeds(&self) -> Vec<String> {

@@ -208,3 +208,11 @@ fn iota_inside_an_expression_is_replaced_by_the_index() {
     let named = ValueDecl::parse("const X = iotas + iota");
     assert_eq!(named[0].value, "iotas + 0");
 }
+
+#[test]
+fn a_constraint_interface_reads_its_type_set_lines() {
+    let decl =
+        TypeDecl::parse("type Number interface {\n\t~int | ~string\n\tString() string\n}").unwrap();
+    assert_eq!(decl.type_set(), ["~int | ~string"]);
+    assert!(decl.embeds().is_empty());
+}

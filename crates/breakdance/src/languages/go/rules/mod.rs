@@ -3,6 +3,7 @@
 mod constant_value_changed;
 pub(crate) mod coverage;
 mod interface_method_added;
+mod interface_type_set_narrowed;
 mod member_type_changed;
 pub(crate) mod object_declaration_removed;
 mod object_kind_changed;
@@ -15,11 +16,13 @@ mod struct_field_added;
 mod struct_not_comparable;
 mod struct_tag_name_changed;
 pub use crate::ir::rules::core::query;
+mod type_definition_became_alias;
 mod type_interface_removed;
 
 use crate::ir::rule::Rule;
 use constant_value_changed::ConstantValueChanged;
 use interface_method_added::InterfaceMethodAdded;
+use interface_type_set_narrowed::InterfaceTypeSetNarrowed;
 use member_type_changed::MemberTypeChanged;
 use object_declaration_removed::ObjectDeclarationRemoved;
 use object_kind_changed::ObjectKindChanged;
@@ -31,6 +34,7 @@ use return_type_changed::ReturnTypeChanged;
 use struct_field_added::StructFieldAdded;
 use struct_not_comparable::StructNotComparable;
 use struct_tag_name_changed::StructTagNameChanged;
+use type_definition_became_alias::TypeDefinitionBecameAlias;
 use type_interface_removed::TypeInterfaceRemoved;
 
 /// Returns the Go breaking-change rules, in the order they are checked.
@@ -46,6 +50,8 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(ReturnTypeChanged),
         Box::new(TypeInterfaceRemoved),
         Box::new(InterfaceMethodAdded),
+        Box::new(InterfaceTypeSetNarrowed),
+        Box::new(TypeDefinitionBecameAlias),
         Box::new(StructFieldAdded),
         Box::new(StructNotComparable),
         Box::new(StructTagNameChanged),

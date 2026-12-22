@@ -134,6 +134,54 @@ fn a_variable_whose_type_changes_reports_its_old_and_new_type() {
     assert_eq!(facts.after.as_deref(), Some("string"));
 }
 
+/// The page of `example.com/apidiff_alias` with the type `Code` declared as the given text.
+fn code_page(declaration: &str) -> String {
+    package_page(
+        "example.com/apidiff_alias",
+        &format!(
+            r##"<h3 id="Code" data-kind="type"><span>type Code</span></h3>
+<div class="Documentation-declaration"><pre>{declaration}</pre></div>"##
+        ),
+    )
+}
+
+/// A defined type that becomes an alias is for review, not breaking.
+#[test]
+fn a_defined_type_that_becomes_an_alias_is_for_review() {
+    let old = code_page(r##"type Code <a href="/builtin#int">int</a>"##);
+    let new = code_page(r##"type Code = <a href="/builtin#int">int</a>"##);
+    let findings = html_findings(&[&old], &[&new]);
+    assert!(
+        findings
+            .iter()
+            .any(|f| f.rule == "TYPE_DEFINITION_BECAME_ALIAS"
+                && f.severity == breakdance::ir::rule::Severity::Review),
+        "{findings:?}"
+    );
+    assert!(
+        findings
+            .iter()
+            .all(|f| f.severity != breakdance::ir::rule::Severity::Breaking),
+        "{findings:?}"
+    );
+}
+
+/// A constraint interface that loses a term of its type set is breaking; one that gains a term is
+/// not.
+#[test]
+fn a_constraint_interface_that_loses_a_term_is_flagged() {
+    let page = |terms: &str| code_page(&format!("type Code interface {{\n\t{terms}\n}}"));
+    let narrowed = html_findings(&[&page("~int | ~string")], &[&page("~int")]);
+    assert!(
+        narrowed
+            .iter()
+            .any(|f| f.rule == "INTERFACE_TYPE_SET_NARROWED"),
+        "{narrowed:?}"
+    );
+    let widened = html_findings(&[&page("~int")], &[&page("~int | ~string")]);
+    assert!(widened.is_empty(), "{widened:?}");
+}
+
 /// The page of `example.com/apidiff_var` with the package variable `Limit` set to `value`.
 fn limit_page(value: &str) -> String {
     package_page(
