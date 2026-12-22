@@ -215,3 +215,55 @@ fn an_element_whose_default_changes_is_not_a_removed_default() {
     };
     assert!(run(&AnnotationElementDefaultRemoved, &at("\"x\""), &at("\"y\"")).is_empty());
 }
+
+#[test]
+fn an_interface_method_whose_parameters_change_is_not_a_requirement_added() {
+    let old = snapshot(vec![
+        sym("p.I", "interface", "public", None, &[]),
+        sym("p.I#m(int)", "method", "public", Some("p.I"), &["abstract"]),
+    ]);
+    let new = snapshot(vec![
+        sym("p.I", "interface", "public", None, &[]),
+        sym(
+            "p.I#m(String)",
+            "method",
+            "public",
+            Some("p.I"),
+            &["abstract"],
+        ),
+    ]);
+    assert!(run(&InterfaceMethodAdded, &old, &new).is_empty());
+}
+
+#[test]
+fn an_overload_added_beside_the_old_interface_method_is_still_reported() {
+    let old = snapshot(vec![
+        sym("p.I", "interface", "public", None, &[]),
+        sym("p.I#m(int)", "method", "public", Some("p.I"), &["abstract"]),
+    ]);
+    let new = snapshot(vec![
+        sym("p.I", "interface", "public", None, &[]),
+        sym("p.I#m(int)", "method", "public", Some("p.I"), &["abstract"]),
+        sym(
+            "p.I#m(String)",
+            "method",
+            "public",
+            Some("p.I"),
+            &["abstract"],
+        ),
+    ]);
+    assert_eq!(reported(&run(&InterfaceMethodAdded, &old, &new)), ["p.I"]);
+}
+
+#[test]
+fn an_interface_method_removed_and_another_name_added_is_still_reported() {
+    let old = snapshot(vec![
+        sym("p.I", "interface", "public", None, &[]),
+        sym("p.I#m(int)", "method", "public", Some("p.I"), &["abstract"]),
+    ]);
+    let new = snapshot(vec![
+        sym("p.I", "interface", "public", None, &[]),
+        sym("p.I#n(int)", "method", "public", Some("p.I"), &["abstract"]),
+    ]);
+    assert_eq!(reported(&run(&InterfaceMethodAdded, &old, &new)), ["p.I"]);
+}

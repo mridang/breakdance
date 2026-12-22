@@ -402,3 +402,50 @@ fn a_parameter_changed_to_an_unrelated_argument_is_still_breaking() {
     );
     assert!(!judged(old, new, name, Field::ParamType(0)));
 }
+
+fn member_of(owner: &str, qualified: &str, modifiers: &[&str]) -> Symbol {
+    let mods: BTreeSet<String> = modifiers.iter().map(|word| word.to_string()).collect();
+    let shape = Shape::new(mods, Vec::new(), Vec::new(), BTreeMap::new());
+    with_kind(qualified, Some(owner), "public", "method", None, Vec::new()).with_shape(shape)
+}
+
+#[test]
+fn a_method_that_becomes_final_in_a_final_class_is_safe() {
+    let old = vec![
+        shaped("p.C", &[], &["final"]),
+        member_of("p.C", "p.C#run()", &[]),
+    ];
+    let new = vec![
+        shaped("p.C", &[], &["final"]),
+        member_of("p.C", "p.C#run()", &["final"]),
+    ];
+    assert!(judged(old, new, "p.C#run()", Field::ModifierAdded));
+}
+
+#[test]
+fn a_method_that_becomes_final_in_an_open_class_is_still_breaking() {
+    let old = vec![shaped("p.C", &[], &[]), member_of("p.C", "p.C#run()", &[])];
+    let new = vec![
+        shaped("p.C", &[], &[]),
+        member_of("p.C", "p.C#run()", &["final"]),
+    ];
+    assert!(!judged(old, new, "p.C#run()", Field::ModifierAdded));
+}
+
+#[test]
+fn an_unbounded_wildcard_respelled_as_extends_object_is_safe() {
+    let (name, old, new) = retyped(
+        "java.util.List<?>",
+        "java.util.List<? extends java.lang.Object>",
+    );
+    assert!(judged(old, new, name, Field::ParamType(0)));
+}
+
+#[test]
+fn an_unbounded_wildcard_narrowed_to_another_bound_is_still_breaking() {
+    let (name, old, new) = retyped(
+        "java.util.List<?>",
+        "java.util.List<? extends java.lang.CharSequence>",
+    );
+    assert!(!judged(old, new, name, Field::ParamType(0)));
+}

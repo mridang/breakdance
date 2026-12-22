@@ -298,6 +298,7 @@ fn is_subtype(change: &Change, sub: &str, sup: &str) -> bool {
 fn contained(change: &Change, narrow: &str, wide: &str) -> bool {
     narrow == wide
         || wide == "?"
+        || (narrow == "?" && wide == "? extends java.lang.Object")
         || (wildcard(wide, "extends") && is_subtype(change, bound(narrow), bound(wide)))
         || (wildcard(wide, "super")
             && wildcard(narrow, "super")
