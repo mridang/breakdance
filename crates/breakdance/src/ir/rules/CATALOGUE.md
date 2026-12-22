@@ -66,6 +66,16 @@ concept does not map cleanly.
 - Swift: ENUM_CASE_ADDED (Swift enum case addition is not exhaustive by default), TYPE_SUPERTYPE_REMOVED (the Swift form of TYPE_SUPERTYPE_REMOVED), PROTOCOL_SUPERTYPE_ADDED (a protocol gains a parent protocol, so every conforming type must adopt it), ARGUMENT_LABEL_CHANGED (call-site labels are Swift-only), DISCARDABLE_RESULT_REMOVED (review, `@discardableResult`), CALLABLE_THROWS_ADDED (a callable gains `throws` or changes its typed error; Swift writes the error in the declaration), INITIALIZER_MADE_FAILABLE (an initializer gains `?` or `!`, so the call returns an optional), ASSOCIATED_TYPE_CONSTRAINT_ADDED (an associated type gains a bound; a new associated type is a PROTOCOL_REQUIREMENT_ADDED).
 - TypeScript: CLASS_REQUIREMENT_ADDED (an abstract member added to an abstract class, the TypeScript form of the Java id), ENUM_MEMBER_ADDED (review, a member added to an enum, the TypeScript counterpart of the Swift ENUM_CASE_ADDED; only an exhaustiveness check notices it), PROPERTY_REQUIRED_CHANGED (optional property is a TypeScript-specific required-ness change), OBJECT_INTERNAL_ADDED (a public or protected symbol gains the `@internal` tag; TypeDoc renders the tag only when the comment also has a summary line). TYPE_IMPLEMENTS_REMOVED (review, a class stops listing an interface it implemented; structural typing keeps its members), ENUM_CONST_ADDED (an enum made `const enum`, which leaves no runtime object) and ENUM_CONST_REMOVED (review, a `const enum` made regular).
 
+## One change, one row
+
+One edit can change several symbols in the documentation. Only the row that states the cause is
+reported, and a consequence is left out only where that row is certain to exist.
+
+- A member that a class or interface lists as inherited, and loses because a public type on the way
+  stopped extending a base, is told by the parent removed row. TypeScript and Python read this from
+  the inherited-from note of the page (`Change::lost_with_parent`). A member the type declares or
+  overrides itself is still reported.
+
 ## Gaps left
 
 The matrix lists every cell that is still `missing` or `partial`. Each one needs a rule in that language's

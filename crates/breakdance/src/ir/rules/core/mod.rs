@@ -5,6 +5,7 @@ pub(crate) mod change;
 pub(crate) mod compare;
 pub(crate) mod field;
 pub(crate) mod hit;
+mod inherited;
 pub(crate) mod key;
 pub(crate) mod param;
 pub(crate) mod public_api;
