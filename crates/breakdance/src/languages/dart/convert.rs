@@ -350,11 +350,11 @@ impl<'a> Conversion<'a> {
         }
     }
 
-    /// A constructor: `factory` when it is one.
+    /// A constructor: `factory` and `const` when it is one.
     fn constructor(&self, item: Item<'_>, id: String, parent: Option<&str>) -> Symbol {
         let symbol = self.callable(item, id, Kind::Constructor, parent);
         let factory = item.factory();
-        let badge = Self::modifiers(&[(factory, "factory")]);
+        let badge = Self::modifiers(&[(factory, "factory"), (item.has("const"), "const")]);
         let symbol = Symbol {
             modifiers: [symbol.modifiers.clone(), badge].concat(),
             ..symbol
@@ -394,6 +394,7 @@ impl<'a> Conversion<'a> {
     /// declared in another. A member whose page has no source link, or that has no page, has no
     /// location of its own.
     fn located(symbols: Vec<Symbol>) -> Vec<Symbol> {
+        let symbols = Self::declared_at_owner(symbols);
         let by_id: BTreeMap<&str, &Symbol> = symbols.iter().map(|s| (s.id.as_str(), s)).collect();
         let inherited: Vec<Option<(Location, bool)>> = symbols
             .iter()
@@ -426,6 +427,39 @@ impl<'a> Conversion<'a> {
                     Ext::new().flag(Self::DERIVED, derived).apply(symbol)
                 }
                 None => s,
+            })
+            .collect()
+    }
+
+    /// The symbols with each synthesized member placed at its owner's declaration: an enum's
+    /// `values`, and the representation field of an extension type. dartdoc links their pages to
+    /// line 1 of the file, which is a different declaration, so the owner's location is used.
+    fn declared_at_owner(symbols: Vec<Symbol>) -> Vec<Symbol> {
+        let owners: BTreeMap<String, Symbol> = symbols
+            .iter()
+            .filter(|s| {
+                s.kind == Kind::Enum || s.ext.get("dartKind") == Some(&json!("extension_type"))
+            })
+            .map(|s| (s.id.clone(), s.clone()))
+            .collect();
+        symbols
+            .into_iter()
+            .map(|s| {
+                let owner = s.parent.as_deref().and_then(|p| owners.get(p));
+                let synthesized = owner.is_some_and(|o| {
+                    (o.kind == Kind::Enum && s.name == "values")
+                        || (o.kind != Kind::Enum && s.kind == Kind::Field)
+                });
+                match owner
+                    .and_then(|o| o.location.clone())
+                    .filter(|_| synthesized)
+                {
+                    Some(location) => Symbol {
+                        location: Some(location),
+                        ..s
+                    },
+                    None => s,
+                }
             })
             .collect()
     }

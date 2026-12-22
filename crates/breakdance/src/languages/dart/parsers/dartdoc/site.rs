@@ -243,9 +243,10 @@ impl Site {
 
     /// The members a declaration's rows declare, in row order.
     pub(crate) fn members<'a>(&'a self, page: &'a DartPage) -> Vec<Item<'a>> {
-        let place = match page.kind() == PageKind::Declaration("enum") {
-            true => Place::Enum,
-            false => Place::Type,
+        let place = match page.kind() {
+            PageKind::Declaration("enum") => Place::Enum,
+            PageKind::Declaration("extension") => Place::Extension,
+            _ => Place::Type,
         };
         let item = |row| Item::of(row, page.name(), self, place);
         page.rows().into_iter().flat_map(item).collect()
