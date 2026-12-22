@@ -9,6 +9,7 @@ mod member_static_added;
 mod member_static_removed;
 mod method_now_abstract;
 mod mixin_removed;
+mod named_parameter_renamed;
 mod object_declaration_removed;
 mod object_kind_changed;
 mod object_visibility_narrowed;
@@ -36,6 +37,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(internal_marked::InternalMarked),
         Box::new(parameter_declaration_removed::ParameterDeclarationRemoved),
         Box::new(parameter_required_added::ParameterRequiredAdded),
+        Box::new(named_parameter_renamed::NamedParameterRenamed),
         Box::new(parameter_type_changed::ParameterTypeChanged),
         Box::new(property_readonly_added::PropertyReadonlyAdded),
         Box::new(member_static_added::MemberStaticAdded),
