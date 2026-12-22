@@ -53,7 +53,7 @@ impl Conversion {
         let named = |constant: &Symbol| {
             let class = |page: &&Page| page.name().unwrap_or_default();
             kept.iter()
-                .any(|page| class(&page).eq_ignore_ascii_case(&constant.id))
+                .any(|page| class(page).eq_ignore_ascii_case(&constant.id))
         };
         let (shadowed, constants): (Vec<Symbol>, Vec<Symbol>) =
             constants.into_iter().partition(named);
