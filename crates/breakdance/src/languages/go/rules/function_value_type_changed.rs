@@ -12,11 +12,12 @@ use crate::ir::taxonomy::Code;
 /// Review rule: a public function has a parameter that accepts every argument the old one did, or
 /// a result that assigns to every variable the old one did, though its type is written differently.
 ///
-/// It catches three changes of a plain function, not a method: a channel parameter that became
+/// It catches four changes of a plain function, not a method: a channel parameter that became
 /// receive-only or send-only (`chan int` to `<-chan int`), a receive-only or send-only channel
-/// result that became bidirectional (`<-chan int` to `chan int`), and a parameter or result of
+/// result that became bidirectional (`<-chan int` to `chan int`), a parameter or result of
 /// type `any` that became a type parameter whose constraint is `any` (`Id(v any) any` to
-/// `Id[T any](v T) T`).
+/// `Id[T any](v T) T`), and a parameter whose type became a defined type of the page that is
+/// written over the old type (`Sl(v []int)` to `Sl(v Ints)` with `type Ints []int`).
 ///
 /// Example: `Send(c chan int)` became `Send(c <-chan int)`. The rule reports `public
 /// example.com/lib.Send changed parameter c: chan int -> <-chan int`.
@@ -69,6 +70,28 @@ fn open_type_parameter(pair: SymbolPair<'_>, text: &str) -> bool {
     })
 }
 
+/// The type text without whitespace and `;`, so a type written on one line and the same type
+/// written over several lines are the same text.
+fn compact(text: &str) -> String {
+    text.chars()
+        .filter(|c| !c.is_whitespace() && *c != ';')
+        .collect()
+}
+
+/// Whether the text names a type the new side declares that has no type parameters and is
+/// defined over the old type, as `type Ints []int` is over `[]int`. An argument of the old type
+/// is assignable to it, so every call keeps compiling, except one that passes a value of another
+/// defined type.
+fn defined_over(change: &Change, old: &str, text: &str) -> bool {
+    let named = change
+        .head()
+        .get(text)
+        .filter(|named| named.shape().type_params().is_empty() && !named.has_modifier("alias"));
+    let raw = named.and_then(|named| named.shape().attribute("ext.underlying"));
+    let underlying = raw.and_then(|raw| serde_json::from_str::<String>(raw).ok());
+    underlying.is_some_and(|under| compact(&type_params::canonical(&under, &[])) == compact(old))
+}
+
 /// Whether a value of the old type is accepted at every use of the new type: an argument of the new
 /// type accepts every value the old one did, and a result of the new type assigns to everything
 /// the old one did, so calls keep compiling although the function value does not fit.
@@ -87,7 +110,8 @@ fn keeps_calls(change: &Change, pair: SymbolPair<'_>, flow: Flow, old: &str, new
         Flow::Argument => narrowed(&before, &after),
         Flow::Result => narrowed(&after, &before),
     };
-    channels || (before == "any" && open_type_parameter(pair, new))
+    let defined = matches!(flow, Flow::Argument) && defined_over(change, &before, &after);
+    channels || defined || (before == "any" && open_type_parameter(pair, new))
 }
 
 impl FunctionValueTypeChanged {
