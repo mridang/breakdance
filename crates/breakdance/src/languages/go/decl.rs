@@ -109,7 +109,6 @@ impl<'a> Code<'a> {
                 let skipped = rest.len() - trimmed.len();
                 if let Some(end) = Code(rest).close(skipped) {
                     let list = Self::unnamed_list(&rest[skipped + 1..end]);
-                    // One result needs no parentheses, named or not.
                     match Code(&list).split(',').len() == 1 && !list.is_empty() {
                         true => out.push_str(&format!("{}{list}", &rest[..skipped])),
                         false => out.push_str(&format!("{}({list})", &rest[..skipped])),
