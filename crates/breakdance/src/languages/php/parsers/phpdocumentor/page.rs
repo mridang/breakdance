@@ -164,8 +164,15 @@ impl Page {
     }
 
     /// The class-like kind of the page: the first class, interface, trait or enum article's.
+    /// phpDocumentor marks an enum's article `-class`, so a `-class` page that lists enum cases or
+    /// shows a backing type after its name is an enum.
     pub(crate) fn kind(&self) -> Option<&'static str> {
-        self.articles().iter().find_map(Article::class_kind)
+        let kind = self.articles().iter().find_map(Article::class_kind);
+        let cases = self.articles().iter().any(|a| a.has("-enum-case"));
+        match kind {
+            Some("class") if cases || self.backing_type().is_some() => Some("enum"),
+            other => other,
+        }
     }
 
     /// The fully qualified name of the class, from its first `classes/` heading link. PHP names
@@ -263,11 +270,12 @@ impl Page {
         let head = self
             .articles()
             .into_iter()
-            .find(|a| a.class_kind() == Some("enum"))?;
+            .find(|a| a.class_kind().is_some())?;
         head.member
             .values
             .text("backing")
-            .map(|t| t.trim_start_matches(':').trim())
+            .and_then(|t| t.trim().strip_prefix(':'))
+            .map(str::trim)
             .filter(|t| !t.is_empty())
     }
 

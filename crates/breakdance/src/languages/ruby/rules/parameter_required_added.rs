@@ -9,7 +9,8 @@ use super::prelude::*;
 /// parameter b`.
 ///
 /// It breaks users because every existing call that omits the new parameter raises `ArgumentError`.
-/// Exceptions: optional parameters are not reported.
+/// Exceptions: optional parameters are not reported, and neither is a keyword the old signature
+/// already had, because one that lost its default is reported once by PARAMETER_REQUIRED_CHANGED.
 pub(crate) struct ParameterRequiredAdded;
 
 impl Compare for ParameterRequiredAdded {

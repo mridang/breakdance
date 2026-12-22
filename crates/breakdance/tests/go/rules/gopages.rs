@@ -2,6 +2,7 @@
 //! compiling and for the neighbouring changes that still break them.
 
 use crate::common::html_findings;
+use breakdance::ir::rule::{Finding, Severity};
 
 /// The gopages page of the package `ex.com/m/p`, with the file `a.go` and the given body.
 pub fn page(body: &str) -> String {
@@ -46,6 +47,11 @@ pub fn consts(decl: &str) -> String {
 pub fn messages(old: &str, new: &str) -> Vec<String> {
     let found = html_findings(&[&page(old)], &[&page(new)]);
     found.into_iter().map(|f| f.message).collect()
+}
+
+/// The findings between the bodies of two versions of the package.
+pub fn findings(old: &str, new: &str) -> Vec<Finding> {
+    html_findings(&[&page(old)], &[&page(new)])
 }
 
 /// Asserts that the change between the two bodies is not reported.
@@ -171,4 +177,221 @@ fn an_alias_retargeted_to_another_type_is_reported() {
     reported(&aliases("Base2"), &aliases("Other"), "Chain");
     reported(&aliases("int"), &aliases("Other"), "Chain");
     reported(&aliases("Base2"), &aliases("Named"), "Chain");
+}
+
+/// Asserts that the change between the two bodies is reported as one finding of the given
+/// severity, whose message has `word`.
+fn reported_once(old: &str, new: &str, severity: Severity, word: &str) {
+    let found = findings(old, new);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].severity, severity, "{found:?}");
+    assert!(found[0].message.contains(word), "{word:?} not in {found:?}");
+}
+
+#[test]
+fn an_exported_type_spelled_differently_but_identical_is_not_reported() {
+    let param = |ty: &str| func("P", &format!("func P(v {ty})"));
+    silent(&param("interface{}"), &param("any"));
+    silent(&param("any"), &param("interface {}"));
+    silent(&param("[]byte"), &param("[]uint8"));
+    silent(&param("map[string]rune"), &param("map[string]int32"));
+    let result = |ty: &str| func("R", &format!("func R() {ty}"));
+    silent(&result("rune"), &result("int32"));
+    silent(&result("[]uint8"), &result("[]byte"));
+}
+
+#[test]
+fn a_field_that_became_an_alias_of_its_type_is_not_reported() {
+    let holder = |t: &str| ty("Holder", &format!("type Holder struct {{\n\tF {t}\n}}"));
+    let alias = ty("IntAlias", "type IntAlias = int");
+    silent(&holder("int"), &(holder("IntAlias") + &alias));
+    silent(&(holder("IntAlias") + &alias), &(holder("int") + &alias));
+    silent(&(holder("int") + &alias), &(holder("IntAlias") + &alias));
+}
+
+#[test]
+fn a_type_that_is_really_another_type_is_still_reported() {
+    let param = |ty: &str| func("P", &format!("func P(v {ty})"));
+    reported(&param("int"), &param("string"), "parameter v");
+    reported(&param("[]byte"), &param("[]int8"), "parameter v");
+    reported(
+        &param("interface{}"),
+        &param("interface{ M() }"),
+        "parameter v",
+    );
+    reported(&param("any"), &param("string"), "parameter v");
+    let result = |ty: &str| func("R", &format!("func R() {ty}"));
+    reported(&result("rune"), &result("int64"), "now returns");
+    reported(&result("byte"), &result("int8"), "now returns");
+    let holder = |t: &str| ty("Holder", &format!("type Holder struct {{\n\tF {t}\n}}"));
+    let alias = ty("IntAlias", "type IntAlias = string");
+    reported(&holder("int"), &(holder("IntAlias") + &alias), "field F");
+}
+
+#[test]
+fn a_constraint_over_several_lines_is_reported_on_one_line() {
+    let old = ty("S", "type S[T fmt.Stringer] struct{}");
+    let new = ty(
+        "S",
+        "type S[T interface {\n\tfmt.Stringer\n\tLen() int\n}] struct{}",
+    );
+    let found = messages(&old, &new);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].contains("T: interface { fmt.Stringer; Len() int }"),
+        "{found:?}"
+    );
+    assert!(!found[0].contains('\n'), "{found:?}");
+}
+
+#[test]
+fn a_constraint_that_only_changed_its_layout_is_not_reported() {
+    let one = ty(
+        "S",
+        "type S[T interface { fmt.Stringer; Len() int }] struct{}",
+    );
+    let many = ty(
+        "S",
+        "type S[T interface {\n\tfmt.Stringer\n\tLen() int\n}] struct{}",
+    );
+    silent(&one, &many);
+}
+
+#[test]
+fn a_channel_parameter_that_became_receive_only_is_for_review() {
+    let send = |ty: &str| func("Send", &format!("func Send(c {ty})"));
+    for narrower in ["<-chan int", "chan<- int"] {
+        reported_once(
+            &send("chan int"),
+            &send(narrower),
+            Severity::Review,
+            "can no longer be assigned to a variable of its old function type",
+        );
+    }
+}
+
+#[test]
+fn a_receive_only_channel_result_that_became_bidirectional_is_for_review() {
+    let recv = |ty: &str| func("Recv", &format!("func Recv() {ty}"));
+    reported_once(
+        &recv("<-chan int"),
+        &recv("chan int"),
+        Severity::Review,
+        "now returns chan int, not <-chan int",
+    );
+}
+
+#[test]
+fn an_any_that_became_an_unconstrained_type_parameter_is_for_review() {
+    let found = findings(
+        &func("Id", "func Id(v any) any"),
+        &func("Id", "func Id[T any](v T) T"),
+    );
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(
+        found.iter().all(|f| f.severity == Severity::Review),
+        "{found:?}"
+    );
+    assert!(
+        found
+            .iter()
+            .all(|f| f.rule == "FUNCTION_VALUE_TYPE_CHANGED"),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn a_channel_change_that_breaks_a_caller_is_still_breaking() {
+    let send = |ty: &str| func("Send", &format!("func Send(c {ty})"));
+    let recv = |ty: &str| func("Recv", &format!("func Recv() {ty}"));
+    reported_once(
+        &send("<-chan int"),
+        &send("chan int"),
+        Severity::Breaking,
+        "parameter c",
+    );
+    reported_once(
+        &send("chan<- int"),
+        &send("chan int"),
+        Severity::Breaking,
+        "parameter c",
+    );
+    reported_once(
+        &send("<-chan int"),
+        &send("chan<- int"),
+        Severity::Breaking,
+        "parameter c",
+    );
+    reported_once(
+        &send("chan int"),
+        &send("<-chan string"),
+        Severity::Breaking,
+        "parameter c",
+    );
+    reported_once(
+        &send("chan int"),
+        &send("chan string"),
+        Severity::Breaking,
+        "parameter c",
+    );
+    reported_once(
+        &send("chan int"),
+        &send("int"),
+        Severity::Breaking,
+        "parameter c",
+    );
+    reported_once(
+        &recv("chan int"),
+        &recv("<-chan int"),
+        Severity::Breaking,
+        "now returns",
+    );
+    reported_once(
+        &recv("<-chan int"),
+        &recv("chan string"),
+        Severity::Breaking,
+        "now returns",
+    );
+    reported_once(
+        &recv("<-chan int"),
+        &recv("<-chan string"),
+        Severity::Breaking,
+        "now returns",
+    );
+}
+
+#[test]
+fn an_any_that_became_something_else_is_still_breaking() {
+    let id = |decl: &str| func("Id", decl);
+    let old = id("func Id(v any) any");
+    let breaking = |new: String, word: &str| {
+        let found = findings(&old, &new);
+        assert!(
+            found
+                .iter()
+                .any(|f| f.severity == Severity::Breaking && f.message.contains(word)),
+            "{word:?} not breaking in {found:?}"
+        );
+    };
+    breaking(id("func Id[T comparable](v T) T"), "parameter v");
+    breaking(id("func Id[T ~int](v T) T"), "parameter v");
+    breaking(id("func Id(v int) any"), "parameter v");
+    breaking(id("func Id(v any) int"), "now returns");
+    reported(
+        &id("func Id(v int) int"),
+        &id("func Id[T any](v T) T"),
+        "parameter v",
+    );
+}
+
+#[test]
+fn a_method_whose_parameter_became_receive_only_is_still_breaking() {
+    let owner = ty("S", "type S struct{}");
+    let send = |ty: &str| owner.clone() + &method("S", "Send", &format!("func (S) Send(c {ty})"));
+    reported_once(
+        &send("chan int"),
+        &send("<-chan int"),
+        Severity::Breaking,
+        "parameter c",
+    );
 }

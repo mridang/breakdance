@@ -27,6 +27,16 @@ pub const COMPAT_OLD: &[&str] = &[
     include_str!("../../fixtures/rust/compat/old/html/trait.Named.html"),
     include_str!("../../fixtures/rust/compat/old/html/trait.Recv.html"),
     include_str!("../../fixtures/rust/compat/old/html/trait.UT.html"),
+    include_str!("../../fixtures/rust/compat/old/html/constant.EXPR.html"),
+    include_str!("../../fixtures/rust/compat/old/html/constant.SEVEN.html"),
+    include_str!("../../fixtures/rust/compat/old/html/constant.SIX.html"),
+    include_str!("../../fixtures/rust/compat/old/html/struct.GS.html"),
+    include_str!("../../fixtures/rust/compat/old/html/struct.GT.html"),
+    include_str!("../../fixtures/rust/compat/old/html/struct.GoneS.html"),
+    include_str!("../../fixtures/rust/compat/old/html/struct.MovedBare.html"),
+    include_str!("../../fixtures/rust/compat/old/html/struct.MovedS.html"),
+    include_str!("../../fixtures/rust/compat/old/html/type.AP.html"),
+    include_str!("../../fixtures/rust/compat/old/html/type.AQ.html"),
 ];
 
 /// The pages of the new version of the `compat` crate.
@@ -52,6 +62,17 @@ pub const COMPAT_NEW: &[&str] = &[
     include_str!("../../fixtures/rust/compat/new/html/trait.Named.html"),
     include_str!("../../fixtures/rust/compat/new/html/trait.Recv.html"),
     include_str!("../../fixtures/rust/compat/new/html/trait.UT.html"),
+    include_str!("../../fixtures/rust/compat/new/html/constant.EXPR.html"),
+    include_str!("../../fixtures/rust/compat/new/html/constant.SEVEN.html"),
+    include_str!("../../fixtures/rust/compat/new/html/constant.SIX.html"),
+    include_str!("../../fixtures/rust/compat/new/html/struct.GS.html"),
+    include_str!("../../fixtures/rust/compat/new/html/struct.GT.html"),
+    include_str!("../../fixtures/rust/compat/new/html/sub22/index.html"),
+    include_str!("../../fixtures/rust/compat/new/html/sub22/struct.MovedS.html"),
+    include_str!("../../fixtures/rust/compat/new/html/sub23/index.html"),
+    include_str!("../../fixtures/rust/compat/new/html/sub23/struct.MovedBare.html"),
+    include_str!("../../fixtures/rust/compat/new/html/type.AP.html"),
+    include_str!("../../fixtures/rust/compat/new/html/type.AQ.html"),
 ];
 
 /// Every finding of the Rust rules and the complete comparison between the two versions.

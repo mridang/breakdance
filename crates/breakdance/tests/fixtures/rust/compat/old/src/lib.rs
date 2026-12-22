@@ -23,3 +23,13 @@ pub struct RecvB;
 impl RecvB { pub fn m(&self) {} }
 pub trait Recv { fn rm(&mut self); }
 pub trait UT {}
+pub struct GS<T>(pub T);
+pub struct GT<T>(pub T);
+pub const SIX: u32 = 6;
+pub const SEVEN: u32 = 6;
+pub const EXPR: u32 = 2 * 3;
+pub struct MovedS { pub a: u8 }
+pub struct GoneS;
+pub struct MovedBare;
+pub type AP<T> = Vec<T>;
+pub type AQ = Vec<u32>;

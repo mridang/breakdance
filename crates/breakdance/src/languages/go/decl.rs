@@ -61,6 +61,25 @@ impl<'a> Code<'a> {
         own.matching_close(self.0, open)
     }
 
+    /// The text on one line: each line is trimmed, a `//` comment is dropped, and the lines of a
+    /// body are joined by `; ` the way Go joins statements, with no separator after an opening
+    /// brace or before a closing one. A constraint such as
+    /// `interface {` / `fmt.Stringer` / `Len() int` / `}` reads `interface { fmt.Stringer; Len() int }`.
+    pub(crate) fn one_line(self) -> String {
+        let lines = self.0.lines();
+        let lines = lines.map(|line| line.split("//").next().unwrap_or("").trim());
+        lines
+            .filter(|line| !line.is_empty())
+            .fold(String::new(), |out, line| {
+                let joiner = match () {
+                    _ if out.is_empty() => "",
+                    _ if out.ends_with(['{', '(', '[']) || line.starts_with(['}', ')', ']']) => " ",
+                    _ => "; ",
+                };
+                out + joiner + line
+            })
+    }
+
     /// The text with the parameter and result names of every `func(...)` type dropped, since the
     /// names are not part of a function type: `func(a, b int) (n int)` is `func(int, int) (int)`.
     pub(crate) fn without_func_names(self) -> String {

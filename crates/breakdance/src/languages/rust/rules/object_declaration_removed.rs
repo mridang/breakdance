@@ -90,6 +90,33 @@ impl ObjectDeclarationRemoved {
         }
     }
 
+    /// The public items of the listed kinds that the new snapshot adds, except those that only moved:
+    /// an item of the same kind whose old path the new snapshot no longer declares but re-exports
+    /// from the new place, such as a struct moved into a submodule and `pub use`d at its old path.
+    pub(crate) fn added<'a>(change: &'a Change, kinds: &[&str]) -> Vec<&'a Symbol> {
+        let aliases = Self::aliases(change);
+        change
+            .added(kinds)
+            .into_iter()
+            .filter(|symbol| !Self::moved(change, &aliases, symbol))
+            .collect()
+    }
+
+    /// Whether an old public item of the same kind lost its path to the new symbol: the new
+    /// snapshot does not declare the old path, and a re-export of the new symbol gives it back.
+    fn moved(change: &Change, aliases: &[(String, &Symbol)], symbol: &Symbol) -> bool {
+        aliases
+            .iter()
+            .filter(|(_, item)| item.qualified() == symbol.qualified())
+            .any(|(name, _)| {
+                !change.new().declares(name)
+                    && change.old().get(name).is_some_and(|old| {
+                        old.visibility() == Some(Visibility::Public)
+                            && old.source_kind() == symbol.source_kind()
+                    })
+            })
+    }
+
     /// Whether the symbol, which the new snapshot does not declare, counts as removed.
     fn removed(change: &Change, aliases: &[(String, &Symbol)], symbol: &Symbol) -> bool {
         match Self::carried(aliases, symbol) {

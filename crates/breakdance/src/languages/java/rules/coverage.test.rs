@@ -185,6 +185,27 @@ fn a_field_that_stops_being_transient_is_safe() {
 }
 
 #[test]
+fn a_field_that_becomes_volatile_is_safe() {
+    let old = vec![shaped("p.C#f", &[], &[])];
+    let new = vec![shaped("p.C#f", &[], &["volatile"])];
+    assert!(judged(old, new, "p.C#f", Field::ModifierAdded));
+}
+
+#[test]
+fn a_field_that_stops_being_volatile_is_safe() {
+    let old = vec![shaped("p.C#f", &[], &["volatile"])];
+    let new = vec![shaped("p.C#f", &[], &[])];
+    assert!(judged(old, new, "p.C#f", Field::ModifierRemoved));
+}
+
+#[test]
+fn a_field_that_becomes_final_is_still_breaking() {
+    let old = vec![shaped("p.C#f", &[], &[])];
+    let new = vec![shaped("p.C#f", &[], &["final"])];
+    assert!(!judged(old, new, "p.C#f", Field::ModifierAdded));
+}
+
+#[test]
 fn a_field_that_becomes_static_is_still_breaking() {
     let old = vec![shaped("p.C#f", &[], &[])];
     let new = vec![shaped("p.C#f", &[], &["static"])];

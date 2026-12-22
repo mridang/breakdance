@@ -145,3 +145,44 @@ fn an_enum_case_article_is_a_constant_member() {
     assert_eq!(page.members()[0].member_kind(), Some("constant"));
     assert_eq!(page.members()[0].name(), Some("March"));
 }
+
+/// A class-like page as phpDocumentor 3.10 writes it: the article of an enum is `-class`, and the
+/// backing type follows the name in the `extends` span.
+fn class_page(header: &str, cases: &str) -> Page {
+    Page::read(&format!(
+        r#"<html><body><article class="phpdocumentor-element -class">
+<h2 class="phpdocumentor-content__title">Level {header}</h2>
+<a href="classes/Level.html" class="headerlink"></a></article>{cases}</body></html>"#
+    ))
+}
+
+#[test]
+fn a_class_page_with_a_backing_type_in_its_header_is_a_backed_enum() {
+    let page = class_page(
+        r#"<span class="phpdocumentor-element__extends">
+        : int
+    </span>"#,
+        "",
+    );
+    assert_eq!(page.kind(), Some("enum"));
+    assert_eq!(page.backing_type(), Some("int"));
+}
+
+#[test]
+fn a_class_page_that_lists_enum_cases_is_an_enum_without_a_backing_type() {
+    let case = r#"<article class="phpdocumentor-element -enum-case"><h4 class="phpdocumentor-element__name" id="enumcase_Low">Low</h4></article>"#;
+    let page = class_page("", case);
+    assert_eq!(page.kind(), Some("enum"));
+    assert_eq!(page.backing_type(), None);
+}
+
+#[test]
+fn a_class_page_that_extends_a_parent_is_not_an_enum() {
+    let page = class_page(
+        r#"<span class="phpdocumentor-element__extends">extends
+<a href="classes/B.html"><abbr title="\B">B</abbr></a></span>"#,
+        "",
+    );
+    assert_eq!(page.kind(), Some("class"));
+    assert_eq!(page.backing_type(), None);
+}

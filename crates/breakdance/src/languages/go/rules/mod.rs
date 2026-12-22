@@ -2,6 +2,7 @@
 
 mod constant_value_changed;
 pub(crate) mod coverage;
+pub(crate) mod function_value_type_changed;
 mod interface_method_added;
 mod interface_type_set_narrowed;
 pub(crate) mod member_type_changed;
@@ -23,6 +24,7 @@ pub(crate) mod type_params;
 
 use crate::ir::rule::Rule;
 use constant_value_changed::ConstantValueChanged;
+use function_value_type_changed::FunctionValueTypeChanged;
 use interface_method_added::InterfaceMethodAdded;
 use interface_type_set_narrowed::InterfaceTypeSetNarrowed;
 use member_type_changed::MemberTypeChanged;
@@ -52,6 +54,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(ParameterRequiredAdded),
         Box::new(ParameterVariadicAdded),
         Box::new(ReturnTypeChanged),
+        Box::new(FunctionValueTypeChanged),
         Box::new(TypeInterfaceRemoved),
         Box::new(InterfaceMethodAdded),
         Box::new(InterfaceTypeSetNarrowed),

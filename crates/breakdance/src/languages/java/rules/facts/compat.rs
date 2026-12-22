@@ -158,6 +158,32 @@ pub(crate) fn same_type(change: &Change, pair: SymbolPair<'_>, before: &str, aft
     canonical(before, &old) == canonical(after, &new)
 }
 
+/// Whether the supertype the old side wrote as `relation type` is still a direct supertype of the
+/// new symbol, but with other type arguments: `extends Base<String>` that became
+/// `extends Base<Integer>`. Every member the type inherits changes its type then. A supertype
+/// whose arguments differ only by a renamed type parameter of the type itself is the same one.
+pub(crate) fn supertype_arguments_changed(
+    change: &Change,
+    pair: SymbolPair<'_>,
+    removed: &str,
+) -> bool {
+    let Some((relation, written)) = removed.split_once(' ') else {
+        return false;
+    };
+    let before = split(written);
+    if before.1.is_empty() {
+        return false;
+    }
+    let (old, new) = (
+        names(change, pair.old, true),
+        names(change, pair.new, false),
+    );
+    let wanted = canonical(written, &old);
+    let found = pair.new.shape().supertypes().iter();
+    let mut same_raw = found.filter(|(r, text)| r == relation && split(text).0 == before.0);
+    same_raw.any(|(_, text)| canonical(text, &new) != wanted)
+}
+
 /// Whether the new result type can be used wherever the old one was: the same type apart from
 /// type parameter names, any result where the old method returned nothing, or a type that the new
 /// side declares, or the JDK table lists, as a subtype of the old one.

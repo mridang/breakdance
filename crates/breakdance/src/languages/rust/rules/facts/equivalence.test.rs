@@ -302,3 +302,56 @@ fn only_send_and_sync_are_gained_auto_traits() {
     ));
     assert!(!gained_auto_traits("Box<dyn Speak>", "Box<dyn Speak>"));
 }
+
+/// A public struct `S` with the given type parameters.
+fn container(names: &[&str]) -> Symbol {
+    of_kind(
+        "struct",
+        &[],
+        None,
+        names.iter().map(|n| generic(n, &[])).collect(),
+    )
+}
+
+#[test]
+fn a_member_type_follows_a_type_parameter_renamed_in_place() {
+    let (old, new) = (container(&["T"]), container(&["U"]));
+    assert!(same_member_type(Some(&old), Some(&new), "T", "U"));
+    assert!(same_member_type(Some(&old), Some(&new), "Vec<T>", "Vec<U>"));
+}
+
+#[test]
+fn a_member_type_that_really_changed_is_not_the_same_after_a_rename() {
+    let (old, new) = (container(&["T"]), container(&["U"]));
+    assert!(!same_member_type(Some(&old), Some(&new), "T", "u32"));
+    assert!(!same_member_type(Some(&old), Some(&new), "T", "Vec<U>"));
+    let same = container(&["T"]);
+    assert!(!same_member_type(Some(&same), Some(&same), "T", "u32"));
+    assert!(!same_member_type(None, None, "T", "U"));
+}
+
+#[test]
+fn swapping_two_parameters_in_a_member_is_not_a_rename() {
+    let pair = container(&["A", "B"]);
+    assert!(!same_member_type(
+        Some(&pair),
+        Some(&pair),
+        "(A, B)",
+        "(B, A)"
+    ));
+}
+
+#[test]
+fn a_dropped_parameter_named_by_the_old_type_is_found() {
+    let (old, new) = (container(&["T"]), container(&[]));
+    assert!(names_dropped_parameter(&old, &new, "Vec<T>"));
+    assert!(!names_dropped_parameter(&old, &new, "Vec<u32>"));
+    assert!(!names_dropped_parameter(&old, &new, "Tuple"));
+}
+
+#[test]
+fn a_renamed_or_kept_parameter_is_not_a_dropped_one() {
+    let (old, renamed) = (container(&["T"]), container(&["U"]));
+    assert!(!names_dropped_parameter(&old, &renamed, "Vec<T>"));
+    assert!(!names_dropped_parameter(&old, &old, "Vec<T>"));
+}

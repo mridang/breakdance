@@ -12,6 +12,7 @@ use std::collections::BTreeMap;
 mod api;
 mod api_removal;
 mod constants;
+mod derived_rows;
 mod gopages;
 mod interface_embedding;
 mod interfaces;

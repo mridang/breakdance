@@ -1,5 +1,6 @@
 //! Breakage rule `ENUM_EXHAUSTIVE_ADDED`.
 
+use super::object_declaration_removed::ObjectDeclarationRemoved;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 use crate::ir::taxonomy::Code;
@@ -10,7 +11,7 @@ use crate::ir::taxonomy::Code;
 ///
 /// Why review: adding a variant later breaks every exhaustive match downstream.
 ///
-/// Exceptions: enums marked `non_exhaustive`.
+/// Exceptions: enums marked `non_exhaustive`, and an item that only moved into a submodule and is re-exported at its old path.
 pub struct EnumExhaustiveAdded;
 
 impl Compare for EnumExhaustiveAdded {
@@ -23,8 +24,7 @@ impl Compare for EnumExhaustiveAdded {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change
-            .added(&["enum"])
+        ObjectDeclarationRemoved::added(change, &["enum"])
             .into_iter()
             .filter(|s| !s.has_modifier("non_exhaustive"))
             .map(Hit::named)

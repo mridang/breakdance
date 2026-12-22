@@ -176,3 +176,40 @@ fn a_narrowed_parameter_of_an_overridable_method_is_still_breaking() {
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].severity, breakdance::ir::rule::Severity::Breaking);
 }
+
+fn function_returning(ty: &str) -> Vec<Symbol> {
+    let mut s = callable("", "f", Vis::Public, vec![], Some(ty));
+    s.kind = Kind::Function;
+    s.parent = None;
+    vec![s]
+}
+
+#[test]
+fn a_function_return_narrowed_from_a_union_to_one_member_is_not_a_change() {
+    let old = function_returning("int|string");
+    let new = function_returning("int");
+    assert!(run("RETURN_TYPE_CHANGED", old, new).is_empty());
+}
+
+#[test]
+fn a_function_return_widened_or_changed_is_breaking() {
+    for (old, new) in [
+        ("int", "int|string"),
+        ("int|string", "bool"),
+        ("int", "string"),
+    ] {
+        let found = run(
+            "RETURN_TYPE_CHANGED",
+            function_returning(old),
+            function_returning(new),
+        );
+        assert_eq!(found.len(), 1, "{old} -> {new}");
+    }
+}
+
+#[test]
+fn a_method_return_narrowed_from_a_union_is_still_breaking() {
+    let old = vec![callable("A", "m", Vis::Public, vec![], Some("int|string"))];
+    let new = vec![callable("A", "m", Vis::Public, vec![], Some("int"))];
+    assert_eq!(run("RETURN_TYPE_CHANGED", old, new).len(), 1);
+}
