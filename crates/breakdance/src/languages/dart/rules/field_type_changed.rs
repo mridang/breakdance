@@ -30,7 +30,7 @@ impl Compare for FieldTypeChanged {
             } else {
                 type_change.breaks_field()
             };
-            (old != new && breaks).then(|| {
+            (old != new && !DartChange::spelled_alike(change, old, new) && breaks).then(|| {
                 Hit::about(pair.new, format!("{old} -> {new}"))
                     .change(none_if_empty(old), none_if_empty(new))
             })

@@ -7,7 +7,8 @@ use super::prelude::*;
 /// Example: old `load(): string`, new `load(): number`.
 /// Why: callers that use the result as the old type stop compiling.
 /// Exceptions: a narrowing, where the new type is assignable to the old one (for example `"ok"`
-/// for `string`), breaks no caller, and a callable that declares no return type on one side.
+/// for `string`, or `x is string` for `boolean`), breaks no caller, and a callable that declares no
+/// return type on one side.
 pub struct ReturnTypeChanged;
 
 impl Compare for ReturnTypeChanged {

@@ -85,3 +85,38 @@ fn a_return_made_readonly_is_reported_and_one_made_mutable_is_not() {
     );
     assert!(made_mutable.is_empty());
 }
+
+fn guard(returns: &str) -> breakdance::model::Snapshot {
+    snapshot(vec![callable(
+        None,
+        "isText",
+        &[("x", "unknown", false)],
+        Some(returns),
+    )])
+}
+
+#[test]
+fn a_boolean_that_becomes_a_type_predicate_is_not_reported() {
+    assert!(run(&ReturnTypeChanged, &guard("boolean"), &guard("x is string")).is_empty());
+}
+
+#[test]
+fn a_type_predicate_that_becomes_boolean_is_reported() {
+    assert_eq!(
+        run(&ReturnTypeChanged, &guard("x is string"), &guard("boolean")).len(),
+        1
+    );
+}
+
+#[test]
+fn a_type_predicate_that_changes_its_type_is_reported() {
+    assert_eq!(
+        run(
+            &ReturnTypeChanged,
+            &guard("x is string"),
+            &guard("x is number")
+        )
+        .len(),
+        1
+    );
+}

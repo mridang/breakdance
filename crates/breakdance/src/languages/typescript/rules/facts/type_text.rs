@@ -112,6 +112,9 @@ impl TypeText {
         if src == dst || dst == "any" || dst == "unknown" {
             return true;
         }
+        if dst == "boolean" && Self::is_type_predicate(src) {
+            return true;
+        }
         if depth == 0 {
             return false;
         }
@@ -152,6 +155,14 @@ impl TypeText {
             return Self::tuple_fits(&from, &to, aliases, depth - 1);
         }
         Self::literal_base(src).is_some_and(|base| base == dst)
+    }
+
+    /// Whether the text is a type predicate, `value is Type` or `this is Type`, which a function
+    /// returns as a boolean.
+    fn is_type_predicate(text: &str) -> bool {
+        text.split_once(" is ").is_some_and(|(subject, narrowed)| {
+            Self::is_name(subject) && !narrowed.trim().is_empty()
+        })
     }
 
     /// The elements of a tuple type such as `[string, number?]`, each with its type and whether

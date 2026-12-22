@@ -131,8 +131,8 @@ pub(crate) trait Passing {
     /// Whether a caller must pass the parameter: neither optional nor a rest parameter.
     fn is_required(&self) -> bool;
 
-    /// Whether this parameter's type is assignable to the type of `newer`, so the change widens
-    /// it, with the type aliases in either type expanded through `aliases`. A parameter without a
+    /// Whether this parameter's type is assignable to the type of `newer`, or becomes it by gaining
+    /// optional object members only, so the change widens it, with the type aliases in either type expanded through `aliases`. A parameter without a
     /// type on either side is never widened.
     fn widens_to(&self, newer: &Param, aliases: &dyn Aliases) -> bool;
 }
@@ -148,8 +148,14 @@ impl Passing for Param {
 
     fn widens_to(&self, newer: &Param, aliases: &dyn Aliases) -> bool {
         match (self.type_text(), newer.type_text()) {
-            (Some(old), Some(new)) => TypeText::new(aliases.old_side(old))
-                .assignable_with(&TypeText::new(aliases.new_side(new)), aliases),
+            (Some(old), Some(new)) => {
+                let (seen_old, seen_new) = (
+                    TypeText::new(aliases.old_side(old)),
+                    TypeText::new(aliases.new_side(new)),
+                );
+                seen_old.assignable_with(&seen_new, aliases)
+                    || seen_old.gains_optional_members(&seen_new)
+            }
             _ => false,
         }
     }
