@@ -3,7 +3,7 @@
 //! specific. DocC writes types as text and gives no type checker, so only the forms the text
 //! settles are judged, and every other difference stays a change.
 
-use super::param::ParamPair;
+use super::param::{ParamPair, Passing};
 use super::spelling::{Aliases, canonical};
 use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::symbol::Symbol;
@@ -204,7 +204,9 @@ pub(crate) fn shift(
 /// renamed generic parameters of the pair are spelled as the old symbol spelled them.
 pub(crate) fn shift_of(renames: &Renames, param: ParamPair<'_>) -> Option<Shift> {
     let at = usize::try_from(param.new.position()).unwrap_or(0);
-    if renames.same(param.old.written_type(), param.new.written_type()) {
+    if renames.same(param.old.written_type(), param.new.written_type())
+        || variadic_respelled(renames, param)
+    {
         return Some(Shift::Compatible);
     }
     shift(
@@ -214,6 +216,18 @@ pub(crate) fn shift_of(renames: &Renames, param: ParamPair<'_>) -> Option<Shift>
         param.symbol.new,
         at,
     )
+}
+
+/// Whether an array parameter became variadic over its element, or the reverse. DocC writes the
+/// variadic `T...` as the element `T`, although the function still receives `[T]`, so the type did
+/// not change and the row for the change of passing tells the whole edit.
+fn variadic_respelled(renames: &Renames, param: ParamPair<'_>) -> bool {
+    let array = |element: &str| format!("[{element}]");
+    match (param.old.is_variadic(), param.new.is_variadic()) {
+        (false, true) => renames.same(param.old.written_type(), &array(param.new.written_type())),
+        (true, false) => renames.same(&array(param.old.written_type()), param.new.written_type()),
+        _ => false,
+    }
 }
 
 /// Whether `any P` (or `P`) became a generic parameter bounded by `P`, used by this parameter
