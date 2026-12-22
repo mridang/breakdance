@@ -7,6 +7,8 @@ use breakdance::ir::rule::Severity;
 use breakdance::ir::taxonomy::Code;
 use breakdance::languages::java::rules::method_throws_added::MethodThrowsAdded;
 use breakdance::languages::java::rules::method_throws_removed::MethodThrowsRemoved;
+use breakdance::languages::java::rules::return_type_changed::ReturnTypeChanged;
+use breakdance::languages::java::rules::return_type_narrowed::ReturnTypeNarrowed;
 use breakdance::model::Snapshot;
 use serde_json::json;
 
@@ -284,4 +286,144 @@ fn a_parameter_that_narrows_is_reported_as_removed() {
             "{before} to {after}"
         );
     }
+}
+
+/// The one method `m` of `p.C` with the given result type.
+fn returning(ret: &str) -> Snapshot {
+    sig_class(vec![with_signature(
+        method("p.C#m()", "public", &[]),
+        &[],
+        Some(ret),
+        &[],
+    )])
+}
+
+#[test]
+fn a_result_narrowed_to_a_subtype_the_jdk_table_lists_is_not_reported() {
+    for (before, after) in [
+        ("java.lang.Number", "java.lang.Integer"),
+        (
+            "java.util.List<? extends java.lang.Number>",
+            "java.util.List<? extends java.lang.Integer>",
+        ),
+        (
+            "java.util.List<java.lang.String>",
+            "java.util.ArrayList<java.lang.String>",
+        ),
+        ("java.lang.CharSequence", "java.lang.String"),
+        ("java.lang.Number[]", "java.lang.Integer[]"),
+    ] {
+        assert!(
+            run_all(&returning(before), &returning(after)).is_empty(),
+            "{before} to {after}"
+        );
+    }
+}
+
+#[test]
+fn a_result_that_widens_or_changes_to_another_known_type_is_still_breaking() {
+    for (before, after) in [
+        ("java.lang.Integer", "java.lang.Number"),
+        ("java.lang.String", "java.lang.Integer"),
+        ("int", "long"),
+        (
+            "java.util.List<java.lang.String>",
+            "java.util.List<java.lang.Integer>",
+        ),
+        (
+            "java.util.List<? extends java.lang.Integer>",
+            "java.util.List<? extends java.lang.Number>",
+        ),
+        (
+            "java.util.List<java.lang.Number>",
+            "java.util.List<java.lang.Integer>",
+        ),
+        (
+            "java.util.List<java.lang.String>",
+            "java.util.Set<java.lang.String>",
+        ),
+    ] {
+        assert_eq!(
+            run_all(&returning(before), &returning(after)),
+            [("RETURN_TYPE_CHANGED".to_string(), "p.C#m()".to_string())],
+            "{before} to {after}"
+        );
+    }
+}
+
+#[test]
+fn a_result_whose_subtype_relation_the_page_cannot_show_is_left_for_review() {
+    let (before, after) = (
+        "java.util.concurrent.Future<java.lang.String>",
+        "java.util.concurrent.CompletableFuture<java.lang.String>",
+    );
+    let found = run(&ReturnTypeNarrowed, &returning(before), &returning(after));
+    assert_eq!(reported(&found), ["p.C#m()"]);
+    assert_eq!(found[0].severity, Severity::Review);
+    assert_eq!(
+        found[0].message,
+        "The method m now returns java.util.concurrent.CompletableFuture<java.lang.String>, not java.util.concurrent.Future<java.lang.String>. If java.util.concurrent.CompletableFuture<java.lang.String> is a subtype of java.util.concurrent.Future<java.lang.String>, only code compiled against the old method fails. Review it."
+    );
+    assert!(run(&ReturnTypeChanged, &returning(before), &returning(after)).is_empty());
+    assert_eq!(
+        run_all(&returning(before), &returning(after)),
+        [("RETURN_TYPE_NARROWED".to_string(), "p.C#m()".to_string())]
+    );
+}
+
+#[test]
+fn a_result_that_becomes_a_declared_unrelated_type_is_breaking_and_not_reviewed() {
+    let found = run_all(&returning("java.lang.String"), &returning("p.Base"));
+    assert_eq!(
+        found,
+        [("RETURN_TYPE_CHANGED".to_string(), "p.C#m()".to_string())]
+    );
+}
+
+#[test]
+fn a_primitive_or_type_variable_result_is_never_left_for_review() {
+    for (before, after) in [
+        ("int", "java.lang.Foo"),
+        ("T", "java.util.concurrent.Future<T>"),
+    ] {
+        assert!(
+            run(&ReturnTypeNarrowed, &returning(before), &returning(after)).is_empty(),
+            "{before} to {after}"
+        );
+    }
+}
+
+/// The one method `write` of `p.C` that declares the given exceptions.
+fn throwing_write(throws: &[&str]) -> Snapshot {
+    snapshot(with_method(throwing("p.C#write()", throws)))
+}
+
+#[test]
+fn a_thrown_exception_narrowed_to_a_jdk_subclass_is_not_reported() {
+    let rows = run_all(
+        &throwing_write(&["java.io.IOException"]),
+        &throwing_write(&["java.io.FileNotFoundException"]),
+    );
+    assert!(rows.is_empty(), "{rows:?}");
+}
+
+#[test]
+fn a_thrown_exception_widened_to_its_jdk_superclass_is_still_reported() {
+    let found = run(
+        &MethodThrowsAdded,
+        &throwing_write(&["java.io.FileNotFoundException"]),
+        &throwing_write(&["java.io.IOException"]),
+    );
+    assert_eq!(reported(&found), ["p.C#write()"]);
+    assert_eq!(found[0].facts.after.as_deref(), Some("java.io.IOException"));
+}
+
+#[test]
+fn a_thrown_exception_replaced_by_an_unrelated_one_is_still_reported() {
+    let found = run(
+        &MethodThrowsAdded,
+        &throwing_write(&["java.io.IOException"]),
+        &throwing_write(&["java.lang.InterruptedException"]),
+    );
+    assert_eq!(reported(&found), ["p.C#write()"]);
 }

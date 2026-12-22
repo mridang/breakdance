@@ -8,7 +8,8 @@ use super::prelude::*;
 /// It breaks users because callers that use the old result type stop compiling.
 /// Exceptions: a result type that every caller can still use (any result where the method
 /// returned nothing, a type the new side declares as a subtype, or the same type under renamed
-/// type parameters), methods where either side has no recorded result type, and methods of a non-public
+/// type parameters), a result whose subtype relation the page cannot show, which
+/// RETURN_TYPE_NARROWED leaves for review,, methods where either side has no recorded result type, and methods of a non-public
 /// container.
 pub struct ReturnTypeChanged;
 
@@ -25,7 +26,11 @@ impl Compare for ReturnTypeChanged {
         change.changed_members(
             &[SymbolKind::Method],
             |pair| match (pair.old.returns(), pair.new.returns()) {
-                (Some(a), Some(b)) => a != b && !compat::return_compatible(change, pair, a, b),
+                (Some(a), Some(b)) => {
+                    a != b
+                        && !compat::return_compatible(change, pair, a, b)
+                        && !compat::return_unproven(change, a, b)
+                }
                 _ => false,
             },
             |hit, pair| {

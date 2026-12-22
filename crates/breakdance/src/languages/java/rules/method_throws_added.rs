@@ -1,5 +1,6 @@
 //! The METHOD_THROWS_ADDED breakage rule, one of the Java rules over the IR.
 
+use super::method_throws_removed::supertypes;
 use super::prelude::*;
 use crate::ir::rule::{Finding, Rule, SnapshotPair};
 use crate::ir::rules::core::throws::thrown_by_symbol;
@@ -42,7 +43,8 @@ const SPEC: RuleSpec = RuleSpec {
 /// A caller that neither catches the exception nor declares it stops compiling, so it is breaking.
 /// Exceptions: an unchecked exception (a RuntimeException or an Error, or a type that extends one),
 /// which needs no handler, and a type that extends an exception the method already declared,
-/// since a caller that catches the supertype still compiles.
+/// since a caller that catches the supertype still compiles, as the snapshot or the JDK table of
+/// exception parents shows.
 pub struct MethodThrowsAdded;
 
 impl Rule for MethodThrowsAdded {
@@ -81,13 +83,15 @@ impl Rule for MethodThrowsAdded {
                 let name = pair.old.qualified();
                 let old = before.get(name).map_or(&[][..], Vec::as_slice);
                 let new = after.get(name).map_or(&[][..], Vec::as_slice);
-                checked_additions(old, new, |exception| change.new().ancestors(exception))
-                    .into_iter()
-                    .map(|exception| {
-                        let detail = format!("now throws {exception}, which callers must catch");
-                        Hit::about(pair.old, detail).after(exception)
-                    })
-                    .collect::<Vec<_>>()
+                checked_additions(old, new, |exception| {
+                    supertypes(exception, |name| change.new().ancestors(name))
+                })
+                .into_iter()
+                .map(|exception| {
+                    let detail = format!("now throws {exception}, which callers must catch");
+                    Hit::about(pair.old, detail).after(exception)
+                })
+                .collect::<Vec<_>>()
             })
             .collect();
         Ok(Hit::distinct(hits)

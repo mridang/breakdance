@@ -251,3 +251,48 @@ fn a_nested_class_that_stops_being_static_reports_the_removed_modifier() {
     assert_eq!(facts.modifier.as_deref(), Some("static"));
     assert_eq!(facts.name, "N");
 }
+
+#[test]
+fn a_static_field_that_becomes_final_is_reported_once() {
+    let old = snapshot(vec![
+        container("public"),
+        sym("p.C#sf", "field", "public", Some(C), &["static"]),
+    ]);
+    let new = snapshot(vec![
+        container("public"),
+        with_value(
+            sym(
+                "p.C#sf",
+                "constant",
+                "public",
+                Some(C),
+                &["static", "final"],
+            ),
+            "0",
+        ),
+    ]);
+    let found = run_all(&old, &new);
+    assert_eq!(found, [("API_CHANGED".to_string(), "p.C#sf".to_string())]);
+}
+
+#[test]
+fn a_constant_that_becomes_a_plain_field_is_still_reported_as_a_kind_change() {
+    let old = snapshot(vec![
+        container("public"),
+        with_value(
+            sym(
+                "p.C#sf",
+                "constant",
+                "public",
+                Some(C),
+                &["static", "final"],
+            ),
+            "0",
+        ),
+    ]);
+    let new = snapshot(vec![
+        container("public"),
+        sym("p.C#sf", "field", "public", Some(C), &["static"]),
+    ]);
+    assert!(!run_all(&old, &new).is_empty());
+}

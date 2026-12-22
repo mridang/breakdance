@@ -3,7 +3,7 @@
 
 pub(crate) use super::facts::api::{Api, fill_pairs};
 pub(crate) use super::facts::inheritance::Inheritance;
-pub(crate) use super::facts::member::{FIELDS, Member, TYPES};
+pub(crate) use super::facts::member::{FIELDS, Member};
 pub(crate) use crate::ir::rule::{Category, Severity};
 pub(crate) use crate::ir::rules::core::change::SymbolPair;
 pub(crate) use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};

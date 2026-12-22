@@ -2,6 +2,7 @@
 //! result types a caller can still use, parameter types that accept every old argument, and the
 //! methods every class has from `java.lang.Object`.
 
+use super::jdk;
 use crate::ir::rules::core::Change;
 use crate::ir::rules::core::change::SymbolPair;
 use crate::ir::rules::core::symbol::Symbol;
@@ -159,7 +160,7 @@ pub(crate) fn same_type(change: &Change, pair: SymbolPair<'_>, before: &str, aft
 
 /// Whether the new result type can be used wherever the old one was: the same type apart from
 /// type parameter names, any result where the old method returned nothing, or a type that the new
-/// side declares as a subtype of the old one.
+/// side declares, or the JDK table lists, as a subtype of the old one.
 pub(crate) fn return_compatible(
     change: &Change,
     pair: SymbolPair<'_>,
@@ -169,6 +170,111 @@ pub(crate) fn return_compatible(
     same_type(change, pair, before, after)
         || before == "void"
         || change.new().ancestors(after).contains(before)
+        || is_subtype(change, after, before)
+}
+
+/// Whether a result that became another type cannot be told from the page to be a subtype of the
+/// old one: both are named class types, the new one is neither declared by the snapshot nor listed
+/// in the JDK table, so nothing shows whether the old type is among its supertypes. Callers
+/// compiled against the old result break if it is not, and source that uses the result breaks
+/// too, so this is left for review and not called breaking.
+pub(crate) fn return_unproven(change: &Change, before: &str, after: &str) -> bool {
+    let (old, new) = (split(before), split(after));
+    if old.0 == new.0 {
+        return old.1.len() == new.1.len()
+            && old.1.iter().zip(&new.1).all(|(a, b)| {
+                a == b
+                    || (wildcard(a, "extends") && wildcard(b, "extends") && {
+                        let (a, b) = (bound(a), bound(b));
+                        is_subtype(change, b, a) || return_unproven(change, a, b)
+                    })
+            });
+    }
+    let named = |raw: &str| raw.contains('.') && !raw.ends_with("[]");
+    named(old.0)
+        && named(new.0)
+        && !change.new().declares(new.0)
+        && !jdk::knows(new.0)
+        && (old.1 == new.1 || old.1.is_empty())
+}
+
+/// The raw type of a written type and its type arguments, as `java.util.List` and
+/// `["java.lang.String"]` for `java.util.List<java.lang.String>`.
+fn split(text: &str) -> (&str, Vec<&str>) {
+    let text = text.trim();
+    let Some(open) = text.find('<') else {
+        return (text, Vec::new());
+    };
+    let inner = text[open + 1..]
+        .strip_suffix('>')
+        .unwrap_or(&text[open + 1..]);
+    let (mut depth, mut start, mut args) = (0usize, 0usize, Vec::new());
+    for (at, c) in inner.char_indices() {
+        match c {
+            '<' => depth += 1,
+            '>' => depth = depth.saturating_sub(1),
+            ',' if depth == 0 => {
+                args.push(inner[start..at].trim());
+                start = at + 1;
+            }
+            _ => {}
+        }
+    }
+    args.push(inner[start..].trim());
+    (&text[..open], args)
+}
+
+/// Whether a type argument is a wildcard with the given bound word, such as `? extends T`.
+fn wildcard(argument: &str, word: &str) -> bool {
+    argument
+        .strip_prefix("? ")
+        .is_some_and(|rest| rest.starts_with(&format!("{word} ")))
+}
+
+/// The type a wildcard bound names, or the argument itself when it is not a wildcard.
+fn bound(argument: &str) -> &str {
+    argument
+        .strip_prefix("? extends ")
+        .or_else(|| argument.strip_prefix("? super "))
+        .unwrap_or(argument)
+}
+
+/// Whether `sub` is a subtype of `sup`, as far as the snapshot and the JDK table show: the same
+/// type, an array of one, a type with the other among its supertypes (with the same type
+/// arguments), or the same generic type whose arguments each fit inside the other's wildcards.
+fn is_subtype(change: &Change, sub: &str, sup: &str) -> bool {
+    if sub == sup {
+        return true;
+    }
+    if let (Some(sub), Some(sup)) = (sub.strip_suffix("[]"), sup.strip_suffix("[]")) {
+        return is_subtype(change, sub, sup);
+    }
+    let (low, high) = (split(sub), split(sup));
+    if low.0 == high.0 {
+        return low.1.len() == high.1.len()
+            && low
+                .1
+                .iter()
+                .zip(&high.1)
+                .all(|(a, b)| contained(change, a, b));
+    }
+    let mut up = jdk::supertypes(low.0);
+    for ancestor in change.new().ancestors(low.0) {
+        up.extend(jdk::supertypes(split(&ancestor).0));
+        up.insert(split(&ancestor).0.to_string());
+    }
+    up.contains(high.0) && (high.1.is_empty() || low.1 == high.1)
+}
+
+/// Whether a type argument fits where `wide` is written: it is the same, `wide` is an unbounded
+/// wildcard, or a bounded one whose bound the argument's bound satisfies.
+fn contained(change: &Change, narrow: &str, wide: &str) -> bool {
+    narrow == wide
+        || wide == "?"
+        || (wildcard(wide, "extends") && is_subtype(change, bound(narrow), bound(wide)))
+        || (wildcard(wide, "super")
+            && wildcard(narrow, "super")
+            && is_subtype(change, bound(wide), bound(narrow)))
 }
 
 /// Whether the type parameters of the new symbol accept everything the old ones did: the same
@@ -196,3 +302,8 @@ pub(crate) fn generics_loosened(change: &Change, pair: SymbolPair<'_>) -> bool {
             .all(|b| before.contains(&canonical(b, &new_names)))
     })
 }
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "compat.test.rs"]
+mod tests;

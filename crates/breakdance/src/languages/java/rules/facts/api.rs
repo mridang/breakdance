@@ -49,6 +49,10 @@ pub(crate) trait Api {
     /// it on the new side.
     fn removed_inherited(&self, keep: impl Fn(&Symbol) -> bool) -> Vec<Hit>;
 
+    /// Whether the member is declared by a public type that the new side still declares and that no
+    /// longer has it, so the rules for declared members already report it there.
+    fn reported_where_declared(&self, member: &Symbol) -> bool;
+
     /// Each member of a public container that `keep` accepts, given whether the container
     /// declares it itself, and that the container no longer has, with the container.
     fn removed(&self, keep: impl Fn(&Symbol, bool) -> bool) -> Vec<(&Symbol, &Symbol)>;
@@ -121,6 +125,12 @@ impl Api for Change {
 
     fn removed_inherited(&self, keep: impl Fn(&Symbol) -> bool) -> Vec<Hit> {
         let gone = self.removed(|member, own| !own && keep(member));
+        // A member its declaring type lost is reported there, once, so the types that only
+        // inherited it do not report it again.
+        let gone: Vec<_> = gone
+            .into_iter()
+            .filter(|(_, member)| !self.reported_where_declared(member))
+            .collect();
         let mut seen = HashSet::new();
         gone.into_iter()
             .filter(|(container, _)| seen.insert(container.qualified().to_string()))
@@ -128,11 +138,27 @@ impl Api for Change {
             .collect()
     }
 
+    fn reported_where_declared(&self, member: &Symbol) -> bool {
+        member.parent().is_some_and(|parent| {
+            self.old().is_public(parent)
+                && self.new().declares(parent)
+                && !self.new().signatures(parent).contains(member.signature())
+        })
+    }
+
     fn removed(&self, keep: impl Fn(&Symbol, bool) -> bool) -> Vec<(&Symbol, &Symbol)> {
         self.old()
             .public_symbols()
             // A container that is gone is reported once, as itself, not once for each member.
             .filter(|container| self.new().declares(container.qualified()))
+            // A type that changed kind is reported once, as that: the constructor, `values()`,
+            // `valueOf` and constants it no longer has follow from the new kind.
+            .filter(|container| {
+                !self
+                    .new()
+                    .get(container.qualified())
+                    .is_some_and(|new| container.changed_kind(new))
+            })
             .flat_map(|container| {
                 let name = container.qualified();
                 let after = self.new().signatures(name);

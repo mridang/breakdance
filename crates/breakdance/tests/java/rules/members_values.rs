@@ -7,6 +7,7 @@ use breakdance::languages::java::rules::constant_value_changed::ConstantValueCha
 use breakdance::languages::java::rules::constant_value_removed::ConstantValueRemoved;
 use breakdance::languages::java::rules::field_type_changed::FieldTypeChanged;
 use breakdance::languages::java::rules::return_type_changed::ReturnTypeChanged;
+use breakdance::model::Snapshot;
 
 #[test]
 fn a_constant_whose_value_changes_is_reported() {
@@ -184,4 +185,42 @@ fn a_method_whose_return_type_changes_reports_the_old_and_new_return() {
     assert_eq!(facts.before.as_deref(), Some("int"));
     assert_eq!(facts.after.as_deref(), Some("long"));
     assert_eq!(facts.name, "m");
+}
+
+/// An annotation type `p.Ann` with the element `a`, which has the given default, if any.
+fn annotation(default: Option<&str>) -> Snapshot {
+    let mut element = sym(
+        "p.Ann#a()",
+        "method",
+        "public",
+        Some("p.Ann"),
+        &["abstract"],
+    );
+    if let Some(default) = default {
+        element = with_value(element, default);
+    }
+    snapshot(vec![
+        sym("p.Ann", "annotation", "public", None, &[]),
+        element,
+    ])
+}
+
+#[test]
+fn an_annotation_element_that_gains_a_default_is_not_reported() {
+    assert!(run_all(&annotation(None), &annotation(Some("\"\""))).is_empty());
+}
+
+#[test]
+fn an_annotation_element_that_loses_or_changes_its_default_is_still_reported() {
+    assert_eq!(
+        run_all(&annotation(Some("\"\"")), &annotation(None)),
+        [(
+            "ANNOTATION_ELEMENT_DEFAULT_REMOVED".to_string(),
+            "p.Ann#a()".to_string()
+        )]
+    );
+    assert_eq!(
+        run_all(&annotation(Some("\"x\"")), &annotation(Some("\"y\""))),
+        [("API_CHANGED".to_string(), "p.Ann#a()".to_string())]
+    );
 }

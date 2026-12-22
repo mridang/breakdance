@@ -47,6 +47,21 @@ impl Java {
 }
 
 impl Java {
+    /// Whether the type change is the one of a record component that has an accessor: the
+    /// accessor's own result change says it, so the property does not say it again.
+    fn component_type(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
+        matches!(field.field(), Field::Type)
+            && pair.old.is_kind(SymbolKind::Property)
+            && change
+                .old()
+                .get(&format!("{}()", pair.old.qualified()))
+                .is_some()
+            && change
+                .new()
+                .get(&format!("{}()", pair.new.qualified()))
+                .is_some()
+    }
+
     /// Whether the parameter at `at` was an array and is now the varargs of the same type, passed
     /// the same way. Callers that pass an array still compile, and the erased descriptor is the
     /// same, so nothing that linked before stops linking.
@@ -93,6 +108,20 @@ impl Coverage for Java {
             Field::TypeParams if field.before().is_empty() => true,
             Field::ParamPassing(at) if Self::array_became_varargs(pair, *at) => true,
             Field::Value if pair.old.is_kind(SymbolKind::Field) => true,
+            // An annotation element that gains a default keeps every use of the annotation
+            // working, and the uses that left it out now compile.
+            Field::Value if pair.old.is_kind(SymbolKind::Method) && field.before().is_empty() => {
+                true
+            }
+            // A field that becomes a constant did so by gaining `final` or `static`, which the
+            // modifier change already says.
+            Field::Kind
+                if field.before() == "field"
+                    && field.after() == "constant"
+                    && (pair.gained_modifier("final") || pair.gained_modifier("static")) =>
+            {
+                true
+            }
             _ => Generic::safe(field, pair),
         }
     }
@@ -106,9 +135,11 @@ impl Coverage for Java {
             Field::Type | Field::ParamType(_) => {
                 compat::same_type(change, pair, field.before(), field.after())
                     || Self::safe(field, pair)
+                    || Self::component_type(field, pair, change)
             }
             Field::Returns => {
                 compat::return_compatible(change, pair, field.before(), field.after())
+                    || compat::return_unproven(change, field.before(), field.after())
             }
             _ => Self::safe(field, pair),
         }

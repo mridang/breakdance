@@ -36,6 +36,14 @@ pub(crate) trait Member {
     /// accessible.
     fn narrows_to(&self, now: &Symbol) -> bool;
 
+    /// The word the type is declared with: `record` for a record, which the snapshot files under
+    /// class, and otherwise the kind of the symbol.
+    fn declared_kind(&self) -> String;
+
+    /// Whether this type and `new` are both types but declared as different kinds, such as a
+    /// class that became an interface, an enum or a record.
+    fn changed_kind(&self, new: &Symbol) -> bool;
+
     /// The part of the qualified name after its first `#`, or the whole name when it has none.
     fn signature(&self) -> &str;
 }
@@ -75,6 +83,20 @@ impl Member for Symbol {
         }
     }
 
+    fn declared_kind(&self) -> String {
+        self.shape()
+            .attribute("ext.java_kind")
+            .and_then(|text| serde_json::from_str::<String>(text).ok())
+            .filter(|word| word == "record")
+            .unwrap_or_else(|| self.source_kind().to_string())
+    }
+
+    fn changed_kind(&self, new: &Symbol) -> bool {
+        self.is_type()
+            && new.is_type()
+            && (!self.shares_kind(new, &TYPES) || self.declared_kind() != new.declared_kind())
+    }
+
     fn signature(&self) -> &str {
         let qualified = self.qualified();
         qualified
@@ -82,3 +104,8 @@ impl Member for Symbol {
             .map_or(qualified, |at| &qualified[at + 1..])
     }
 }
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "member.test.rs"]
+mod tests;
