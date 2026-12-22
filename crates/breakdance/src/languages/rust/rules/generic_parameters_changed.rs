@@ -11,8 +11,8 @@ use std::collections::{BTreeMap, BTreeSet};
 ///
 /// A lifetime is named with a leading quote; TYPE_LIFETIME_PARAMS_CHANGED judges those.
 pub struct Generics {
-    /// Each parameter as its name, whether it is a const parameter and whether it has no default.
-    params: Vec<(String, bool, bool)>,
+    /// Each parameter as its name, the type of a const parameter, and whether it has no default.
+    params: Vec<(String, Option<String>, bool)>,
 }
 
 impl Generics {
@@ -29,7 +29,7 @@ impl Generics {
             .iter()
             .filter(|p| !p.name().starts_with('\''))
             .map(|p| {
-                let constant = consts.contains_key(p.name());
+                let constant = consts.get(p.name()).cloned();
                 (p.name().to_string(), constant, p.default().is_none())
             })
             .collect();
@@ -44,13 +44,13 @@ impl Generics {
             .count()
     }
 
-    /// The parameters as written, in position order, such as `T, const N`.
+    /// The parameters as written, in position order, such as `T, const N: usize`.
     pub fn written(&self) -> String {
         self.params
             .iter()
             .map(|(name, constant, _)| match constant {
-                true => format!("const {name}"),
-                false => name.clone(),
+                Some(ty) => format!("const {name}: {ty}"),
+                None => name.clone(),
             })
             .collect::<Vec<_>>()
             .join(", ")
@@ -66,12 +66,13 @@ impl Generics {
 
     /// Whether the position of the parameter at `at` is a const parameter.
     fn is_const(&self, at: usize) -> bool {
-        self.params[at].1
+        self.params[at].1.is_some()
     }
 
     /// Whether a use of the old parameters breaks against the new ones: a required parameter is
-    /// added, a parameter is removed, a position changes kind, or the same names come back in
-    /// another order. A rename, or a defaulted parameter added at the end, does not break.
+    /// added, a parameter is removed, a position changes kind, a const parameter changes its type,
+    /// or the same names come back in another order. A rename, or a defaulted parameter added at
+    /// the end, does not break.
     pub fn breaks(old: &Self, new: &Self) -> bool {
         let shared = old.params.len();
         let head = new.params.get(..shared).unwrap_or(&new.params);
@@ -83,6 +84,9 @@ impl Generics {
         new.required() > old.required()
             || new.params.len() < old.params.len()
             || (0..head.len()).any(|at| old.is_const(at) != new.is_const(at))
+            || head.iter().zip(&old.params).any(
+                |(n, o)| matches!((&o.1, &n.1), (Some(before), Some(after)) if before != after),
+            )
             || reordered
     }
 }
@@ -99,8 +103,9 @@ fn side(text: &str) -> &str {
 /// becomes `pub struct Pair<A, B>`, or `pub struct Pair<A, B>` becomes `pub struct Pair<B, A>`.
 ///
 /// Why it breaks: every written use of the type or trait must give the same parameters in the same
-/// order. A `impl Store<u8> for S` no longer compiles once a second parameter is required, and a
-/// `Pair<u8, i64>` that names the old positions means something else after a reorder.
+/// order. A `impl Store<u8> for S` no longer compiles once a second parameter is required, a
+/// `Pair<u8, i64>` that names the old positions means something else after a reorder, and a
+/// `Buf<5usize>` no longer compiles once `const N: usize` becomes `const N: u8`.
 ///
 /// Exceptions: a rename at the same position, a defaulted parameter added after the others, a
 /// default added to an existing parameter, and lifetime parameters, which

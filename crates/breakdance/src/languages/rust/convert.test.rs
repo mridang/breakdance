@@ -139,3 +139,29 @@ fn a_re_exported_item_is_located_where_the_other_crate_declares_it() {
     assert_eq!((at.file.as_str(), at.line), ("src/systemd.rs", Some(58)));
     assert_eq!(item.ext.get("location_crate"), Some(&"service".into()));
 }
+
+/// The page of a struct `demo::Assoc` whose inherent impl has the constant `pub const GONE`.
+const ASSOC: &str = concat!(
+    r##"<!DOCTYPE html><html><head><meta name="generator" content="rustdoc">"##,
+    r##"<title>Assoc in demo - Rust</title></head><body class="rustdoc struct"><main>"##,
+    r##"<section id="main-content" class="content"><pre class="rust item-decl"><code>"##,
+    r##"pub struct Assoc;</code></pre><div id="implementations-list"><details class="toggle "##,
+    r##"implementors-toggle" open><summary><section id="impl-Assoc" class="impl"><h3 "##,
+    r##"class="code-header">impl Assoc</h3></section></summary><div class="impl-items">"##,
+    r##"<section id="associatedconstant.GONE" class="associatedconstant"><h4 "##,
+    r##"class="code-header">pub const <a href="#associatedconstant.GONE" class="constant">GONE"##,
+    r##"</a>: u32 = 1</h4></section></div></details></div></section></main></body></html>"##
+);
+
+/// An associated constant of an inherent impl is named by its own name, not by its `pub`.
+#[test]
+fn an_inherent_associated_constant_keeps_its_own_name() {
+    let snapshot = adapt_html(&[CRATE, ASSOC]).unwrap();
+    let konst = snapshot
+        .symbols
+        .iter()
+        .find(|s| s.id == "demo::Assoc::GONE")
+        .unwrap();
+    assert_eq!(konst.name, "GONE");
+    assert_eq!(konst.value.as_deref(), Some("1"));
+}

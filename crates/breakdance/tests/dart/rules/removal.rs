@@ -91,3 +91,33 @@ fn the_members_of_a_removed_declaration_are_told_by_its_own_finding() {
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].symbol, "pkg.C");
 }
+
+#[test]
+fn a_member_that_a_mixin_the_class_now_applies_provides_is_not_removed() {
+    let old = snapshot(vec![
+        class("C"),
+        method("C", "moves", &[], None),
+        class("Mover"),
+    ]);
+    let new = snapshot(vec![
+        with_supers(class("C"), &["Mover"]),
+        class("Mover"),
+        method("Mover", "moves", &[], None),
+    ]);
+    assert!(run("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty());
+}
+
+#[test]
+fn a_member_that_a_class_unrelated_to_it_declares_is_still_removed() {
+    let old = snapshot(vec![
+        class("C"),
+        method("C", "moves", &[], None),
+        class("Mover"),
+    ]);
+    let new = snapshot(vec![
+        class("C"),
+        class("Mover"),
+        method("Mover", "moves", &[], None),
+    ]);
+    assert_eq!(run("OBJECT_DECLARATION_REMOVED", &old, &new).len(), 1);
+}

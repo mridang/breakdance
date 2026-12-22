@@ -7,6 +7,7 @@ use breakdance::ir::rule::Severity;
 use breakdance::ir::taxonomy::Code;
 use breakdance::languages::java::rules::method_throws_added::MethodThrowsAdded;
 use breakdance::languages::java::rules::method_throws_removed::MethodThrowsRemoved;
+use breakdance::model::Snapshot;
 use serde_json::json;
 
 /// A public method of `C` that declares the given exception types.
@@ -164,4 +165,123 @@ fn a_checked_exception_removed_reports_the_exception() {
     assert_eq!(facts.before.as_deref(), Some("java.io.IOException"));
     assert_eq!(facts.kind, "method");
     assert_eq!(facts.name, "write");
+}
+
+fn sig_class(members: Vec<serde_json::Value>) -> Snapshot {
+    let mut out = vec![
+        container("public"),
+        with_supers(class("p.Sub", "public", &[]), "extends", &["p.Base"]),
+        class("p.Base", "public", &[]),
+    ];
+    out.extend(members);
+    snapshot(out)
+}
+
+fn rows(old: &Snapshot, new: &Snapshot) -> Vec<String> {
+    run_all(old, new).into_iter().map(|(_, s)| s).collect()
+}
+
+#[test]
+fn a_constructor_that_gains_a_checked_exception_is_reported() {
+    let ctor = |throws: &[&str]| {
+        let id = "p.C#C()";
+        let c = sym(id, "constructor", "public", Some(C), &[]);
+        sig_class(vec![with_signature(c, &[], None, throws)])
+    };
+    let found = run(
+        &MethodThrowsAdded,
+        &ctor(&[]),
+        &ctor(&["java.io.IOException"]),
+    );
+    assert_eq!(reported(&found), ["p.C#C()"]);
+}
+
+#[test]
+fn a_constructor_that_drops_a_checked_exception_is_reported() {
+    let ctor = |throws: &[&str]| {
+        let c = sym("p.C#C()", "constructor", "public", Some(C), &[]);
+        sig_class(vec![with_signature(c, &[], None, throws)])
+    };
+    let found = run(
+        &MethodThrowsRemoved,
+        &ctor(&["java.io.IOException"]),
+        &ctor(&[]),
+    );
+    assert_eq!(reported(&found), ["p.C#C()"]);
+}
+
+#[test]
+fn a_result_that_narrows_to_a_declared_subtype_is_not_reported() {
+    let m = |ret: &str| {
+        sig_class(vec![with_signature(
+            method("p.C#m()", "public", &[]),
+            &[],
+            Some(ret),
+            &[],
+        )])
+    };
+    assert!(rows(&m("p.Base"), &m("p.Sub")).is_empty());
+}
+
+#[test]
+fn a_result_that_changes_to_an_unrelated_type_is_reported() {
+    let m = |ret: &str| {
+        sig_class(vec![with_signature(
+            method("p.C#m()", "public", &[]),
+            &[],
+            Some(ret),
+            &[],
+        )])
+    };
+    assert_eq!(rows(&m("p.Sub"), &m("p.Base")), ["p.C#m()"]);
+}
+
+#[test]
+fn a_void_method_that_returns_a_value_is_not_reported() {
+    let m = |ret: &str| {
+        sig_class(vec![with_signature(
+            method("p.C#m()", "public", &[]),
+            &[],
+            Some(ret),
+            &[],
+        )])
+    };
+    assert!(rows(&m("void"), &m("int")).is_empty());
+}
+
+#[test]
+fn a_parameter_that_widens_is_not_reported_as_removed() {
+    let m = |ty: &str| {
+        let id = format!("p.C#m({ty})");
+        let mut member = method(&id, "public", &[]);
+        member["name"] = json!("m");
+        sig_class(vec![with_signature(member, &[ty], Some("void"), &[])])
+    };
+    for (before, after) in [
+        ("int", "long"),
+        ("java.lang.String", "java.lang.Object"),
+        ("p.Sub", "p.Base"),
+    ] {
+        assert!(
+            rows(&m(before), &m(after)).is_empty(),
+            "{before} to {after}"
+        );
+    }
+}
+
+#[test]
+fn a_parameter_that_narrows_is_reported_as_removed() {
+    let m = |ty: &str| {
+        let id = format!("p.C#m({ty})");
+        let mut member = method(&id, "public", &[]);
+        member["name"] = json!("m");
+        sig_class(vec![with_signature(member, &[ty], Some("void"), &[])])
+    };
+    for (before, after) in [("long", "int"), ("java.lang.Object", "java.lang.String")] {
+        assert_eq!(
+            rows(&m(before), &m(after)),
+            [format!("p.C#m({before})")],
+            "{before} to {after}"
+        );
+    }
 }

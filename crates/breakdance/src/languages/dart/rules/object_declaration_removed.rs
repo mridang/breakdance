@@ -9,7 +9,8 @@ use super::prelude::*;
 /// stops compiling. Object members such as `toString` are exempt, because removing an override
 /// leaves the inherited member in place. An enum's constructors are exempt, because an enum
 /// cannot be constructed outside its library. A member of a removed declaration is told by the
-/// declaration's own finding.
+/// declaration's own finding. A member that a supertype of the class now provides, such as a
+/// mixin the class applies, is exempt, because callers keep working.
 pub struct ObjectDeclarationRemoved;
 
 impl ObjectDeclarationRemoved {
@@ -43,6 +44,7 @@ impl Compare for ObjectDeclarationRemoved {
                 && !with_owner
                 && !Self::OBJECT_MEMBERS.contains(&s.name())
                 && !enum_ctor
+                && !DartChange::provided_by_supertype(change, s)
         });
         Hit::distinct(removed.map(Hit::at).collect())
     }

@@ -131,6 +131,7 @@ impl Coverage for Dart {
             .unpublished_by_name()
             .into_iter()
             .filter(|symbol| !Self::still_inherited(symbol))
+            .filter(|symbol| !DartChange::provided_by_supertype(change, symbol))
             .collect()
     }
 

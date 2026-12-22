@@ -229,3 +229,35 @@ fn an_explicit_lifetime_equal_to_elision_is_safe() {
     );
     assert!(all_safe(old, new));
 }
+
+/// A trait method that gains a default body keeps every implementor working, so it is safe.
+#[test]
+fn a_default_added_to_a_method_is_safe() {
+    let old = callable(None, &[]);
+    let new = callable(None, &["default"]);
+    assert!(all_safe(old, new));
+}
+
+/// A trait method that loses its default body breaks implementors that relied on it.
+#[test]
+fn a_default_removed_from_a_method_is_breaking() {
+    let old = callable(None, &["default"]);
+    let new = callable(None, &[]);
+    assert!(!all_safe(old, new));
+}
+
+/// A type that stops being `non_exhaustive` only lets more code compile, so it is safe.
+#[test]
+fn non_exhaustive_removed_is_safe() {
+    let old = callable(None, &["non_exhaustive"]);
+    let new = callable(None, &[]);
+    assert!(all_safe(old, new));
+}
+
+/// A type that becomes `non_exhaustive` stops outside code from building it, so it is breaking.
+#[test]
+fn non_exhaustive_added_is_breaking() {
+    let old = callable(None, &[]);
+    let new = callable(None, &["non_exhaustive"]);
+    assert!(!all_safe(old, new));
+}
