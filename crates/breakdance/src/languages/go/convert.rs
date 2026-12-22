@@ -220,7 +220,9 @@ impl<'a> Conversion<'a> {
             let ext = ext.text("recv", receiver.as_str());
             ext.flag("interfaceMethod", true).apply(method)
         });
-        let symbol = Ext::new().text("kind", word).apply(symbol);
+        let set = Some(t.type_set().join(" ; ")).filter(|set| !set.is_empty());
+        let ext = Ext::new().text("kind", word).text_opt("typeSet", set);
+        let symbol = ext.apply(symbol);
         once(symbol).chain(fields).chain(methods).collect()
     }
 

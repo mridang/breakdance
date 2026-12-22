@@ -22,6 +22,8 @@ fn the_rules_are_the_apidiff_breakages_in_order() {
             "RETURN_TYPE_CHANGED",
             "TYPE_INTERFACE_REMOVED",
             "INTERFACE_METHOD_ADDED",
+            "INTERFACE_TYPE_SET_NARROWED",
+            "TYPE_DEFINITION_BECAME_ALIAS",
             "STRUCT_FIELD_ADDED",
             "STRUCT_NOT_COMPARABLE",
             "STRUCT_TAG_NAME_CHANGED",
