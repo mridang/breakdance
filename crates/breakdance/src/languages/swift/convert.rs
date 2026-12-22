@@ -55,8 +55,6 @@ pub(crate) const OVERLOAD_MARK: char = '#';
 impl<'a> Conversion<'a> {
     /// The conversion of the pages read from the input, in input order.
     pub(crate) fn new(pages: &'a [DocPage], generator: Generator) -> Self {
-        // Overloads share one key; the first page wins, except that a page naming a source line
-        // is kept over a twin that names none, so an operator still points at its declaration.
         let lined = |p: &DocPage| p.location().is_some_and(|l| l.line.is_some());
         let mut kept: BTreeMap<String, &DocPage> = BTreeMap::new();
         for page in pages {

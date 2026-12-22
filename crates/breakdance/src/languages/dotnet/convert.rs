@@ -298,27 +298,8 @@ impl<'a> Conversion<'a> {
         let section = m.kind.unwrap_or("");
         let decl = Decl::new(m.decl);
         let attrs = decl.attributes();
-        let owner = Decl::new(page.decl());
-        let kind = match section {
-            "constructor" => Kind::Constructor,
-            "method" | "operator" => Kind::Method,
-            "property" => Kind::Property,
-            "field" if page.kind() == "enum" => Kind::EnumCase,
-            "field" if decl.has("const") => Kind::Constant,
-            "field" => Kind::Field,
-            _ => Kind::Event,
-        };
-        let default = match page.kind() {
-            "enum" | "interface" => "public",
-            _ => "private",
-        };
-        let access = decl.access.clone().unwrap_or_else(|| default.into());
-        let narrowed = Self::narrower(Self::visibility_of(&access), self.visibility(page));
-        let sealed = owner.has("sealed") || owner.has("static") || page.kind() == "struct";
-        let visibility = match narrowed {
-            Visibility::Protected if sealed => Visibility::Internal,
-            other => other,
-        };
+        let kind = Self::member_kind(page, section, &decl);
+        let (access, visibility) = self.member_access(page, &decl);
         let context = attrs.context().or_else(|| self.context(page));
         let shown = Self::shown(page, m.tparams);
         let names: Vec<&str> = m.tparams.iter().map(String::as_str).collect();
@@ -392,6 +373,37 @@ impl<'a> Conversion<'a> {
             }),
             ..Symbol::new(id, kind, name)
         })
+    }
+
+    /// The kind of a member from its section, its page and its declaration.
+    fn member_kind(page: &TypePage, section: &str, decl: &Decl<'_>) -> Kind {
+        match section {
+            "constructor" => Kind::Constructor,
+            "method" | "operator" => Kind::Method,
+            "property" => Kind::Property,
+            "field" if page.kind() == "enum" => Kind::EnumCase,
+            "field" if decl.has("const") => Kind::Constant,
+            "field" => Kind::Field,
+            _ => Kind::Event,
+        }
+    }
+
+    /// The access word of a member, written or implied by its page, and the visibility a caller
+    /// outside the assembly gets from it.
+    fn member_access(&self, page: &TypePage, decl: &Decl<'_>) -> (String, Visibility) {
+        let default = match page.kind() {
+            "enum" | "interface" => "public",
+            _ => "private",
+        };
+        let access = decl.access.clone().unwrap_or_else(|| default.into());
+        let narrowed = Self::narrower(Self::visibility_of(&access), self.visibility(page));
+        let owner = Decl::new(page.decl());
+        let sealed = owner.has("sealed") || owner.has("static") || page.kind() == "struct";
+        let visibility = match narrowed {
+            Visibility::Protected if sealed => Visibility::Internal,
+            other => other,
+        };
+        (access, visibility)
     }
 
     /// True when the first parameter's first keyword is `this`, which makes an extension method.
