@@ -1,6 +1,6 @@
 //! ATTRIBUTE_TYPE_CHANGED: a public class or instance attribute changes its annotation.
 
-use super::testing::{class, member, package, run};
+use super::testing::{class, member, package, run, run_all};
 use breakdance::languages::python::rules::attribute_type_changed::*;
 use breakdance::model::{Kind, Symbol, TypeRef};
 
@@ -61,4 +61,25 @@ fn a_changed_attribute_type_carries_the_old_and_new_text() {
     assert_eq!(findings[0].facts.code, Code::TypeChanged);
     assert_eq!(findings[0].facts.before.as_deref(), Some("int"));
     assert_eq!(findings[0].facts.after.as_deref(), Some("str"));
+}
+
+/// The class `pkg.C` with its attribute `a`, which has no annotation.
+fn unannotated() -> Symbol {
+    member("pkg.C.a", Kind::Field, "pkg.C")
+}
+
+#[test]
+fn an_annotation_added_to_an_unannotated_attribute_gives_no_finding() {
+    let (old, new) = (with(unannotated()), with(attribute("int")));
+    assert!(run(&AttributeTypeChanged, &old, &new).is_empty());
+    assert!(run_all(&old, &new).is_empty());
+}
+
+#[test]
+fn an_annotation_removed_from_an_attribute_is_still_reported() {
+    let (old, new) = (with(attribute("int")), with(unannotated()));
+    assert_eq!(
+        run_all(&old, &new),
+        [("API_CHANGED".to_string(), "pkg.C.a".to_string())]
+    );
 }

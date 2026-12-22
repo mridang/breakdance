@@ -107,3 +107,44 @@ fn an_object_is_declared_on_the_line_below_its_decorators() {
         assert_eq!(listing(30, text).declaration(), line, "{text}");
     }
 }
+
+#[test]
+fn the_header_of_a_class_is_its_lines_up_to_the_colon_without_spaces() {
+    let block = listing(
+        7,
+        "@final\nclass Typed(\n    TypedDict, total=False\n):\n    one: int",
+    );
+    assert_eq!(
+        block.class_header().as_deref(),
+        Some("classTyped(TypedDict,total=False):")
+    );
+}
+
+#[test]
+fn a_comment_after_the_header_is_not_part_of_it() {
+    let block = listing(1, "class C(Base):  # total=False\n    pass");
+    assert_eq!(block.class_header().as_deref(), Some("classC(Base):"));
+}
+
+#[test]
+fn a_block_that_declares_no_class_has_no_class_header() {
+    assert_eq!(listing(1, "def run(a):\n    return a").class_header(), None);
+}
+
+#[test]
+fn the_decorators_of_a_block_are_its_lines_before_the_definition() {
+    let block = listing(
+        36,
+        "    @property\n    @abc.abstractmethod\n    def two(self) -> int: ...",
+    );
+    assert_eq!(block.decorators(), ["@property", "@abc.abstractmethod"]);
+}
+
+#[test]
+fn a_block_that_opens_with_its_definition_has_no_decorators() {
+    assert!(
+        listing(1, "def run(a):\n    return a")
+            .decorators()
+            .is_empty()
+    );
+}

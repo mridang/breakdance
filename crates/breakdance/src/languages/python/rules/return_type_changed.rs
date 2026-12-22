@@ -8,7 +8,8 @@ use super::prelude::*;
 /// Old: `def f() -> int`; new: `def f()`, or `def f() -> str`.
 /// Code that uses the result as the old type no longer type-checks.
 /// Exceptions: a member that changes kind, such as a property that becomes a method, which the
-/// kind change reports; narrowing the old annotation from `T | None` or `Optional[T]` to `T`, since every
+/// kind change reports; narrowing the old annotation from `T | None` or `Optional[T]` to `T`, or to a subclass of it such
+/// as `int` to `bool`, since every
 /// value the new annotation returns the old one returned too. Widening to `| None` is reported,
 /// because callers that use the result as the old type break on `None`. An annotation present on
 /// one side only is reported only when it disappears.
@@ -23,8 +24,8 @@ impl Compare for ReturnTypeChanged {
         message: "return type of {symbol} changed: {detail}",
     };
 
-    fn hits(change: &Change) -> Vec<Hit> {
-        PyChange::of(change).hits(MemberPair::is_function, |pair| {
+    fn hits(whole: &Change) -> Vec<Hit> {
+        PyChange::of(whole).hits(MemberPair::is_function, |pair| {
             if pair.old.source_kind() != pair.new.source_kind() {
                 return vec![];
             }
@@ -34,6 +35,9 @@ impl Compare for ReturnTypeChanged {
                 }
                 (Some(old), Some(new)) => Annotation::between(old, new)
                     .filter(|change| !change.narrows())
+                    .filter(|change| {
+                        !change.narrows_to_subclass(&Lineage::of(whole, pair.old, pair.new))
+                    })
                     .map_or_else(Vec::new, |_| {
                         vec![Hit::about(pair.new, format!("{old} -> {new}")).change(old, new)]
                     }),

@@ -69,7 +69,7 @@ fn a_class_with_a_name_no_other_module_defines_is_kept() {
 }
 
 #[test]
-fn a_class_a_package_re_exports_is_kept_as_a_bare_name_in_the_package() {
+fn a_class_a_package_re_exports_is_kept_in_the_package_marked_as_a_re_export() {
     let modules = vec![entry(
         "module",
         "pkg",
@@ -92,7 +92,9 @@ fn a_class_a_package_re_exports_is_kept_as_a_bare_name_in_the_package() {
         .values_mut()
         .for_each(|object| ModulePages::without_imports(object, &defined));
     let kept = &objects["pkg"].members["C"];
-    assert!(kept.members.is_empty());
+    assert!(kept.reexport);
+    assert!(kept.members.contains_key("m"));
+    assert!(!objects["pkg"].members["models"].members["C"].reexport);
     let file = kept.place.as_ref().map(|place| place.location().file);
     assert_eq!(file.as_deref(), Some("pkg/__init__.py"));
     assert!(objects["pkg"].members["models"].members.contains_key("C"));

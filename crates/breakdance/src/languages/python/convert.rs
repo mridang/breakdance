@@ -3,7 +3,7 @@
 //! the symbols it emits, so the order of the output is the order of the walk.
 
 use super::ext::Inherited;
-use super::model::{ArgKind, Item, Object, Parameter, Place};
+use super::model::{ArgKind, Item, NOT_TOTAL, Object, Parameter, Place};
 use crate::base::convert::{Ext, Names, Scope, SnapshotBuilder, TypeSyntax};
 use crate::model::{
     Deprecation, Kind, Origin, Param, ParamKind, Signature, Snapshot, SourceInfo, Supertype,
@@ -800,7 +800,11 @@ impl Object {
             ..Symbol::new(path, kind, name)
         };
         let derived = self.place.as_ref().is_some_and(Place::derived);
-        Ext::new().flag("location.derived", derived).apply(symbol)
+        Ext::new()
+            .flag("location.derived", derived)
+            .flag("reexport", self.reexport)
+            .flag("typeddict.not_total", self.has_label(NOT_TOTAL))
+            .apply(symbol)
     }
 
     /// The modifier words the labels name, sorted and without repeats. A property with no

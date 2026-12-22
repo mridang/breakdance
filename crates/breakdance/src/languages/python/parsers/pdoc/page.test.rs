@@ -1,5 +1,5 @@
 use super::*;
-use crate::languages::python::model::ArgKind;
+use crate::languages::python::model::{ArgKind, NOT_TOTAL};
 
 /// pdoc 15.0.4's page for a module with a class, a method of each kind, a property, a frozen
 /// dataclass, a function with every parameter kind and a module attribute.
@@ -174,8 +174,8 @@ fn objects_are_on_the_lines_the_module_source_declares_them_on() {
         ("Thing.run", 31),
         ("Thing.make", 36),
         ("Thing.name", 41),
-        ("Inner", 45),
-        ("Inner.depth", 48),
+        ("Thing.Inner", 45),
+        ("Thing.Inner.depth", 48),
     ];
     for (name, line) in cases {
         assert_eq!(found.get(&format!("pkg.mod.{name}")), Some(&line), "{name}");
@@ -206,4 +206,52 @@ fn an_async_function_is_labelled_async() {
 fn an_abstract_method_is_labelled_abstractmethod() {
     let module = read(MODIFIERS).expect("a pdoc module page");
     assert!(find(&module.members, "pk.core.Holder.helper").labels == ["abstractmethod"]);
+}
+
+#[test]
+fn a_nested_class_is_a_member_of_the_class_it_is_written_in() {
+    let module = read(LINES).expect("a pdoc module page");
+    let thing = find(&module.members, "pkg.mod.Thing");
+    assert!(
+        thing
+            .members
+            .iter()
+            .any(|m| m.path == "pkg.mod.Thing.Inner")
+    );
+    assert!(
+        module
+            .members
+            .iter()
+            .all(|m| m.path != "pkg.mod.Thing.Inner")
+    );
+    assert!(find_in(&module.members, "pkg.mod.Thing.Inner.depth").is_some());
+}
+
+/// pdoc 15.0.4's page for a package with a property that is abstract, and a typed dictionary
+/// that is declared with `total=False`.
+const NB: &str = include_str!("../../../../../tests/fixtures/python/samples/pdoc/nb/new.html");
+
+#[test]
+fn an_abstract_property_is_labelled_abstractmethod_from_its_source() {
+    let module = read(NB).expect("a pdoc module page");
+    let two = find(&module.members, "spk.Abc.two");
+    assert_eq!(two.labels, ["abstractmethod", "property"]);
+}
+
+#[test]
+fn a_plain_property_gets_no_label_beyond_property() {
+    let module = read(RICH).expect("a pdoc module page");
+    let size = find(&module.members, "richpkg.Base.size");
+    assert_eq!(size.labels, ["property"]);
+}
+
+#[test]
+fn a_class_declared_with_total_false_is_labelled_not_total() {
+    let module = read(NB).expect("a pdoc module page");
+    assert!(
+        find(&module.members, "spk.Typed")
+            .labels
+            .contains(&NOT_TOTAL.to_string())
+    );
+    assert!(find(&module.members, "spk.BadTyped").labels.is_empty());
 }

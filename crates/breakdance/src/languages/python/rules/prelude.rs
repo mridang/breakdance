@@ -2,7 +2,7 @@
 //! facts, so a rule file imports them all in one line.
 
 pub(crate) use super::facts::{
-    Annotation, Container, Literal, MemberPair, ParamChange, PyChange, Scope,
+    Annotation, Container, Lineage, Literal, MemberPair, ParamChange, PyChange, Scope,
 };
 pub(crate) use crate::ir::rule::{Category, Severity};
 pub(crate) use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};

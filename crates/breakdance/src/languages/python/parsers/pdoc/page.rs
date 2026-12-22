@@ -6,7 +6,7 @@
 use crate::base::html::spec::{Field, Member, PageSpec, Read, Record, Section};
 use crate::base::html::{Docs, Entry, Node, Page};
 use crate::languages::python::listing::Listing;
-use crate::languages::python::model::{ArgKind, Parameter, PySig};
+use crate::languages::python::model::{ArgKind, NOT_TOTAL, Parameter, PySig};
 use crate::languages::python::signature::Callable;
 use std::collections::BTreeMap;
 
@@ -49,6 +49,20 @@ fn header_kind(header: Node<'_>) -> Option<String> {
         .map(String::from)
 }
 
+/// The decorator lines a source block opens with, one for each line, or none when it opens with
+/// none. pdoc prints a decorator of a function above its signature, but gives a property no
+/// decorator line, so the block's own text is the only place that names `@abc.abstractmethod`.
+fn source_decorators(code: Node<'_>) -> Option<String> {
+    let lines = listing(code)?.decorators();
+    (!lines.is_empty()).then(|| lines.join("\n"))
+}
+
+/// The header of the class a source block declares, with its spaces removed. pdoc's signature shows
+/// the bases of a class but not its keywords, so `total=False` is only in the block's own text.
+fn class_header(code: Node<'_>) -> Option<String> {
+    listing(code)?.class_header()
+}
+
 /// One documented object: the id pdoc gives it (its dotted path relative to the module), the kind of
 /// its header, its signature text, its decorators, the keyword its source block opens with, its
 /// annotation, its default value, its base classes and its docstring.
@@ -58,6 +72,16 @@ const OBJECT: Record = Record::new(&[
     Field::within("signature", ":scope > .attr > .signature", Read::Text),
     Field::within("decorators", ":scope > .attr > .decorator", Read::Text).many(),
     Field::within("definition", ":scope > .pdoc-code .k", Read::Text),
+    Field::within(
+        "class_header",
+        ":scope > .pdoc-code",
+        Read::With(class_header),
+    ),
+    Field::within(
+        "source_decorators",
+        ":scope > .pdoc-code",
+        Read::With(source_decorators),
+    ),
     Field::within("header", ":scope > .attr > .def", Read::Text),
     Field::within("annotation", ":scope > .attr > .annotation", Read::Text),
     Field::within("value", ":scope > .attr > .default_value", Read::Text),
@@ -87,14 +111,53 @@ pub(super) fn read(text: &str) -> Option<Entry<PySig>> {
     let path = values.own.text("path")?.to_string();
     let module = Entry {
         docs: docs_of(values.own.text("docs")),
-        members: values
-            .members
-            .iter()
-            .filter_map(|object| entry(object, &path, false))
-            .collect(),
+        members: nested(
+            values
+                .members
+                .iter()
+                .filter_map(|object| entry(object, &path, false))
+                .collect(),
+            &path,
+        ),
         ..Entry::new("module", path, vec![], PySig::default())
     };
     Some(module)
+}
+
+/// The entries with each nested class placed among the members of the class it is written in. pdoc
+/// gives a nested class a section of its own, with the outer classes in its id, so it is read as
+/// a member of the module. The owner is named by the id, so a class whose owner is not on the page
+/// stays where it was read.
+fn nested(entries: Vec<Entry<PySig>>, module: &str) -> Vec<Entry<PySig>> {
+    entries.into_iter().fold(Vec::new(), |mut placed, entry| {
+        let owner = entry
+            .path
+            .rsplit_once('.')
+            .map(|(owner, _)| owner.to_string());
+        let rest = match owner.filter(|owner| owner != module) {
+            Some(owner) => match owned_by(&mut placed, &owner) {
+                Some(class) => {
+                    class.members.push(entry);
+                    return placed;
+                }
+                None => entry,
+            },
+            None => entry,
+        };
+        placed.push(rest);
+        placed
+    })
+}
+
+/// The entry at `path` among `entries` or the members of any of them.
+fn owned_by<'a>(entries: &'a mut [Entry<PySig>], path: &str) -> Option<&'a mut Entry<PySig>> {
+    entries.iter_mut().find_map(|entry| {
+        if entry.path == path {
+            Some(entry)
+        } else {
+            owned_by(&mut entry.members, path)
+        }
+    })
 }
 
 /// The lines the page's objects are declared on, by dotted path. The page embeds the module's
@@ -141,25 +204,10 @@ pub(super) fn lines(text: &str) -> BTreeMap<String, u32> {
             }
         };
         if let Some(line) = line {
-            lines.insert(format!("{path}.{}", placed(*object, id)), line);
+            lines.insert(format!("{path}.{id}"), line);
         }
     }
     lines
-}
-
-/// The path below the module that the object with `id` is read at. pdoc gives a nested class a
-/// section of its own, with the outer classes in its id, and the reader places that section by its
-/// last name.
-fn placed<'a>(object: Node<'_>, id: &'a str) -> &'a str {
-    let section = match object.tag() {
-        "section" => Some(object),
-        _ => object.parent(),
-    };
-    let outer = section
-        .and_then(|section| section.attr("id"))
-        .and_then(|section| section.rsplit_once('.'))
-        .map_or(0, |(outer, _)| outer.len() + 1);
-    id.get(outer..).unwrap_or(id)
 }
 
 /// The numbered lines of one highlighted pdoc source block. Each line is a span that opens with
@@ -228,6 +276,12 @@ fn entry(member: &Member, module: &str, frozen_class: bool) -> Option<Entry<PySi
     let entry = match values.text("kind")? {
         "class" => {
             let frozen_here = frozen(decorators);
+            if values
+                .text("class_header")
+                .is_some_and(|header| header.contains("total=False"))
+            {
+                labels.push(NOT_TOTAL.to_string());
+            }
             let bases = values.list("bases").to_vec();
             let members = member
                 .children
@@ -262,6 +316,15 @@ fn entry(member: &Member, module: &str, frozen_class: bool) -> Option<Entry<PySi
             }
         }
         _ if values.text("definition") == Some("def") => {
+            let written: Vec<String> = values
+                .text("source_decorators")
+                .map(|text| text.lines().map(String::from).collect())
+                .unwrap_or_default();
+            labels.extend(
+                labels_of(&written)
+                    .into_iter()
+                    .filter(|label| label != "property"),
+            );
             labels.push("property".to_string());
             Entry {
                 docs,

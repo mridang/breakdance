@@ -36,9 +36,10 @@ impl Container {
                 )
             })
         {
-            let total = !bases
-                .iter()
-                .any(|text| text.replace(' ', "").contains("total=False"));
+            let total = owner.shape().attribute("ext.typeddict.not_total") != Some("true")
+                && !bases
+                    .iter()
+                    .any(|text| text.replace(' ', "").contains("total=False"));
             Some(Container::TypedDict { total })
         } else {
             None

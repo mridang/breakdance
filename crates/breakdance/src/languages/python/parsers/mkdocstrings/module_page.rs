@@ -4,7 +4,7 @@
 use super::dialect::PyDialect;
 use crate::base::html::Entry;
 use crate::languages::python::listing::Listing;
-use crate::languages::python::model::{Item, Object, Place, PySig};
+use crate::languages::python::model::{Item, NOT_TOTAL, Object, Place, PySig};
 use crate::languages::python::module_tree;
 use anyhow::{Result, ensure};
 use std::collections::BTreeMap;
@@ -50,11 +50,27 @@ impl ModulePages<'_> {
         for (name, object) in &mut objects {
             object.number(name, &lines);
         }
+        for (path, listing) in &listings {
+            let not_total = listing
+                .class_header()
+                .is_some_and(|header| header.contains("total=False"));
+            if let Some(class) = not_total.then(|| Self::find(&mut objects, path)).flatten() {
+                class.labels.push(NOT_TOTAL.to_string());
+            }
+        }
         let defined = Self::defined(&objects);
         objects
             .values_mut()
             .for_each(|object| Self::without_imports(object, &defined));
         Ok(objects)
+    }
+
+    /// The object at the dotted `path`, below one of the top-level `objects`.
+    fn find<'a>(objects: &'a mut BTreeMap<String, Object>, path: &str) -> Option<&'a mut Object> {
+        match path.split_once('.') {
+            None => objects.get_mut(path),
+            Some((first, rest)) => Self::find(&mut objects.get_mut(first)?.members, rest),
+        }
     }
 
     /// Adds the line of each class attribute and property below `object` that its class's

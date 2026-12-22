@@ -244,6 +244,10 @@ impl Item {
     }
 }
 
+/// The label of a class whose source declares it with `total=False`, which makes every key of a
+/// typed dictionary optional. The page's signature shows a class's bases but not its keywords.
+pub(super) const NOT_TOTAL: &str = "not-total";
+
 /// One object read from a page.
 pub(super) struct Object {
     /// The last segment of the object's dotted path.
@@ -258,6 +262,8 @@ pub(super) struct Object {
     pub(super) members: BTreeMap<String, Object>,
     /// Where the object is defined, when the page or the module's dotted path says.
     pub(super) place: Option<Place>,
+    /// Whether the object is a package's re-export of an object another module defines.
+    pub(super) reexport: bool,
 }
 
 impl Object {
@@ -296,6 +302,7 @@ impl Object {
             item,
             members,
             place,
+            reexport: false,
         })
     }
 
@@ -310,28 +317,16 @@ impl Object {
         }
     }
 
-    /// This object as a package lists it when it only re-exports it: its name and kind in the
-    /// package's own place, with nothing the defining module reports.
+    /// This object as a package lists it when it only re-exports it: in the package's own place,
+    /// marked as a re-export. It keeps what its page shows, which is what the object was when the
+    /// package defined it, so the rules can compare the two, and the docstring is left to the
+    /// defining module.
     pub(super) fn reexported(self, place: Option<Place>) -> Self {
-        let item = match self.item {
-            Item::Class { .. } => Item::Class { bases: vec![] },
-            Item::Function { .. } => Item::Function {
-                parameters: vec![],
-                returns: None,
-            },
-            Item::Attribute { .. } => Item::Attribute {
-                annotation: None,
-                value: None,
-            },
-            Item::Module => Item::Module,
-        };
         Object {
-            name: self.name,
-            labels: vec![],
             docs: None,
-            item,
-            members: BTreeMap::new(),
             place,
+            reexport: true,
+            ..self
         }
     }
 
