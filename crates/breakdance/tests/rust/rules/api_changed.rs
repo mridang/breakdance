@@ -218,3 +218,24 @@ fn a_type_alias_that_changes_its_target_is_reported_once() {
     let rows: Vec<_> = findings.iter().filter(|f| f.symbol == "cx::AQ").collect();
     assert_eq!(rows.len(), 1, "{rows:?}");
 }
+
+#[test]
+fn enum_discriminants_written_out_with_their_implicit_values_are_not_reported() {
+    let findings = compat();
+    for symbol in ["cx::Disc::A", "cx::Disc::B"] {
+        assert!(
+            found(&findings, "API_CHANGED", symbol).is_empty(),
+            "{symbol}: {findings:?}"
+        );
+    }
+}
+
+#[test]
+fn enum_discriminants_written_out_with_other_values_are_still_breaking() {
+    let findings = compat();
+    for symbol in ["cx::DiscShift::A", "cx::DiscShift::B"] {
+        let found = found(&findings, "API_CHANGED", symbol);
+        assert_eq!(found.len(), 1, "{symbol}: {findings:?}");
+        assert_eq!(found[0].severity, breakdance::ir::rule::Severity::Breaking);
+    }
+}

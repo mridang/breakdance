@@ -355,3 +355,71 @@ fn a_renamed_or_kept_parameter_is_not_a_dropped_one() {
     assert!(!names_dropped_parameter(&old, &renamed, "Vec<T>"));
     assert!(!names_dropped_parameter(&old, &old, "Vec<T>"));
 }
+
+/// A box of a trait object is `'static` when no bound is written, so spelling the bound out is the
+/// same type.
+#[test]
+fn a_boxed_trait_object_with_a_written_static_bound_is_the_same() {
+    let (old, new) = (function(&[], None, vec![]), function(&[], None, vec![]));
+    assert!(same_written(
+        &old,
+        &new,
+        "Box<dyn Fn()>",
+        "Box<dyn Fn() + 'static>"
+    ));
+    assert!(same_written(
+        &old,
+        &new,
+        "Option<Arc<dyn Fn(u8) -> u8 + Send>>",
+        "Option<Arc<dyn Fn(u8) -> u8 + Send + 'static>>"
+    ));
+}
+
+/// A `'static` bound that is not on an owned trait object still means something, and so does a
+/// trait object that is not the same one.
+#[test]
+fn a_static_bound_that_is_not_the_default_is_not_the_same() {
+    let (old, new) = (function(&[], None, vec![]), function(&[], None, vec![]));
+    assert!(!same_written(
+        &old,
+        &new,
+        "&dyn Fn()",
+        "&dyn Fn() + 'static"
+    ));
+    assert!(!same_written(
+        &old,
+        &new,
+        "Box<dyn Fn()>",
+        "Box<dyn Fn(u8) + 'static>"
+    ));
+}
+
+/// `Self` reads as the name of the type that owns the symbol.
+#[test]
+fn self_reads_as_the_name_of_the_owning_type() {
+    let owned = function(&[], None, vec![]);
+    let owner = Symbol::new(
+        SymbolRow {
+            id: 2,
+            qualified: "pkg::f".into(),
+            name: "f".into(),
+            kind: None,
+            source_kind: "function".into(),
+            visibility: Some("public".into()),
+            internal: false,
+            deprecated: false,
+            parent_id: None,
+            parent_name: Some("pkg::Ctor".into()),
+            value: None,
+            type_text: None,
+            file: None,
+            line: None,
+        },
+        None,
+        false,
+        Vec::new(),
+    );
+    assert_eq!(owner_named(&owner, "Option<Self>"), "Option<Ctor>");
+    assert_eq!(owner_named(&owner, "Selfish"), "Selfish");
+    assert_eq!(owner_named(&owned, "Self"), "Self");
+}

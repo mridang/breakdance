@@ -32,6 +32,7 @@ mod parameter_declaration_removed;
 mod parameter_required_added;
 mod parameter_type_changed;
 mod reexport_removed;
+mod repr_integer_changed;
 mod repr_transparent_removed;
 mod return_type_changed;
 mod struct_exhaustive_added;

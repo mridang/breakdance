@@ -35,3 +35,17 @@ pub use self::sub22::MovedS;
 pub mod sub23 { pub struct MovedBare; }
 pub type AP = Vec<u32>;
 pub type AQ = Vec<u64>;
+pub fn boxed() -> Box<dyn Fn() + 'static> { Box::new(|| {}) }
+pub fn boxed_other() -> Box<dyn Fn(u8)> { Box::new(|_| {}) }
+pub struct Ctor;
+impl Ctor { pub fn new() -> Self { Ctor } }
+pub struct Marker;
+pub struct Maker;
+impl Maker { pub fn make() -> Self { Maker } }
+pub enum Disc { A = 0, B = 1 }
+pub enum DiscShift { A = 1, B = 2 }
+pub mod nb {
+    pub mod inl { pub struct Item; pub struct Dropped; }
+    #[doc(inline)]
+    pub use self::inl::Item;
+}

@@ -141,3 +141,45 @@ fn a_result_of_a_trait_method_that_is_narrowed_is_still_breaking() {
         "{reported:?}"
     );
 }
+
+#[test]
+fn a_boxed_trait_object_that_spells_its_static_bound_is_not_reported() {
+    let findings = compat();
+    assert!(
+        found(&findings, "RETURN_TYPE_CHANGED", "cx::boxed").is_empty(),
+        "{findings:?}"
+    );
+    assert!(
+        found(&findings, "API_CHANGED", "cx::boxed").is_empty(),
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_boxed_trait_object_that_becomes_another_one_is_still_breaking() {
+    let findings = compat();
+    let found = found(&findings, "RETURN_TYPE_CHANGED", "cx::boxed_other");
+    assert_eq!(found.len(), 1, "{findings:?}");
+    assert_eq!(found[0].severity, Severity::Breaking);
+}
+
+#[test]
+fn a_constructor_that_returns_self_instead_of_its_type_is_not_reported() {
+    let findings = compat();
+    assert!(
+        found(&findings, "RETURN_TYPE_CHANGED", "cx::Ctor::new").is_empty(),
+        "{findings:?}"
+    );
+    assert!(
+        found(&findings, "API_CHANGED", "cx::Ctor::new").is_empty(),
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_method_that_returns_self_instead_of_another_type_is_still_breaking() {
+    let findings = compat();
+    let found = found(&findings, "RETURN_TYPE_CHANGED", "cx::Maker::make");
+    assert_eq!(found.len(), 1, "{findings:?}");
+    assert_eq!(found[0].severity, Severity::Breaking);
+}

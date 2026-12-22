@@ -33,3 +33,17 @@ pub struct GoneS;
 pub struct MovedBare;
 pub type AP<T> = Vec<T>;
 pub type AQ = Vec<u32>;
+pub fn boxed() -> Box<dyn Fn()> { Box::new(|| {}) }
+pub fn boxed_other() -> Box<dyn Fn()> { Box::new(|| {}) }
+pub struct Ctor;
+impl Ctor { pub fn new() -> Ctor { Ctor } }
+pub struct Marker;
+pub struct Maker;
+impl Maker { pub fn make() -> Marker { Marker } }
+pub enum Disc { A, B }
+pub enum DiscShift { A, B }
+pub mod nb {
+    pub mod inl { pub struct Item; pub struct Dropped; }
+    pub use self::inl::Item;
+    pub use self::inl::Dropped;
+}

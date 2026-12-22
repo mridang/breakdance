@@ -1,6 +1,7 @@
 //! Breakage rule `REEXPORT_REMOVED`.
 
 use super::facts::Extension;
+use super::object_declaration_removed::ObjectDeclarationRemoved;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 use crate::ir::taxonomy::Code;
@@ -13,7 +14,8 @@ use crate::ir::taxonomy::Code;
 /// Why it breaks: a path that goes through the removed name, such as `use krate::Sq;`, no longer
 /// resolves.
 ///
-/// Exceptions: names the item is still re-exported under, and items that are no longer public.
+/// Exceptions: names the item is still re-exported under, names the new snapshot shows as the item
+/// itself, as `#[doc(inline)]` does, and items that are no longer public.
 pub struct ReexportRemoved;
 
 impl Compare for ReexportRemoved {
@@ -32,9 +34,12 @@ impl Compare for ReexportRemoved {
             .flat_map(|p| {
                 let before = Extension::list(p.old, "reexported_as");
                 let after = Extension::list(p.new, "reexported_as");
-                dropped(&before, &after).into_iter().map(move |name| {
-                    Hit::about(p.new, name.clone()).member_named("re-export", name)
-                })
+                dropped(&before, &after)
+                    .into_iter()
+                    .filter(|name| !ObjectDeclarationRemoved::inlined(change, p.old, name))
+                    .map(move |name| {
+                        Hit::about(p.new, name.clone()).member_named("re-export", name)
+                    })
             })
             .collect()
     }

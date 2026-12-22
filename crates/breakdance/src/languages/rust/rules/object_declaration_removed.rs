@@ -2,10 +2,12 @@
 
 use super::facts::Extension;
 use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::side::Side;
 use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 use crate::ir::taxonomy::Code;
 use crate::ir::vocab::Visibility;
+use std::collections::BTreeSet;
 
 /// A public item of the old snapshot has no item of the same path in the new snapshot, and no
 /// re-export gives it that path again.
@@ -55,9 +57,12 @@ enum Carried {
 impl ObjectDeclarationRemoved {
     /// Each path the new snapshot re-exports an item of the crate under, with the item.
     pub(crate) fn aliases(change: &Change) -> Vec<(String, &Symbol)> {
-        change
-            .head()
-            .symbols()
+        Self::reexports(change.head())
+    }
+
+    /// Each path the snapshot re-exports an item of the crate under, with the item.
+    fn reexports(side: &Side) -> Vec<(String, &Symbol)> {
+        side.symbols()
             .iter()
             .flat_map(|symbol| {
                 Extension::list(symbol, "reexported_as")
@@ -65,6 +70,46 @@ impl ObjectDeclarationRemoved {
                     .map(move |name| (name, symbol))
             })
             .collect()
+    }
+
+    /// Whether the new snapshot declares the path as an item of its own that is the old item
+    /// itself, as when `#[doc(inline)]` makes the page of the module show the item the re-export
+    /// pointed at. The path still resolves to the same item, so nothing was removed there.
+    pub(crate) fn inlined(change: &Change, original: &Symbol, path: &str) -> bool {
+        change.head().get(path).is_some_and(|shown| {
+            Self::same_declaration((change.base(), original), (change.head(), shown))
+        })
+    }
+
+    /// Whether the new item is the one the path was a re-export of in the old snapshot.
+    fn was_reexported(change: &Change, symbol: &Symbol) -> bool {
+        Self::reexports(change.base())
+            .iter()
+            .any(|(path, original)| {
+                path == symbol.qualified()
+                    && Self::same_declaration((change.base(), original), (change.head(), symbol))
+            })
+    }
+
+    /// Whether two items are the same declaration: the same kind, type parameters and members.
+    fn same_declaration(old: (&Side, &Symbol), new: (&Side, &Symbol)) -> bool {
+        let members = |(side, symbol): (&Side, &Symbol)| -> BTreeSet<String> {
+            side.children(symbol.qualified())
+                .iter()
+                .map(|member| member.name().to_string())
+                .collect()
+        };
+        let parameters = |symbol: &Symbol| -> Vec<String> {
+            symbol
+                .shape()
+                .type_params()
+                .iter()
+                .map(|p| p.name().to_string())
+                .collect()
+        };
+        old.1.source_kind() == new.1.source_kind()
+            && parameters(old.1) == parameters(new.1)
+            && members(old) == members(new)
     }
 
     /// How a re-export carries the symbol, when one does.
@@ -99,6 +144,7 @@ impl ObjectDeclarationRemoved {
             .added(kinds)
             .into_iter()
             .filter(|symbol| !Self::moved(change, &aliases, symbol))
+            .filter(|symbol| !Self::was_reexported(change, symbol))
             .collect()
     }
 
