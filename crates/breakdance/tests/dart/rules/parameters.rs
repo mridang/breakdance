@@ -225,3 +225,18 @@ fn renaming_one_required_named_parameter_beside_a_new_one_keeps_the_addition() {
     assert_eq!(added[0].facts.parameter.as_deref(), Some("gamma"));
     assert_eq!(run("NAMED_PARAMETER_RENAMED", &old, &new).len(), 1);
 }
+
+#[test]
+fn dropping_one_named_parameter_so_another_moves_up_is_a_removal() {
+    let named = |names: &[&str]| {
+        let params: Vec<_> = names.iter().map(|name| (*name, "int", false)).collect();
+        let mut m = method("C", "m", &params, None);
+        for param in &mut m.signature.as_mut().unwrap().params {
+            param.kind = ParamKind::KeywordOnly;
+        }
+        snapshot(vec![class("C"), m])
+    };
+    let findings = checked(&named(&["a", "b"]), &named(&["b"]));
+    let rules: Vec<&str> = findings.iter().map(|f| f.rule).collect();
+    assert_eq!(rules, ["PARAMETER_DECLARATION_REMOVED"]);
+}
