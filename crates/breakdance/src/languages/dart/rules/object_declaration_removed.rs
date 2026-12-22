@@ -8,7 +8,8 @@ use super::prelude::*;
 /// Example: `class Session` is public in version 1 and removed in version 2. Code that names it
 /// stops compiling. Object members such as `toString` are exempt, because removing an override
 /// leaves the inherited member in place. An enum's constructors are exempt, because an enum
-/// cannot be constructed outside its library.
+/// cannot be constructed outside its library. A member of a removed declaration is told by the
+/// declaration's own finding.
 pub struct ObjectDeclarationRemoved;
 
 impl ObjectDeclarationRemoved {
@@ -34,7 +35,12 @@ impl Compare for ObjectDeclarationRemoved {
                     .old()
                     .parent_of(s)
                     .is_some_and(|p| p.is_kind(SymbolKind::Enum));
+            let with_owner = dart
+                .old()
+                .parent_of(s)
+                .is_some_and(|p| !dart.new().declares(p.qualified()));
             !dart.new().declares(s.qualified())
+                && !with_owner
                 && !Self::OBJECT_MEMBERS.contains(&s.name())
                 && !enum_ctor
         });

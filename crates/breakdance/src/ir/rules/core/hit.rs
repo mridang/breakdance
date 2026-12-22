@@ -272,10 +272,14 @@ impl Hit {
         }
         if self.given.language == "dart" {
             // A Dart symbol id reads `package:name/file.dart#Owner.member`; a sentence names the owner.
-            self.given.owner = self.given.owner.take().map(|owner| match owner.rsplit_once('#') {
-                Some((_, name)) => name.to_string(),
-                None => owner,
-            });
+            self.given.owner = self
+                .given
+                .owner
+                .take()
+                .map(|owner| match owner.rsplit_once('#') {
+                    Some((_, name)) => name.to_string(),
+                    None => owner,
+                });
         }
         if self.pinned && self.file.is_some() {
             return self.pinned_within(change);

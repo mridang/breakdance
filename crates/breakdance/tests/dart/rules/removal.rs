@@ -82,3 +82,12 @@ fn a_removed_dartdoc_class_names_its_package_and_its_library() {
     assert_eq!(findings[0].facts.kind, "class");
     assert_eq!(findings[0].facts.name, "Client");
 }
+
+#[test]
+fn the_members_of_a_removed_declaration_are_told_by_its_own_finding() {
+    let old = snapshot(vec![class("C"), method("C", "run", &[], None)]);
+    let new = snapshot(vec![]);
+    let findings = run("OBJECT_DECLARATION_REMOVED", &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].symbol, "pkg.C");
+}
