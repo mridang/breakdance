@@ -32,6 +32,7 @@ mod object_visibility_narrowed;
 mod parameter_declaration_removed;
 mod parameter_required_added;
 mod parameter_type_changed;
+mod parameter_type_widened;
 mod reexport_removed;
 mod repr_integer_changed;
 mod repr_transparent_removed;
@@ -92,6 +93,7 @@ use object_visibility_narrowed::ObjectVisibilityNarrowed;
 use parameter_declaration_removed::ParameterDeclarationRemoved;
 use parameter_required_added::ParameterRequiredAdded;
 use parameter_type_changed::ParameterTypeChanged;
+use parameter_type_widened::ParameterTypeWidened;
 use reexport_removed::ReexportRemoved;
 use repr_integer_changed::ReprIntegerChanged;
 use repr_transparent_removed::ReprTransparentRemoved;
@@ -136,6 +138,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(ParameterDeclarationRemoved),
         Box::new(ParameterRequiredAdded),
         Box::new(ParameterTypeChanged),
+        Box::new(ParameterTypeWidened),
         Box::new(ReturnTypeChanged),
         Box::new(EnumVariantAdded),
         Box::new(EnumVariantFieldAdded),

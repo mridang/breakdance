@@ -264,6 +264,57 @@ pub(crate) fn widened_argument(before: &str, after: &str) -> bool {
     !bounds.is_empty() && bounds.iter().all(|b| known.contains(&b.as_str()))
 }
 
+/// Whether a concrete parameter type became `impl Trait`. The new parameter may still take every
+/// value the old type took, but the pages do not show which traits a type implements, so that
+/// cannot be proved, and a call that infers its argument from the parameter can stop compiling.
+/// A generic parameter of the function is not a concrete type, and an `Item` that differs from the
+/// element of the old type shows the old values are refused.
+pub(crate) fn generalized_to_impl(function: &Symbol, before: &str, after: &str) -> bool {
+    let generic = function
+        .shape()
+        .type_params()
+        .iter()
+        .any(|param| param.name() == before);
+    after.starts_with("impl ")
+        && !before.starts_with("impl ")
+        && !generic
+        && item_of(after)
+            .zip(element_of(before))
+            .is_none_or(|(item, element)| item == element)
+}
+
+/// The `Item` an `impl` bound asks for, as `u8` in `impl IntoIterator<Item = u8> + Send`.
+fn item_of(bound: &str) -> Option<&str> {
+    let (_, rest) = bound.split_once("Item = ")?;
+    let mut depth = 0_usize;
+    let end = rest.char_indices().find(|&(_, c)| {
+        let closes = depth == 0 && matches!(c, ',' | '>');
+        match c {
+            '<' | '(' | '[' => depth += 1,
+            '>' | ')' | ']' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        closes
+    });
+    end.map(|(at, _)| &rest[..at])
+}
+
+/// The element an owned standard collection yields when it is iterated by value. Any other type,
+/// a reference or a trait object included, can yield something else than its type argument.
+fn element_of(written: &str) -> Option<&str> {
+    const OWNED: &[&str] = &[
+        "Vec",
+        "VecDeque",
+        "LinkedList",
+        "HashSet",
+        "BTreeSet",
+        "BinaryHeap",
+        "Option",
+    ];
+    let (head, rest) = written.split_once('<')?;
+    OWNED.contains(&head).then(|| rest.strip_suffix('>'))?
+}
+
 /// Whether the symbol is an item of a trait. Other crates implement a trait's items, so an
 /// implementation must keep the written parameters and result: loosening them breaks it.
 pub(crate) fn implementable(change: &Change, symbol: &Symbol) -> bool {

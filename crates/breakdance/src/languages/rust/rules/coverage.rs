@@ -7,7 +7,9 @@ use super::facts::{
     same_written, widened_argument,
 };
 use super::object_declaration_removed::ObjectDeclarationRemoved;
+use super::parameter_type_widened::ParameterTypeWidened;
 use super::return_type_changed::ReturnTypeChanged;
+use crate::ir::rules::core::Compare;
 use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::field::{Field, FieldChange};
 use crate::ir::rules::core::symbol::Symbol;
@@ -18,6 +20,12 @@ use crate::ir::rules::core::unexplained::{Coverage, Generic};
 pub(crate) struct Rust;
 
 impl Coverage for Rust {
+    /// The review of a parameter that became `impl Trait` says nothing about the rest of the
+    /// function, such as a `const` it lost in the same edit.
+    fn explains_symbol(rule: &str) -> bool {
+        rule != ParameterTypeWidened::SPEC.id
+    }
+
     /// The symbols that have no public counterpart in the new snapshot, except those a re-export
     /// keeps reachable under their old path, such as a function renamed with its old name kept as
     /// `pub use self::new_name as old_name;`.

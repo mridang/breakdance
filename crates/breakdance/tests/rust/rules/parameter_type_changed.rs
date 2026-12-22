@@ -2,7 +2,11 @@
 //! findings.
 
 use crate::common::*;
-use breakdance::ir::rule::Severity;
+use breakdance::ir::load::load;
+use breakdance::ir::rule::{Severity, SnapshotPair};
+use breakdance::languages::rust::rules::rules;
+use breakdance::model::{Kind, Snapshot, Symbol};
+use rusqlite::Connection;
 
 #[test]
 fn a_parameter_changing_its_type_is_breaking() {
@@ -82,4 +86,90 @@ fn a_parameter_that_changes_to_another_type_is_still_reported() {
         1,
         "{findings:?}"
     );
+}
+
+/// The sample crate where the free function `leaks` takes one parameter `a` of `ty`.
+fn taking(ty: &str) -> Snapshot {
+    let mut snapshot = sample();
+    signature(&mut snapshot, "sample_api::leaks", &[("a", ty)], None);
+    snapshot
+}
+
+#[test]
+fn a_concrete_parameter_that_becomes_an_impl_bound_is_for_review() {
+    let (old, new) = (taking("Vec<i32>"), taking("impl IntoIterator<Item = i32>"));
+    assert_one(
+        &run("PARAMETER_TYPE_WIDENED", &old, &new),
+        "PARAMETER_TYPE_WIDENED",
+        "sample_api::leaks",
+        Severity::Review,
+    );
+    assert!(run("PARAMETER_TYPE_CHANGED", &old, &new).is_empty());
+}
+
+#[test]
+fn an_impl_bound_that_becomes_concrete_or_refuses_the_old_values_is_breaking() {
+    let cases = [
+        ("impl IntoIterator<Item = i32>", "Vec<i32>"),
+        ("Vec<i32>", "impl IntoIterator<Item = String>"),
+    ];
+    for (before, after) in cases {
+        let (old, new) = (taking(before), taking(after));
+        assert!(run("PARAMETER_TYPE_WIDENED", &old, &new).is_empty());
+        assert_eq!(run("PARAMETER_TYPE_CHANGED", &old, &new).len(), 1);
+    }
+}
+
+/// Every finding about `leaks` when the whole check runs, the complete comparison included.
+fn about_leaks(old: &Snapshot, new: &Snapshot) -> Vec<&'static str> {
+    let mut conn = Connection::open_in_memory().unwrap();
+    let pair = SnapshotPair {
+        old: load(&mut conn, old).unwrap(),
+        new: load(&mut conn, new).unwrap(),
+    };
+    let mut findings = Vec::new();
+    for rule in rules() {
+        findings.extend(rule.check(&conn, pair).unwrap());
+    }
+    let rest = breakdance::ir::rules::unexplained("rust", &conn, pair, &findings).unwrap();
+    findings.extend(rest);
+    findings
+        .into_iter()
+        .filter(|f| f.symbol == "sample_api::leaks")
+        .map(|f| f.rule)
+        .collect()
+}
+
+fn leaks(snapshot: &mut Snapshot) -> &mut Symbol {
+    snapshot
+        .symbols
+        .iter_mut()
+        .find(|s| s.id == "sample_api::leaks")
+        .unwrap()
+}
+
+#[test]
+fn the_review_of_an_impl_bound_does_not_hide_another_change_of_the_function() {
+    let mut old = taking("Vec<i32>");
+    let new = taking("impl IntoIterator<Item = i32>");
+    assert_eq!(about_leaks(&old, &new), ["PARAMETER_TYPE_WIDENED"]);
+    leaks(&mut old).modifiers.push("const".into());
+    assert_eq!(
+        about_leaks(&old, &new),
+        ["PARAMETER_TYPE_WIDENED", "API_CHANGED"]
+    );
+}
+
+#[test]
+fn a_trait_method_parameter_that_becomes_an_impl_bound_is_breaking() {
+    let in_a_trait = |ty: &str| {
+        let mut snapshot = taking(ty);
+        let owner = leaks(&mut snapshot).parent.clone().unwrap();
+        let owner = snapshot.symbols.iter_mut().find(|s| s.id == owner);
+        owner.unwrap().kind = Kind::Trait;
+        snapshot
+    };
+    let old = in_a_trait("Vec<i32>");
+    let new = in_a_trait("impl IntoIterator<Item = i32>");
+    assert_eq!(about_leaks(&old, &new), ["PARAMETER_TYPE_CHANGED"]);
 }
