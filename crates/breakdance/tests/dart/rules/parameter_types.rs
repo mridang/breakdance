@@ -129,3 +129,38 @@ fn a_function_type_parameter_that_does_not_change_is_not_reported() {
     let findings = checked(&takes(FUNCTION), &takes(FUNCTION));
     assert!(about(&findings, "package:demo_lib/demo_lib.dart#Api.takes").is_empty());
 }
+
+fn through_typedef(typedef: &str, ty: &str) -> Snapshot {
+    let mut alias = public(Symbol::new(
+        "pkg.Callback",
+        breakdance::model::Kind::TypeAlias,
+        "Callback",
+    ));
+    alias.ty = Some(breakdance::model::TypeRef::text(typedef));
+    snapshot(vec![
+        alias,
+        class("C"),
+        method("C", "run", &[("f", ty, false)], None),
+    ])
+}
+
+#[test]
+fn a_parameter_spelled_through_a_typedef_of_its_old_type_is_not_changed() {
+    let old = through_typedef("void Function(int a)", "void Function(int a)");
+    let new = through_typedef("void Function(int a)", "Callback");
+    assert!(checked(&old, &new).is_empty());
+}
+
+#[test]
+fn a_parameter_spelled_out_after_a_typedef_of_its_type_is_not_changed() {
+    let old = through_typedef("void Function(int a)", "Callback");
+    let new = through_typedef("void Function(int a)", "void Function(int a)");
+    assert!(checked(&old, &new).is_empty());
+}
+
+#[test]
+fn a_parameter_spelled_through_a_typedef_of_another_type_is_changed() {
+    let old = through_typedef("void Function(int a)", "void Function(int a)");
+    let new = through_typedef("void Function(String a)", "Callback");
+    assert!(!about(&checked(&old, &new), "pkg.C.run").is_empty());
+}

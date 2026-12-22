@@ -2,7 +2,7 @@
 //! both snapshots span, and the checks that several Dart rules share.
 
 use super::hierarchy::Hierarchy;
-use super::type_change::TypeChange;
+use super::type_change::{TypeChange, TypeText};
 use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::param::Param;
@@ -83,6 +83,32 @@ impl<'a> DartChange<'a> {
             seen.push(name);
         }
         false
+    }
+
+    /// The written type with a bare typedef name read as the type the side declares it aliases,
+    /// `Callback` as `void Function(int a)`, and the text as written for any other name.
+    fn through_typedefs(side: &Side, text: &str) -> String {
+        let (bare, nullable) = text
+            .strip_suffix('?')
+            .map_or((text, ""), |bare| (bare, "?"));
+        let alias = side.symbols().iter().find(|symbol| {
+            symbol.is_kind(SymbolKind::TypeAlias)
+                && symbol.name() == bare
+                && !symbol.written_type().is_empty()
+        });
+        alias.map_or_else(
+            || text.to_string(),
+            |alias| format!("{}{nullable}", alias.written_type()),
+        )
+    }
+
+    /// Whether the old written type and the new one name the same type: a typedef is read as the
+    /// type its own side declares it aliases, and the parameter names of function types are left
+    /// out, so `void Function(int a)` and a typedef of it are the same.
+    pub(crate) fn spelled_alike(change: &Change, old: &str, new: &str) -> bool {
+        let old = Self::through_typedefs(change.base(), old);
+        let new = Self::through_typedefs(change.head(), new);
+        TypeText::without_parameter_names(&old) == TypeText::without_parameter_names(&new)
     }
 
     /// The public symbols of the old snapshot, in qualified-name order.

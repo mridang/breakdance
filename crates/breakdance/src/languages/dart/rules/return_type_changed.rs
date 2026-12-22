@@ -23,7 +23,7 @@ impl Compare for ReturnTypeChanged {
         dart.facts_of(|pair| {
             let (old, new) = (pair.old.returns()?, pair.new.returns()?);
             let breaks = TypeChange::new(old, new, dart.hierarchy()).breaks_readers();
-            (old != new && breaks)
+            (old != new && !DartChange::spelled_alike(change, old, new) && breaks)
                 .then(|| Hit::about(pair.new, format!("{old} -> {new}")).change(old, new))
         })
     }

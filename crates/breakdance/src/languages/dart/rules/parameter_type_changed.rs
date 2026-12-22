@@ -27,12 +27,16 @@ impl Compare for ParameterTypeChanged {
                 o.position() == n.position() && o.is_positional() && n.is_positional();
             let (before, after) = (o.written_type(), n.written_type());
             let breaks = TypeChange::new(before, after, dart.hierarchy()).breaks_argument();
-            ((by_name || by_position) && before != after && breaks).then(|| {
-                Hit::about(pair.new, format!("{}: {before} -> {after}", o.name()))
-                    .code(Code::ParameterTypeChanged)
-                    .parameter(o.name())
-                    .change(before, after)
-            })
+            ((by_name || by_position)
+                && before != after
+                && !DartChange::spelled_alike(change, before, after)
+                && breaks)
+                .then(|| {
+                    Hit::about(pair.new, format!("{}: {before} -> {after}", o.name()))
+                        .code(Code::ParameterTypeChanged)
+                        .parameter(o.name())
+                        .change(before, after)
+                })
         })
     }
 }

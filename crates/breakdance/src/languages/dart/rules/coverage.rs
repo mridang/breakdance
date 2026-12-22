@@ -121,11 +121,11 @@ impl Dart {
     }
 
     /// Whether the two written types are the same type once the renamed type parameters are
-    /// followed and the parameter names of function types are left out.
+    /// followed, a typedef is read as the type it aliases and the parameter names of function
+    /// types are left out.
     fn same_type(old: &str, new: &str, pair: SymbolPair<'_>, change: &Change) -> bool {
         let renamed = TypeText::renamed(old, &Self::renames(pair, change));
-        !old.is_empty()
-            && TypeText::without_parameter_names(&renamed) == TypeText::without_parameter_names(new)
+        !old.is_empty() && DartChange::spelled_alike(change, &renamed, new)
     }
 
     /// Whether the field is the representation of an extension type whose constructor parameter
@@ -297,7 +297,11 @@ impl Coverage for Dart {
                 Self::became_accessors(pair, change)
             }
             Field::ModifierAdded if Self::harmless_modifier(field.after(), pair) => true,
-            Field::ModifierRemoved if matches!(field.before(), "factory" | "interface") => true,
+            Field::ModifierRemoved
+                if matches!(field.before(), "factory" | "interface" | "base") =>
+            {
+                true
+            }
             Field::Returns if field.before().is_empty() => Self::became_accessors(pair, change),
             Field::Returns => Self::reads_kept(field.before(), field.after(), change),
             Field::Type if Self::became_field(pair, change) => true,
