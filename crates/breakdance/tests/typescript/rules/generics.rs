@@ -66,6 +66,7 @@ fn a_type_parameter_added_without_a_default_is_reported() {
 fn constructed(returns: &str, scope: &[(&str, Option<&str>)]) -> Snapshot {
     let mut ctor = callable(Some("Box"), "constructor", &[], Some(returns));
     ctor.id = "Box.constructor()".into();
+    ctor.kind = Kind::Constructor;
     snapshot(vec![
         scoped(member(None, "Box", Kind::Class), scope),
         scoped(ctor, scope),
