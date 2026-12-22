@@ -45,14 +45,29 @@ impl Conversion {
             .collect();
         functions.sort_by_key(|function| function.location.is_none());
         let (functions, _) = Self::unique(functions, |function| function.id.clone());
+        let constants = files.iter().flat_map(|page| page.constants());
+        let constants: Vec<Symbol> = constants
+            .map(|c| conversion.namespace_constant(c))
+            .collect();
+        let (constants, _) = Self::unique(constants, |constant| constant.id.clone());
+        let named = |constant: &Symbol| {
+            let class = |page: &&Page| page.name().unwrap_or_default();
+            kept.iter()
+                .any(|page| class(&page).eq_ignore_ascii_case(&constant.id))
+        };
+        let (shadowed, constants): (Vec<Symbol>, Vec<Symbol>) =
+            constants.into_iter().partition(named);
+        let shadowed = shadowed.into_iter().map(|constant| Unresolved {
+            symbol: Some(constant.id),
+            reason: "namespace constant shares its name with a class and is not compared".into(),
+        });
         let symbols = kept.iter().flat_map(|page| conversion.class(page));
-        let symbols = symbols.chain(functions);
+        let symbols = symbols.chain(functions).chain(constants);
         let dropped = repeated.into_iter().map(|page| Unresolved {
             symbol: page.name(),
             reason: "duplicate class entry in the dump ignored".into(),
         });
-        let note = Self::note("the emitter does not dump namespace-level constants");
-        let snapshot = conversion.snapshot(symbols, dropped.chain(note));
+        let snapshot = conversion.snapshot(symbols, dropped.chain(shadowed));
         let notes = snapshot.unresolved.into_iter();
         Snapshot {
             unresolved: notes.chain(Self::note(Self::HTML_NOTE)).collect(),
@@ -131,6 +146,7 @@ impl Conversion {
         let ext = Ext::new()
             .text_opt("file", page.file())
             .text_opt("docComment", Self::comment(page.summary()))
+            .text_opt("backingType", page.backing_type())
             .text("kind", kind);
         let members = page.members().into_iter();
         let members = members.map(|member| match member.member_kind() {
@@ -194,8 +210,13 @@ impl Conversion {
             .iter()
             .map(|w| (article.has_word(w) || (*w == "readonly" && read_only), *w))
             .collect();
-        let default = article.signature("default");
-        let ty = self.native(article.signature("type").filter(|_| constant), scope);
+        let default = article
+            .signature("default")
+            .or_else(|| article.case_value());
+        let shown = article
+            .signature("type")
+            .filter(|ty| constant || *ty != "mixed");
+        let ty = self.native(shown, scope);
         let doc = Doc::summary(article.summary());
         let symbol = Symbol {
             parent: Some(class.to_string()),
@@ -212,6 +233,23 @@ impl Conversion {
             .flag("has_default", !constant && default.is_some())
             .opt_value("doc_type", self.doc_type(&doc, "var", class, scope))
             .apply(symbol)
+    }
+
+    /// A namespace-level constant of a file page: public, with its value.
+    fn namespace_constant(&self, article: Article<'_>) -> Symbol {
+        let name = article.qualified().unwrap_or_default();
+        let doc = Doc::summary(article.summary());
+        let value = article.signature("default").unwrap_or("");
+        let symbol = Symbol {
+            visibility: Visibility::Public,
+            value: Some(Self::literal(value)),
+            location: Self::location(article.found_file(), article.line()),
+            ..doc.apply(
+                article.deprecated(),
+                Symbol::new(&name, Kind::Constant, Types::short(&name)),
+            )
+        };
+        Self::member_ext(article, Some("public")).apply(symbol)
     }
 
     /// A method of a class page, or a function of a file page, with `outer` the type parameters

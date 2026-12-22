@@ -76,6 +76,7 @@ const PAGE: PageSpec = PageSpec::new(
                 Field::within("link", "a.headerlink", Read::Attr("href")),
                 Field::within("tags", ".phpdocumentor-tag__name", Read::Text).many(),
                 Field::within("modifiers", ".phpdocumentor-element__modifier", Read::Text).many(),
+                Field::within("backing", ".phpdocumentor-element__extends", Read::Text),
                 Field::within(
                     "extends",
                     ".phpdocumentor-element__extends",
@@ -91,6 +92,14 @@ const PAGE: PageSpec = PageSpec::new(
             ]),
         )
         .nested(&[SIGNATURE]),
+        Section::new(
+            "dt.phpdocumentor-table-of-contents__entry.-case",
+            "case",
+            Record::new(&[
+                Field::within("name", "a", Read::Text),
+                Field::within("value", "span", Read::Text),
+            ]),
+        ),
         Section::new(
             "div.phpdocumentor-label",
             "label",
@@ -231,6 +240,37 @@ impl Page {
             .collect()
     }
 
+    /// The namespace-level constant articles of a file page, in document order.
+    pub(crate) fn constants(&self) -> Vec<Article<'_>> {
+        let articles = self.articles().into_iter();
+        let file_page = self.kind().is_none();
+        articles
+            .filter(|a| file_page && a.has("-constant"))
+            .collect()
+    }
+
+    /// The value the table of contents of an enum page shows for the case, such as `'K'`.
+    pub(crate) fn case_value(&self, name: &str) -> Option<&str> {
+        let cases = self.values.members.iter().filter(|m| m.kind == "case");
+        let mut cases = cases.filter(|m| m.values.text("name") == Some(name));
+        let shown = cases.find_map(|m| m.values.text("value"))?;
+        let value = shown.trim_start_matches(|c: char| c == '=' || c.is_whitespace());
+        Some(value.trim()).filter(|v| !v.is_empty())
+    }
+
+    /// The backing type a page's header shows after the enum name, such as `string`.
+    pub(crate) fn backing_type(&self) -> Option<&str> {
+        let head = self
+            .articles()
+            .into_iter()
+            .find(|a| a.class_kind() == Some("enum"))?;
+        head.member
+            .values
+            .text("backing")
+            .map(|t| t.trim_start_matches(':').trim())
+            .filter(|t| !t.is_empty())
+    }
+
     /// The function articles of a file page, in document order.
     pub(crate) fn functions(&self) -> Vec<Article<'_>> {
         let articles = self.articles().into_iter();
@@ -323,7 +363,7 @@ impl<'a> Article<'a> {
     /// without the leading backslash the title holds.
     fn link_names(node: Node<'_>) -> Vec<String> {
         let titles = node
-            .all("a abbr")
+            .all("abbr")
             .into_iter()
             .filter_map(|abbr| abbr.attr("title"));
         titles
@@ -363,6 +403,14 @@ impl<'a> Article<'a> {
     /// The article's summary, when it is not empty.
     pub(crate) fn summary(&self) -> Option<&'a str> {
         self.field("summary").filter(|s| !s.is_empty())
+    }
+
+    /// The value the table of contents of the page shows for this enum case.
+    pub(crate) fn case_value(&self) -> Option<&'a str> {
+        let case = self.has("-enum-case");
+        self.name()
+            .filter(|_| case)
+            .and_then(|name| self.page.case_value(name))
     }
 
     /// The line the article's `found in` aside gives.
