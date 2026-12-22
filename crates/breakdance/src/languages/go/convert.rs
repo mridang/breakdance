@@ -13,6 +13,7 @@ use crate::model::{
     Symbol, TypeParam, TypeRef, Unresolved, Visibility,
 };
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::iter::once;
 
 /// One conversion: the pages, and the names they declare.
@@ -21,6 +22,9 @@ pub(crate) struct Conversion<'a> {
     pages: &'a [Package],
     /// The module the import paths share, and the id of every type the pages declare.
     names: Names,
+    /// The type each alias the pages declare stands for, by the alias's id, as written in its
+    /// own declaration.
+    aliases: BTreeMap<String, String>,
 }
 
 impl<'a> Conversion<'a> {
@@ -38,7 +42,42 @@ impl<'a> Conversion<'a> {
         });
         let names = Names::new(&Self::module(pages)).with_own_match(OwnMatch::UnderOrSelf);
         let names = names.with_declared(declared);
-        Self { pages, names }
+        let aliases = Self::aliases(pages, &names);
+        Self {
+            pages,
+            names,
+            aliases,
+        }
+    }
+
+    /// The type each alias without type parameters names, by the alias's id.
+    fn aliases(pages: &[Package], names: &Names) -> BTreeMap<String, String> {
+        let found = pages.iter().flat_map(|page| {
+            page.objects().iter().filter_map(move |object| {
+                let decl = object.type_decl()?;
+                let Shape::Alias(text) = &decl.shape else {
+                    return None;
+                };
+                let types = Types::new(names, object.page_path(), object.links());
+                let id = format!("{}.{}", page.path(), decl.name);
+                Some((id, types.read(text, &decl.scope()).text)).filter(|_| decl.tparams.is_empty())
+            })
+        });
+        found.collect()
+    }
+
+    /// The type a name stands for once every alias on the way is followed, or none when the
+    /// text is not the name of an alias. `type Chain = Base` with `type Base = int` is `int`: an
+    /// alias is another name for the type, so the two are one type.
+    fn followed(&self, text: &str) -> Option<String> {
+        let mut found = self.aliases.get(text)?;
+        for _ in 0..self.aliases.len() {
+            match self.aliases.get(found) {
+                Some(next) => found = next,
+                None => break,
+            }
+        }
+        Some(found.clone())
     }
 
     /// The module the import paths share: their longest common path, cut to the module root,
@@ -188,7 +227,13 @@ impl<'a> Conversion<'a> {
                 .into_iter()
                 .chain(sealed)
                 .collect(),
-            ty: ty.map(|text| types.read(text, &scope)),
+            ty: ty.map(|text| {
+                let read = types.read(text, &scope);
+                match self.followed(&read.text) {
+                    Some(target) => types.reference(&target, &scope),
+                    None => read,
+                }
+            }),
             supertypes: embeds.collect(),
             type_params: Self::type_params(&types, &t.tparams, &scope),
             location: location.clone(),

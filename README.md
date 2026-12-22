@@ -257,6 +257,8 @@ Pages are the only input. pkgsite shows only exported API, so unexported types a
 gopages writes the old godoc templates as static files. Point `breakdance import go` at its output directory and it reads each `pkg/<import path>/index.html` package page; directory listings, source pages and template assets are skipped. A command (`Command <binary>`) links none of its files, so its import path is not on the page and it is skipped.
 The host GOOS/GOARCH decides what pkgsite sees; run once per target platform if the API differs.
 
+An interface that embeds an interface from another package, such as `io.ReadWriter`, shows only its name: the page does not list the methods of it. An interface that swaps one such embedded interface for another (`io.Reader` for `io.ReadWriter`) is reported as no longer extending the first, and the methods the second adds are not reported, because the pages cannot say what either contains. An embedded interface of the same module is read through its own page, and swapping it for the methods it has, or the other way round, is not reported.
+
 ### Rust
 ```bash
 devbox run -- cargo doc --no-deps --lib

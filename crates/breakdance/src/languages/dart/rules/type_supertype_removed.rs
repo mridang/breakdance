@@ -1,6 +1,7 @@
 //! The Dart rule that a shared type no longer declares a supertype it declared before.
 
 use super::prelude::*;
+use crate::ir::rules::core::change::SymbolPair;
 
 /// A supertype the old snapshot declares for a public type that the new snapshot no longer
 /// declares, matched by its written text.
@@ -11,6 +12,20 @@ use super::prelude::*;
 /// NumTools on num` becomes `on int`, and code that calls its members on a `double` stops
 /// compiling. An `on` type that is replaced by one it is a subtype of is not reported.
 pub struct TypeSupertypeRemoved;
+
+impl TypeSupertypeRemoved {
+    /// Whether the text is the representation type of an extension type: its page lists that
+    /// type among the implemented ones although the declaration never wrote it, so its change
+    /// is the constructor's and the field's, not a supertype that went.
+    fn is_representation(dart: &DartChange<'_>, pair: SymbolPair<'_>, text: &str) -> bool {
+        let extension = DartChange::is_extension_type(pair.old);
+        let constructor = dart.old().get(&format!("{}.new", pair.old.qualified()));
+        extension
+            && constructor
+                .and_then(|c| c.params().first())
+                .is_some_and(|param| param.written_type() == text)
+    }
+}
 
 impl Compare for TypeSupertypeRemoved {
     const SPEC: RuleSpec = RuleSpec {
@@ -38,6 +53,7 @@ impl Compare for TypeSupertypeRemoved {
                 })
                 .map(|(_, text)| text)
                 .filter(|text| !kept(text))
+                .filter(|text| !Self::is_representation(&dart, pair, text))
                 .map(|text| Hit::about(pair.new, text.clone()).before(text.clone()))
                 .collect::<Vec<_>>()
         })

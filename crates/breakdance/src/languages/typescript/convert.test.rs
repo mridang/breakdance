@@ -213,3 +213,18 @@ fn a_reference_writes_its_members_types_under_the_exported_name() {
         .and_then(|sig| sig.returns.as_ref());
     assert_eq!(returns.map(|t| t.text.as_str()), Some("default"));
 }
+
+#[test]
+fn a_constructor_carries_no_type_parameters_of_its_own() {
+    let body = r#"<section class="tsd-member"><h3><span>constructor</span></h3><ul
+class="tsd-signatures"><li><div class="tsd-signature">new Box&lt;T = string&gt;(): Box&lt;T&gt;</div></li>
+</ul></section>"#;
+    let s = snapshot(&[("Box", "Class Box&lt;T = string&gt;", body)]);
+    let ctor = s
+        .symbols
+        .iter()
+        .find(|x| x.kind == Kind::Constructor)
+        .unwrap();
+    assert!(ctor.type_params.is_empty());
+    assert_eq!(s.symbols[0].type_params.len(), 1);
+}
