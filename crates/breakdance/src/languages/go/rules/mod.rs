@@ -19,6 +19,7 @@ mod struct_tag_name_changed;
 pub use crate::ir::rules::core::query;
 mod type_definition_became_alias;
 mod type_interface_removed;
+pub(crate) mod type_params;
 
 use crate::ir::rule::Rule;
 use constant_value_changed::ConstantValueChanged;

@@ -29,17 +29,10 @@ fn a_renamed_type_parameter_leaves_the_property_type_unchanged() {
 }
 
 #[test]
-fn type_parameters_swapped_with_the_types_that_name_them_are_the_same() {
-    let old = boxed("Map<A, B>", &[("A", None), ("B", None)]);
-    let new = boxed("Map<B, A>", &[("B", None), ("A", None)]);
-    assert!(run(&PropertyTypeChanged, &old, &new).is_empty());
-}
-
-#[test]
-fn type_parameters_swapped_under_an_unchanged_property_are_reported() {
+fn swapped_type_parameters_leave_the_member_types_to_the_owner() {
     let old = boxed("A", &[("A", None), ("B", None)]);
     let new = boxed("A", &[("B", None), ("A", None)]);
-    assert_eq!(run(&PropertyTypeChanged, &old, &new).len(), 1);
+    assert!(run(&PropertyTypeChanged, &old, &new).is_empty());
 }
 
 #[test]
@@ -93,4 +86,18 @@ fn a_constructor_returning_the_class_with_its_added_default_argument_is_the_same
         serde_json::json!(["number"]),
     );
     assert!(run(&ReturnTypeChanged, &old, &new).is_empty());
+}
+
+#[test]
+fn a_property_retyped_to_another_type_parameter_is_still_reported() {
+    let pair = |ty: &str| {
+        let scope: &[(&str, Option<&str>)] = &[("A", None), ("B", None)];
+        let mut a = member(Some("Pair"), "a", Kind::Property);
+        a.ty = Some(TypeRef::text(ty));
+        snapshot(vec![
+            scoped(member(None, "Pair", Kind::Interface), scope),
+            scoped(a, scope),
+        ])
+    };
+    assert_eq!(run(&PropertyTypeChanged, &pair("A"), &pair("B")).len(), 1);
 }

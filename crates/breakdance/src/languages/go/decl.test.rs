@@ -199,12 +199,12 @@ fn a_repeated_constant_counts_iota_from_its_own_index() {
     assert_eq!(before[1].1, "Tier");
 }
 
-/// A repeated expression keeps its arithmetic, and only `iota` is replaced by the index.
+/// A repeated expression has `iota` replaced by the index, and its integer value is the value.
 #[test]
 fn iota_inside_an_expression_is_replaced_by_the_index() {
     let values = ValueDecl::parse("const (\n\tA = 1 << iota\n\tB\n)");
-    assert_eq!(values[0].value, "1 << 0");
-    assert_eq!(values[1].value, "1 << 1");
+    assert_eq!(values[0].value, "1");
+    assert_eq!(values[1].value, "2");
     let named = ValueDecl::parse("const X = iotas + iota");
     assert_eq!(named[0].value, "iotas + 0");
 }
@@ -265,4 +265,18 @@ fn a_func_type_loses_its_parameter_and_result_names() {
     assert_eq!(bare("[]func(a int)"), "[]func(int)");
     assert_eq!(bare("myfunc(a int)"), "myfunc(a int)");
     assert_eq!(bare("int"), "int");
+}
+
+/// A constant that is an integer expression has the value the compiler computes, so writing
+/// `2 * 3` as `6` is the same constant, and a different value is still a different one.
+#[test]
+fn an_integer_expression_is_read_as_its_value() {
+    let value = |text: &str| ValueDecl::parse(text).remove(0).value;
+    assert_eq!(value("const Six = 2 * 3"), "6");
+    assert_eq!(value("const Six = 6"), "6");
+    assert_eq!(value("const Mask int = 0xff &^ 0xf"), "240");
+    assert_eq!(value("const Seven = 2*3 + 1"), "7");
+    assert_eq!(value("const S = \"a\" + \"b\""), "\"a\" + \"b\"");
+    assert_eq!(value("const D = time.Second * 2"), "time.Second * 2");
+    assert_eq!(value("var V = 2 * 3"), "2 * 3");
 }

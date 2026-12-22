@@ -20,7 +20,8 @@ use crate::ir::taxonomy::Code;
 ///
 /// Exceptions: a symbol that is still declared under the same name is not removed, whatever its
 /// kind, a non-public symbol is never reported, and a member of a type that is now an alias is not
-/// reported when the type it aliases declares a member of the same name.
+/// reported when the type it aliases declares a member of the same name, and neither is a method of
+/// an interface that has the method now through an interface it embeds.
 pub struct ObjectDeclarationRemoved;
 
 impl Compare for ObjectDeclarationRemoved {
@@ -38,9 +39,25 @@ impl Compare for ObjectDeclarationRemoved {
             .public_symbols()
             .filter(|symbol| !change.new().declares(symbol.qualified()))
             .filter(|symbol| !carried_by_alias(change, symbol))
+            .filter(|symbol| !carried_by_embedding(change, symbol))
             .map(|symbol| Hit::about(symbol, String::new()))
             .collect()
     }
+}
+
+/// Whether the symbol is a method of an interface that still has it, now through an interface it
+/// embeds. Writing `Read()` and `Close()` out or embedding the interfaces that have them gives the
+/// interface the same methods, so nothing that used the method stops working.
+pub(crate) fn carried_by_embedding(change: &Change, symbol: &Symbol) -> bool {
+    let Some(parent) = symbol.parent().and_then(|name| change.new().get(name)) else {
+        return false;
+    };
+    symbol.source_kind() == "method"
+        && parent.is_interface()
+        && change
+            .new()
+            .interface_methods(parent.qualified())
+            .contains(symbol.name())
 }
 
 /// Whether the symbol is a member of a type that is now an alias of a type that declares the same

@@ -1,7 +1,8 @@
 //! The PARAMETER_TYPE_CHANGED rule: a parameter of a public Go function or method changed type.
 
+use super::type_params;
 use crate::ir::rule::{Category, Severity};
-use crate::ir::rules::core::change::Change;
+use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::param::Param;
@@ -24,8 +25,9 @@ use crate::ir::taxonomy::Code;
 ///
 /// It breaks users because callers pass values of the old type, which no longer compile.
 ///
-/// Exceptions: a parameter whose type and passing are unchanged is not reported, and a symbol that
-/// is not a function or method is ignored.
+/// Exceptions: a parameter whose type and passing are unchanged is not reported, a type that
+/// differs only in the names of the type parameters is the same type, and a symbol that is not a
+/// function or method is ignored.
 pub struct ParameterTypeChanged;
 
 impl Compare for ParameterTypeChanged {
@@ -49,7 +51,7 @@ impl Compare for ParameterTypeChanged {
                     .filter_map(move |param| {
                         pair.new
                             .parameter_at(param.position())
-                            .and_then(|counterpart| Self::changed(pair.new, param, counterpart))
+                            .and_then(|counterpart| Self::changed(change, pair, param, counterpart))
                     })
                     .collect::<Vec<_>>()
             })
@@ -60,8 +62,18 @@ impl Compare for ParameterTypeChanged {
 impl ParameterTypeChanged {
     /// The hit for the change from `param` to its counterpart in `symbol`: the type change when the
     /// written type differs, otherwise the change of passing (positional to variadic and back).
-    fn changed(symbol: &Symbol, param: &Param, counterpart: &Param) -> Option<Hit> {
-        if param.type_differs_from(counterpart) {
+    fn changed(
+        change: &Change,
+        pair: SymbolPair<'_>,
+        param: &Param,
+        counterpart: &Param,
+    ) -> Option<Hit> {
+        let symbol: &Symbol = pair.new;
+        let renamed = type_params::same(
+            (change.old(), pair.old, param.written_type()),
+            (change.new(), pair.new, counterpart.written_type()),
+        );
+        if param.type_differs_from(counterpart) && !renamed {
             Some(
                 Hit::about(symbol, param.change_detail(counterpart))
                     .code(Code::ParameterTypeChanged)
