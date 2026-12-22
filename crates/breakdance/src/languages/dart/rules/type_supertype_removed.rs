@@ -10,7 +10,8 @@ use crate::ir::rules::core::change::SymbolPair;
 /// `Base` stops compiling. Adding a supertype is not reported, because it cannot break a caller.
 /// The type an extension is on, or a mixin is constrained to, is read the same way: `extension
 /// NumTools on num` becomes `on int`, and code that calls its members on a `double` stops
-/// compiling. An `on` type that is replaced by one it is a subtype of is not reported.
+/// compiling. An `on` type that is replaced by one it is a subtype of is not reported, and neither is
+/// a constraint a mixin drops, since every class that applied the mixin still can.
 pub struct TypeSupertypeRemoved;
 
 impl TypeSupertypeRemoved {
@@ -49,7 +50,7 @@ impl Compare for TypeSupertypeRemoved {
                 .iter()
                 .filter(|(relation, text)| {
                     !(relation.as_str() == "on"
-                        && DartChange::on_kept(pair, text, dart.hierarchy()))
+                        && DartChange::on_relaxed(pair, text, dart.hierarchy()))
                 })
                 .map(|(_, text)| text)
                 .filter(|text| !kept(text))

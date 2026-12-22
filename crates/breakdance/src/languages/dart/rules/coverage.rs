@@ -200,15 +200,14 @@ impl Dart {
             && kept
     }
 
-    /// Whether the extension or mixin that was on a type is now on a type that old one is a
-    /// subtype of, as the named supertype rule judges it: everything the old type could be used
-    /// with is still accepted.
+    /// Whether the extension or mixin that was on a type still accepts everything it accepted, as
+    /// the named supertype rule judges it.
     fn on_widened(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
         let Some(old) = field.before().strip_prefix("on ") else {
             return false;
         };
         let dart = DartChange::of(change);
-        DartChange::on_kept(pair, old, dart.hierarchy())
+        DartChange::on_relaxed(pair, old, dart.hierarchy())
     }
 
     /// Whether the symbol is a field, a property or a getter, the attribute shapes whose written
@@ -248,6 +247,7 @@ impl Coverage for Dart {
             .into_iter()
             .filter(|symbol| !Self::still_inherited(symbol))
             .filter(|symbol| !DartChange::provided_by_supertype(change, symbol))
+            .filter(|symbol| !DartChange::sealed_away(change, symbol))
             .collect()
     }
 

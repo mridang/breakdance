@@ -55,7 +55,7 @@ OBJECT_DECLARATION_REMOVED on purpose (see `src/languages/java/rules/mod.rs`): i
 These ids stay in their language file because no other language has the construct, or because the
 concept does not map cleanly.
 
-- Dart: FIELD_KIND_CHANGED (field and getter are one Dart concept only), NAMED_PARAMETER_RENAMED (named arguments bind by name; Ruby keyword parameters have the rule under the same id), ABSTRACT_CLASS_MEMBER_ADDED (review, a member added to an abstract class that can be extended as well as implemented; dartdoc lists abstract and concrete members the same way), MIXIN_CONSTRAINT_ADDED (a mixin gains an `on` constraint, which no other language's mixin has), ENUM_CONSTANT_ARGUMENTS_CHANGED (the constructor call of an enum value, read from its page), INTERNAL_MARKED (review, `@internal` or `@visibleForTesting`), USE_RESULT_ADDED (review, `@useResult`).
+- Dart: FIELD_KIND_CHANGED (field and getter are one Dart concept only), NAMED_PARAMETER_RENAMED (named arguments bind by name; Ruby keyword parameters have the rule under the same id), ABSTRACT_CLASS_MEMBER_ADDED (review, a member added to an abstract class that can be extended as well as implemented; dartdoc lists abstract and concrete members the same way), MIXIN_CONSTRAINT_ADDED (a mixin gains an `on` constraint, which no other language's mixin has; dropping one is not reported, since every class that applied the mixin still can), ENUM_CONSTANT_ARGUMENTS_CHANGED (the constructor call of an enum value, read from its page), INTERNAL_MARKED (review, `@internal` or `@visibleForTesting`), USE_RESULT_ADDED (review, `@useResult`).
 - .NET: OBJECT_PROTECTED_REMOVED (protected-family removal), MEMBER_VIRTUAL_REMOVED, GENERIC_CONSTRAINT_ADDED, GENERIC_PARAMETERS_CHANGED, TYPE_SUPERTYPE_CHANGED (kept with the member rules).
 - Go: INTERFACE_TYPE_SET_NARROWED (a constraint interface lost a term) and TYPE_DEFINITION_BECAME_ALIAS (review) have no counterpart in other languages. CONSTANT_VALUE_CHANGED is shared by concept but kept in Go's file. Go's interface rule expands an interface's methods through the interfaces it embeds. A function that becomes a variable is a kind change, even when the variable holds a function of the same signature. STRUCT_TAG_NAME_CHANGED covers the `json` and `yaml` names that struct tags give a field, which only Go's tags carry in this IR.
 - Java: CLASS_VISIBILITY_NARROWED, CLASS_KIND_CHANGED, METHOD_FINAL_ADDED, SUPERCLASS_FIELD_REMOVED, SUPERCLASS_METHOD_REMOVED, FIELD_STATIC_AND_OVERRIDES_STATIC (inheritance-based member rules; Java opts out of OBJECT_DECLARATION_REMOVED). ANNOTATION_ELEMENT_ADDED (a required element, one with no default, added to a public annotation type; annotation types exist only in Java). ANNOTATION_ELEMENT_DEFAULT_REMOVED (an annotation element that loses its default, so uses that left it out stop compiling).
@@ -78,6 +78,8 @@ reported, and a consequence is left out only where that row is certain to exist.
 - A renamed keyword parameter is one rename, not a removed and an added parameter. Dart and Ruby
   share the definition (`SymbolPair::renamed_keywords`): the old name is gone and a name the callable
   did not have sits at the same position.
+- A generative constructor of a Dart class that becomes `sealed` is told by the `sealed` row, since
+  outside code can no longer call it. A factory stays callable, so removing one is still reported.
 
 ## Gaps left
 
