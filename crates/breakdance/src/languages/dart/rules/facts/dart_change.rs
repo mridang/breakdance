@@ -50,6 +50,41 @@ impl<'a> DartChange<'a> {
                 .is_none_or(|parent| Self::is_public(side, parent))
     }
 
+    /// Whether a member the old snapshot had on a class is still provided to it in the new
+    /// snapshot by one of its supertypes, such as a mixin the class now applies. The new class
+    /// page lists such a member as inherited, so the new snapshot holds it on the supertype.
+    pub(crate) fn provided_by_supertype(change: &Change, member: &Symbol) -> bool {
+        let new = change.new();
+        let Some(owner) = change.old().parent_of(member) else {
+            return false;
+        };
+        let mut pending: Vec<String> = vec![owner.name().to_string()];
+        let mut seen: Vec<String> = Vec::new();
+        while let Some(name) = pending.pop() {
+            if seen.contains(&name) {
+                continue;
+            }
+            let classes = new.symbols().iter().filter(|s| s.name() == name);
+            for class in classes.filter(|s| new.parent_of(s).is_none()) {
+                let provides = new.symbols().iter().any(|s| {
+                    s.name() == member.name() && new.parent_of(s).is_some_and(|p| p.name() == name)
+                }) && name != owner.name();
+                if provides {
+                    return true;
+                }
+                pending.extend(
+                    class
+                        .shape()
+                        .supertypes()
+                        .iter()
+                        .map(|(_, text)| super::type_change::TypeText::simple_name(text)),
+                );
+            }
+            seen.push(name);
+        }
+        false
+    }
+
     /// The public symbols of the old snapshot, in qualified-name order.
     pub(crate) fn old_public(&self) -> Vec<&'a Symbol> {
         let old = self.old();
