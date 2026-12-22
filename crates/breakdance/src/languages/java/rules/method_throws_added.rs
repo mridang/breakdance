@@ -37,7 +37,7 @@ const SPEC: RuleSpec = RuleSpec {
     message: "{kind} {symbol} {detail}",
 };
 
-/// Catches a public method that declares a checked exception the old declaration did not.
+/// Catches a public method or constructor that declares a checked exception the old declaration did not.
 /// Example: `void write(File f)` becomes `void write(File f) throws IOException`.
 /// A caller that neither catches the exception nor declares it stops compiling, so it is breaking.
 /// Exceptions: an unchecked exception (a RuntimeException or an Error, or a type that extends one),
@@ -73,7 +73,10 @@ impl Rule for MethodThrowsAdded {
         let hits = change
             .public_pairs()
             .into_iter()
-            .filter(|pair| pair.old.is_kind(SymbolKind::Method))
+            .filter(|pair| {
+                pair.old
+                    .is_any(&[SymbolKind::Method, SymbolKind::Constructor])
+            })
             .flat_map(|pair| {
                 let name = pair.old.qualified();
                 let old = before.get(name).map_or(&[][..], Vec::as_slice);

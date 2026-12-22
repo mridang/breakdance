@@ -310,6 +310,31 @@ impl Object {
         }
     }
 
+    /// This object as a package lists it when it only re-exports it: its name and kind in the
+    /// package's own place, with nothing the defining module reports.
+    pub(super) fn reexported(self, place: Option<Place>) -> Self {
+        let item = match self.item {
+            Item::Class { .. } => Item::Class { bases: vec![] },
+            Item::Function { .. } => Item::Function {
+                parameters: vec![],
+                returns: None,
+            },
+            Item::Attribute { .. } => Item::Attribute {
+                annotation: None,
+                value: None,
+            },
+            Item::Module => Item::Module,
+        };
+        Object {
+            name: self.name,
+            labels: vec![],
+            docs: None,
+            item,
+            members: BTreeMap::new(),
+            place,
+        }
+    }
+
     /// Whether the object carries `label`.
     pub(super) fn has_label(&self, label: &str) -> bool {
         self.labels.iter().any(|l| l == label)

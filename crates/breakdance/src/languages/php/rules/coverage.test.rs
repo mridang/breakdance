@@ -42,12 +42,13 @@ fn safe(field: Field, before: &str, after: &str, old: &Symbol, new: &Symbol) -> 
 }
 
 #[test]
-fn a_removed_trailing_parameter_is_safe() {
+fn a_removed_trailing_optional_parameter_is_safe() {
+    let optional = param(1, "options", "array").with_passing(true, "positional".into(), None);
     let old = symbol(
         "C::run()",
         SymbolKind::Method,
         None,
-        vec![param(0, "one", "int"), param(1, "options", "array")],
+        vec![param(0, "one", "int"), optional],
     );
     let new = symbol(
         "C::run()",
@@ -56,6 +57,23 @@ fn a_removed_trailing_parameter_is_safe() {
         vec![param(0, "one", "int")],
     );
     assert!(safe(Field::ParamRemoved(1), "options", "", &old, &new));
+}
+
+#[test]
+fn a_removed_trailing_required_parameter_is_not_safe() {
+    let old = symbol(
+        "C::run()",
+        SymbolKind::Method,
+        None,
+        vec![param(0, "one", "int"), param(1, "two", "int")],
+    );
+    let new = symbol(
+        "C::run()",
+        SymbolKind::Method,
+        None,
+        vec![param(0, "one", "int")],
+    );
+    assert!(!safe(Field::ParamRemoved(1), "two", "", &old, &new));
 }
 
 #[test]

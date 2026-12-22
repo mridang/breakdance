@@ -26,3 +26,40 @@ fn class_removed_base_reports_a_dropped_extends() {
         "The class Child no longer extends or implements Base. Code that uses it that way fails."
     );
 }
+
+fn store(relation: Option<&str>) -> breakdance::model::Symbol {
+    let mut s = class("Store");
+    s.supertypes = relation
+        .map(|relation| Supertype {
+            relation: relation.into(),
+            ty: TypeRef::text("Labelled"),
+        })
+        .into_iter()
+        .collect();
+    s
+}
+
+#[test]
+fn a_class_that_stops_implementing_an_interface_is_for_review() {
+    let old = snapshot(vec![store(Some("implements"))]);
+    let new = snapshot(vec![store(None)]);
+    let findings = run(&ClassImplementsRemoved, &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].rule, "TYPE_IMPLEMENTS_REMOVED");
+    assert_eq!(findings[0].severity, breakdance::ir::rule::Severity::Review);
+    assert_eq!(findings[0].facts.before.as_deref(), Some("Labelled"));
+    assert_eq!(
+        findings[0].message,
+        "The class Store no longer extends or implements Labelled. Review code that uses it that way, since it may no longer compile."
+    );
+}
+
+#[test]
+fn a_class_that_keeps_its_interface_or_drops_a_base_is_not_an_implements_change() {
+    let kept = snapshot(vec![store(Some("implements"))]);
+    assert!(run(&ClassImplementsRemoved, &kept, &kept).is_empty());
+    let old = snapshot(vec![store(Some("extends"))]);
+    let new = snapshot(vec![store(None)]);
+    assert!(run(&ClassImplementsRemoved, &old, &new).is_empty());
+    assert_eq!(run(&TypeSupertypeRemoved, &old, &new).len(), 1);
+}

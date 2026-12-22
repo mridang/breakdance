@@ -5,7 +5,7 @@ pub(crate) mod coverage;
 mod interface_method_added;
 mod interface_type_set_narrowed;
 mod member_type_changed;
-mod object_declaration_removed;
+pub(crate) mod object_declaration_removed;
 mod object_kind_changed;
 mod parameter_declaration_removed;
 mod parameter_required_added;

@@ -130,6 +130,19 @@ fn a_type_parameter_that_becomes_a_const_breaks() {
     assert!(breaks(&["T"], &["const T: usize"]));
 }
 
+/// A const parameter that changes its type at the same position breaks uses that write a value of
+/// the old type.
+#[test]
+fn a_const_parameter_that_changes_its_type_breaks() {
+    assert!(breaks(&["const N: usize"], &["const N: u8"]));
+}
+
+/// A const parameter that keeps its type, even under another name, is safe.
+#[test]
+fn a_const_parameter_that_keeps_its_type_is_safe() {
+    assert!(!breaks(&["const N: usize"], &["const M: usize"]));
+}
+
 /// Lifetimes are left to TYPE_LIFETIME_PARAMS_CHANGED, so adding one here changes nothing.
 #[test]
 fn a_lifetime_is_not_read_here() {
@@ -140,5 +153,5 @@ fn a_lifetime_is_not_read_here() {
 #[test]
 fn the_written_form_lists_each_parameter() {
     let generics = Generics::of(&trait_with(&["const N: usize", "T"]));
-    assert_eq!(generics.written(), "const N, T");
+    assert_eq!(generics.written(), "const N: usize, T");
 }

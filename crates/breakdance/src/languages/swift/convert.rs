@@ -1,5 +1,5 @@
 //! Builds the Swift snapshot from the pages. The first page of each key is kept, and each symbol
-//! page gives one symbol under its dotted path: its kind, modifiers and generic parameters from
+//! page gives one symbol under its dotted path: its kind, modifiers (the attributes a caller sees included) and generic parameters from
 //! its declaration, a callable's signature, a property's type, its parent page, its requirement
 //! badge, its supertypes and its location, which a member without a source link takes from its
 //! container's file. The relationships a page starts are kept as symbol-graph records,
@@ -27,6 +27,9 @@ pub(crate) struct Conversion<'a> {
     urls: BTreeMap<&'a str, String>,
     /// The modules of every module page and of every symbol page kept, in name order.
     modules: BTreeSet<String>,
+    /// The keys of the protocol requirements that a second page documents under the same name: the
+    /// default implementation that a protocol extension gives them.
+    defaulted: BTreeSet<String>,
     /// The generator that read the pages.
     generator: Generator,
 }
@@ -51,7 +54,18 @@ impl<'a> Conversion<'a> {
             .iter()
             .filter(|p| p.is_module())
             .chain(symbols.copied());
+        let mut by_key: BTreeMap<String, (BTreeSet<&str>, bool)> = BTreeMap::new();
+        for page in pages.iter().filter(|p| !p.is_module()) {
+            let (urls, required) = by_key.entry(page.key()).or_default();
+            urls.insert(page.url());
+            *required |= page.requirement() == Some("requirementOf");
+        }
+        let defaulted = by_key
+            .into_iter()
+            .filter(|(_, (urls, required))| *required && urls.len() > 1)
+            .map(|(key, _)| key);
         Self {
+            defaulted: defaulted.collect(),
             urls: pages.iter().rev().map(|p| (p.url(), p.key())).collect(),
             modules: modules.map(|p| p.module().to_string()).collect(),
             pages: kept,
@@ -143,6 +157,7 @@ impl<'a> Conversion<'a> {
         let requirement = self.requirement(page);
         let modifiers: Vec<String> = (decl.modifiers().into_iter())
             .chain(callable.iter().flat_map(Callable::modifiers))
+            .chain(decl.leading_attributes())
             .collect();
         let modifiers = (modifiers.iter().enumerate())
             .filter(|(at, m)| !modifiers[..*at].contains(m))
@@ -187,7 +202,8 @@ impl<'a> Conversion<'a> {
         self.ext(page, callable.as_ref(), requirement).apply(symbol)
     }
 
-    /// The ext entries of a page's symbol: a callable's labels and failable mark, the constraints,
+    /// The ext entries of a page's symbol: a callable's labels, failable mark and thrown type, a
+    /// property's lack of a setter, the constraints,
     /// `where` clause and availability, the symbol and relationship records, the page key, the
     /// kind and declaration as written, and the container of a member whose parent is missing.
     fn ext(&self, page: &DocPage, callable: Option<&Callable>, requirement: Option<&str>) -> Ext {
@@ -200,6 +216,8 @@ impl<'a> Conversion<'a> {
         let failable = callable
             .and(decl.failable())
             .filter(|_| kind == "swift.init");
+        let bounds = decl.associated_bounds();
+        let is_property = matches!(kind, "swift.property" | "swift.type.property" | "swift.var");
         let id = page.id();
         let container = (self.parent(page).is_none() && page.path().len() > 1)
             .then(|| id.rsplit_once('.').map_or("", |(c, _)| c));
@@ -213,6 +231,7 @@ impl<'a> Conversion<'a> {
         });
         ext.opt_value("param_labels", labels.map(Value::Array))
             .text_opt("failable", failable.map(String::from))
+            .text_opt("throws", callable.and_then(Callable::thrown_type))
             .text_opt("where", decl.where_clause())
             .value("swift_symbol", page.record())
             .text("html_key", page.key())
@@ -221,11 +240,21 @@ impl<'a> Conversion<'a> {
             .text("declaration", collapse_whitespace(decl.text()))
             .text_opt("container", container)
             .text_opt("protocol_requirement", requirement)
+            .flag("get_only", is_property && decl.is_get_only())
             .flag(
                 "discardable_result",
                 decl.annotations().iter().any(|a| a == "@discardableResult"),
             )
             .flag("synthesized", page.synthesized())
+            .flag(
+                "has_default",
+                self.defaulted.contains(&page.key()) || decl.has_associated_default(),
+            )
+            .when(
+                kind == "swift.associatedtype" && !bounds.is_empty(),
+                "bounds",
+                json!(bounds),
+            )
     }
 
     /// The model kind of a page. A function outside any type is a function and a method inside

@@ -8,7 +8,10 @@ use super::prelude::*;
 ///
 /// Breaks users who assign values of the old type, which now fail at runtime.
 ///
-/// Exceptions: none.
+/// Exceptions: a property without a type on either side is not reported, since the page shows an
+/// untyped property as `mixed` and cannot tell a removed type from a docblock that was dropped. The
+/// page shows a docblock `@var` type like a native one, so a change of the documented type is
+/// reported too.
 pub struct PropertyTypeChanged;
 
 impl Compare for PropertyTypeChanged {
@@ -22,7 +25,7 @@ impl Compare for PropertyTypeChanged {
 
     fn hits(change: &Change) -> Vec<Hit> {
         PhpChange::of(change).attribute_hits(SymbolKind::Property, |_, (old, _), (new, _)| {
-            (!old.eq_ignore_ascii_case(new)).then(|| {
+            (!old.is_empty() && !new.is_empty() && !old.eq_ignore_ascii_case(new)).then(|| {
                 Graded::new(format!(
                     "{} -> {}",
                     PhpChange::label(old),

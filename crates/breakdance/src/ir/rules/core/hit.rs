@@ -242,6 +242,13 @@ impl Hit {
         }
     }
 
+    /// The same hit naming its changed thing `name`, for a symbol whose own name leaves out what
+    /// tells it apart, such as the parameter list of one overload.
+    pub(crate) fn called(mut self, name: impl Into<String>) -> Hit {
+        self.given.name = name.into();
+        self
+    }
+
     /// The same hit with the kind word that fills `{kind}` replaced.
     pub(crate) fn with_kind(self, kind: String) -> Hit {
         Hit { kind, ..self }
@@ -262,6 +269,17 @@ impl Hit {
             .is_some_and(|owner| change.is_namespace(owner))
         {
             self.given.owner = None;
+        }
+        if self.given.language == "dart" {
+            // A Dart symbol id reads `package:name/file.dart#Owner.member`; a sentence names the owner.
+            self.given.owner = self
+                .given
+                .owner
+                .take()
+                .map(|owner| match owner.rsplit_once('#') {
+                    Some((_, name)) => name.to_string(),
+                    None => owner,
+                });
         }
         if self.pinned && self.file.is_some() {
             return self.pinned_within(change);

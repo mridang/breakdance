@@ -9,8 +9,13 @@ use crate::ir::rules::core::side::Side;
 use crate::ir::rules::core::symbol::Symbol;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-/// A public symbol with the given qualified name and modifier words.
+/// A public class with the given qualified name and modifier words.
 fn shaped(qualified: &str, modifiers: &[&str]) -> Symbol {
+    shaped_as(qualified, "Class", modifiers)
+}
+
+/// A public symbol of `kind` with the given qualified name and modifier words.
+fn shaped_as(qualified: &str, kind: &str, modifiers: &[&str]) -> Symbol {
     let row = SymbolRow {
         id: 1,
         qualified: qualified.into(),
@@ -19,8 +24,8 @@ fn shaped(qualified: &str, modifiers: &[&str]) -> Symbol {
             .next()
             .unwrap_or(qualified)
             .into(),
-        kind: None,
-        source_kind: "class".into(),
+        kind: Some(kind.into()),
+        source_kind: kind.to_lowercase(),
         visibility: Some("public".into()),
         internal: false,
         deprecated: false,
@@ -60,10 +65,17 @@ fn judged(old: Vec<Symbol>, new: Vec<Symbol>, name: &str, field: Field) -> bool 
 }
 
 #[test]
-fn a_public_class_that_becomes_final_is_safe_when_it_was_not_open() {
+fn a_public_class_that_becomes_final_is_breaking_even_when_it_was_not_open() {
     let old = vec![shaped("m.Base", &[])];
     let new = vec![shaped("m.Base", &["final"])];
-    assert!(judged(old, new, "m.Base", Field::ModifierAdded));
+    assert!(!judged(old, new, "m.Base", Field::ModifierAdded));
+}
+
+#[test]
+fn a_public_method_that_becomes_final_is_safe_when_it_was_not_open() {
+    let old = vec![shaped_as("m.Base.run()", "Method", &[])];
+    let new = vec![shaped_as("m.Base.run()", "Method", &["final"])];
+    assert!(judged(old, new, "m.Base.run()", Field::ModifierAdded));
 }
 
 #[test]

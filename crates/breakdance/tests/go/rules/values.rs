@@ -181,3 +181,87 @@ fn a_constraint_interface_that_loses_a_term_is_flagged() {
     let widened = html_findings(&[&page("~int")], &[&page("~int | ~string")]);
     assert!(widened.is_empty(), "{widened:?}");
 }
+
+/// The page of `example.com/apidiff_var` with the package variable `Limit` set to `value`.
+fn limit_page(value: &str) -> String {
+    package_page(
+        "example.com/apidiff_var",
+        &format!(
+            r##"<section class="Documentation-variables"><div class="Documentation-declaration"><pre><span id="Limit" data-kind="variable">var Limit = {value}</span></pre></div></section>"##
+        ),
+    )
+}
+
+/// Only the initial value of a variable changed: no caller's code stops compiling, and the Go 1
+/// promise does not cover what a variable holds, so nothing is reported.
+#[test]
+fn a_variable_whose_initial_value_changes_is_not_flagged() {
+    let findings = html_findings(&[&limit_page("1")], &[&limit_page("2")]);
+    assert!(findings.is_empty(), "{findings:?}");
+}
+
+/// The page of `example.com/apidiff_wide` with a generic function whose type parameter has the
+/// given constraint.
+fn widen_page(constraint: &str) -> String {
+    package_page(
+        "example.com/apidiff_wide",
+        &format!(
+            r##"<h3 id="Widen" data-kind="function"><span>func Widen</span></h3>
+<div class="Documentation-declaration"><pre>func Widen[T {constraint}](v T) T</pre></div>"##
+        ),
+    )
+}
+
+/// A type set that only gains terms admits every type the old one did, so it is compatible. One
+/// that loses a term is still reported.
+#[test]
+fn a_type_set_that_gains_a_term_is_not_flagged_and_one_that_loses_a_term_is() {
+    let wider = html_findings(&[&widen_page("~int")], &[&widen_page("~int | ~string")]);
+    assert!(wider.is_empty(), "{wider:?}");
+    let narrower = html_findings(&[&widen_page("~int | ~string")], &[&widen_page("~int")]);
+    assert!(
+        narrower.iter().any(|f| f.rule == "API_CHANGED"),
+        "{narrower:?}"
+    );
+}
+
+/// The pages of a type `Moved` of `example.com/apidiff_moved` with a field and a method. When
+/// `moved` is set the type lives in `newhome`, and `Moved` is an alias of it that keeps the field
+/// and the method reachable.
+fn moved_pages(moved: bool) -> Vec<String> {
+    let body = r##"<div class="Documentation-type">
+<h4 id="Moved" data-kind="type"><span>type Moved</span></h4>
+<div class="Documentation-declaration"><pre>type Moved struct {
+<span id="Moved.Name" data-kind="field">	Name <a href="/builtin#string">string</a>
+</span>}</pre></div>
+<div class="Documentation-typeMethod">
+<h4 id="Moved.Hello" data-kind="method"><span>func (m Moved) Hello</span></h4>
+<div class="Documentation-declaration"><pre>func (m <a href="#Moved">Moved</a>) Hello()</pre></div>
+</div>
+</div>"##;
+    match moved {
+        false => vec![package_page("example.com/apidiff_moved", body)],
+        true => vec![
+            package_page(
+                "example.com/apidiff_moved",
+                r##"<div class="Documentation-type">
+<h4 id="Moved" data-kind="type"><span>type Moved</span></h4>
+<div class="Documentation-declaration"><pre>type Moved = <a href="/example.com/apidiff_moved/newhome#Moved">newhome.Moved</a></pre></div>
+</div>"##,
+            ),
+            package_page("example.com/apidiff_moved/newhome", body),
+        ],
+    }
+}
+
+/// A type moved to another package, with an alias left behind in the old one, keeps every use of
+/// the old name compiling, so neither the change of kind nor the members are reported.
+#[test]
+fn a_type_moved_behind_an_alias_is_not_flagged() {
+    let old = moved_pages(false);
+    let new = moved_pages(true);
+    let old: Vec<&str> = old.iter().map(String::as_str).collect();
+    let new: Vec<&str> = new.iter().map(String::as_str).collect();
+    let findings = html_findings(&old, &new);
+    assert!(findings.is_empty(), "{findings:?}");
+}

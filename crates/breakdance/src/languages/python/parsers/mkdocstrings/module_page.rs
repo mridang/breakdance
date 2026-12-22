@@ -105,19 +105,35 @@ impl ModulePages<'_> {
         defined
     }
 
-    /// The module with each member removed whose source block names another file that defines a
+    /// The module with each member that its source block places in another file, which defines a
     /// member of the same name, as `from pkg.models import *` makes a page show a class that
-    /// `pkg.models` also shows. The file that defines it reports it.
+    /// `pkg.models` also shows. The file that defines it reports its members, so the member is
+    /// removed. A package's `__init__.py` re-exports on purpose, and dropping a name from it breaks
+    /// `from pkg import name`, so a package keeps the member as a bare name: its kind, with no
+    /// members, signature or docstring, which the defining file reports.
     fn without_imports(module: &mut Object, defined: &BTreeMap<String, Vec<String>>) {
         let own = module.place.as_ref().map(|place| place.location().file);
-        module.members.retain(|_, member| {
-            let file = member.place.as_ref().map(|place| place.location().file);
-            let elsewhere = file.is_some() && file != own;
-            let known = file.and_then(|file| defined.get(&file));
-            let same = member.name.as_str();
-            let imported = elsewhere && known.is_some_and(|names| names.iter().any(|n| n == same));
-            !imported || matches!(member.item, Item::Module)
-        });
+        let package = own
+            .as_deref()
+            .is_some_and(|file| file.ends_with("__init__.py"));
+        let place = module.place.clone();
+        let members = std::mem::take(&mut module.members);
+        module.members = members
+            .into_iter()
+            .filter_map(|(name, member)| {
+                let file = member.place.as_ref().map(|place| place.location().file);
+                let elsewhere = file.is_some() && file != own;
+                let known = file.and_then(|file| defined.get(&file));
+                let imported = elsewhere
+                    && known.is_some_and(|names| names.contains(&member.name))
+                    && !matches!(member.item, Item::Module);
+                match (imported, package) {
+                    (false, _) => Some((name, member)),
+                    (true, true) => Some((name, member.reexported(place.clone()))),
+                    (true, false) => None,
+                }
+            })
+            .collect();
         module
             .members
             .values_mut()

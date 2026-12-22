@@ -56,6 +56,23 @@ fn thrown_types_are_read() {
 }
 
 #[test]
+/// The thrown type is read for `throws`, and a `rethrows` callable has none of its own.
+fn the_thrown_type_is_none_for_rethrows() {
+    let types = Types::new(&[]);
+    assert_eq!(
+        Callable::tail("throws", &types).thrown_type(),
+        Some("any Error")
+    );
+    assert_eq!(Callable::tail("throws(E)", &types).thrown_type(), Some("E"));
+    assert_eq!(
+        Callable::tail("async throws -> Int", &types).thrown_type(),
+        Some("any Error")
+    );
+    assert_eq!(Callable::tail("rethrows", &types).thrown_type(), None);
+    assert_eq!(Callable::tail("async", &types).thrown_type(), None);
+}
+
+#[test]
 /// An escaping function type is a block parameter, and an unnamed parameter takes its position.
 fn closures_are_blocks_and_unnamed_parameters_take_a_position() {
     let types = Types::new(&[]);
@@ -150,4 +167,72 @@ fn raw_values_and_failable_marks_follow_the_introducer() {
     assert_eq!(case.raw_value().as_deref(), Some("1"));
     let init = decl("swift.init", &[("keyword", "init"), ("text", "?(x: Int)")]);
     assert_eq!(init.failable(), Some('?'));
+}
+
+#[test]
+/// A property is get-only when its accessor block has a getter and no setter.
+fn a_get_only_property_writes_a_getter_and_no_setter() {
+    let property = |tail: &[(&'static str, &'static str)]| {
+        let head = [
+            ("keyword", "var"),
+            ("text", " "),
+            ("identifier", "n"),
+            ("text", ": Int"),
+        ];
+        decl("swift.property", &[&head[..], tail].concat())
+    };
+    assert!(property(&[("text", " { get }")]).is_get_only());
+    assert!(property(&[("text", " { get async throws }")]).is_get_only());
+    assert!(!property(&[("text", " { get set }")]).is_get_only());
+    assert!(!property(&[("text", " { get nonmutating set }")]).is_get_only());
+    assert!(!property(&[]).is_get_only());
+}
+
+#[test]
+/// The attributes before the introducer that a caller sees are kept; compiler hints, underscored
+/// attributes and the attributes of a parameter are not.
+fn leading_attributes_leave_out_compiler_hints() {
+    let d = decl(
+        "swift.method",
+        &[
+            ("attribute", "@MainActor"),
+            ("text", "\n"),
+            ("attribute", "@available"),
+            ("text", "(iOS 15, *)\n"),
+            ("attribute", "@_spi"),
+            ("text", "(X)\n"),
+            ("attribute", "@MainActor"),
+            ("keyword", "func"),
+            ("text", " "),
+            ("identifier", "f"),
+            ("text", "(_ g: "),
+            ("attribute", "@escaping "),
+            ("text", "() -> Void)"),
+        ],
+    );
+    assert_eq!(d.leading_attributes(), ["@MainActor"]);
+}
+
+#[test]
+/// An associated type's bounds are the comma-separated list after its `:`, and a default is not one.
+fn an_associated_type_reads_its_bounds_and_default() {
+    let item = |tail: &[(&'static str, &'static str)]| {
+        let head = [
+            ("keyword", "associatedtype"),
+            ("text", " "),
+            ("identifier", "Item"),
+        ];
+        decl("swift.associatedtype", &[&head[..], tail].concat())
+    };
+    assert!(item(&[]).associated_bounds().is_empty());
+    assert_eq!(
+        item(&[("text", " : Hashable")]).associated_bounds(),
+        ["Hashable"]
+    );
+    assert_eq!(
+        item(&[("text", " : Hashable, Codable = Int where Self : P")]).associated_bounds(),
+        ["Hashable", "Codable"]
+    );
+    assert!(!item(&[("text", " : Hashable")]).has_associated_default());
+    assert!(item(&[("text", " = Int")]).has_associated_default());
 }

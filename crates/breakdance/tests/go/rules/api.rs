@@ -24,7 +24,7 @@ fn the_rules_are_the_apidiff_breakages_in_order() {
             "INTERFACE_METHOD_ADDED",
             "INTERFACE_TYPE_SET_NARROWED",
             "TYPE_DEFINITION_BECAME_ALIAS",
-            "STRUCT_FIELD_ADDED",
+            "STRUCT_UNKEYED_FIELD_ADDED",
             "STRUCT_NOT_COMPARABLE",
             "STRUCT_TAG_NAME_CHANGED",
             "PROMOTED_FIELD_AMBIGUOUS",
@@ -153,7 +153,8 @@ fn struct_page(fields: &str) -> String {
 }
 
 /// A struct whose fields are all exported gains an exported field, so a literal that lists the
-/// fields by position no longer compiles. It is breaking.
+/// fields by position no longer compiles. The Go 1 promise excludes unkeyed literals, so it is
+/// for review.
 #[test]
 fn an_exported_field_added_to_a_struct_of_exported_fields_is_flagged() {
     let old = struct_page(
@@ -165,8 +166,8 @@ fn an_exported_field_added_to_a_struct_of_exported_fields_is_flagged() {
     );
     let findings = html_findings(&[&old], &[&new]);
     assert!(
-        findings.iter().any(|f| f.rule == "STRUCT_FIELD_ADDED"
-            && f.severity == Severity::Breaking
+        findings.iter().any(|f| f.rule == "STRUCT_UNKEYED_FIELD_ADDED"
+            && f.severity == Severity::Review
             && f.message == "example.com/apidiff_struct.Item has a new field Score. Code that matches or builds every member fails."),
         "{findings:?}"
     );
@@ -190,7 +191,9 @@ fn an_exported_field_added_to_a_struct_that_cannot_be_built_by_position_is_not_f
     for (old, new) in [(&unexported, &unexported_new), (&empty, &empty_new)] {
         let findings = html_findings(&[old], &[new]);
         assert!(
-            findings.iter().all(|f| f.rule != "STRUCT_FIELD_ADDED"),
+            findings
+                .iter()
+                .all(|f| f.rule != "STRUCT_UNKEYED_FIELD_ADDED"),
             "{findings:?}"
         );
     }
@@ -372,7 +375,7 @@ fn an_added_exported_field_reports_the_struct_as_owner_and_the_field_as_member()
     let findings = html_findings(&[&old], &[&new]);
     let facts = &findings
         .iter()
-        .find(|f| f.rule == "STRUCT_FIELD_ADDED")
+        .find(|f| f.rule == "STRUCT_UNKEYED_FIELD_ADDED")
         .unwrap()
         .facts;
     assert_eq!(facts.code, Code::MemberAdded);
@@ -477,4 +480,51 @@ fn the_namespace_of_a_symbol_is_its_package_path() {
     let facts = &run("PARAMETER_DECLARATION_REMOVED", &old, &new)[0].facts;
     assert_eq!(facts.namespace.as_deref(), Some("example.com/lib"));
     assert_eq!(facts.package.as_deref(), Some("example.com/lib"));
+}
+
+/// The page of `example.com/apidiff_recv`: the interface `Maker` with `Make`, and the defined type
+/// `ErrCode` with `Error` on the given receiver, and `Make` when `make` is set.
+fn errcode_page(receiver: &str, make: bool) -> String {
+    let make = if make {
+        r##"<div class="Documentation-typeMethod">
+<h4 id="ErrCode.Make" data-kind="method"><span>func (e <a href="#ErrCode">ErrCode</a>) Make</span></h4>
+<div class="Documentation-declaration"><pre>func (e <a href="#ErrCode">ErrCode</a>) Make()</pre></div>
+</div>"##
+    } else {
+        ""
+    };
+    package_page(
+        "example.com/apidiff_recv",
+        &format!(
+            r##"<h3 id="Maker" data-kind="type"><span>type Maker</span></h3>
+<div class="Documentation-declaration"><pre>type Maker interface {{
+<span id="Maker.Make" data-kind="method">	Make()
+</span>}}</pre></div>
+<h3 id="ErrCode" data-kind="type"><span>type ErrCode</span></h3>
+<div class="Documentation-declaration"><pre>type ErrCode <a href="/builtin#int">int</a></pre></div>
+<div class="Documentation-typeMethod">
+<h4 id="ErrCode.Error" data-kind="method"><span>func ({receiver}) Error</span></h4>
+<div class="Documentation-declaration"><pre>func ({receiver}) Error() <a href="/builtin#string">string</a></pre></div>
+</div>{make}"##
+        ),
+    )
+}
+
+/// A defined type that stops implementing an interface is reported on the type, and its method that
+/// moves to a pointer receiver is still reported on the method, as it is for a struct.
+#[test]
+fn a_receiver_change_on_a_defined_type_is_reported_beside_its_lost_interface() {
+    let old = errcode_page("e <a href=\"#ErrCode\">ErrCode</a>", true);
+    let new = errcode_page("e *<a href=\"#ErrCode\">ErrCode</a>", false);
+    let findings = html_findings(&[&old], &[&new]);
+    let reported = |rule: &str, symbol: &str| {
+        findings
+            .iter()
+            .any(|f| f.rule == rule && f.symbol == format!("example.com/apidiff_recv.{symbol}"))
+    };
+    assert!(
+        reported("TYPE_INTERFACE_REMOVED", "ErrCode"),
+        "{findings:?}"
+    );
+    assert!(reported("API_CHANGED", "ErrCode.Error"), "{findings:?}");
 }

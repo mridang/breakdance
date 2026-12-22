@@ -19,15 +19,22 @@ impl Compare for ParameterKindChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
+        let word = |kind: &str| {
+            if kind == "keyword_only" {
+                "named"
+            } else {
+                "positional"
+            }
+        };
         DartChange::of(change).param_facts(|pair, o, n| {
             let same = o.position() == n.position() && o.name() == n.name();
             (same && o.kind() != n.kind()).then(|| {
                 Hit::about(
                     pair.new,
-                    format!("{}: {} -> {}", n.name(), o.kind(), n.kind()),
+                    format!("{}: {} -> {}", n.name(), word(o.kind()), word(n.kind())),
                 )
                 .parameter(n.name())
-                .change(o.kind(), n.kind())
+                .change(word(o.kind()), word(n.kind()))
             })
         })
     }

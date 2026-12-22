@@ -217,3 +217,19 @@ fn a_synthesized_page_is_recorded_as_inherited() {
     assert_eq!(flag(&inherited), Some(json!(true)));
     assert_eq!(flag(&declared), None);
 }
+
+#[test]
+/// A required member that a second page documents under the same name has a default
+/// implementation, and one that only one page documents does not.
+fn a_requirement_documented_twice_is_defaulted() {
+    let required = "<div class='requirement-metadata'><strong>Required</strong></div>";
+    let pages = [
+        page("m/p", "Protocol", &["M"], "P", ""),
+        page("m/p/f()", "Instance Method", &["M", "P"], "f()", required),
+        page("m/p/f()-4sa1l", "Instance Method", &["M", "P"], "f()", ""),
+        page("m/p/g()", "Instance Method", &["M", "P"], "g()", required),
+    ];
+    let conversion = Conversion::new(&pages, Generator::DoccHtml);
+    let defaulted: Vec<&str> = conversion.defaulted.iter().map(String::as_str).collect();
+    assert_eq!(defaulted, [pages[1].key()]);
+}

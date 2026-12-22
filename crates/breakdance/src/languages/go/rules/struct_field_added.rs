@@ -1,4 +1,4 @@
-//! The STRUCT_FIELD_ADDED rule: a public Go struct gained an exported field.
+//! The STRUCT_UNKEYED_FIELD_ADDED rule: a public Go struct gained an exported field.
 
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::change::Change;
@@ -7,7 +7,7 @@ use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::spec::RuleSpec;
 use crate::ir::taxonomy::Code;
 
-/// Breaking rule: a public struct gained an exported field, and it was built by position before.
+/// Review rule: a public struct gained an exported field, and it was built by position before.
 ///
 /// It catches each exported field the new struct declares and the old one did not. The struct is
 /// reported only when the old one had fields and all of them were exported, since then a literal
@@ -18,7 +18,9 @@ use crate::ir::taxonomy::Code;
 /// Example: `Item` had `Title` and gains `Score`. The rule reports `public example.com/lib.Item
 /// gained field Score`.
 ///
-/// It breaks users because `Item{"a"}` no longer has enough values to fill the struct.
+/// It is a review finding and not a breaking one: `Item{"a"}` no longer has enough values to fill
+/// the struct, but the Go 1 compatibility promise excludes unkeyed literals, and
+/// golang.org/x/exp/apidiff counts a added field as compatible.
 ///
 /// Exceptions: a keyed literal is not affected, so the rule does not report a struct with an
 /// unexported field, a struct with no fields, or a field that is not exported.
@@ -26,8 +28,8 @@ pub struct StructFieldAdded;
 
 impl Compare for StructFieldAdded {
     const SPEC: RuleSpec = RuleSpec {
-        id: "STRUCT_FIELD_ADDED",
-        severity: Severity::Breaking,
+        id: "STRUCT_UNKEYED_FIELD_ADDED",
+        severity: Severity::Review,
         category: Category::Added,
         codes: &[Code::MemberAdded],
         message: "public {symbol} gained field {detail}",
