@@ -1,5 +1,6 @@
 //! The RETURN_TYPE_CHANGED rule: a public Go function or method changed its result type.
 
+use super::function_value_type_changed::FunctionValueTypeChanged;
 use super::type_params;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::change::{Change, SymbolPair};
@@ -20,7 +21,9 @@ use crate::ir::taxonomy::Code;
 /// It breaks users because callers that store or compare the result no longer type-check.
 ///
 /// Exceptions: a return type that is unchanged is not reported, and neither is one that differs
-/// only in the names of the type parameters.
+/// only in the names of the type parameters or only in how the same type is written, nor a
+/// receive-only channel result that became bidirectional, which FUNCTION_VALUE_TYPE_CHANGED
+/// reviews.
 pub struct ReturnTypeChanged;
 
 impl ReturnTypeChanged {
@@ -51,10 +54,11 @@ impl Compare for ReturnTypeChanged {
                     .return_transition()
                     .filter(|(before, after)| {
                         *after == "(none)"
-                            || !type_params::same(
-                                (change.old(), pair.old, before),
-                                (change.new(), pair.new, after),
-                            )
+                            || !FunctionValueTypeChanged::result(change, pair, before, after)
+                                && !type_params::same(
+                                    (change.old(), pair.old, before),
+                                    (change.new(), pair.new, after),
+                                )
                     })
                     .or_else(|| Self::gained_result(pair))?;
                 Some(Hit::about(pair.new, format!("{before} -> {after}")).change(before, after))

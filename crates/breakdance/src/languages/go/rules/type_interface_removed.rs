@@ -29,7 +29,9 @@ use std::collections::BTreeSet;
 ///
 /// Exceptions: an interface with no recorded methods is satisfied by every type, so it is never
 /// lost, a type that still has every required method is not reported, and a type that never had
-/// the methods of the interface with the signatures it requires is not reported.
+/// the methods of the interface with the signatures it requires is not reported. A type that
+/// still has every method the interface required before is not reported either when the
+/// interface gained a method: that is INTERFACE_METHOD_ADDED, and the type did not change.
 pub struct TypeInterfaceRemoved;
 
 impl TypeInterfaceRemoved {
@@ -71,6 +73,14 @@ impl TypeInterfaceRemoved {
                 .find(|m| m.source_kind() == "method" && m.name() == wanted.name());
             found.is_none_or(|have| Self::same_signature(wanted, have))
         })
+    }
+
+    /// Whether the type still has every method the interface required in the old snapshot. An
+    /// interface that gained a method asks more of every type, but a type that kept what the
+    /// interface used to ask lost nothing: the added method is reported on the interface.
+    fn keeps_old_methods(change: &Change, t: &str, interface: &str) -> bool {
+        let wanted = change.old().interface_methods(interface);
+        wanted.iter().all(|name| change.new().has_method(t, name))
     }
 
     /// Whether two methods take the same parameters, pass them the same way, and return the same
@@ -118,6 +128,7 @@ impl Compare for TypeInterfaceRemoved {
                         change.old().implements(t, i)
                             && Self::implemented(change.old(), t, i)
                             && !change.new().implements(t, i)
+                            && !Self::keeps_old_methods(change, t, i)
                     })
                     .map(|interface| {
                         Hit::about(pair.old, interface.qualified().to_string())

@@ -96,6 +96,7 @@ The change codes are:
 - `declaration`: `removed`, `renamed`, `added`, `deprecated`, `kind-changed`
 - `parameter`: `added`, `variadic-added`, `removed`, `renamed`, `moved`, `made-required`, `type-changed`, `passing-changed`
 - `return`: `type-changed`, `passing-changed`
+- `function`: `type-changed`
 - `type`: `changed`, `generics-changed`
 - `value`: `changed`, `removed`
 - `default`: `changed`

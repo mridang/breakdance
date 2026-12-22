@@ -49,6 +49,22 @@ impl Go {
             && !required.is_empty()
             && required.is_subset(&provided)
     }
+
+    /// Whether a struct that stopped embedding the type in `removed` (a `relation name` text) has
+    /// lost the embedded field too. The field is a public member of the old struct and is gone
+    /// from the new one, so its removal is reported on the field, and saying the same loss again
+    /// as a removed parent would report one change twice.
+    fn embedded_field_removed(removed: &str, pair: SymbolPair<'_>, change: &Change) -> bool {
+        let name = removed.split_once(' ').map_or(removed, |(_, name)| name);
+        let name = name.trim_start_matches('*');
+        let name = name.split('[').next().unwrap_or(name);
+        let field = name.rsplit('.').next().unwrap_or(name);
+        let field = format!("{}.{field}", pair.old.qualified());
+        pair.old.source_kind() == "struct"
+            && pair.new.source_kind() == "struct"
+            && change.old().is_public(&field)
+            && !change.new().declares(&field)
+    }
 }
 
 /// The Go coverage of the complete comparison. It pairs symbols by qualified name, as the named Go
@@ -91,7 +107,10 @@ impl Coverage for Go {
             type_params::same((old.0, old.1, before), (new.0, new.1, after))
         };
         let kept = match field.field() {
-            Field::SupertypeRemoved => Self::still_provided(field.before(), pair, change),
+            Field::SupertypeRemoved => {
+                Self::still_provided(field.before(), pair, change)
+                    || Self::embedded_field_removed(field.before(), pair, change)
+            }
             _ => false,
         };
         let renamed = match field.field() {

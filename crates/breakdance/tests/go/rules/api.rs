@@ -21,6 +21,7 @@ fn the_rules_are_the_apidiff_breakages_in_order() {
             "PARAMETER_REQUIRED_ADDED",
             "PARAMETER_VARIADIC_ADDED",
             "RETURN_TYPE_CHANGED",
+            "FUNCTION_VALUE_TYPE_CHANGED",
             "TYPE_INTERFACE_REMOVED",
             "INTERFACE_METHOD_ADDED",
             "INTERFACE_TYPE_SET_NARROWED",
