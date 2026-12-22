@@ -76,3 +76,18 @@ fn property_type_changed_reports_the_old_and_new_type() {
         "The type of the property x changed from number to string. Code that expects number fails."
     );
 }
+
+#[test]
+fn an_index_signature_whose_value_type_changes_is_reported() {
+    let index = |ty: &str| {
+        let mut s = member(Some("Bag"), "[string]", breakdance::model::Kind::Property);
+        s.ty = Some(breakdance::model::TypeRef::text(ty));
+        snapshot(vec![
+            member(None, "Bag", breakdance::model::Kind::Interface),
+            s,
+        ])
+    };
+    let findings = run(&PropertyTypeChanged, &index("number"), &index("string"));
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].facts.name, "[string]");
+}

@@ -10,8 +10,8 @@ use super::parsers::typedoc::reference::Reference;
 use super::signature::SigText;
 use crate::base::convert::{Ext, Scope, SnapshotBuilder};
 use crate::model::{
-    Kind, Origin, Param, Signature, Snapshot, SourceInfo, Supertype, Symbol, TypeRef, Unresolved,
-    Visibility,
+    Kind, Location, Origin, Param, Signature, Snapshot, SourceInfo, Supertype, Symbol, TypeRef,
+    Unresolved, Visibility,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::iter::once;
@@ -265,7 +265,13 @@ impl<'a> Conversion<'a> {
                 .into_iter()
                 .filter_map(|slot| self.signed(own.clone(), slot, &Scope::default()))
                 .collect(),
-            Kind::Other => vec![Ext::new().text("ts_kind", page.word()).apply(own)],
+            Kind::Other => {
+                let own = Symbol {
+                    location: own.location.clone().or_else(|| self.member_location(page)),
+                    ..own
+                };
+                vec![Ext::new().text("ts_kind", page.word()).apply(own)]
+            }
             kind => page
                 .signature()
                 .map(|text| {
@@ -289,13 +295,30 @@ impl<'a> Conversion<'a> {
         }
     }
 
-    /// A variable or alias whose type is an object literal: the symbol without its type text,
-    /// flagged so its group reads it as the object it is, then one symbol per member. A property
+    /// The file of the first page declared inside the namespace or module, since TypeDoc prints
+    /// no source for the namespace itself. It names the file only: the line is the member's.
+    fn member_location(&self, page: &TsPage) -> Option<Location> {
+        let inside = format!("{}.", page.id());
+        let mut found = self.pages.iter().filter(|p| p.id().starts_with(&inside));
+        let found = found.find_map(|p| {
+            let own = p.doc().location();
+            own.or_else(|| p.overloads().iter().find_map(|slot| slot.doc().location()))
+        })?;
+        Some(Location {
+            line: None,
+            ..found
+        })
+    }
+
+    /// A variable or alias whose type is an object literal: the symbol without its type text
+    /// (an alias keeps it, so a change to or from an object literal still compares), flagged so
+    /// its group reads it as the object it is, then one symbol per member. A property
     /// is a property with its type; a function-typed member is a method with its signature.
     fn object(owner: Symbol, literal: &ObjectLiteral, scope: &Scope) -> Vec<Symbol> {
+        let ty = owner.ty.clone().filter(|_| owner.kind == Kind::TypeAlias);
         let owner = Ext::new()
             .flag("object_literal", true)
-            .apply(Symbol { ty: None, ..owner });
+            .apply(Symbol { ty, ..owner });
         let id = owner.id.clone();
         let members = literal
             .members()
@@ -363,7 +386,11 @@ impl<'a> Conversion<'a> {
         let type_params = page.generics().type_params();
         let scope = Scope::of(&type_params);
         let own = Symbol {
-            modifiers: Self::adding(vec![], "abstract", page.labels().has("Abstract")),
+            modifiers: Self::adding(
+                Self::adding(vec![], "abstract", page.labels().has("Abstract")),
+                "const",
+                page.kind() == Kind::Enum && page.labels().has("Const"),
+            ),
             supertypes: self.supertypes(page),
             type_params,
             ..self.page(page)
@@ -373,23 +400,29 @@ impl<'a> Conversion<'a> {
         let index = page.index_signatures().into_iter().filter_map(|sig| {
             let key = sig.index_key.as_deref()?;
             let ty = key.split_once(':').map(|(_, t)| t.trim().replace(' ', ""));
-            let id = format!("{}#[{}]", page.id(), ty.as_deref().unwrap_or("any"));
+            let ty = ty.unwrap_or("any".into());
             let symbol = Symbol {
                 parent: Some(page.id()),
+                visibility: Visibility::Public,
                 ty: Self::type_ref(sig.ty.as_deref(), &scope),
-                ..Symbol::new(id, Kind::Other, format!("[{key}]"))
+                ..Symbol::new(
+                    format!("{}#[{ty}]", page.id()),
+                    Kind::Property,
+                    format!("[{ty}]"),
+                )
             };
             Some(Ext::new().text("ts_kind", "index_signature").apply(symbol))
         });
         let interface = page.kind() == Kind::Interface;
         let calls = page.call_signatures().into_iter().filter(|_| interface);
-        let calls = calls.filter_map(|sig| {
+        let calls = calls.filter_map(|(sig, location)| {
             let placed = Symbol {
                 parent: Some(page.id()),
                 visibility: Visibility::Public,
                 ..Symbol::new(format!("{}#()", page.id()), Kind::Method, "()")
             };
             let symbol = self.callable(placed, &sig, None, &scope)?;
+            let symbol = Symbol { location, ..symbol };
             Some(Ext::new().flag("call_signature", true).apply(symbol))
         });
         once(own).chain(members).chain(index).chain(calls).collect()

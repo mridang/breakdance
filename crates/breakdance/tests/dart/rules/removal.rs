@@ -82,3 +82,33 @@ fn a_removed_dartdoc_class_names_its_package_and_its_library() {
     assert_eq!(findings[0].facts.kind, "class");
     assert_eq!(findings[0].facts.name, "Client");
 }
+
+#[test]
+fn a_member_that_a_mixin_the_class_now_applies_provides_is_not_removed() {
+    let old = snapshot(vec![
+        class("C"),
+        method("C", "moves", &[], None),
+        class("Mover"),
+    ]);
+    let new = snapshot(vec![
+        with_supers(class("C"), &["Mover"]),
+        class("Mover"),
+        method("Mover", "moves", &[], None),
+    ]);
+    assert!(run("OBJECT_DECLARATION_REMOVED", &old, &new).is_empty());
+}
+
+#[test]
+fn a_member_that_a_class_unrelated_to_it_declares_is_still_removed() {
+    let old = snapshot(vec![
+        class("C"),
+        method("C", "moves", &[], None),
+        class("Mover"),
+    ]);
+    let new = snapshot(vec![
+        class("C"),
+        class("Mover"),
+        method("Mover", "moves", &[], None),
+    ]);
+    assert_eq!(run("OBJECT_DECLARATION_REMOVED", &old, &new).len(), 1);
+}

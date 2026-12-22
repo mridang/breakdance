@@ -80,3 +80,27 @@ fn a_member_with_brackets_keeps_its_comma_inside_the_member() {
     let change = Annotation::between("dict[str, int]", "Union[dict[str, int], None]").unwrap();
     assert!(change.widens_union());
 }
+
+#[test]
+fn a_union_narrowing_to_one_of_its_members_narrows() {
+    let change = Annotation::between("Union[int, str]", "int").unwrap();
+    assert!(change.narrows());
+}
+
+#[test]
+fn a_pipe_union_narrowing_to_some_of_its_members_narrows() {
+    let change = Annotation::between("int | str | bytes", "int | str").unwrap();
+    assert!(change.narrows());
+}
+
+#[test]
+fn a_union_changing_to_a_foreign_type_does_not_narrow() {
+    let change = Annotation::between("Union[int, str]", "bytes").unwrap();
+    assert!(!change.narrows());
+}
+
+#[test]
+fn a_type_widening_to_a_union_does_not_narrow() {
+    let change = Annotation::between("int", "Union[int, str]").unwrap();
+    assert!(!change.narrows());
+}
