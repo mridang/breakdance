@@ -29,6 +29,7 @@ impl Compare for ProtocolRequirementAdded {
         change.added_to(SymbolKind::Protocol, |requirement| {
             (requirement.is_method_or_property() || requirement.is_associated_type())
                 && !requirement.has_default()
+                && !requirement.is_extension_only()
         })
     }
 }

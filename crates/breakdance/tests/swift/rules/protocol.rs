@@ -251,3 +251,32 @@ fn any_object_among_other_parents_is_found() {
         "{found:?}"
     );
 }
+
+/// The protocol pages with the page of `name` stripped of its requirement badge: a member that a
+/// protocol extension added.
+fn extension_only(names: &[&str], name: &str) -> Vec<String> {
+    let badge = r#"<div class="requirement-metadata"><strong>Required</strong></div>"#;
+    protocol_pages(names, &[])
+        .into_iter()
+        .map(|page| {
+            if page.contains(&format!("lib/p/{name}()")) {
+                page.replace(badge, "")
+            } else {
+                page
+            }
+        })
+        .collect()
+}
+
+#[test]
+fn a_method_only_a_protocol_extension_adds_gives_no_finding() {
+    let new = extension_only(&["a", "helper"], "helper");
+    assert!(requirement_rows(&protocol_pages(&["a"], &[]), &new).is_empty());
+}
+
+#[test]
+fn a_required_method_added_next_to_an_extension_method_still_gives_one_finding() {
+    let new = extension_only(&["a", "helper", "added"], "helper");
+    let found = requirement_rows(&protocol_pages(&["a"], &[]), &new);
+    assert_eq!(found, [("PROTOCOL_REQUIREMENT_ADDED", "added".to_string())]);
+}

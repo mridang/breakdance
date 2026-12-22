@@ -133,7 +133,11 @@ impl<'a> Item<'a> {
 
     /// Where the source link of the member's own page points.
     pub(crate) fn location(&self) -> Option<Location> {
-        self.site.location(self.owner, self.name())
+        let found = self.site.location(self.owner, self.name())?;
+        let accessor = matches!(self.role, Role::Getter | Role::Setter);
+        // dartdoc writes `#L1` for an accessor it cannot place: the file is right, the line is not.
+        let line = found.line.filter(|line| !(accessor && *line == 1));
+        Some(Location { line, ..found })
     }
 
     /// The annotations of the member: the badges that name one, then those its page shows. An

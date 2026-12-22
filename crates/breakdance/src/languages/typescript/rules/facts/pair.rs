@@ -87,6 +87,8 @@ pub(crate) struct Lookup<'a> {
     renames: BTreeMap<String, String>,
     /// The name of each type parameter the new declaration adds with a default, with that default.
     extras: BTreeMap<String, String>,
+    /// Whether the new declaration puts a type parameter name at another position.
+    swapped: bool,
 }
 
 impl<'a> Lookup<'a> {
@@ -94,6 +96,13 @@ impl<'a> Lookup<'a> {
     /// the arguments and never the names.
     fn of(old: &'a Symbol, new: &'a Symbol) -> Self {
         let (before, after) = (old.type_scope(), new.type_scope());
+        let old_names: Vec<&String> = before.iter().map(|b| &b.0).collect();
+        // A name that moves to another position (a swap) is no rename: the type parameters
+        // report the change once, so the types that name them are not reported again.
+        let swapped = before
+            .iter()
+            .zip(&after)
+            .any(|(b, a)| b.0 != a.0 && old_names.contains(&&a.0));
         let renames = before
             .iter()
             .zip(&after)
@@ -110,6 +119,7 @@ impl<'a> Lookup<'a> {
             new,
             renames,
             extras,
+            swapped,
         }
     }
 }
@@ -180,6 +190,9 @@ impl<'a> TypeScriptPair<'a> for SymbolPair<'a> {
     fn changed_type_texts(self, read: fn(&Symbol) -> Option<&str>) -> Option<(&'a str, &'a str)> {
         let (old, new) = (read(self.old)?, read(self.new)?);
         let aliases = self.aliases();
+        if aliases.swapped {
+            return None;
+        }
         let (seen_old, seen_new) = (
             TypeText::new(aliases.old_side(old)),
             TypeText::new(aliases.new_side(new)),
