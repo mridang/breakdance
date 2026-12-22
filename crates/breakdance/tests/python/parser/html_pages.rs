@@ -152,3 +152,47 @@ fn a_function_dropped_from_a_package_that_re_exported_it_is_still_reported() {
         )]
     );
 }
+
+/// The pages of a package that re-exports a class, an enum and a typed dictionary of its
+/// submodule, and of the submodule, in two versions.
+const REEXPORT_OLD: [&str; 2] = [
+    include_str!("../../fixtures/python/samples/html/reexport-members/old-package.html"),
+    include_str!("../../fixtures/python/samples/html/reexport-members/old-classes.html"),
+];
+const REEXPORT_NEW: [&str; 2] = [
+    include_str!("../../fixtures/python/samples/html/reexport-members/new-package.html"),
+    include_str!("../../fixtures/python/samples/html/reexport-members/new-classes.html"),
+];
+
+#[test]
+fn a_changed_member_of_a_re_exported_class_is_reported_once_by_its_defining_module() {
+    let old = adapt_html(&REEXPORT_OLD).unwrap();
+    let new = adapt_html(&REEXPORT_NEW).unwrap();
+    let mut found = crate::rules::testing::run_all(&old, &new);
+    found.sort();
+    let owner = "erroneous.spike.classes";
+    let mut expected = vec![
+        ("ATTRIBUTE_TYPE_CHANGED", "Point.type_field"),
+        ("OBJECT_DECLARATION_REMOVED", "Color.BLUE"),
+        ("OBJECT_DECLARATION_REMOVED", "Holder.m_removed"),
+        ("PARAMETER_REQUIRED_ADDED", "Holder.m_param"),
+    ]
+    .into_iter()
+    .map(|(rule, name)| (rule.to_string(), format!("{owner}.{name}")))
+    .collect::<Vec<_>>();
+    expected.sort();
+    assert_eq!(found, expected);
+}
+
+#[test]
+fn a_class_dropped_from_the_package_that_re_exported_it_is_still_reported() {
+    let old = adapt_html(&REEXPORT_OLD).unwrap();
+    let new = crate::rules::testing::without(&old, "erroneous.spike.Holder");
+    assert_eq!(
+        crate::rules::testing::run_all(&old, &new),
+        [(
+            "OBJECT_DECLARATION_REMOVED".to_string(),
+            "erroneous.spike.Holder".to_string()
+        )]
+    );
+}

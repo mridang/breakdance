@@ -124,3 +124,25 @@ fn narrowing_an_annotation_to_a_subclass_is_still_one_finding() {
         );
     }
 }
+
+#[test]
+fn widening_a_list_to_a_sequence_gives_no_finding() {
+    let old = package(vec![f(vec![annotated("a", "List[int]")])]);
+    let new = package(vec![f(vec![annotated("a", "Sequence[int]")])]);
+    assert!(run(&ParameterTypeChanged, &old, &new).is_empty());
+    assert!(run_all(&old, &new).is_empty());
+}
+
+#[test]
+fn narrowing_a_sequence_to_a_list_is_one_finding() {
+    let old = package(vec![f(vec![annotated("a", "Sequence[int]")])]);
+    let new = package(vec![f(vec![annotated("a", "List[int]")])]);
+    assert_eq!(run(&ParameterTypeChanged, &old, &new).len(), 1);
+}
+
+#[test]
+fn changing_the_element_type_of_a_widened_collection_is_one_finding() {
+    let old = package(vec![f(vec![annotated("a", "List[int]")])]);
+    let new = package(vec![f(vec![annotated("a", "Sequence[str]")])]);
+    assert_eq!(run(&ParameterTypeChanged, &old, &new).len(), 1);
+}

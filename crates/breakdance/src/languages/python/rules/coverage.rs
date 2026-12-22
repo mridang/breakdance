@@ -2,10 +2,11 @@
 //! judged the way the named rules judge them, so a change they allow is not reported a second time
 //! here.
 
-use super::facts::{Annotation, Lineage, ParamChange};
+use super::facts::{Annotation, Lineage, ParamChange, PyChange};
 use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::change::SymbolPair;
 use crate::ir::rules::core::field::{Field, FieldChange};
+use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::rules::core::unexplained::{Coverage, Generic};
 use crate::ir::vocab::SymbolKind;
 
@@ -14,6 +15,38 @@ use crate::ir::vocab::SymbolKind;
 pub(crate) struct Python;
 
 impl Coverage for Python {
+    /// The public pairs, except those both sides of which a package only re-exports, such as a
+    /// class and its members: the module that defines them reports their changes, so the package
+    /// must not report them a second time.
+    fn pairs(change: &Change) -> Vec<SymbolPair<'_>> {
+        change
+            .public_pairs_by_name()
+            .into_iter()
+            .filter(|pair| {
+                !(PyChange::reexported(change.old(), pair.old)
+                    && PyChange::reexported(change.new(), pair.new))
+            })
+            .collect()
+    }
+
+    /// The removed public symbols, except the members of a class that both sides only re-export,
+    /// which the module that defines the class reports. A name dropped from the package's own
+    /// re-exports is still reported.
+    fn removed(change: &Change) -> Vec<&Symbol> {
+        change
+            .unpublished_by_name()
+            .into_iter()
+            .filter(|symbol| {
+                let owner = change.old().parent_of(symbol);
+                let kept = owner.and_then(|owner| change.new().get(owner.qualified()));
+                !owner.zip(kept).is_some_and(|(old, new)| {
+                    PyChange::reexported(change.old(), old)
+                        && PyChange::reexported(change.new(), new)
+                })
+            })
+            .collect()
+    }
+
     /// A type or return type that differs between a property and a method is part of the kind
     /// change, which is reported on its own, and so is the read-only a method gains by becoming a
     /// property. An overload that is added keeps every call that worked, so only a removed one is reported.
@@ -85,8 +118,9 @@ impl Python {
             pair.old.params().get(at).and_then(|p| p.type_text()),
             pair.new.params().get(at).and_then(|p| p.type_text()),
         ) {
-            (Some(from), Some(to)) => Annotation::between(from, to)
-                .is_none_or(|c| c.widens() || c.widens_union() || c.widens_to_any()),
+            (Some(from), Some(to)) => Annotation::between(from, to).is_none_or(|c| {
+                c.widens() || c.widens_union() || c.widens_to_any() || c.widens_collection()
+            }),
             (None, Some(_)) => true,
             _ => false,
         }
@@ -96,7 +130,8 @@ impl Python {
     /// as RETURN_TYPE_CHANGED reads them. Only a disappearing or widening annotation is not.
     fn returns_safe(pair: SymbolPair<'_>) -> bool {
         match (pair.old.returns(), pair.new.returns()) {
-            (Some(old), Some(new)) => Annotation::between(old, new).is_none_or(|c| c.narrows()),
+            (Some(old), Some(new)) => Annotation::between(old, new)
+                .is_none_or(|c| c.narrows() || c.narrows_from_any() || c.narrows_collection()),
             (None, _) => true,
             (Some(_), None) => false,
         }

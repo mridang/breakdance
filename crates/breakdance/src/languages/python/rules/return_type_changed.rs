@@ -12,7 +12,9 @@ use super::prelude::*;
 /// as `int` to `bool`, since every
 /// value the new annotation returns the old one returned too. Widening to `| None` is reported,
 /// because callers that use the result as the old type break on `None`. An annotation present on
-/// one side only is reported only when it disappears.
+/// one side only is reported only when it disappears. Narrowing `Any` or `object` to a concrete type,
+/// and a collection to a subtype with the same type arguments, such as `Sequence[int]` to
+/// `List[int]`, are not reported; the reverse is.
 pub struct ReturnTypeChanged;
 
 impl Compare for ReturnTypeChanged {
@@ -35,6 +37,8 @@ impl Compare for ReturnTypeChanged {
                 }
                 (Some(old), Some(new)) => Annotation::between(old, new)
                     .filter(|change| !change.narrows())
+                    .filter(|change| !change.narrows_from_any())
+                    .filter(|change| !change.narrows_collection())
                     .filter(|change| {
                         !change.narrows_to_subclass(&Lineage::of(whole, pair.old, pair.new))
                     })

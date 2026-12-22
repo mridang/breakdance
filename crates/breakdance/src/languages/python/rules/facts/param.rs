@@ -206,6 +206,7 @@ impl<'a> ParamChange<'a> {
             let widened = change.widens()
                 || change.widens_union()
                 || change.widens_to_any()
+                || change.widens_collection()
                 || self
                     .lineage
                     .as_ref()

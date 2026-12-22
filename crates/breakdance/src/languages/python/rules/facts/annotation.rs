@@ -63,6 +63,27 @@ impl<'a> Annotation<'a> {
                 .all(|o| new.iter().any(|n| o == n || lineage.wider(o, n)))
     }
 
+    /// Whether the old text is `Any` or `object`, which every value satisfies, so any other new
+    /// text only narrows it: a function that returned `Any` and now returns `int` keeps every
+    /// value a caller could have relied on being usable.
+    pub(crate) fn narrows_from_any(&self) -> bool {
+        is_top(self.from) && !is_top(self.to)
+    }
+
+    /// Whether every member of the old text is a member of the new one or a standard collection
+    /// the new member generalises with the same type arguments, such as `List[int]` to
+    /// `Sequence[int]`, so a parameter still takes what it took.
+    pub(crate) fn widens_collection(&self) -> bool {
+        generalises(self.to, self.from)
+    }
+
+    /// Whether every member of the new text is a member of the old one or a standard collection
+    /// the old member generalises with the same type arguments, such as `Sequence[int]` to
+    /// `List[int]`, so a return only narrows.
+    pub(crate) fn narrows_collection(&self) -> bool {
+        generalises(self.from, self.to)
+    }
+
     /// Whether the new text is a union that keeps every member of the old text, such as `str` to
     /// `Union[str, bytes]` or `str | bytes`. A parameter that accepts more types still takes every
     /// argument the old one did.
@@ -70,6 +91,114 @@ impl<'a> Annotation<'a> {
         let (old, new) = (members(self.from), members(self.to));
         new.len() > old.len() && old.iter().all(|m| new.contains(m))
     }
+}
+
+/// Whether the text is `Any` or `object`.
+fn is_top(text: &str) -> bool {
+    matches!(
+        text.trim(),
+        "Any" | "typing.Any" | "typing_extensions.Any" | "object"
+    )
+}
+
+/// The standard collections each one is a subtype of, by their normal names. Only supertypes that
+/// take the same type arguments are listed, so the arguments can be compared as written.
+const SUBTYPES: &[(&str, &[&str])] = &[
+    (
+        "list",
+        &[
+            "Sequence",
+            "MutableSequence",
+            "Collection",
+            "Iterable",
+            "Reversible",
+            "Container",
+        ],
+    ),
+    (
+        "MutableSequence",
+        &[
+            "Sequence",
+            "Collection",
+            "Iterable",
+            "Reversible",
+            "Container",
+        ],
+    ),
+    (
+        "Sequence",
+        &["Collection", "Iterable", "Reversible", "Container"],
+    ),
+    ("dict", &["Mapping", "MutableMapping"]),
+    ("MutableMapping", &["Mapping"]),
+    (
+        "set",
+        &[
+            "AbstractSet",
+            "MutableSet",
+            "Collection",
+            "Iterable",
+            "Container",
+        ],
+    ),
+    (
+        "MutableSet",
+        &["AbstractSet", "Collection", "Iterable", "Container"],
+    ),
+    (
+        "frozenset",
+        &["AbstractSet", "Collection", "Iterable", "Container"],
+    ),
+    ("AbstractSet", &["Collection", "Iterable", "Container"]),
+    ("Collection", &["Iterable", "Container"]),
+];
+
+/// The name and the type arguments of a generic written as `Name[args]`, the arguments without
+/// spaces, and the name as the standard library spells it: `typing.List` and `List` are `list`.
+fn generic(text: &str) -> (String, String) {
+    let text = text.trim();
+    let (name, args) = match text.split_once('[') {
+        Some((name, rest)) => (name, rest.strip_suffix(']').unwrap_or(rest)),
+        None => (text, ""),
+    };
+    let args: String = args.split_whitespace().collect();
+    let name = name.trim();
+    let name = match name {
+        "collections.abc.Set" | "typing.AbstractSet" | "AbstractSet" => "AbstractSet",
+        other => {
+            let bare = other
+                .trim_start_matches("typing_extensions.")
+                .trim_start_matches("typing.")
+                .trim_start_matches("collections.abc.");
+            match bare {
+                "List" => "list",
+                "Dict" => "dict",
+                "Set" => "set",
+                "FrozenSet" => "frozenset",
+                bare => bare,
+            }
+        }
+    };
+    (name.to_string(), args)
+}
+
+/// Whether `wide` is `narrow` or a standard collection that `narrow` is a subtype of, with the
+/// same type arguments.
+fn generalises_one(wide: &str, narrow: &str) -> bool {
+    let ((wide_name, wide_args), (narrow_name, narrow_args)) = (generic(wide), generic(narrow));
+    wide_args == narrow_args
+        && SUBTYPES
+            .iter()
+            .any(|(sub, supers)| *sub == narrow_name && supers.contains(&wide_name.as_str()))
+}
+
+/// Whether every member of `narrow` is a member of `wide` or is generalised by one of its members.
+fn generalises(wide: &str, narrow: &str) -> bool {
+    let (wide, narrow) = (members(wide), members(narrow));
+    !narrow.is_empty()
+        && narrow
+            .iter()
+            .all(|n| wide.iter().any(|w| w == n || generalises_one(w, n)))
 }
 
 /// The members of a union written as `Union[A, B]` or `A | B`, each with its spaces removed. Any
