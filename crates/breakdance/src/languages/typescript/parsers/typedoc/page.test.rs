@@ -122,7 +122,7 @@ fn an_interface_signature_prints_its_call_signatures() {
     let store = page("Interface Store", body).unwrap();
     let calls = store.call_signatures();
     assert_eq!(calls.len(), 2);
-    assert_eq!(calls[1].tparams.as_deref(), Some("<U>"));
+    assert_eq!(calls[1].0.tparams.as_deref(), Some("<U>"));
 }
 
 #[test]

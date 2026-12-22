@@ -64,6 +64,14 @@ pub(crate) trait Coverage {
         change.unpublished_by_name()
     }
 
+    /// Whether a finding of the named rule on a symbol also accounts for changes to the members
+    /// inside it. Defaults to true. A rule whose finding says only something about the type as a
+    /// whole, such as the interfaces it no longer implements, should say false, so that a changed
+    /// member is still reported on its own.
+    fn explains_members(_rule: &str) -> bool {
+        true
+    }
+
     /// Whether the field change leaves every caller and implementer working.
     fn safe(field: &FieldChange, pair: SymbolPair<'_>) -> bool {
         Generic::safe(field, pair)
@@ -137,7 +145,14 @@ pub(crate) fn findings<C: Coverage>(
     reported: &[Finding],
 ) -> Result<Vec<Finding>> {
     let change = Change::load(conn, pair)?;
-    let named: BTreeSet<&str> = reported.iter().map(|f| f.symbol.as_str()).collect();
+    let named = Named {
+        symbols: reported.iter().map(|f| f.symbol.as_str()).collect(),
+        enclosing: reported
+            .iter()
+            .filter(|f| C::explains_members(f.rule))
+            .map(|f| f.symbol.as_str())
+            .collect(),
+    };
     let hits = changed::<C>(&change, &named)
         .into_iter()
         .chain(removed::<C>(&change, &named))
@@ -148,8 +163,15 @@ pub(crate) fn findings<C: Coverage>(
         .collect())
 }
 
+/// The symbols the named rules reported: all of them, and those whose finding also accounts for
+/// the members inside.
+struct Named<'a> {
+    symbols: BTreeSet<&'a str>,
+    enclosing: BTreeSet<&'a str>,
+}
+
 /// One hit per field change of a paired symbol that no rule reported and that is not safe.
-fn changed<C: Coverage>(change: &Change, named: &BTreeSet<&str>) -> Vec<Hit> {
+fn changed<C: Coverage>(change: &Change, named: &Named<'_>) -> Vec<Hit> {
     C::pairs(change)
         .into_iter()
         .filter(|pair| {
@@ -236,7 +258,7 @@ fn spelled(word: &str) -> &str {
 
 /// One hit per removed public symbol that no rule reported, leaving out symbols whose enclosing
 /// symbol was removed too.
-fn removed<C: Coverage>(change: &Change, named: &BTreeSet<&str>) -> Vec<Hit> {
+fn removed<C: Coverage>(change: &Change, named: &Named<'_>) -> Vec<Hit> {
     let gone = C::removed(change);
     let names: BTreeSet<&str> = gone.iter().map(|symbol| symbol.qualified()).collect();
     gone.iter()
@@ -248,16 +270,20 @@ fn removed<C: Coverage>(change: &Change, named: &BTreeSet<&str>) -> Vec<Hit> {
 
 /// Whether a named rule reported the symbol or one of its enclosing symbols, under any of the
 /// names the language reports them by.
-fn covered<C: Coverage>(change: &Change, symbol: &Symbol, named: &BTreeSet<&str>) -> bool {
-    let reported = |symbol: &Symbol| {
+fn covered<C: Coverage>(change: &Change, symbol: &Symbol, named: &Named<'_>) -> bool {
+    let reported = |symbol: &Symbol, among: &BTreeSet<&str>| {
         C::names(symbol)
             .iter()
-            .any(|name| named.contains(name.as_str()))
+            .any(|name| among.contains(name.as_str()))
     };
-    reported(symbol)
-        || enclosers(change, symbol)
-            .iter()
-            .any(|parent| named.contains(parent) || change.old().get(parent).is_some_and(reported))
+    reported(symbol, &named.symbols)
+        || enclosers(change, symbol).iter().any(|parent| {
+            named.enclosing.contains(parent)
+                || change
+                    .old()
+                    .get(parent)
+                    .is_some_and(|p| reported(p, &named.enclosing))
+        })
 }
 
 /// The names of the symbols that enclose the symbol in the old version, innermost first. A cycle
