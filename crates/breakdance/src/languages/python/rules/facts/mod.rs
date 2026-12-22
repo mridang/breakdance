@@ -5,6 +5,7 @@
 
 mod annotation;
 mod container;
+mod lineage;
 mod literal;
 mod param;
 mod py_change;
@@ -12,6 +13,7 @@ mod scope;
 
 pub(crate) use annotation::Annotation;
 pub(crate) use container::Container;
+pub(crate) use lineage::Lineage;
 pub(crate) use literal::Literal;
 pub(crate) use param::ParamChange;
 pub(crate) use py_change::{MemberPair, PyChange};

@@ -68,3 +68,87 @@ fn html_input_without_a_module_page_is_an_error() {
     );
     assert!(adapt_html(&[]).is_err());
 }
+
+/// mkdocstrings-python's pages for the same two versions of the package.
+const NB_OLD: &str = include_str!("../../fixtures/python/samples/html/nb/old.html");
+const NB_NEW: &str = include_str!("../../fixtures/python/samples/html/nb/new.html");
+
+/// The rule and symbol of each finding a change from one version of the `spk` package to the other
+/// reports, sorted.
+fn findings(old: &str, new: &str) -> Vec<(String, String)> {
+    let old = adapt_html(&[old]).unwrap();
+    let new = adapt_html(&[new]).unwrap();
+    let mut found = crate::rules::testing::run_all(&old, &new);
+    found.sort();
+    found
+}
+
+#[test]
+fn html_pages_report_each_breaking_change_of_the_package_and_nothing_that_is_compatible() {
+    let mut expected: Vec<(String, String)> = [
+        ("OBJECT_DECLARATION_REMOVED", "spk.Holder.Inner.gone"),
+        ("TYPE_SUPERTYPE_REMOVED", "spk.BadBase"),
+        ("PARAMETER_TYPE_CHANGED", "spk.bad_param"),
+        ("RETURN_TYPE_CHANGED", "spk.bad_parent"),
+        ("RETURN_TYPE_CHANGED", "spk.bad_return"),
+        ("INTERFACE_MEMBER_ADDED", "spk.Abc.two"),
+        ("INTERFACE_MEMBER_ADDED", "spk.BadTyped.two"),
+        ("ATTRIBUTE_TYPE_CHANGED", "spk.Holder.bad_attr"),
+    ]
+    .into_iter()
+    .map(|(rule, symbol)| (rule.to_string(), symbol.to_string()))
+    .collect();
+    expected.sort();
+    assert_eq!(findings(NB_OLD, NB_NEW), expected);
+}
+
+#[test]
+fn a_typed_dictionary_declared_with_total_false_is_marked_not_total() {
+    let s = adapt_html(&[NB_NEW]).unwrap();
+    assert_eq!(
+        get(&s, "spk.Typed").ext.get("typeddict.not_total"),
+        Some(&serde_json::Value::Bool(true))
+    );
+    assert!(
+        !get(&s, "spk.BadTyped")
+            .ext
+            .contains_key("typeddict.not_total")
+    );
+}
+
+/// The pages of a package that defines `moved_fn` and `MovedClass`, and of its next version, where
+/// they are defined in a submodule and the package imports them.
+const MOVED_OLD: &str = include_str!("../../fixtures/python/samples/html/reexport/old.html");
+const MOVED_NEW: &str = include_str!("../../fixtures/python/samples/html/reexport/new.html");
+
+#[test]
+fn a_function_and_a_class_moved_to_a_submodule_and_re_exported_are_not_reported() {
+    let old = adapt_html(&[MOVED_OLD]).unwrap();
+    let new = adapt_html(&[MOVED_NEW]).unwrap();
+    assert!(crate::rules::testing::run_all(&old, &new).is_empty());
+}
+
+#[test]
+fn a_re_exported_function_keeps_its_signature_and_is_marked() {
+    let new = adapt_html(&[MOVED_NEW]).unwrap();
+    let moved = get(&new, "spk.moved_fn");
+    assert_eq!(moved.signature.as_ref().unwrap().params.len(), 1);
+    assert_eq!(
+        moved.ext.get("reexport"),
+        Some(&serde_json::Value::Bool(true))
+    );
+    assert!(!get(&new, "spk.impl.moved_fn").ext.contains_key("reexport"));
+}
+
+#[test]
+fn a_function_dropped_from_a_package_that_re_exported_it_is_still_reported() {
+    let old = adapt_html(&[MOVED_NEW]).unwrap();
+    let new = crate::rules::testing::without(&old, "spk.moved_fn");
+    assert_eq!(
+        crate::rules::testing::run_all(&old, &new),
+        [(
+            "OBJECT_DECLARATION_REMOVED".to_string(),
+            "spk.moved_fn".to_string()
+        )]
+    );
+}

@@ -18,4 +18,4 @@ mod removed;
 mod returns;
 mod scope;
 mod snapshots;
-mod testing;
+pub(crate) mod testing;

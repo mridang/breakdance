@@ -1,7 +1,7 @@
 //! The PARAMETER_TYPE_CHANGED rule: annotations that change, and annotations that only widen.
 
 use super::parameter_fixtures::{f, two_positional};
-use super::testing::{package, param, run, without};
+use super::testing::{base, class, package, param, run, run_all, without};
 use breakdance::languages::python::rules::{
     parameter_declaration_removed::*, parameter_type_changed::*,
 };
@@ -59,4 +59,68 @@ fn a_changed_parameter_type_names_the_parameter_and_both_types() {
     assert_eq!(findings[0].facts.parameter.as_deref(), Some("a"));
     assert_eq!(findings[0].facts.before.as_deref(), Some("int"));
     assert_eq!(findings[0].facts.after.as_deref(), Some("str"));
+}
+
+#[test]
+fn widening_an_annotation_to_any_gives_no_finding() {
+    let old = package(vec![f(vec![annotated("a", "int")])]);
+    let new = package(vec![f(vec![annotated("a", "Any")])]);
+    assert!(run(&ParameterTypeChanged, &old, &new).is_empty());
+    assert!(run_all(&old, &new).is_empty());
+}
+
+#[test]
+fn narrowing_an_annotation_from_any_is_one_finding() {
+    let old = package(vec![f(vec![annotated("a", "Any")])]);
+    let new = package(vec![f(vec![annotated("a", "int")])]);
+    assert_eq!(run(&ParameterTypeChanged, &old, &new).len(), 1);
+}
+
+#[test]
+fn widening_an_annotation_to_a_builtin_superclass_gives_no_finding() {
+    for (old, new) in [
+        ("bool", "int"),
+        ("int", "float"),
+        ("ValueError", "Exception"),
+    ] {
+        let before = package(vec![f(vec![annotated("a", old)])]);
+        let after = package(vec![f(vec![annotated("a", new)])]);
+        assert!(
+            run(&ParameterTypeChanged, &before, &after).is_empty(),
+            "{old}"
+        );
+        assert!(run_all(&before, &after).is_empty(), "{old} -> {new}");
+    }
+}
+
+#[test]
+fn widening_an_annotation_to_a_documented_superclass_gives_no_finding() {
+    let family = |ty: &str| {
+        let mut child = class("pkg.Child", "pkg");
+        child.supertypes.push(base("Parent"));
+        package(vec![
+            class("pkg.Parent", "pkg"),
+            child,
+            f(vec![annotated("a", ty)]),
+        ])
+    };
+    assert!(run(&ParameterTypeChanged, &family("Child"), &family("Parent")).is_empty());
+    assert!(run_all(&family("Child"), &family("Parent")).is_empty());
+}
+
+#[test]
+fn narrowing_an_annotation_to_a_subclass_is_still_one_finding() {
+    for (old, new) in [
+        ("int", "bool"),
+        ("float", "int"),
+        ("Exception", "ValueError"),
+    ] {
+        let before = package(vec![f(vec![annotated("a", old)])]);
+        let after = package(vec![f(vec![annotated("a", new)])]);
+        assert_eq!(
+            run(&ParameterTypeChanged, &before, &after).len(),
+            1,
+            "{old}"
+        );
+    }
 }

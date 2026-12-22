@@ -2,7 +2,8 @@
 //! judged the way the named rules judge them, so a change they allow is not reported a second time
 //! here.
 
-use super::facts::{Annotation, ParamChange};
+use super::facts::{Annotation, Lineage, ParamChange};
+use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::change::SymbolPair;
 use crate::ir::rules::core::field::{Field, FieldChange};
 use crate::ir::rules::core::unexplained::{Coverage, Generic};
@@ -27,6 +28,7 @@ impl Coverage for Python {
                 ParamChange::new(pair.old.params(), pair.new.params()).passing_safe_at(*at)
             }
             Field::Returns | Field::Type if pair.source_kind_changed() => true,
+            Field::Type if field.before().is_empty() => true,
             Field::ModifierAdded if pair.source_kind_changed() && field.after() == "readonly" => {
                 true
             }
@@ -35,6 +37,40 @@ impl Coverage for Python {
             Field::Value => field.before().is_empty() && pair.new.is_kind(SymbolKind::Field),
             Field::ParamType(at) => Self::param_widened(pair, *at),
             _ => Generic::safe(field, pair),
+        }
+    }
+
+    /// The change is safe when `safe` says so, or when it only moves along the classes the pages
+    /// document: a return that narrows to a subclass, a parameter that widens to a superclass, and
+    /// a base replaced by one of its subclasses.
+    fn safe_in(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
+        if Self::safe(field, pair) {
+            return true;
+        }
+        let lineage = Lineage::of(change, pair.old, pair.new);
+        match field.field() {
+            Field::Returns => match (pair.old.returns(), pair.new.returns()) {
+                (Some(from), Some(to)) => {
+                    Annotation::between(from, to).is_some_and(|c| c.narrows_to_subclass(&lineage))
+                }
+                _ => false,
+            },
+            Field::ParamType(at) => {
+                let at = usize::try_from(*at).unwrap_or(usize::MAX);
+                match (
+                    pair.old.params().get(at).and_then(|p| p.type_text()),
+                    pair.new.params().get(at).and_then(|p| p.type_text()),
+                ) {
+                    (Some(from), Some(to)) => Annotation::between(from, to)
+                        .is_some_and(|c| c.widens_to_superclass(&lineage)),
+                    _ => false,
+                }
+            }
+            Field::SupertypeRemoved => field
+                .before()
+                .strip_prefix("extends ")
+                .is_some_and(|base| lineage.kept(base)),
+            _ => false,
         }
     }
 }
@@ -49,9 +85,8 @@ impl Python {
             pair.old.params().get(at).and_then(|p| p.type_text()),
             pair.new.params().get(at).and_then(|p| p.type_text()),
         ) {
-            (Some(from), Some(to)) => {
-                Annotation::between(from, to).is_none_or(|c| c.widens() || c.widens_union())
-            }
+            (Some(from), Some(to)) => Annotation::between(from, to)
+                .is_none_or(|c| c.widens() || c.widens_union() || c.widens_to_any()),
             (None, Some(_)) => true,
             _ => false,
         }

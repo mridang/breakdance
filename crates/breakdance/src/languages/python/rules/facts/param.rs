@@ -2,6 +2,7 @@
 //! function.
 
 use super::annotation::Annotation;
+use super::lineage::Lineage;
 use crate::ir::rules::core::hit::Hit;
 use crate::ir::rules::core::param::Param;
 use crate::ir::rules::core::symbol::Symbol;
@@ -49,6 +50,7 @@ pub(crate) struct ParamChange<'a> {
     new: &'a [Param],
     args: bool,
     kwargs: bool,
+    lineage: Option<Lineage<'a>>,
 }
 
 impl<'a> ParamChange<'a> {
@@ -59,6 +61,16 @@ impl<'a> ParamChange<'a> {
             new,
             args: new.iter().any(|p| Self::kind(p) == "variadic"),
             kwargs: new.iter().any(|p| Self::kind(p) == "keyword_variadic"),
+            lineage: None,
+        }
+    }
+
+    /// These lists read with the classes of the change, so a parameter that widens to a class its
+    /// old annotation inherits from is not reported as a type change.
+    pub(crate) fn with_lineage(self, lineage: Lineage<'a>) -> Self {
+        Self {
+            lineage: Some(lineage),
+            ..self
         }
     }
 
@@ -184,14 +196,20 @@ impl<'a> ParamChange<'a> {
         })
     }
 
-    /// Annotated in both with different annotation text. Widening to `| None`, `Optional[...]` or
+    /// Annotated in both with different annotation text. Widening to `| None`, `Optional[...]`, `Any`, a class the old one inherits from or
     /// a union that keeps the old members keeps every argument the old annotation accepted, so it
     /// is not reported.
     pub(crate) fn type_changed(&self) -> Vec<ParamDetail> {
         self.details(|o, n| {
             let (from, to) = (o.type_text()?, n.type_text()?);
             let change = Annotation::between(from, to)?;
-            let widened = change.widens() || change.widens_union();
+            let widened = change.widens()
+                || change.widens_union()
+                || change.widens_to_any()
+                || self
+                    .lineage
+                    .as_ref()
+                    .is_some_and(|lineage| change.widens_to_superclass(lineage));
             (!widened).then(|| ParamDetail {
                 detail: format!("{}: {from} -> {to}", o.name()),
                 parameter: o.name().to_string(),

@@ -104,3 +104,19 @@ fn a_type_widening_to_a_union_does_not_narrow() {
     let change = Annotation::between("int", "Union[int, str]").unwrap();
     assert!(!change.narrows());
 }
+
+#[test]
+fn any_accepts_every_value_the_old_annotation_did() {
+    for any in ["Any", "typing.Any", "typing_extensions.Any", "object"] {
+        assert!(
+            Annotation::between("int", any).unwrap().widens_to_any(),
+            "{any}"
+        );
+    }
+}
+
+#[test]
+fn a_different_type_is_not_any() {
+    assert!(!Annotation::between("Any", "int").unwrap().widens_to_any());
+    assert!(!Annotation::between("int", "str").unwrap().widens_to_any());
+}

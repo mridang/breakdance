@@ -119,3 +119,22 @@ fn a_key_added_to_a_typed_dictionary_that_is_not_total_gives_no_finding() {
     let new = package(vec![typed_dict(&bases), key("int")]);
     assert!(run(&InterfaceMemberAdded, &old, &new).is_empty());
 }
+
+#[test]
+fn a_key_added_to_a_typed_dictionary_whose_source_says_total_false_gives_no_finding() {
+    let not_total = || {
+        let mut d = typed_dict(&["TypedDict"]);
+        d.ext.insert("typeddict.not_total".into(), true.into());
+        d
+    };
+    let old = package(vec![not_total()]);
+    let new = package(vec![not_total(), key("int")]);
+    assert!(run(&InterfaceMemberAdded, &old, &new).is_empty());
+}
+
+#[test]
+fn a_key_added_to_a_typed_dictionary_that_is_total_is_still_one_finding() {
+    let old = package(vec![typed_dict(&["TypedDict"])]);
+    let new = package(vec![typed_dict(&["TypedDict"]), key("int")]);
+    assert_eq!(run(&InterfaceMemberAdded, &old, &new).len(), 1);
+}

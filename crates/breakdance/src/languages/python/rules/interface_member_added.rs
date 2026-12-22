@@ -33,7 +33,11 @@ impl Compare for InterfaceMemberAdded {
         added
             .filter_map(|member| {
                 let owner = new.parent_of(member)?;
-                let container = Container::of(old.get(owner.qualified())?)?;
+                let before = old.get(owner.qualified())?;
+                if PyChange::reexported(old, before) && PyChange::reexported(new, owner) {
+                    return None;
+                }
+                let container = Container::of(before)?;
                 let detail = container.detail(owner.qualified());
                 container
                     .requires(member)

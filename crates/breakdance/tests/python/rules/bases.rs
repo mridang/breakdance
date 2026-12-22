@@ -1,6 +1,6 @@
 //! TYPE_SUPERTYPE_REMOVED: a class no longer inherits from a base it had before.
 
-use super::testing::{alias, base, class, package, run};
+use super::testing::{alias, base, class, package, run, run_all};
 use breakdance::languages::python::rules::type_supertype_removed::*;
 
 fn with_base(text: &str) -> breakdance::model::Symbol {
@@ -72,4 +72,50 @@ fn a_removed_base_is_the_before_value_of_a_parent_removed_finding() {
     assert_eq!(facts.before.as_deref(), Some("ValueError"));
     assert_eq!(facts.kind, "class");
     assert_eq!(facts.name, "C");
+}
+
+#[test]
+fn a_base_replaced_by_a_builtin_subclass_of_it_gives_no_finding() {
+    let old = package(vec![with_base("Exception")]);
+    let new = package(vec![with_base("ValueError")]);
+    assert!(run(&TypeSupertypeRemoved, &old, &new).is_empty());
+    assert!(run_all(&old, &new).is_empty());
+}
+
+#[test]
+fn a_base_replaced_by_a_subclass_one_level_down_gives_no_finding() {
+    let old = package(vec![with_base("Exception")]);
+    let new = package(vec![with_base("FileNotFoundError")]);
+    assert!(run(&TypeSupertypeRemoved, &old, &new).is_empty());
+}
+
+#[test]
+fn a_base_replaced_by_a_documented_subclass_of_it_gives_no_finding() {
+    let mut child = class("pkg.Child", "pkg");
+    child.supertypes.push(base("Parent"));
+    let family = |bases: &str| {
+        let mut c = class("pkg.C", "pkg");
+        c.supertypes.push(base(bases));
+        package(vec![class("pkg.Parent", "pkg"), child.clone(), c])
+    };
+    assert!(run(&TypeSupertypeRemoved, &family("Parent"), &family("Child")).is_empty());
+    assert!(run_all(&family("Parent"), &family("Child")).is_empty());
+}
+
+#[test]
+fn a_base_replaced_by_its_own_ancestor_is_still_one_finding() {
+    let old = package(vec![with_base("ValueError")]);
+    let new = package(vec![with_base("Exception")]);
+    assert_eq!(run(&TypeSupertypeRemoved, &old, &new).len(), 1);
+    assert_eq!(
+        run_all(&old, &new),
+        [("TYPE_SUPERTYPE_REMOVED".to_string(), "pkg.C".to_string())]
+    );
+}
+
+#[test]
+fn a_base_replaced_by_an_unrelated_class_is_still_one_finding() {
+    let old = package(vec![with_base("ValueError")]);
+    let new = package(vec![with_base("OSError")]);
+    assert_eq!(run(&TypeSupertypeRemoved, &old, &new).len(), 1);
 }

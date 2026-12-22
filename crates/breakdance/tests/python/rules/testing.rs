@@ -97,3 +97,23 @@ pub fn run(rule: &impl Rule, old: &Snapshot, new: &Snapshot) -> Vec<Finding> {
 }
 
 pub use super::snapshots::{alias, base, without};
+
+/// Runs every Python rule and then the complete comparison on them, as `ir check` does, and
+/// returns the rule and symbol of each finding.
+pub fn run_all(old: &Snapshot, new: &Snapshot) -> Vec<(String, String)> {
+    let mut conn = Connection::open_in_memory().unwrap();
+    let pair = SnapshotPair {
+        old: load(&mut conn, old).unwrap(),
+        new: load(&mut conn, new).unwrap(),
+    };
+    let mut findings = Vec::new();
+    for rule in breakdance::ir::rules::for_language("python").unwrap() {
+        findings.extend(rule.check(&conn, pair).unwrap());
+    }
+    let rest = breakdance::ir::rules::unexplained("python", &conn, pair, &findings).unwrap();
+    findings.extend(rest);
+    findings
+        .into_iter()
+        .map(|f| (f.rule.to_string(), f.symbol))
+        .collect()
+}

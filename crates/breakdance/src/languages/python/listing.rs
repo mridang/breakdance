@@ -58,6 +58,37 @@ impl Listing {
             .map_or(self.first, |(number, _)| number)
     }
 
+    /// The decorator lines the listing opens with, each without its indentation, up to the line
+    /// that declares the object.
+    pub(super) fn decorators(&self) -> Vec<String> {
+        self.lines
+            .iter()
+            .map(|line| line.trim())
+            .skip_while(|line| line.is_empty())
+            .take_while(|line| line.starts_with('@'))
+            .map(String::from)
+            .collect()
+    }
+
+    /// The header of the class this listing declares, from `class` to the colon that ends it, with
+    /// its spaces removed, such as `classTyped(TypedDict,total=False):`. None when no line opens a
+    /// class.
+    pub(super) fn class_header(&self) -> Option<String> {
+        let mut lines = self
+            .lines
+            .iter()
+            .map(|line| line.split('#').next().unwrap_or(line).trim())
+            .skip_while(|line| !line.starts_with("class "));
+        let mut header = String::new();
+        loop {
+            let line = lines.next()?;
+            header.extend(line.split_whitespace());
+            if line.ends_with(':') {
+                return Some(header);
+            }
+        }
+    }
+
     /// The indentation of the first line, in spaces.
     pub(super) fn indent(&self) -> usize {
         self.lines.first().map_or(0, |line| Self::indent_of(line))

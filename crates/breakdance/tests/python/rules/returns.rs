@@ -1,6 +1,6 @@
 //! RETURN_TYPE_CHANGED: a return annotation disappears.
 
-use super::testing::{function, package, run};
+use super::testing::{base, class, function, package, run, run_all};
 use breakdance::languages::python::parser::adapt_html;
 use breakdance::languages::python::rules::return_type_changed::*;
 use breakdance::model::Kind;
@@ -145,4 +145,86 @@ fn a_return_change_carries_the_old_and_new_text_and_none_for_a_removed_one() {
     let findings = run(&ReturnTypeChanged, &old, &changed);
     assert_eq!(findings[0].facts.before.as_deref(), Some("int"));
     assert_eq!(findings[0].facts.after.as_deref(), Some("str"));
+}
+
+/// A snapshot whose function `pkg.f` returns `returns`, with the classes `pkg.Parent` and
+/// `pkg.Child`, which extends it.
+fn returning_in_a_family(returns: &str) -> breakdance::model::Snapshot {
+    let mut child = class("pkg.Child", "pkg");
+    child.supertypes.push(base("Parent"));
+    package(vec![
+        class("pkg.Parent", "pkg"),
+        child,
+        function("pkg.f", Kind::Function, "pkg", vec![], Some(returns)),
+    ])
+}
+
+#[test]
+fn a_return_narrowed_to_a_subclass_of_a_builtin_is_not_a_finding() {
+    for (old, new) in [
+        ("int", "bool"),
+        ("float", "int"),
+        ("Exception", "ValueError"),
+    ] {
+        let before = package(vec![function(
+            "pkg.f",
+            Kind::Function,
+            "pkg",
+            vec![],
+            Some(old),
+        )]);
+        let after = package(vec![function(
+            "pkg.f",
+            Kind::Function,
+            "pkg",
+            vec![],
+            Some(new),
+        )]);
+        assert!(run(&ReturnTypeChanged, &before, &after).is_empty(), "{old}");
+        assert!(run_all(&before, &after).is_empty(), "{old} -> {new}");
+    }
+}
+
+#[test]
+fn a_return_narrowed_to_a_documented_subclass_is_not_a_finding() {
+    let (old, new) = (
+        returning_in_a_family("Parent"),
+        returning_in_a_family("Child"),
+    );
+    assert!(run(&ReturnTypeChanged, &old, &new).is_empty());
+    assert!(run_all(&old, &new).is_empty());
+}
+
+#[test]
+fn a_return_widened_to_a_superclass_is_still_a_finding() {
+    let (old, new) = (
+        returning_in_a_family("Child"),
+        returning_in_a_family("Parent"),
+    );
+    assert_eq!(run(&ReturnTypeChanged, &old, &new).len(), 1);
+    assert_eq!(
+        run_all(&old, &new),
+        [("RETURN_TYPE_CHANGED".to_string(), "pkg.f".to_string())]
+    );
+}
+
+#[test]
+fn a_return_changed_to_an_unrelated_builtin_is_still_a_finding() {
+    for (old, new) in [("bool", "int"), ("int", "str"), ("ValueError", "Exception")] {
+        let before = package(vec![function(
+            "pkg.f",
+            Kind::Function,
+            "pkg",
+            vec![],
+            Some(old),
+        )]);
+        let after = package(vec![function(
+            "pkg.f",
+            Kind::Function,
+            "pkg",
+            vec![],
+            Some(new),
+        )]);
+        assert_eq!(run(&ReturnTypeChanged, &before, &after).len(), 1, "{old}");
+    }
 }
