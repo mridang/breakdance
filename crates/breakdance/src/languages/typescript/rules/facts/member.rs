@@ -51,6 +51,10 @@ pub(crate) trait Member {
     /// The written default of each type parameter of the generic type alias `name`, by position,
     /// that the importer recorded on this symbol. None when the symbol does not record one.
     fn alias_defaults(&self, name: &str) -> Option<Vec<Option<String>>>;
+
+    /// The type parameters in scope at the member: those of the declaration it sits in, then its
+    /// own, each with its name and its written default.
+    fn type_scope(&self) -> Vec<(String, Option<String>)>;
 }
 
 impl Member for Symbol {
@@ -104,6 +108,12 @@ impl Member for Symbol {
         serde_json::from_str(text).ok()
     }
 
+    fn type_scope(&self) -> Vec<(String, Option<String>)> {
+        let text = self.shape().attribute("ext.type_scope");
+        text.and_then(|t| serde_json::from_str(t).ok())
+            .unwrap_or_default()
+    }
+
     fn alias_defaults(&self, name: &str) -> Option<Vec<Option<String>>> {
         let text = self
             .shape()
@@ -138,9 +148,8 @@ impl Passing for Param {
 
     fn widens_to(&self, newer: &Param, aliases: &dyn Aliases) -> bool {
         match (self.type_text(), newer.type_text()) {
-            (Some(old), Some(new)) => {
-                TypeText::new(old).assignable_with(&TypeText::new(new), aliases)
-            }
+            (Some(old), Some(new)) => TypeText::new(aliases.old_side(old))
+                .assignable_with(&TypeText::new(aliases.new_side(new)), aliases),
             _ => false,
         }
     }

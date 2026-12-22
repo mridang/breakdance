@@ -66,3 +66,35 @@ fn parameter_changed_type_reports_a_boolean_narrowed_to_true() {
     ));
     assert_eq!(run(&ParameterTypeChanged, &old, &new).len(), 1);
 }
+
+fn takes(ty: &str) -> breakdance::model::Snapshot {
+    client(callable(
+        Some("Client"),
+        "send",
+        &[("items", ty, false)],
+        None,
+    ))
+}
+
+#[test]
+fn a_parameter_widened_to_a_readonly_array_is_not_reported() {
+    for (old, new) in [
+        ("string[]", "readonly string[]"),
+        ("Array<string>", "ReadonlyArray<string>"),
+    ] {
+        assert!(run(&ParameterTypeChanged, &takes(old), &takes(new)).is_empty());
+    }
+}
+
+#[test]
+fn a_parameter_narrowed_from_a_readonly_array_is_reported() {
+    for (old, new) in [
+        ("readonly string[]", "string[]"),
+        ("string[]", "readonly number[]"),
+    ] {
+        assert_eq!(
+            run(&ParameterTypeChanged, &takes(old), &takes(new)).len(),
+            1
+        );
+    }
+}

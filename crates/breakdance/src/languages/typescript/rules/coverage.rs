@@ -5,9 +5,11 @@ use super::facts::change::TypeScriptChange;
 use super::facts::group::Group;
 use super::facts::member::{Member, Passing};
 use super::facts::pair::TypeScriptPair;
+use super::facts::type_text::TypeText;
 use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::field::{Field, FieldChange};
 use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::rules::core::type_param::TypeParam;
 use crate::ir::rules::core::unexplained::{Coverage, Generic};
 
 /// The TypeScript coverage of the complete comparison.
@@ -58,16 +60,23 @@ impl Coverage for TypeScriptCoverage {
 
 impl TypeScriptCoverage {
     /// Whether the type parameters change only in ways no caller breaks: a bound removed from one
-    /// that keeps its name and default, and each type parameter added after them with a default.
+    /// that keeps its default, a name changed since callers write only the arguments, and each type parameter added after them with a default.
     fn type_params_safe(pair: SymbolPair<'_>) -> bool {
         let (old, new) = (
             pair.old.shape().type_params(),
             pair.new.shape().type_params(),
         );
+        let renames: std::collections::BTreeMap<String, String> = old
+            .iter()
+            .zip(new.iter())
+            .map(|(before, after)| (before.name().to_string(), after.name().to_string()))
+            .collect();
+        let seen = |text: &str| TypeText::substitute(text, &renames);
         let kept = old.iter().zip(new.iter()).all(|(before, after)| {
-            after.name() == before.name()
-                && !after.gained_bound_over(before)
-                && after.default() == before.default()
+            let bounds: Vec<String> = before.bounds().iter().map(|b| seen(b)).collect();
+            let before_seen = TypeParam::new(after.name().to_string(), bounds);
+            !after.gained_bound_over(&before_seen)
+                && after.default() == before.default().map(seen).as_deref()
         });
         let added = new.get(old.len()..).unwrap_or_default();
         new.len() >= old.len() && kept && added.iter().all(|p| p.default().is_some())

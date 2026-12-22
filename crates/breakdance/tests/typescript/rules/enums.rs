@@ -18,12 +18,13 @@ fn region(members: &[&str]) -> breakdance::model::Snapshot {
 #[test]
 fn a_member_added_to_an_enum_reports_the_member() {
     let findings = run(
-        &EnumCaseAdded,
+        &EnumMemberAdded,
         &region(&["Eu", "Us"]),
         &region(&["Eu", "Us", "Ap"]),
     );
     assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0].rule, "ENUM_CASE_ADDED");
+    assert_eq!(findings[0].rule, "ENUM_MEMBER_ADDED");
+    assert_eq!(findings[0].severity, breakdance::ir::rule::Severity::Review);
     assert_eq!(findings[0].facts.code, Code::MemberAdded);
     assert_eq!(findings[0].facts.name, "Ap");
     assert_eq!(findings[0].facts.owner.as_deref(), Some("Region"));
@@ -31,7 +32,7 @@ fn a_member_added_to_an_enum_reports_the_member() {
 
 #[test]
 fn an_enum_without_a_new_member_reports_nothing() {
-    let findings = run(&EnumCaseAdded, &region(&["Eu"]), &region(&["Eu"]));
+    let findings = run(&EnumMemberAdded, &region(&["Eu"]), &region(&["Eu"]));
     assert!(findings.is_empty());
 }
 

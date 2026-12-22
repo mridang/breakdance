@@ -13,6 +13,18 @@ pub(crate) trait Aliases {
     fn defaults(&self, _name: &str) -> Option<Vec<Option<String>>> {
         None
     }
+
+    /// An old type text read in the names of the new version: each type parameter the new
+    /// declaration renames is written as its new name. The text as written when none is renamed.
+    fn old_side(&self, text: &str) -> String {
+        text.to_string()
+    }
+
+    /// A new type text read as the existing uses of the old version see it: each type parameter
+    /// the new declaration adds with a default is written as that default.
+    fn new_side(&self, text: &str) -> String {
+        text.to_string()
+    }
 }
 
 /// The source text of a declared type, such as `string`, `"a" | "b"` or `Map<string, number>`.
@@ -119,6 +131,11 @@ impl TypeText {
                 .iter()
                 .any(|m| Self::fits(src, m, aliases, depth - 1));
         }
+        if let (Some((src_ro, src_item)), Some((dst_ro, dst_item))) =
+            (Self::array(src), Self::array(dst))
+        {
+            return (dst_ro || !src_ro) && Self::fits(src_item, dst_item, aliases, depth - 1);
+        }
         if let (Some((head, args)), Some((dst_head, dst_args))) =
             (Self::generic(src), Self::generic(dst))
         {
@@ -157,6 +174,106 @@ impl TypeText {
         let closes_last = Self::nesting(&text[..text.len() - 1]).0 == 1;
         let args = Self::split_top(inner, ',');
         (Self::is_name(head) && closes_last).then_some((head, args))
+    }
+
+    /// Whether the text is an array type, written `T[]`, `readonly T[]`, `Array<T>` or
+    /// `ReadonlyArray<T>`, with whether it is read-only and its item type.
+    fn array(text: &str) -> Option<(bool, &str)> {
+        let (readonly, rest) = match text.strip_prefix("readonly ") {
+            Some(rest) => (true, rest.trim_start()),
+            None => (false, text),
+        };
+        if let Some(item) = rest.strip_suffix("[]").and_then(Self::plain_item) {
+            return Some((readonly, item));
+        }
+        let (head, args) = Self::generic(text)?;
+        match (head, args.as_slice()) {
+            ("Array", [item]) => Some((false, item)),
+            ("ReadonlyArray", [item]) => Some((true, item)),
+            _ => None,
+        }
+    }
+
+    /// The text when it can be the item type of `T[]` without parentheses.
+    fn plain_item(item: &str) -> Option<&str> {
+        let simple = !item.contains("=>")
+            && Self::split_top(item, '|').len() == 1
+            && Self::split_top(item, '&').len() == 1;
+        let closed = Self::nesting(item) == (0, false);
+        (simple && closed && !item.is_empty()).then_some(item)
+    }
+
+    /// Whether this function type becomes `newer` by gaining optional or rest parameters after
+    /// the ones it has, with every parameter it had and its return type unchanged. Every callback
+    /// and call that fitted the old type fits the new one.
+    pub(crate) fn gains_optional_params(&self, newer: &TypeText) -> bool {
+        let (Some((old, old_ret)), Some((new, new_ret))) = (
+            Self::function(self.as_str()),
+            Self::function(newer.as_str()),
+        ) else {
+            return false;
+        };
+        let item = |p: &str| {
+            let (rest, p) = p.strip_prefix("...").map_or((false, p), |p| (true, p));
+            let (name, ty) = p.split_once(':').unwrap_or((p, ""));
+            (rest, name.trim().ends_with('?'), ty.trim().to_string())
+        };
+        let (old, new): (Vec<_>, Vec<_>) = (
+            old.iter().map(|p| item(p)).collect(),
+            new.iter().map(|p| item(p)).collect(),
+        );
+        old_ret == new_ret
+            && new.len() > old.len()
+            && old.iter().zip(&new).all(|(a, b)| a == b)
+            && new[old.len()..]
+                .iter()
+                .all(|(rest, optional, _)| *rest || *optional)
+            && !old.iter().any(|(rest, _, _)| *rest)
+    }
+
+    /// The parameters and the return type of a function type written `(a: A, b?: B) => R`.
+    fn function(text: &str) -> Option<(Vec<&str>, &str)> {
+        let text = text.trim();
+        let inner = text.strip_prefix('(')?;
+        let mut depth = 1;
+        let close = inner.char_indices().find(|&(_, c)| {
+            depth += i32::from(c == '(') - i32::from(c == ')');
+            depth == 0
+        });
+        let close = close.map(|(i, _)| i)?;
+        let ret = inner[close + 1..].trim_start().strip_prefix("=>")?.trim();
+        let params = Self::split_top(&inner[..close], ',');
+        let params = params.into_iter().filter(|p| !p.is_empty()).collect();
+        Some((params, ret))
+    }
+
+    /// The text with each whole word that `map` names written as what it maps to, all at once. A
+    /// word inside a string literal is left alone.
+    pub(crate) fn substitute(
+        text: &str,
+        map: &std::collections::BTreeMap<String, String>,
+    ) -> String {
+        if map.is_empty() {
+            return text.to_string();
+        }
+        let mut out = String::new();
+        let mut word = String::new();
+        let mut quoted = false;
+        let flush = |word: &mut String, out: &mut String| {
+            out.push_str(map.get(word.as_str()).unwrap_or(word));
+            word.clear();
+        };
+        for c in text.chars() {
+            if !quoted && Self::is_word_char(c) {
+                word.push(c);
+                continue;
+            }
+            flush(&mut word, &mut out);
+            quoted ^= c == '"';
+            out.push(c);
+        }
+        flush(&mut word, &mut out);
+        out
     }
 
     /// The primitive a literal type widens to: a string, number or boolean literal.

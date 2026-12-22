@@ -143,7 +143,10 @@ fn a_symbol_records_the_defaults_of_each_generic_alias_its_types_name() {
         ("run", "Function run", run),
     ]);
     let run = s.symbols.iter().find(|s| s.id == "run()").unwrap();
-    assert_eq!(run.ext["type_alias_defaults.Matcher"], r#"["string"]"#);
+    assert_eq!(
+        run.ext["type_alias_defaults.Matcher"],
+        serde_json::json!(["string"])
+    );
 }
 
 #[test]

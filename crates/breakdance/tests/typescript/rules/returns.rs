@@ -63,3 +63,25 @@ fn return_changed_type_ignores_a_narrowing_through_a_named_alias() {
     let new = snapshot(vec![class("Box"), new, alias]);
     assert!(run(&ReturnTypeChanged, &old, &new).is_empty());
 }
+
+#[test]
+fn a_return_made_readonly_is_reported_and_one_made_mutable_is_not() {
+    let returning = |ty: &str| {
+        snapshot(vec![
+            class("Box"),
+            callable(Some("Box"), "items", &[], Some(ty)),
+        ])
+    };
+    let made_readonly = run(
+        &ReturnTypeChanged,
+        &returning("string[]"),
+        &returning("readonly string[]"),
+    );
+    assert_eq!(made_readonly.len(), 1);
+    let made_mutable = run(
+        &ReturnTypeChanged,
+        &returning("readonly string[]"),
+        &returning("string[]"),
+    );
+    assert!(made_mutable.is_empty());
+}
