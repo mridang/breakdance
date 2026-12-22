@@ -53,6 +53,7 @@ fn renames(pairs: &[(&str, &str)]) -> Renames {
             .iter()
             .map(|(now, was)| (now.to_string(), was.to_string()))
             .collect(),
+        Default::default(),
     )
 }
 
@@ -78,7 +79,7 @@ fn swapped_generic_parameters_are_renamed_at_once() {
 
 #[test]
 fn a_closure_that_drops_escaping_is_compatible_and_one_that_gains_it_is_not() {
-    let none = Renames(vec![]);
+    let none = Renames(vec![], Default::default());
     let symbol = function(&[], &["() -> Void"], None);
     let shift = |old, new| super::shift(&none, old, new, &symbol, 0);
     assert_eq!(
@@ -94,7 +95,7 @@ fn a_closure_that_drops_escaping_is_compatible_and_one_that_gains_it_is_not() {
 
 #[test]
 fn an_optional_widens_and_a_dropped_optional_does_not() {
-    let none = Renames(vec![]);
+    let none = Renames(vec![], Default::default());
     let symbol = function(&[], &["Int?"], None);
     assert_eq!(
         shift(&none, "Int", "Int?", &symbol, 0),
@@ -106,7 +107,7 @@ fn an_optional_widens_and_a_dropped_optional_does_not() {
 
 #[test]
 fn an_array_widens_only_to_a_collection_of_the_same_element() {
-    let none = Renames(vec![]);
+    let none = Renames(vec![], Default::default());
     let symbol = function(&[], &["some Sequence<Int>"], None);
     let shift = |old, new| super::shift(&none, old, new, &symbol, 0);
     assert_eq!(shift("[Int]", "some Sequence<Int>"), Some(Shift::Widened));
@@ -118,7 +119,7 @@ fn an_array_widens_only_to_a_collection_of_the_same_element() {
 
 #[test]
 fn an_existential_widens_to_a_generic_used_once_with_that_bound() {
-    let none = Renames(vec![]);
+    let none = Renames(vec![], Default::default());
     let bounded = function(&[("S", "Shape")], &["S"], None);
     assert_eq!(
         shift(&none, "any Shape", "S", &bounded, 0),

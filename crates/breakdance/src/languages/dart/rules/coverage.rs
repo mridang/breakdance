@@ -3,7 +3,7 @@
 
 use super::facts::dart_change::DartChange;
 use super::facts::param::Passing;
-use super::facts::type_change::TypeChange;
+use super::facts::type_change::{TypeChange, TypeText};
 use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::field::{Field, FieldChange};
 use crate::ir::rules::core::param::Param;
@@ -95,15 +95,78 @@ impl Dart {
 }
 
 impl Dart {
-    /// Whether the type parameters keep their names, order and defaults, and each bound is the
+    /// The type parameters of the symbol and of its owner that were renamed by position: callers
+    /// write the type arguments, never the names, so a rename alone changes nothing they write.
+    fn renames(pair: SymbolPair<'_>, change: &Change) -> Vec<(String, String)> {
+        let owners = [
+            Some(pair.old).zip(Some(pair.new)),
+            change
+                .old()
+                .parent_of(pair.old)
+                .zip(change.new().parent_of(pair.new)),
+        ];
+        owners
+            .into_iter()
+            .flatten()
+            .flat_map(|(old, new)| {
+                let (old, new) = (old.shape().type_params(), new.shape().type_params());
+                let same = old.len() == new.len();
+                let pairs = old.iter().zip(new).filter(move |_| same);
+                pairs
+                    .filter(|(was, now)| was.name() != now.name())
+                    .map(|(was, now)| (was.name().to_string(), now.name().to_string()))
+                    .collect::<Vec<_>>()
+            })
+            .collect()
+    }
+
+    /// Whether the two written types are the same type once the renamed type parameters are
+    /// followed and the parameter names of function types are left out.
+    fn same_type(old: &str, new: &str, pair: SymbolPair<'_>, change: &Change) -> bool {
+        let renamed = TypeText::renamed(old, &Self::renames(pair, change));
+        !old.is_empty()
+            && TypeText::without_parameter_names(&renamed) == TypeText::without_parameter_names(new)
+    }
+
+    /// Whether the field is the representation of an extension type whose constructor parameter
+    /// changed type: the constructor's own finding says it.
+    fn representation_told_by_constructor(pair: SymbolPair<'_>, change: &Change) -> bool {
+        let Some(owner) = change.new().parent_of(pair.new) else {
+            return false;
+        };
+        if !DartChange::is_extension_type(owner) {
+            return false;
+        }
+        let name = format!("{}.new", owner.qualified());
+        let (Some(old), Some(new)) = (change.old().get(&name), change.new().get(&name)) else {
+            return false;
+        };
+        match (old.params().first(), new.params().first()) {
+            (Some(was), Some(now)) => {
+                !Self::argument_kept(was.written_type(), now.written_type(), change)
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether a method or function became a getter: the kind row says it once.
+    fn became_getter(pair: SymbolPair<'_>) -> bool {
+        (pair.old.is_kind(SymbolKind::Method) || pair.old.is_kind(SymbolKind::Function))
+            && pair.new.is_kind(SymbolKind::Property)
+    }
+
+    /// Whether the type parameters keep their order and defaults, and each bound is the
     /// old one or a looser one: dropped, or a supertype of the old bound, so every type argument
-    /// that was accepted still is. A bound the snapshot cannot place, such as a type parameter
-    /// or an external type, is not judged loosened.
+    /// that was accepted still is. A rename of a type parameter alone is no change. A bound the
+    /// snapshot cannot place, such as a type parameter or an external type, is not judged
+    /// loosened.
     fn bounds_loosened(pair: SymbolPair<'_>, change: &Change) -> bool {
         let (old, new) = (
             pair.old.shape().type_params(),
             pair.new.shape().type_params(),
         );
+        let renames = Self::renames(pair, change);
+        let rename = |text: &String| TypeText::renamed(text, &renames);
         let dart = DartChange::of(change);
         let loosened = |was: &[String], now: &[String]| match (was, now) {
             (_, []) => true,
@@ -115,9 +178,10 @@ impl Dart {
         };
         old.len() == new.len()
             && old.iter().zip(new).all(|(was, now)| {
-                was.name() == now.name()
-                    && was.default() == now.default()
-                    && loosened(was.bounds(), now.bounds())
+                let bounds: Vec<String> = was.bounds().iter().map(rename).collect();
+                was.default().map(|d| TypeText::renamed(d, &renames))
+                    == now.default().map(String::from)
+                    && loosened(&bounds, now.bounds())
             })
     }
 
@@ -191,7 +255,17 @@ impl Coverage for Dart {
     /// matched with its counterpart, so a named parameter that only moved position is not a
     /// change of its type.
     fn safe_in(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
+        let same_written_type = matches!(
+            field.field(),
+            Field::Type | Field::Returns | Field::ParamType(_)
+        ) && Self::same_type(field.before(), field.after(), pair, change);
+        if same_written_type {
+            return true;
+        }
         match field.field() {
+            Field::ModifierAdded if field.after() == "get" && Self::became_getter(pair) => true,
+            Field::Type if field.before().is_empty() && Self::became_getter(pair) => true,
+            Field::Type if Self::representation_told_by_constructor(pair, change) => true,
             Field::Kind if Self::kind_is_reported_by_modifier(field, pair) => true,
             Field::Kind => Self::became_accessors(pair, change) || Self::became_field(pair, change),
             Field::ModifierRemoved if field.before() == "get" => Self::became_field(pair, change),

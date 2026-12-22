@@ -4,6 +4,7 @@
 //! settles are judged, and every other difference stays a change.
 
 use super::param::ParamPair;
+use super::spelling::{Aliases, canonical};
 use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::symbol::Symbol;
 use std::collections::BTreeSet;
@@ -23,7 +24,21 @@ pub(crate) enum Shift {
 
 /// The generic parameters that the new symbol renamed, as `(new name, old name)`: the parameters
 /// of the symbol and of each type that encloses it, matched by position.
-pub(crate) struct Renames(Vec<(String, String)>);
+pub(crate) struct Renames(Vec<(String, String)>, (Aliases, Aliases));
+
+/// The non-generic typealiases that a side declares, by their short name.
+fn aliases_of(side: &crate::ir::rules::core::side::Side) -> Aliases {
+    side.symbols()
+        .iter()
+        .filter(|s| s.is_kind(crate::ir::vocab::SymbolKind::TypeAlias))
+        .filter(|s| s.shape().type_params().is_empty())
+        .filter_map(|s| {
+            let target = s.type_text()?;
+            let name = s.qualified().rsplit('.').next()?;
+            Some((name.to_string(), target.to_string()))
+        })
+        .collect()
+}
 
 impl Renames {
     /// The renamed generic parameters of a pair, own and enclosing.
@@ -53,7 +68,11 @@ impl Renames {
                 .zip(now)
                 .filter(move |(was, now)| same_arity && was != now)
         });
-        Self(names.map(|(was, now)| (now.clone(), was.clone())).collect())
+        let renamed = names.map(|(was, now)| (now.clone(), was.clone())).collect();
+        Self(
+            renamed,
+            (aliases_of(change.old()), aliases_of(change.new())),
+        )
     }
 
     /// The written type with every renamed generic parameter spelled as the old symbol spelled it.
@@ -89,8 +108,40 @@ impl Renames {
 
     /// Whether the two written types are one type, once the renamed parameters are spelled alike.
     pub(crate) fn same(&self, old: &str, new: &str) -> bool {
-        old == self.old_spelling(new)
+        old == self.old_spelling(new) || self.old_view(old) == self.new_view(new)
     }
+
+    /// The old written type in one canonical spelling, aliases of the old side expanded.
+    pub(crate) fn old_view(&self, text: &str) -> String {
+        canonical(text, &self.1.0)
+    }
+
+    /// The new written type in the canonical spelling of the old one: renamed generic parameters
+    /// spelled as before and aliases of the new side expanded.
+    pub(crate) fn new_view(&self, text: &str) -> String {
+        canonical(&self.old_spelling(text), &self.1.1)
+    }
+}
+
+/// Whether two written default values are one value: they differ only by spacing or by one pair
+/// of parentheses around the whole expression.
+pub(crate) fn same_default(old: &str, new: &str) -> bool {
+    fn bare(text: &str) -> String {
+        let mut text = text.trim();
+        while let Some(inner) = text.strip_prefix('(').and_then(|t| t.strip_suffix(')')) {
+            let mut depth = 0;
+            let balanced = inner.chars().all(|c| {
+                depth += i32::from(c == '(') - i32::from(c == ')');
+                depth >= 0
+            }) && depth == 0;
+            if !balanced {
+                break;
+            }
+            text = inner.trim();
+        }
+        text.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+    bare(old) == bare(new)
 }
 
 /// The text of a type without its escaping attribute, and whether it had one.
@@ -128,8 +179,9 @@ pub(crate) fn shift(
     new_symbol: &Symbol,
     new_param: usize,
 ) -> Option<Shift> {
-    let new = renames.old_spelling(new);
-    let (old, old_escaping) = without_escaping(old);
+    let new = renames.new_view(new);
+    let old = renames.old_view(old);
+    let (old, old_escaping) = without_escaping(&old);
     let (new_text, new_escaping) = without_escaping(&new);
     if old == new_text {
         return match (old_escaping, new_escaping) {
@@ -220,14 +272,15 @@ pub(crate) fn narrowed(change: &Change, pair: SymbolPair<'_>, old: &str, new: &s
     if renames.same(old, new) {
         return true;
     }
-    let new = renames.old_spelling(new);
+    let (old, new) = (renames.old_view(old), renames.new_view(new));
+    let (old, new) = (old.as_str(), new.as_str());
     let optional = |text: &str| text.trim_end().ends_with(['?', '!']);
     let core = |text: &str| bare(text.trim_end().trim_end_matches(['?', '!'])).to_string();
-    let (was, now) = (core(old), core(&new));
+    let (was, now) = (core(old), core(new));
     if was == "Any" && !optional(old) {
         return true;
     }
-    if optional(&new) && !optional(old) {
+    if optional(new) && !optional(old) {
         return false;
     }
     if was == now {
