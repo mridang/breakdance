@@ -22,9 +22,16 @@ impl<'a> Annotation<'a> {
     }
 
     /// Whether the new text only narrows the old one: the old text is `T | None` or `Optional[T]`
-    /// and the new text is `T`. Every value the new annotation accepts was accepted before.
+    /// and the new text is `T`, or the new text is a union of some members of the old union, such
+    /// as `Union[int, str]` to `int`. Every value the new annotation accepts was accepted before.
     pub(crate) fn narrows(&self) -> bool {
-        self.from == format!("{} | None", self.to) || self.from == format!("Optional[{}]", self.to)
+        if self.from == format!("{} | None", self.to)
+            || self.from == format!("Optional[{}]", self.to)
+        {
+            return true;
+        }
+        let (old, new) = (members(self.from), members(self.to));
+        new.len() < old.len() && new.iter().all(|m| old.contains(m))
     }
 
     /// Whether the new text is a union that keeps every member of the old text, such as `str` to

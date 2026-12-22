@@ -33,7 +33,8 @@ impl Coverage for Python {
 
 impl Python {
     /// A parameter whose annotation widens to a union keeping the old members, or to `| None`, is
-    /// safe, as PARAMETER_TYPE_CHANGED reads it.
+    /// safe, as PARAMETER_TYPE_CHANGED reads it. So is one that gains an annotation, which changes
+    /// nothing a caller may pass.
     fn param_widened(pair: SymbolPair<'_>, at: i64) -> bool {
         let at = usize::try_from(at).unwrap_or(usize::MAX);
         match (
@@ -43,6 +44,7 @@ impl Python {
             (Some(from), Some(to)) => {
                 Annotation::between(from, to).is_none_or(|c| c.widens() || c.widens_union())
             }
+            (None, Some(_)) => true,
             _ => false,
         }
     }
