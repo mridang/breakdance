@@ -9,6 +9,7 @@ use std::collections::HashSet;
 mod abstracts;
 mod bases;
 mod enums;
+mod generics;
 mod helpers;
 mod interfaces;
 mod internal;
@@ -78,6 +79,10 @@ fn every_rule_has_a_unique_id_and_only_the_known_rules_are_for_review() {
     review.sort_unstable();
     assert_eq!(
         review,
-        vec!["ENUM_CONST_REMOVED", "TYPE_IMPLEMENTS_REMOVED"]
+        vec![
+            "ENUM_CONST_REMOVED",
+            "ENUM_MEMBER_ADDED",
+            "TYPE_IMPLEMENTS_REMOVED"
+        ]
     );
 }

@@ -1,21 +1,20 @@
-//! ENUM_CASE_ADDED: a member is added to an enum that exists on both sides.
+//! ENUM_MEMBER_ADDED: a member is added to an enum that exists on both sides.
 
 use super::prelude::*;
 
-/// ENUM_CASE_ADDED: a member is added to an enum that exists on both sides.
+/// ENUM_MEMBER_ADDED: a member is added to an enum that exists on both sides.
 ///
 /// Example: old `export enum Region { Eu, Us }`, new `export enum Region { Eu, Us, Ap }`.
-/// Why: a value typed as the old members, such as `const n: Region.Eu | Region.Us = m`, stops
-/// compiling once the enum has a member it does not cover (TS2322), and an exhaustive switch
-/// over the enum must handle the new member.
+/// Why: only code that checks a switch over the enum for exhaustiveness, or that types a value as
+/// the old members alone, stops compiling, so it is for review and not breaking.
 /// Exceptions: a member that the old enum already had, and members of an enum that is not an enum
 /// on both sides.
-pub struct EnumCaseAdded;
+pub struct EnumMemberAdded;
 
-impl Compare for EnumCaseAdded {
+impl Compare for EnumMemberAdded {
     const SPEC: RuleSpec = RuleSpec {
-        id: "ENUM_CASE_ADDED",
-        severity: Severity::Breaking,
+        id: "ENUM_MEMBER_ADDED",
+        severity: Severity::Review,
         category: Category::Added,
         codes: &[Code::MemberAdded],
         message: "{symbol} was added as a new enum member",
