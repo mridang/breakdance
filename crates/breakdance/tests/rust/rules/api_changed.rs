@@ -127,3 +127,94 @@ fn a_trait_that_becomes_unsafe_says_that_safe_implementations_fail() {
         "The trait UT is now unsafe. Existing safe implementations of it fail."
     );
 }
+
+#[test]
+fn a_struct_whose_type_parameter_is_renamed_is_not_reported() {
+    let findings = compat();
+    assert!(
+        !findings.iter().any(|f| f.symbol.starts_with("cx::GS")),
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_struct_whose_field_type_really_changes_is_still_reported() {
+    let findings = compat();
+    assert_eq!(
+        found(&findings, "MEMBER_TYPE_CHANGED", "cx::GT.0").len(),
+        1,
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_constant_whose_expression_has_the_same_value_is_not_reported() {
+    let findings = compat();
+    assert!(
+        !findings.iter().any(|f| f.symbol == "cx::SIX"),
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_constant_whose_literal_value_changes_is_still_reviewed() {
+    let findings = compat();
+    assert_eq!(
+        found(&findings, "CONSTANT_VALUE_REVIEW", "cx::SEVEN").len(),
+        1,
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_constant_whose_expression_evaluates_to_another_value_is_still_reviewed() {
+    let findings = compat();
+    assert_eq!(
+        found(&findings, "CONSTANT_VALUE_REVIEW", "cx::EXPR").len(),
+        1,
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_struct_moved_into_a_module_and_re_exported_is_not_reported() {
+    let findings = compat();
+    assert!(
+        !findings.iter().any(|f| f.symbol.contains("MovedS")),
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_struct_that_is_removed_is_still_reported() {
+    let findings = compat();
+    assert_eq!(
+        found(&findings, "OBJECT_DECLARATION_REMOVED", "cx::GoneS").len(),
+        1,
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_struct_moved_without_a_re_export_is_still_reported_as_removed() {
+    let findings = compat();
+    assert_eq!(
+        found(&findings, "OBJECT_DECLARATION_REMOVED", "cx::MovedBare").len(),
+        1,
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn a_type_alias_that_loses_its_parameter_is_reported_once() {
+    let findings = compat();
+    let rows: Vec<_> = findings.iter().filter(|f| f.symbol == "cx::AP").collect();
+    assert_eq!(rows.len(), 1, "{rows:?}");
+}
+
+#[test]
+fn a_type_alias_that_changes_its_target_is_reported_once() {
+    let findings = compat();
+    let rows: Vec<_> = findings.iter().filter(|f| f.symbol == "cx::AQ").collect();
+    assert_eq!(rows.len(), 1, "{rows:?}");
+}

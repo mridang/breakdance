@@ -123,6 +123,39 @@ pub(crate) fn same_under_defaults(
     container.is_some_and(|c| with_const_defaults(c, new_text) == old_text)
 }
 
+/// Whether a member's type is the same in both versions when the container may also have renamed
+/// its type parameters in place: `GS<T>(pub T)` that became `GS<U>(pub U)` keeps the same field
+/// type, and so does a member that only names a defaulted const parameter.
+pub(crate) fn same_member_type(
+    old_container: Option<&Symbol>,
+    new_container: Option<&Symbol>,
+    old_text: &str,
+    new_text: &str,
+) -> bool {
+    if same_under_defaults(new_container, old_text, new_text) {
+        return true;
+    }
+    match (old_container, new_container) {
+        (Some(old), Some(new)) => {
+            same_under_defaults(Some(new), &renamed(old, new, old_text), new_text)
+        }
+        _ => false,
+    }
+}
+
+/// Whether the old written type names a type parameter that the new symbol no longer declares and
+/// that no rename in place explains, as `Vec<T>` does once `AP<T>` has become `AP`. The change of
+/// the parameters is reported for such a symbol, and the type only differs because of it.
+pub(crate) fn names_dropped_parameter(old: &Symbol, new: &Symbol, old_text: &str) -> bool {
+    let (before, after) = (type_names(old), type_names(new));
+    if after.len() >= before.len() {
+        return false;
+    }
+    old_text
+        .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .any(|word| before.contains(&word) && !after.contains(&word))
+}
+
 /// The text with each const parameter of the container that has a default replaced by the default.
 fn with_const_defaults(container: &Symbol, text: &str) -> String {
     let consts = const_names(container);

@@ -1,6 +1,7 @@
 //! The facts only the Rust rules read: type paths as rustdoc writes them, and the words a finding
 //! uses for a value that changed. Everything else comes from the shared rules core.
 
+mod constant_value;
 mod discriminant_value;
 mod discriminants;
 mod equivalence;
@@ -10,11 +11,12 @@ mod transition;
 mod type_params;
 mod written_type;
 
+pub(crate) use constant_value::same_value;
 pub use discriminant_value::DiscriminantValue;
 pub use discriminants::Discriminants;
 pub(crate) use equivalence::{
-    becomes_static, gained_auto_traits, implementable, relaxed_argument, same_under_defaults,
-    same_written, widened_argument,
+    becomes_static, gained_auto_traits, implementable, names_dropped_parameter, relaxed_argument,
+    same_member_type, same_written, widened_argument,
 };
 pub use extension::Extension;
 pub use target_features::TargetFeatures;

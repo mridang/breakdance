@@ -37,5 +37,9 @@ fn an_item_renamed_with_its_old_name_kept_as_a_re_export_is_not_removed() {
 fn a_member_the_item_behind_a_re_export_lost_is_still_removed() {
     let findings = compat();
     let reported = reported(&findings, "OBJECT_DECLARATION_REMOVED");
-    assert_eq!(reported, ["cx::Moved.gone"], "{findings:?}");
+    assert_eq!(
+        reported,
+        ["cx::GoneS", "cx::Moved.gone", "cx::MovedBare"],
+        "{findings:?}"
+    );
 }

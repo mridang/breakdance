@@ -2,8 +2,9 @@
 //! the way RETURN_TYPE_CHANGED judges them, so the two never disagree about a change.
 
 use super::facts::{
-    Transition, added_for_impl_args, implementable, lifetimes_dropped, loosened, relaxed_argument,
-    same_under_defaults, same_written, widened_argument,
+    Transition, added_for_impl_args, implementable, lifetimes_dropped, loosened,
+    names_dropped_parameter, relaxed_argument, same_member_type, same_value, same_written,
+    widened_argument,
 };
 use super::object_declaration_removed::ObjectDeclarationRemoved;
 use super::return_type_changed::ReturnTypeChanged;
@@ -54,6 +55,7 @@ impl Coverage for Rust {
             Field::Returns => Self::result_safe(pair),
             Field::ModifierAdded if matches!(field.after(), "const" | "default") => true,
             Field::Value if pair.old.source_kind() != pair.new.source_kind() => true,
+            Field::Value => same_value(field.before(), field.after()),
             Field::ModifierAdded | Field::ModifierRemoved
                 if pair.old.source_kind() != pair.new.source_kind()
                     && (field.after() == "static" || field.before() == "static") =>
@@ -100,10 +102,19 @@ impl Rust {
     }
 
     /// A member type that names a defaulted const parameter of its container is the same type as
-    /// the one that spells the default, so it is safe; every other change is judged by `safe`.
+    /// the one that spells the default, and so is one that only follows a type parameter its
+    /// container renamed in place. A type alias that dropped a parameter is reported for its
+    /// parameters, so a target that only lost the parameter is part of that finding. Every other
+    /// change is judged by `safe`.
     fn type_safe(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
         let container = pair.new.parent().and_then(|name| change.new().get(name));
-        same_under_defaults(container, field.before(), field.after())
+        let was = pair.old.parent().and_then(|name| change.old().get(name));
+        if same_member_type(was, container, field.before(), field.after()) {
+            return true;
+        }
+        pair.new.source_kind() == "type_alias"
+            && (same_written(pair.old, pair.new, field.before(), field.after())
+                || names_dropped_parameter(pair.old, pair.new, field.before()))
     }
     /// Whether RETURN_TYPE_CHANGED would stay silent about the pair: either nothing is compared,
     /// or the compared results are equal.
