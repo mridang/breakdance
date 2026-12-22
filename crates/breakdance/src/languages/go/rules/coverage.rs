@@ -25,6 +25,21 @@ pub(crate) fn constraints_widened(pair: SymbolPair<'_>) -> bool {
 pub(crate) struct Go;
 
 impl Coverage for Go {
+    /// A finding that a type no longer implements an interface, gained a method, gained a field or
+    /// has a field tag changed says nothing about its own methods and fields, so a method whose
+    /// receiver changed is still reported on its own.
+    fn explains_members(rule: &str) -> bool {
+        !matches!(
+            rule,
+            "TYPE_INTERFACE_REMOVED"
+                | "INTERFACE_METHOD_ADDED"
+                | "STRUCT_FIELD_ADDED"
+                | "STRUCT_NOT_COMPARABLE"
+                | "STRUCT_TAG_NAME_CHANGED"
+                | "PROMOTED_FIELD_AMBIGUOUS"
+        )
+    }
+
     /// A defined type that becomes an alias of the type it was defined from keeps every caller
     /// working, and so does a pointer receiver that becomes a value receiver: the value methods
     /// are in the method set of the pointer too. Every other change is judged by the generic rules.

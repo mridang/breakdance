@@ -1,6 +1,7 @@
 //! The Java reading of the complete comparison: how a removed member is told apart from one the
 //! class still inherits, the way the named member rules tell them apart.
 
+use super::facts::compat;
 use super::facts::inheritance::Inheritance;
 use super::facts::member::Member;
 use super::type_supertype_removed::TypeSupertypeRemoved;
@@ -21,6 +22,20 @@ impl Java {
     /// same signature, declared or inherited. A subclass that drops its override still inherits
     /// the superclass method, and an interface that gets a method pulled up still has it.
     fn still_inherited(change: &Change, symbol: &Symbol) -> bool {
+        if symbol.is_kind(SymbolKind::Method)
+            && (compat::is_object_method(symbol.signature())
+                || compat::call_still_resolves(change, symbol))
+        {
+            return true;
+        }
+        // A record component is listed as a property and again as its accessor method, which is
+        // the row that reports the loss.
+        if symbol.is_kind(SymbolKind::Property) {
+            let accessor = format!("{}()", symbol.qualified());
+            if change.old().get(&accessor).is_some() {
+                return true;
+            }
+        }
         symbol.parent().is_some_and(|parent| {
             change
                 .new()
@@ -87,6 +102,14 @@ impl Coverage for Java {
     fn safe_in(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
         match field.field() {
             Field::SupertypeRemoved => !TypeSupertypeRemoved::drops_a_supertype(change, pair.old),
+            Field::TypeParams if compat::generics_loosened(change, pair) => true,
+            Field::Type | Field::ParamType(_) => {
+                compat::same_type(change, pair, field.before(), field.after())
+                    || Self::safe(field, pair)
+            }
+            Field::Returns => {
+                compat::return_compatible(change, pair, field.before(), field.after())
+            }
             _ => Self::safe(field, pair),
         }
     }

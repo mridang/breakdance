@@ -1,6 +1,7 @@
 //! What the Java rules ask of a change: its public types and members, the members it removes,
 //! and the abstract methods it adds.
 
+use super::compat;
 use super::inheritance::Inheritance;
 use super::member::Member;
 use crate::ir::rules::core::change::SymbolPair;
@@ -55,6 +56,10 @@ pub(crate) trait Api {
     /// A hit at each public container of `kind` on both sides that declares an abstract method
     /// the old side did not have. A class counts only when it is abstract itself.
     fn abstract_methods_added(&self, kind: SymbolKind) -> Vec<Hit>;
+
+    /// Whether a removed method can still be called as before: it is one of the methods every
+    /// type has from `Object`, or a method of the new side accepts every old call.
+    fn still_callable(&self, member: &Symbol) -> bool;
 }
 
 impl Api for Change {
@@ -136,10 +141,17 @@ impl Api for Change {
                     .into_iter()
                     .filter(|member| keep(member, member.parent() == Some(name)))
                     .filter(|member| !after.contains(member.signature()))
+                    .filter(|member| !self.still_callable(member))
                     .map(|member| (container, member))
                     .collect::<Vec<_>>()
             })
             .collect()
+    }
+
+    fn still_callable(&self, member: &Symbol) -> bool {
+        member.is_kind(SymbolKind::Method)
+            && (compat::is_object_method(member.signature())
+                || compat::call_still_resolves(self, member))
     }
 
     fn abstract_methods_added(&self, kind: SymbolKind) -> Vec<Hit> {

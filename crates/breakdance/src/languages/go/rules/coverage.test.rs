@@ -112,3 +112,19 @@ fn an_interface_that_becomes_sealed_is_still_breaking() {
     let new = vec![shaped("m.I", &["sealed"])];
     assert!(!judged(old, new, "m.I", Field::ModifierAdded));
 }
+
+#[test]
+fn a_finding_about_a_type_as_a_whole_does_not_explain_its_members() {
+    for rule in [
+        "TYPE_INTERFACE_REMOVED",
+        "INTERFACE_METHOD_ADDED",
+        "STRUCT_FIELD_ADDED",
+        "STRUCT_NOT_COMPARABLE",
+        "STRUCT_TAG_NAME_CHANGED",
+        "PROMOTED_FIELD_AMBIGUOUS",
+    ] {
+        assert!(!Go::explains_members(rule), "{rule}");
+    }
+    assert!(Go::explains_members("OBJECT_KIND_CHANGED"));
+    assert!(Go::explains_members("OBJECT_DECLARATION_REMOVED"));
+}

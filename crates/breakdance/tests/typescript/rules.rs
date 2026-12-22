@@ -66,9 +66,18 @@ fn identical_overloads_give_no_findings_from_any_rule() {
 }
 
 #[test]
-fn every_rule_is_a_breaking_rule_with_a_unique_id() {
+fn every_rule_has_a_unique_id_and_only_the_known_rules_are_for_review() {
     let rules = rules();
     let ids: HashSet<&str> = rules.iter().map(|r| r.id()).collect();
     assert_eq!(ids.len(), rules.len());
-    assert!(rules.iter().all(|r| r.severity() == Severity::Breaking));
+    let mut review: Vec<&str> = rules
+        .iter()
+        .filter(|r| r.severity() == Severity::Review)
+        .map(|r| r.id())
+        .collect();
+    review.sort_unstable();
+    assert_eq!(
+        review,
+        vec!["ENUM_CONST_REMOVED", "TYPE_IMPLEMENTS_REMOVED"]
+    );
 }
