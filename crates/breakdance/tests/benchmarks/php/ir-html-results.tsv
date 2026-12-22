@@ -358,7 +358,7 @@ P358	TheClass::$publicNoDocblockToNoDocblock	COMPATIBLE	TN
 P359	TheClass::$publicNoDocblockToDocblock	COMPATIBLE	TN		
 P360	TheClass::$publicNoTypeDocblockToDocblock	COMPATIBLE	TN		
 P361	TheClass::$publicDocblockToSameDocblock	COMPATIBLE	TN		
-P362	TheClass::$publicDocblockToDifferentDocblock	COMPATIBLE	TN		
+P362	TheClass::$publicDocblockToDifferentDocblock	COMPATIBLE	FP	PROPERTY_TYPE_CHANGED TheClass::$publicDocblockToDifferentDocblock	
 P363	TheClass::$publicDocblockToNoDocblock	COMPATIBLE	TN		
 P364	TheClass::$publicCompositeTypeDocblockToSameTypeDocblock	COMPATIBLE	TN		
 P365	TheClass::$publicCompositeTypeDocblockToSameTypeDocblockWithDifferentSorting	COMPATIBLE	TN		
@@ -368,7 +368,7 @@ P368	TheClass::$duplicatePropertyTypesBeingDeduplicatedAreNotBcBreaks	COMPATIBLE
 P369	TheClass::$propertyTypeBeingDuplicatedAreNotBcBreaks	COMPATIBLE	TN		
 P370	TheClass::$propertyWithComplexDocblockThatCannotBeParsed	COMPATIBLE	TN		
 P371	TheClass::$propertyWithDocblockTypeHintChangeToNativeTypeHint	BREAKING	IMPOSSIBLE_HTML	docblock vs native property type indistinguishable: P361 and P371 articles are byte-identical on both sides (sig int)	docblock vs native property type indistinguishable: P361 and P371 articles are byte-identical on both sides (sig int)
-P372	TheClass::$propertyWithDocblockTypeHintChangeToNativeTypeHintAndTypeChange	BREAKING	IMPOSSIBLE_HTML	docblock vs native property type indistinguishable: P362 and P372 articles are byte-identical on both sides (old int, new float)	docblock vs native property type indistinguishable: P362 and P372 articles are byte-identical on both sides (old int, new float)
+P372	TheClass::$propertyWithDocblockTypeHintChangeToNativeTypeHintAndTypeChange	BREAKING	TP	PROPERTY_TYPE_CHANGED TheClass::$propertyWithDocblockTypeHintChangeToNativeTypeHintAndTypeChange	
 P373	TheClass::$propertyWithDeclaredTypeRemoved	BREAKING	IMPOSSIBLE_HTML	docblock vs native property type indistinguishable: P363 and P373 articles are byte-identical on both sides (old int, new mixed)	docblock vs native property type indistinguishable: P363 and P373 articles are byte-identical on both sides (old int, new mixed)
 P374	TheClass::$publicMaintainedPublic	COMPATIBLE	TN		
 P375	TheClass::$publicReducedToProtected	BREAKING	TP	PROPERTY_VISIBILITY_NARROWED TheClass::$publicReducedToProtected	
