@@ -52,13 +52,30 @@ pub(crate) fn read(text: &str) -> Result<Option<Package>> {
         .collect::<Vec<_>>()
         .join("\n\n");
     let objects = objects(&page, &path)?;
-    Ok(Some(Package::new(
-        TOOL,
-        path,
-        name.to_string(),
-        doc,
-        objects,
-    )))
+    let files = files(&page, &path);
+    let package = Package::new(TOOL, path, name.to_string(), doc, objects);
+    Ok(Some(package.with_files(files)))
+}
+
+/// The files of the package the page lists: each `/src/<import path>/<file>.go.html` link that
+/// names no line, without the test files. godoc lists the files that make up the package, so a
+/// package that lists one has every declaration in it, even a constant or variable, whose block
+/// links no source.
+fn files(page: &Page, path: &str) -> Vec<String> {
+    let links = page.select("a[href]").unwrap_or_default();
+    let mut files: Vec<String> = links
+        .into_iter()
+        .filter_map(|a| {
+            let href = Node(a).attr("href")?;
+            let (dir, file) = href.strip_prefix("/src/")?.rsplit_once('/')?;
+            let file = file.strip_suffix(".go.html")?;
+            let listed = dir == path && !file.contains(['#', '?']);
+            (listed && !file.ends_with("_test")).then(|| format!("{file}.go"))
+        })
+        .collect();
+    files.sort();
+    files.dedup();
+    files
 }
 
 /// The import path of the package: the directory of its first source file link, which is under

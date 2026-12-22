@@ -139,3 +139,29 @@ fn other_headings_start_no_object() {
     );
     assert!(p.objects().is_empty());
 }
+
+/// The files the page lists for the package are its source links with no line, without the test
+/// files and without the links of other directories or of a declaration.
+#[test]
+fn the_files_are_the_listed_source_links_without_tests() {
+    let page = |links: &str| {
+        let head = "<html><head><title>p - GoPages</title></head><body><h1>Package p</h1>";
+        let body = format!("{head}{links}</body></html>");
+        read(&body).unwrap().unwrap()
+    };
+    let one = page(
+        "<a href=\"/src/ex.com/m/p/a.go.html\">a.go</a>\
+         <a href=\"/src/ex.com/m/p/a_test.go.html\">a_test.go</a>\
+         <a href=\"/src/ex.com/m/p/a.go.html#L3\">F</a>\
+         <a href=\"/src/ex.com/m/other/b.go.html\">b.go</a>",
+    );
+    let at = one.sole_file("ex.com/m").unwrap();
+    assert_eq!((at.file.as_str(), at.line), ("p/a.go", None));
+    let two = page(
+        "<a href=\"/src/ex.com/m/p/a.go.html\">a.go</a>\
+         <a href=\"/src/ex.com/m/p/b.go.html\">b.go</a>",
+    );
+    assert!(two.sole_file("ex.com/m").is_none());
+    let none = page("<a href=\"/src/ex.com/m/p/a.go.html#L3\">F</a>");
+    assert!(none.sole_file("ex.com/m").is_none());
+}

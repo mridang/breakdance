@@ -21,6 +21,8 @@ pub(crate) struct Package {
     doc: String,
     /// The objects of the page: its headings in document order, then its value blocks.
     objects: Vec<Object>,
+    /// The `.go` files the page lists for the package, when it lists them.
+    files: Vec<String>,
 }
 
 impl Package {
@@ -38,7 +40,35 @@ impl Package {
             name,
             doc,
             objects,
+            files: Vec::new(),
         }
+    }
+
+    /// The package with the `.go` files its page lists.
+    pub(crate) fn with_files(self, files: Vec<String>) -> Self {
+        Self { files, ..self }
+    }
+
+    /// The file a declaration without a source link is in, when the page lists one file for the
+    /// whole package: the file under the root of `module`, with no line. None when the page lists
+    /// no file or several, or the package is outside the module.
+    pub(crate) fn sole_file(&self, module: &str) -> Option<Location> {
+        let [file] = self.files.as_slice() else {
+            return None;
+        };
+        let dir = match self.path.strip_prefix(module)? {
+            "" => "",
+            rest => rest.strip_prefix('/')?,
+        };
+        let file = match dir {
+            "" => file.clone(),
+            dir => format!("{dir}/{file}"),
+        };
+        Some(Location {
+            linked: false,
+            file,
+            line: None,
+        })
     }
 
     /// The tool that wrote the page.
