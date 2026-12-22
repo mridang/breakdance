@@ -310,7 +310,10 @@ fn an_integer_expression_is_read_as_its_value() {
     assert_eq!(value("const Seven = 2*3 + 1"), "7");
     assert_eq!(value("const S = \"a\" + \"b\""), "\"ab\"");
     assert_eq!(value("const S = \"ab\""), "\"ab\"");
-    assert_eq!(value("const S = `a` + `b`"), "`a` + `b`");
+    assert_eq!(value("const S = `a` + `b`"), "\"ab\"");
+    assert_eq!(value("const S = `ab`"), "\"ab\"");
+    assert_eq!(value("const H = 1.0 / 2"), "0.5");
+    assert_eq!(value("const H = 0.5"), "0.5");
     assert_eq!(value("const D = time.Second * 2"), "time.Second * 2");
     assert_eq!(value("var V = 2 * 3"), "2 * 3");
 }

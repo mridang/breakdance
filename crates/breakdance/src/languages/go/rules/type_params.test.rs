@@ -104,3 +104,31 @@ fn an_alias_reads_as_the_type_it_stands_for_and_a_defined_type_does_not() {
     assert_eq!(unaliased(&side, "[]m.Defined"), "[]m.Defined");
     assert_eq!(unaliased(&side, "<-chan m.Alias"), "<-chan int");
 }
+
+#[test]
+fn an_array_length_expression_reads_as_its_value() {
+    assert_eq!(folded_lengths("[2 * 2]int"), "[4]int");
+    assert_eq!(folded_lengths("[4]int"), "[4]int");
+    assert_eq!(
+        folded_lengths("map[string][1 << 3]int"),
+        "map[string][8]int"
+    );
+    assert_eq!(folded_lengths("[2 * 2][3 + 1]int"), "[4][4]int");
+    assert_eq!(folded_lengths("[]int"), "[]int");
+    assert_eq!(folded_lengths("Pair[int, string]"), "Pair[int, string]");
+    assert_eq!(folded_lengths("[N * 2]int"), "[N * 2]int");
+    assert_ne!(folded_lengths("[2 * 3]int"), folded_lengths("[4]int"));
+}
+
+#[test]
+fn an_inline_interface_of_one_line_of_terms_is_its_terms() {
+    assert_eq!(inline_terms("interface{ comparable }"), Some("comparable"));
+    assert_eq!(
+        inline_terms("interface { ~int | ~string }"),
+        Some("~int | ~string")
+    );
+    assert_eq!(inline_terms("interface{}"), None);
+    assert_eq!(inline_terms("interface{ comparable; int }"), None);
+    assert_eq!(inline_terms("interface{ Len() int }"), None);
+    assert_eq!(inline_terms("comparable"), None);
+}

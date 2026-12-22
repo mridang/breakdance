@@ -7,6 +7,8 @@ use super::interface_type_set_narrowed;
 use crate::ir::rules::core::side::Side;
 use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::rules::core::type_param::TypeParam;
+use crate::languages::go::decl::Code;
+use crate::languages::go::fold;
 use std::collections::BTreeSet;
 
 /// The names of the type parameters in scope of a symbol, in position order: its own, then those
@@ -129,13 +131,45 @@ fn unaliased(side: &Side, text: &str) -> String {
     out
 }
 
+/// The text with each array length written as an integer constant expression replaced by its
+/// value, so `[2 * 2]int` is `[4]int`. A bracket that holds anything else stays as written.
+fn folded_lengths(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(open) = rest.find('[') {
+        let inner = Code(rest)
+            .close(open)
+            .map(|close| (&rest[open + 1..close], close));
+        let folded = inner.and_then(|(inner, close)| Some((fold::integer(inner)?, close)));
+        let (value, resume) = folded.unwrap_or_else(|| (String::new(), open + 1));
+        out.push_str(&rest[..=open]);
+        out.push_str(&value);
+        rest = &rest[resume..];
+    }
+    out + rest
+}
+
 /// Whether the type text of the old symbol is the type text of the new symbol once the aliases are
-/// followed and the type parameters of each are replaced by their positions.
+/// followed, the array lengths are folded and the type parameters of each are replaced by their
+/// positions.
 pub(crate) fn same(old: (&Side, &Symbol, &str), new: (&Side, &Symbol, &str)) -> bool {
     let canon = |(side, symbol, text): (&Side, &Symbol, &str)| {
-        canonical(&unaliased(side, text), &scope(side, symbol))
+        canonical(
+            &folded_lengths(&unaliased(side, text)),
+            &scope(side, symbol),
+        )
     };
     canon(old) == canon(new)
+}
+
+/// The terms an inline interface holds when it holds nothing but one line of terms or embedded
+/// types, so `interface{ comparable }` is `comparable`. None for text that is not such an
+/// interface, such as one with a method or with more than one line.
+fn inline_terms(bound: &str) -> Option<&str> {
+    let body = bound.trim().strip_prefix("interface")?.trim_start();
+    let inner = body.strip_prefix('{')?.strip_suffix('}')?.trim();
+    let one_line = !inner.contains([';', '\n', '(', '{', '}']);
+    (!inner.is_empty() && one_line).then_some(inner)
 }
 
 /// The terms of a bound, each written canonically. A bound that names an interface of the side
@@ -143,6 +177,10 @@ pub(crate) fn same(old: (&Side, &Symbol, &str), new: (&Side, &Symbol, &str)) -> 
 /// `T Either` with `type Either interface{ int | string }` is `T int | string`. The terms are a
 /// union, so their order and repeats do not matter.
 fn terms(side: &Side, bound: &str, scope: &[String]) -> BTreeSet<String> {
+    let written = |text: &str| canonical(text.trim(), scope);
+    if let Some(inline) = inline_terms(bound) {
+        return inline.split('|').map(written).collect();
+    }
     let named = side.get(bound).filter(|symbol| {
         symbol.is_interface()
             && symbol.shape().supertype_names().is_empty()
@@ -150,7 +188,6 @@ fn terms(side: &Side, bound: &str, scope: &[String]) -> BTreeSet<String> {
     });
     let set = named.map(interface_type_set_narrowed::text);
     let set = set.filter(|set| !set.is_empty() && !set.contains(" ; "));
-    let written = |text: &str| canonical(text.trim(), scope);
     match set {
         Some(set) => set.split('|').map(written).collect(),
         None => BTreeSet::from([written(bound)]),

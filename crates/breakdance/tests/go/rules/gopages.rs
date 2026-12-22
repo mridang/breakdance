@@ -524,3 +524,153 @@ fn a_type_term_removed_from_a_constraint_is_reported_and_one_added_is_not() {
     reported(&set("int | float64"), &set("float64"), "Num");
     silent(&set("int"), &set("int | float64"));
 }
+
+#[test]
+fn a_float_constant_written_as_an_equal_expression_is_not_reported() {
+    for (old, new) in [
+        ("0.5", "1.0 / 2"),
+        ("1.0 / 2", "0.5"),
+        ("0.5", "0.50"),
+        ("2.5", "(1 + 4.0) / 2"),
+        ("1.0", "0.5 + 0.5"),
+    ] {
+        silent(
+            &consts(&format!("const Half = {old}")),
+            &consts(&format!("const Half = {new}")),
+        );
+    }
+}
+
+#[test]
+fn a_float_constant_whose_value_or_kind_differs_is_still_reported() {
+    for (old, new) in [
+        ("0.5", "1.0 / 3"),
+        ("0.5", "1 / 2"),
+        ("1.0", "1"),
+        ("0.5", "0.25"),
+    ] {
+        reported(
+            &consts(&format!("const Half = {old}")),
+            &consts(&format!("const Half = {new}")),
+            "Half",
+        );
+    }
+}
+
+#[test]
+fn a_string_constant_written_as_a_raw_literal_of_the_same_text_is_not_reported() {
+    for (old, new) in [
+        ("\"x\"", "`x`"),
+        ("`x`", "\"x\""),
+        ("\"a\\\\b\"", "`a\\b`"),
+        ("\"say \\\"hi\\\"\"", "`say \"hi\"`"),
+        ("\"ab\"", "`a` + \"b\""),
+    ] {
+        silent(
+            &consts(&format!("const Raw = {old}")),
+            &consts(&format!("const Raw = {new}")),
+        );
+    }
+}
+
+#[test]
+fn a_string_constant_written_as_a_raw_literal_of_other_text_is_still_reported() {
+    reported(
+        &consts("const Raw = \"x\""),
+        &consts("const Raw = `y`"),
+        "Raw",
+    );
+    reported(
+        &consts("const Raw = \"a\\nb\""),
+        &consts("const Raw = `a\\nb`"),
+        "Raw",
+    );
+}
+
+#[test]
+fn a_constraint_written_as_an_inline_interface_of_the_same_terms_is_not_reported() {
+    for (old, new) in [
+        ("interface{ comparable }", "comparable"),
+        ("comparable", "interface{ comparable }"),
+        ("interface{ ~int | ~string }", "~int | ~string"),
+        ("interface{ fmt.Stringer }", "fmt.Stringer"),
+    ] {
+        silent(
+            &func("GC", &format!("func GC[T {old}](v T)")),
+            &func("GC", &format!("func GC[T {new}](v T)")),
+        );
+    }
+}
+
+#[test]
+fn a_constraint_written_as_an_inline_interface_of_other_terms_is_still_reported() {
+    for (old, new) in [
+        ("interface{ comparable }", "fmt.Stringer"),
+        ("interface{ comparable }", "interface{ ~int }"),
+        ("interface{ ~int | ~string }", "~int"),
+        (
+            "interface{ comparable }",
+            "interface{ comparable; Len() int }",
+        ),
+    ] {
+        reported(
+            &func("GC", &format!("func GC[T {old}](v T)")),
+            &func("GC", &format!("func GC[T {new}](v T)")),
+            "GC",
+        );
+    }
+}
+
+#[test]
+fn an_array_length_written_as_an_equal_expression_is_not_reported() {
+    let grid = |length: &str| {
+        ty(
+            "Grid",
+            &format!("type Grid struct {{\n\tCells [{length}]int\n}}"),
+        )
+    };
+    for (old, new) in [("4", "2 * 2"), ("2 * 2", "4"), ("0x10", "1 << 4")] {
+        silent(&grid(old), &grid(new));
+    }
+}
+
+#[test]
+fn an_array_length_written_as_an_expression_of_another_value_is_still_reported() {
+    let grid = |length: &str| {
+        ty(
+            "Grid",
+            &format!("type Grid struct {{\n\tCells [{length}]int\n}}"),
+        )
+    };
+    reported(&grid("4"), &grid("2 * 3"), "field Cells");
+    reported(&grid("2 * 2"), &grid("5"), "field Cells");
+}
+
+#[test]
+fn an_embedded_pointer_that_became_an_embedded_value_is_reported_once() {
+    let wrap = |embedded: &str| {
+        ty("Base", "type Base struct{}")
+            + &ty("Wrap", &format!("type Wrap struct {{\n\t{embedded}\n}}"))
+    };
+    reported_once(
+        &wrap("*Base"),
+        &wrap("Base"),
+        Severity::Breaking,
+        "field Base",
+    );
+    reported_once(
+        &wrap("Base"),
+        &wrap("*Base"),
+        Severity::Breaking,
+        "field Base",
+    );
+}
+
+#[test]
+fn an_embedded_type_that_was_removed_is_still_reported_once() {
+    let wrap = |embedded: &str| {
+        ty("Base", "type Base struct{}")
+            + &ty("Wrap", &format!("type Wrap struct {{\n\t{embedded}\n}}"))
+    };
+    reported_once(&wrap("*Base"), &wrap(""), Severity::Breaking, "Base");
+}

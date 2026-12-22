@@ -69,12 +69,49 @@ fn text_that_is_not_a_string_concatenation_stays() {
         "",
         "\"a\" +",
         "\"a\" \"b\"",
-        "`a` + `b`",
+        "`a` + x",
+        "`a\u{1}b`",
         "\"a\" + x",
         "x",
         "\"a",
         "\"a\" * 2",
     ] {
         assert_eq!(string(text), None, "{text}");
+    }
+}
+
+#[test]
+fn a_raw_string_folds_to_the_interpreted_literal_of_its_text() {
+    assert_eq!(string("`x`").as_deref(), Some("\"x\""));
+    assert_eq!(string("`a\\b`").as_deref(), Some("\"a\\\\b\""));
+    assert_eq!(
+        string("`say \"hi\"`").as_deref(),
+        Some("\"say \\\"hi\\\"\"")
+    );
+    assert_eq!(string("`a` + \"b\"").as_deref(), Some("\"ab\""));
+    assert_eq!(string("`a\nb`"), string("\"a\\nb\""));
+    assert_ne!(string("`a\\nb`"), string("\"a\\nb\""));
+}
+
+#[test]
+fn a_float_expression_folds_to_its_decimal_value() {
+    assert_eq!(float("1.0 / 2").as_deref(), Some("0.5"));
+    assert_eq!(float("0.5").as_deref(), Some("0.5"));
+    assert_eq!(float("0.50").as_deref(), Some("0.5"));
+    assert_eq!(float("2 * 0.25").as_deref(), Some("0.5"));
+    assert_eq!(float("(1 + 4.0) / 2").as_deref(), Some("2.5"));
+    assert_eq!(float("1.0").as_deref(), Some("1.0"));
+    assert_eq!(float("-1.5 + 1").as_deref(), Some("-0.5"));
+    assert_eq!(float("1 / 2.0").as_deref(), Some("0.5"));
+    assert_eq!(float("1 / 4 + 0.5").as_deref(), Some("0.5"));
+    assert_ne!(float("1.0 / 2"), float("1.0 / 4"));
+}
+
+#[test]
+fn text_that_is_not_a_float_expression_stays() {
+    for text in [
+        "", "1 / 2", "1.0 / 0", "1.0 / 3", "1e3", "x * 1.5", "1.5 +", "1.2.3", "math.Pi", "(1.5",
+    ] {
+        assert_eq!(float(text), None, "{text}");
     }
 }
