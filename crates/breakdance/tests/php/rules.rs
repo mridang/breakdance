@@ -11,6 +11,7 @@ use rusqlite::Connection;
 
 mod builders;
 mod catalogue;
+mod enums;
 mod helpers;
 mod parameters;
 mod relations;

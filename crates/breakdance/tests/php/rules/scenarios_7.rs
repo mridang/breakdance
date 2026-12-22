@@ -188,5 +188,12 @@ pub(crate) fn scenarios_7() -> Vec<Scenario> {
             "A::m",
             "The parameter x of the method A::m changed from int to int|string. Code written for the old type can fail.",
         ),
+        (
+            "ENUM_BACKING_TYPE_CHANGED",
+            vec![enumeration("A", Some("string"))],
+            vec![enumeration("A", Some("int"))],
+            "A",
+            "The type of the enum A changed from string to int. Code that expects string fails.",
+        ),
     ]
 }
