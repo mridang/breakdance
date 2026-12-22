@@ -1,0 +1,249 @@
+//! What the Swift rules ask of two written types: whether they are the same type under renamed
+//! generic parameters, whether a parameter now accepts more, and whether a result is now more
+//! specific. DocC writes types as text and gives no type checker, so only the forms the text
+//! settles are judged, and every other difference stays a change.
+
+use super::param::ParamPair;
+use crate::ir::rules::core::change::{Change, SymbolPair};
+use crate::ir::rules::core::symbol::Symbol;
+use std::collections::BTreeSet;
+use std::iter::successors;
+
+/// How the written type of a parameter changed, when every call that compiled still compiles.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Shift {
+    /// The parameter accepts everything it did, and more: `Int` became `Int?`.
+    Widened,
+    /// A closure parameter that was not escaping now is. Calls that pass a closure literal still
+    /// compile, but a caller's own non-escaping closure can no longer be passed on.
+    EscapingAdded,
+    /// The change cannot hurt a caller or an implementer: `@escaping` was dropped.
+    Compatible,
+}
+
+/// The generic parameters that the new symbol renamed, as `(new name, old name)`: the parameters
+/// of the symbol and of each type that encloses it, matched by position.
+pub(crate) struct Renames(Vec<(String, String)>);
+
+impl Renames {
+    /// The renamed generic parameters of a pair, own and enclosing.
+    pub(crate) fn of(change: &Change, pair: SymbolPair<'_>) -> Self {
+        let levels = |symbol: &Symbol, side: &crate::ir::rules::core::side::Side| {
+            let enclosing = successors(symbol.parent().and_then(|p| side.get(p)), |s| {
+                s.parent().and_then(|p| side.get(p))
+            });
+            std::iter::once(symbol)
+                .chain(enclosing)
+                .map(|s| {
+                    s.shape()
+                        .type_params()
+                        .iter()
+                        .map(|p| p.name().to_string())
+                        .collect::<Vec<_>>()
+                })
+                .collect::<Vec<_>>()
+        };
+        let (old, new) = (
+            levels(pair.old, change.old()),
+            levels(pair.new, change.new()),
+        );
+        let names = old.iter().zip(&new).flat_map(|(was, now)| {
+            let same_arity = was.len() == now.len();
+            was.iter()
+                .zip(now)
+                .filter(move |(was, now)| same_arity && was != now)
+        });
+        Self(names.map(|(was, now)| (now.clone(), was.clone())).collect())
+    }
+
+    /// The written type with every renamed generic parameter spelled as the old symbol spelled it.
+    pub(crate) fn old_spelling(&self, text: &str) -> String {
+        if self.0.is_empty() {
+            return text.to_string();
+        }
+        let mut spelled = String::with_capacity(text.len());
+        let mut word = String::new();
+        let mut previous = ' ';
+        let flush = |word: &mut String, previous: char, spelled: &mut String| {
+            let renamed = self.0.iter().find(|(now, _)| now == word);
+            match renamed {
+                Some((_, was)) if previous != '.' => spelled.push_str(was),
+                _ => spelled.push_str(word),
+            }
+            word.clear();
+        };
+        for c in text.chars() {
+            if c.is_alphanumeric() || c == '_' {
+                if word.is_empty() {
+                    previous = spelled.chars().last().unwrap_or(' ');
+                }
+                word.push(c);
+            } else {
+                flush(&mut word, previous, &mut spelled);
+                spelled.push(c);
+            }
+        }
+        flush(&mut word, previous, &mut spelled);
+        spelled
+    }
+
+    /// Whether the two written types are one type, once the renamed parameters are spelled alike.
+    pub(crate) fn same(&self, old: &str, new: &str) -> bool {
+        old == self.old_spelling(new)
+    }
+}
+
+/// The text of a type without its escaping attribute, and whether it had one.
+fn without_escaping(text: &str) -> (&str, bool) {
+    match text.trim().strip_prefix("@escaping") {
+        Some(rest) => (rest.trim_start(), true),
+        None => (text.trim(), false),
+    }
+}
+
+/// The text of a type without `any` or `some`.
+fn bare(text: &str) -> &str {
+    let text = text.trim();
+    text.strip_prefix("any ")
+        .or_else(|| text.strip_prefix("some "))
+        .unwrap_or(text)
+        .trim()
+}
+
+/// The standard-library collection protocols that an `Array<E>` satisfies, as `Name<E>`.
+const COLLECTIONS: [&str; 4] = [
+    "Sequence",
+    "Collection",
+    "BidirectionalCollection",
+    "RandomAccessCollection",
+];
+
+/// How the type of a parameter changed from `old` to `new`, when no call that compiled stops
+/// compiling, or none when a caller can be hurt. `siblings` are the other parameter types of the
+/// new symbol, and `bounds` its generic parameters with the types they conform to.
+pub(crate) fn shift(
+    renames: &Renames,
+    old: &str,
+    new: &str,
+    new_symbol: &Symbol,
+    new_param: usize,
+) -> Option<Shift> {
+    let new = renames.old_spelling(new);
+    let (old, old_escaping) = without_escaping(old);
+    let (new_text, new_escaping) = without_escaping(&new);
+    if old == new_text {
+        return match (old_escaping, new_escaping) {
+            (true, false) => Some(Shift::Compatible),
+            (false, true) => Some(Shift::EscapingAdded),
+            _ => None,
+        };
+    }
+    if old_escaping != new_escaping {
+        return None;
+    }
+    let widened = new_text.strip_suffix('?') == Some(old) && !old.ends_with('?')
+        || any_to_generic(old, new_text, new_symbol, new_param, renames)
+        || array_to_collection(old, new_text);
+    widened.then_some(Shift::Widened)
+}
+
+/// How the type of a matched parameter changed, when no call that compiled stops compiling. The
+/// renamed generic parameters of the pair are spelled as the old symbol spelled them.
+pub(crate) fn shift_of(renames: &Renames, param: ParamPair<'_>) -> Option<Shift> {
+    let at = usize::try_from(param.new.position()).unwrap_or(0);
+    if renames.same(param.old.written_type(), param.new.written_type()) {
+        return Some(Shift::Compatible);
+    }
+    shift(
+        renames,
+        param.old.written_type(),
+        param.new.written_type(),
+        param.symbol.new,
+        at,
+    )
+}
+
+/// Whether `any P` (or `P`) became a generic parameter bounded by `P`, used by this parameter
+/// alone, so every value that was accepted still is.
+fn any_to_generic(old: &str, new: &str, symbol: &Symbol, at: usize, renames: &Renames) -> bool {
+    let protocol = bare(old);
+    let Some(generic) = symbol
+        .shape()
+        .type_params()
+        .iter()
+        .find(|p| renames.old_spelling(p.name()) == new || p.name() == new)
+    else {
+        return false;
+    };
+    let others = symbol
+        .params()
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| *i != at)
+        .any(|(_, p)| mentions(p.written_type(), generic.name()));
+    let bounded = generic.bounds().iter().any(|b| bare(b) == protocol);
+    bounded
+        && !others
+        && symbol
+            .returns()
+            .is_none_or(|r| !mentions(r, generic.name()))
+        && !old.ends_with('?')
+}
+
+/// Whether the text writes the name as a whole word.
+fn mentions(text: &str, name: &str) -> bool {
+    text.split(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .any(|word| word == name)
+}
+
+/// Whether `[E]` became `some Sequence<E>` or another collection protocol over `E`, which an array
+/// still satisfies.
+fn array_to_collection(old: &str, new: &str) -> bool {
+    let Some(element) = old.strip_prefix('[').and_then(|o| o.strip_suffix(']')) else {
+        return false;
+    };
+    if element.contains(" : ") {
+        return false;
+    }
+    let protocol = bare(new);
+    COLLECTIONS
+        .iter()
+        .any(|name| protocol == format!("{name}<{element}>"))
+        && (new.starts_with("some ") || new.starts_with("any "))
+}
+
+/// Whether a result that was written `old` and is now written `new` can still be used wherever the
+/// old one was: the type is the same under renamed generics, is now more specific (`Any` became
+/// `Int`, a protocol became a type that conforms to it), or lost its optional mark.
+pub(crate) fn narrowed(change: &Change, pair: SymbolPair<'_>, old: &str, new: &str) -> bool {
+    let renames = Renames::of(change, pair);
+    if renames.same(old, new) {
+        return true;
+    }
+    let new = renames.old_spelling(new);
+    let optional = |text: &str| text.trim_end().ends_with(['?', '!']);
+    let core = |text: &str| bare(text.trim_end().trim_end_matches(['?', '!'])).to_string();
+    let (was, now) = (core(old), core(&new));
+    if was == "Any" && !optional(old) {
+        return true;
+    }
+    if optional(&new) && !optional(old) {
+        return false;
+    }
+    if was == now {
+        return !old.trim_start().starts_with("some ") || new.trim_start().starts_with("some ");
+    }
+    let module = pair.new.qualified().split('.').next().unwrap_or("");
+    let qualified = |name: &str| format!("{module}.{name}");
+    let ancestors: BTreeSet<String> = change.new().ancestors(&qualified(&now));
+    ancestors.contains(&qualified(&was))
+        || ancestors.contains(&was)
+        || ancestors
+            .iter()
+            .any(|a| a.rsplit('.').next() == Some(was.as_str()) && !was.contains('.'))
+}
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "types.test.rs"]
+mod tests;

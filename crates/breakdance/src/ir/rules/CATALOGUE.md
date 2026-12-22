@@ -73,4 +73,4 @@ file and a test that fails without it. Remaining:
 
 - .NET: enum member values (IMPOSSIBLE_HTML: DocFX enum pages list each case's name and description only, and two snapshots built from different values render byte-identical enum pages, so ENUM_MEMBER_VALUE_CHANGED cannot be checked from HTML).
 - Java: PARAMETER_DECLARATION_REMOVED and PARAMETER_REQUIRED_ADDED (their effect already shows as METHOD_DECLARATION_REMOVED; decide whether to add a separate id), and parameter type changes under MEMBER_TYPE_CHANGED.
-- Swift limits: CONSTANT_VALUE_CHANGED covers enum raw values only.
+- Swift limits: CONSTANT_VALUE_CHANGED covers enum raw values only. Swift rule ids that are not shared with other languages: PARAMETER_TYPE_WIDENED, PARAMETER_ESCAPING_ADDED and CALLABLE_ASYNC_REMOVED (review rows), PROTOCOL_SETTER_ADDED, PROTOCOL_CLASS_CONSTRAINT_CHANGED, AVAILABILITY_RAISED and EXTENSION_CONSTRAINT_ADDED. Extension constraints are read from render JSON only; the DocC HTML reader has no element for them.

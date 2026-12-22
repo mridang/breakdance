@@ -96,3 +96,158 @@ fn a_new_requirement_with_a_default_implementation_gives_no_finding() {
     let new = protocol_pages(&["a", "added"], &["added"]);
     assert!(requirement_rows(&protocol_pages(&["a"], &[]), &new).is_empty());
 }
+
+/// The protocol `P` with `var value: Int { get }` (or `{ get set }` when `setter`), as pages.
+fn property_requirement(setter: bool) -> Vec<String> {
+    use crate::common::{lib_module, lib_page, tokens};
+    let owner = tokens(&[("keyword", "protocol"), ("text", " "), ("identifier", "P")]);
+    let accessors: &[(&str, &str)] = if setter {
+        &[
+            ("text", " { "),
+            ("keyword", "get"),
+            ("text", " "),
+            ("keyword", "set"),
+            ("text", " }"),
+        ]
+    } else {
+        &[("text", " { "), ("keyword", "get"), ("text", " }")]
+    };
+    let head = [
+        ("keyword", "var"),
+        ("text", " "),
+        ("identifier", "value"),
+        ("text", ": "),
+        ("typeIdentifier", "Int"),
+    ];
+    vec![
+        lib_module(),
+        lib_page(&["P"], "Protocol", &owner),
+        lib_page(
+            &["P", "value"],
+            "Instance Property",
+            &tokens(&[&head[..], accessors].concat()),
+        ),
+    ]
+}
+
+#[test]
+fn a_property_requirement_that_gains_a_setter_gives_one_finding() {
+    let found = requirement_rows(&property_requirement(false), &property_requirement(true));
+    assert_eq!(found, [("PROTOCOL_SETTER_ADDED", "value".to_string())]);
+}
+
+#[test]
+fn a_property_requirement_that_loses_its_setter_is_a_read_only_change() {
+    let found = requirement_rows(&property_requirement(true), &property_requirement(false));
+    assert_eq!(found, [("PROPERTY_READONLY_ADDED", "value".to_string())]);
+}
+
+#[test]
+fn a_property_requirement_that_keeps_its_accessors_gives_no_finding() {
+    assert!(requirement_rows(&property_requirement(true), &property_requirement(true)).is_empty());
+    assert!(
+        requirement_rows(&property_requirement(false), &property_requirement(false)).is_empty()
+    );
+}
+
+/// A structure `S` with `var value: Int { get }` or `{ get set }`: a setter added to a structure
+/// property makes it more capable, not a requirement.
+fn structure_property(setter: bool) -> Vec<String> {
+    use crate::common::{lib_module, lib_page, tokens};
+    let owner = tokens(&[("keyword", "struct"), ("text", " "), ("identifier", "S")]);
+    let accessors: &[(&str, &str)] = if setter {
+        &[
+            ("text", " { "),
+            ("keyword", "get"),
+            ("text", " "),
+            ("keyword", "set"),
+            ("text", " }"),
+        ]
+    } else {
+        &[("text", " { "), ("keyword", "get"), ("text", " }")]
+    };
+    let head = [
+        ("keyword", "var"),
+        ("text", " "),
+        ("identifier", "value"),
+        ("text", ": "),
+        ("typeIdentifier", "Int"),
+    ];
+    vec![
+        lib_module(),
+        lib_page(&["S"], "Structure", &owner),
+        lib_page(
+            &["S", "value"],
+            "Instance Property",
+            &tokens(&[&head[..], accessors].concat()),
+        ),
+    ]
+}
+
+#[test]
+fn a_structure_property_that_gains_a_setter_gives_no_finding() {
+    assert!(requirement_rows(&structure_property(false), &structure_property(true)).is_empty());
+}
+
+/// The protocol `P`, inheriting from `parents` (written after the colon) when there are any.
+fn protocol_header(parents: &[&str]) -> Vec<String> {
+    use crate::common::{lib_module, lib_page, tokens};
+    let list = format!(" : {}", parents.join(", "));
+    let mut pairs = vec![("keyword", "protocol"), ("text", " "), ("identifier", "P")];
+    if !parents.is_empty() {
+        pairs.push(("text", list.as_str()));
+    }
+    vec![lib_module(), lib_page(&["P"], "Protocol", &tokens(&pairs))]
+}
+
+#[test]
+fn a_protocol_that_loses_any_object_gives_one_finding() {
+    let found =
+        crate::common::page_findings(&protocol_header(&["AnyObject"]), &protocol_header(&[]));
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].rule, "PROTOCOL_CLASS_CONSTRAINT_CHANGED");
+    assert_eq!(found[0].facts.before.as_deref(), Some("AnyObject"));
+}
+
+#[test]
+fn a_protocol_that_gains_any_object_gives_one_finding() {
+    let found =
+        crate::common::page_findings(&protocol_header(&[]), &protocol_header(&["AnyObject"]));
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].rule, "PROTOCOL_CLASS_CONSTRAINT_CHANGED");
+    assert_eq!(found[0].facts.after.as_deref(), Some("AnyObject"));
+}
+
+#[test]
+fn a_protocol_that_keeps_or_never_had_any_object_gives_no_finding() {
+    let page = crate::common::page_findings;
+    assert!(
+        page(
+            &protocol_header(&["AnyObject"]),
+            &protocol_header(&["AnyObject"])
+        )
+        .is_empty()
+    );
+    assert!(page(&protocol_header(&[]), &protocol_header(&[])).is_empty());
+    assert!(
+        page(
+            &protocol_header(&["Sendable"]),
+            &protocol_header(&["Sendable", "Equatable"])
+        )
+        .is_empty()
+    );
+}
+
+#[test]
+fn any_object_among_other_parents_is_found() {
+    let found = crate::common::page_findings(
+        &protocol_header(&["Sendable", "AnyObject"]),
+        &protocol_header(&["Sendable"]),
+    );
+    assert!(
+        found
+            .iter()
+            .any(|f| f.rule == "PROTOCOL_CLASS_CONSTRAINT_CHANGED"),
+        "{found:?}"
+    );
+}

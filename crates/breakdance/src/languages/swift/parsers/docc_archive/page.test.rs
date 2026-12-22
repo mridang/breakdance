@@ -128,3 +128,32 @@ fn the_remote_source_of_the_metadata_gives_the_location() {
         ("pkg/Sources/M/S.swift", Some(4), true)
     );
 }
+
+#[test]
+/// The platforms keep the versions they start at and the ones the symbol is unavailable on, and
+/// the constraints of a member's extension are joined into one sentence.
+fn platforms_and_extension_constraints_are_read() {
+    let doc = json!({
+        "identifier": {"url": "doc://Lib/documentation/Lib/Box/same()"},
+        "metadata": {
+            "title": "same()", "roleHeading": "Instance Method",
+            "platforms": [
+                {"name": "macOS", "introducedAt": "14.0", "unavailable": false},
+                {"name": "tvOS", "unavailable": true}
+            ],
+            "conformance": {"constraints": [
+                {"type": "codeVoice", "code": "Element"},
+                {"type": "text", "text": " conforms to "},
+                {"type": "codeVoice", "code": "Equatable"},
+                {"type": "text", "text": "."}
+            ]}
+        },
+        "hierarchy": {"paths": [["doc://Lib/documentation/Lib", "doc://Lib/documentation/Lib/Box"]]},
+        "primaryContentSections": []
+    });
+    let page = read(&doc.to_string()).expect("a page");
+    assert_eq!(page.constraints(), Some("Element conforms to Equatable."));
+    let domains: Vec<serde_json::Value> = page.availability();
+    assert_eq!(domains[0]["domain"], "macOS");
+    assert_eq!(domains[1]["isUnconditionallyUnavailable"], true);
+}

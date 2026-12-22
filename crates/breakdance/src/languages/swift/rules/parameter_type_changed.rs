@@ -24,7 +24,10 @@ impl Compare for ParameterTypeChanged {
 
     fn hits(change: &Change) -> Vec<Hit> {
         change.param_hits(|param| {
-            param.old.type_differs_from(param.new).then(|| {
+            let renames = types::Renames::of(change, param.symbol);
+            let differs = param.old.type_differs_from(param.new)
+                && types::shift_of(&renames, param).is_none();
+            differs.then(|| {
                 param
                     .hit()
                     .parameter(param.new.name())

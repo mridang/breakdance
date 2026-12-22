@@ -39,6 +39,7 @@ pub(crate) fn read(text: &str) -> Option<DocPage> {
         title: text_of(meta, "title")?,
         tokens: tokens(&doc),
         platforms: availability(platforms),
+        constraints: constraints(meta),
         deprecated: platforms.iter().any(|p| flag(p, "deprecated")),
         synthesized: text_of(meta, "externalID").is_some_and(|id| id.contains("::SYNTHESIZED::")),
         requirement: flag(meta, "required").then(|| "Required".to_string()),
@@ -145,17 +146,32 @@ fn token_class(kind: &str) -> &'static str {
     }
 }
 
-/// The availability texts of the platforms that introduce the symbol, each as `macOS 12.0+`.
+/// The availability texts of the platforms: each that introduces the symbol as `macOS 12.0+`, and
+/// each that marks it unavailable as `macOS unavailable`.
 fn availability(platforms: &[Value]) -> Vec<String> {
     platforms
         .iter()
-        .filter(|p| !flag(p, "unavailable"))
         .filter_map(|p| {
             let name = p.get("name")?.as_str()?;
+            if flag(p, "unavailable") {
+                return Some(format!("{name} unavailable"));
+            }
             let version = p.get("introducedAt")?.as_str()?;
             Some(format!("{name} {version}+"))
         })
         .collect()
+}
+
+/// The constraints of the extension that declares a member, from `metadata.conformance`: the code
+/// and text pieces of its `constraints`, joined as the page shows them.
+fn constraints(meta: &Value) -> Option<String> {
+    let items = meta.pointer("/conformance/constraints")?.as_array()?;
+    let text: String = items
+        .iter()
+        .filter_map(|item| item.get("code").or_else(|| item.get("text"))?.as_str())
+        .collect();
+    let text = text.trim().to_string();
+    (!text.is_empty()).then_some(text)
 }
 
 /// The abstract, then the body paragraphs: the top-level paragraphs of the content, which leaves

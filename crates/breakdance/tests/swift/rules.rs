@@ -2,13 +2,16 @@
 
 mod associated_type;
 mod attributes;
+mod availability;
 mod compatible;
 mod conformance;
 mod discardable;
 mod enum_case;
+mod extension_constraint;
 mod finality;
 mod initializer;
 mod kind;
+mod overloads;
 mod params_default;
 mod params_passing;
 mod params_shape;
@@ -17,6 +20,7 @@ mod protocol;
 mod raw_value;
 mod readonly;
 mod removal;
+mod signatures;
 mod snapshots;
 mod static_member;
 mod throws;
