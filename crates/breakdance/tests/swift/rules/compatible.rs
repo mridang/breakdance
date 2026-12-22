@@ -155,3 +155,21 @@ fn a_constraint_that_is_swapped_gives_one_finding() {
     let found = rows(&generic(Some("Equatable")), &generic(Some("Hashable")));
     assert_eq!(found, [("GENERIC_CONSTRAINT_ADDED", "f".to_string())]);
 }
+
+#[test]
+fn a_constraint_loosened_to_a_protocol_it_refines_gives_no_finding() {
+    assert!(rows(&generic(Some("Hashable")), &generic(Some("Equatable"))).is_empty());
+    assert!(rows(&generic(Some("Comparable")), &generic(Some("Equatable"))).is_empty());
+}
+
+#[test]
+fn a_constraint_tightened_to_a_protocol_that_refines_it_gives_one_finding() {
+    let found = rows(&generic(Some("Equatable")), &generic(Some("Hashable")));
+    assert_eq!(found, [("GENERIC_CONSTRAINT_ADDED", "f".to_string())]);
+}
+
+#[test]
+fn a_constraint_swapped_for_an_unrelated_protocol_gives_one_finding() {
+    let found = rows(&generic(Some("Hashable")), &generic(Some("Comparable")));
+    assert_eq!(found, [("GENERIC_CONSTRAINT_ADDED", "f".to_string())]);
+}

@@ -99,10 +99,10 @@ fn only_loosened(pair: SymbolPair<'_>) -> bool {
     old.len() == new.len()
         && old.iter().zip(new).all(|(was, now)| {
             was.default() == now.default()
-                && now
-                    .bounds()
-                    .iter()
-                    .all(|bound| was.bounds().contains(bound))
+                && now.bounds().iter().all(|bound| {
+                    was.bounds().contains(bound)
+                        || was.bounds().iter().any(|held| types::refines(held, bound))
+                })
         })
 }
 
