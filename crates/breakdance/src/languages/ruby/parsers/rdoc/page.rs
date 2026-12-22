@@ -59,7 +59,7 @@ const SIGNATURE: Section = Section::new(
 const BLOCK: Record = Record::new(&[
     Field::itself("scope", Read::With(scope)),
     Field::itself("name", Read::With(name)),
-    Field::within("heading", ".method-heading", Read::Text),
+    Field::itself("heading", Read::With(heading_text)),
     Field::itself("extras", Read::With(extras)),
     Field::within("aliases", ".aliases a", Read::Text).many(),
     Field::within(
@@ -76,13 +76,88 @@ fn scope(block: Node<'_>) -> Option<String> {
     Some(if class { "class" } else { "instance" }.to_string())
 }
 
-/// The method's name, or an attribute's with `=` when its badge is `[W]`, a writer alone.
+/// The method's name, or an attribute's with `=` when its badge is `[W]`, a writer alone. A method
+/// whose doc comment has a `call-seq` shows the call-seq lines in place of its name, so its name
+/// comes from the block's id, which RDoc builds from the name.
 fn name(block: Node<'_>) -> Option<String> {
-    let name = block.first(".method-name")?.text();
+    let name = match block.first(".method-name") {
+        Some(shown) => shown.text(),
+        None => id_name(block)?,
+    };
     let writer = block
         .first(".attribute-access-type")
         .is_some_and(|badge| badge.text() == "[W]");
     Some(if writer { format!("{name}=") } else { name })
+}
+
+/// The name a block's id gives: the id without its `method-i-`, `method-c-`, `attribute-i-` or
+/// `attribute-c-` prefix, with RDoc's escaping undone. RDoc writes each byte of the name that is not
+/// a letter, digit, `_`, `.` or `*` as `-` and its two hex digits (`valid?` is `valid-3F`), and cuts
+/// a leading `-`, so `==` is `3D-3D`. An id that starts with two hex digits is read as that escape
+/// only when they give an ASCII symbol, since no method name starts with a digit.
+fn id_name(block: Node<'_>) -> Option<String> {
+    let id = block.attr("id")?;
+    let escaped = ["method-i-", "method-c-", "attribute-i-", "attribute-c-"]
+        .into_iter()
+        .find_map(|prefix| id.strip_prefix(prefix))?;
+    let hex = |at: usize| u8::from_str_radix(escaped.get(at..at + 2)?, 16).ok();
+    let leading = hex(0)
+        .filter(|byte| byte.is_ascii_punctuation() && *byte != b'_' && *byte != b'.')
+        .filter(|_| matches!(escaped.as_bytes().get(2), None | Some(b'-')));
+    let (mut bytes, mut at) = match leading {
+        Some(byte) => (vec![byte], 2),
+        None => (vec![], 0),
+    };
+    let raw = escaped.as_bytes();
+    while at < raw.len() {
+        match (raw[at], hex(at + 1)) {
+            (b'-', Some(byte)) => {
+                bytes.push(byte);
+                at += 3;
+            }
+            (byte, _) => {
+                bytes.push(byte);
+                at += 1;
+            }
+        }
+    }
+    String::from_utf8(bytes)
+        .ok()
+        .filter(|name| !name.is_empty())
+}
+
+/// The heading a block reads its parameters from. A method that shows its name has the heading's
+/// text. One that shows `call-seq` lines has prose there, so its heading is its name followed by
+/// the parameters of the `def` its source shows; with no `def` to read, it lists none.
+fn heading_text(block: Node<'_>) -> Option<String> {
+    if block.first(".method-name").is_some() {
+        return block.first(".method-heading").map(|heading| heading.text());
+    }
+    let name = id_name(block)?;
+    let code = block
+        .first(".method-source-code")
+        .map(|code| code.raw_text_without(&[".ruby-comment"]))
+        .unwrap_or_default();
+    Some(format!("{name}{}", def_params(&code).unwrap_or_default()))
+}
+
+/// The parameters of the first `def` in the code, written as the heading lists them: `(a, b = 1)`
+/// whether the `def` put them in parentheses or not. A `def` with none, or an endless one with no
+/// list, gives an empty list.
+fn def_params(code: &str) -> Option<String> {
+    let rest = code.trim_start().strip_prefix("def")?;
+    let rest = rest.strip_prefix(char::is_whitespace)?.trim_start();
+    let after_name = rest.find(|c: char| c == '(' || c == ';' || c.is_whitespace())?;
+    let rest = &rest[after_name..];
+    if rest.starts_with('(') {
+        return Some(rest.to_string());
+    }
+    let line = rest.split([';', '\n']).next().unwrap_or("").trim();
+    Some(if line.is_empty() || line.starts_with('=') {
+        String::new()
+    } else {
+        format!("({line})")
+    })
 }
 
 /// The visibility word of the section a block sits in, and an attribute's access word: `readonly`

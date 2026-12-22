@@ -171,3 +171,102 @@ fn a_class_with_methods_in_unrelated_files_keeps_the_derived_file() {
     assert_eq!(location.file, "lib/demo/widget.rb");
     assert!(derived);
 }
+
+/// A method block whose doc comment has a `call-seq`, so RDoc shows the call-seq lines where it
+/// would show the name, and a source with `code` after its comment.
+fn call_seq_method(id: &str, code: &str) -> String {
+    format!(
+        "<div id=\"{id}\" class=\"method-detail\"><div class=\"method-heading\"><a>\
+         <span class=\"method-callseq\">run {{ |item| ... }} &rarr; nil</span></a></div>\
+         <div class=\"method-heading\"><a><span class=\"method-callseq\">run &rarr; \
+         Enumerator</span></a></div><div class=\"method-source-code\"><pre class=\"ruby\">\
+         <span class=\"ruby-comment\"># File lib/w.rb, line 7</span>\n{code}</pre></div></div>"
+    )
+}
+
+/// The first method block of the page the body gives, as its name and parameter names.
+fn read_method(body: &str) -> (String, Vec<String>) {
+    let ns = namespace(&page(body));
+    let blocks = ns.blocks();
+    assert_eq!(blocks.len(), 1);
+    let params = blocks[0]
+        .params()
+        .iter()
+        .map(|p| p.written.clone())
+        .collect();
+    (blocks[0].name().to_string(), params)
+}
+
+/// A method with a `call-seq` keeps its name, which the block's id gives, and is not dropped.
+#[test]
+fn a_call_seq_method_is_named_by_its_id() {
+    let body = call_seq_method("method-i-run", "<span>def</span> run; <span>end</span>");
+    assert_eq!(read_method(&body), ("run".to_string(), vec![]));
+}
+
+/// A method with a `call-seq` takes its parameters from the `def` its source shows, not from the
+/// call-seq prose, so an unchanged parameter list reads the same with or without the doc.
+#[test]
+fn a_call_seq_method_takes_its_parameters_from_its_def() {
+    let paren = call_seq_method("method-i-run", "def run(a, b = 1)\n  a\nend");
+    assert_eq!(
+        read_method(&paren),
+        ("run".to_string(), vec!["a".into(), "b".into()])
+    );
+    let bare = call_seq_method("method-i-run", "def run a, b = 1\n  a\nend");
+    assert_eq!(
+        read_method(&bare),
+        ("run".to_string(), vec!["a".into(), "b".into()])
+    );
+    let class = call_seq_method("method-c-make", "def self.make(*rest, key: 2, &blk); end");
+    assert_eq!(
+        read_method(&class),
+        (
+            "make".to_string(),
+            vec!["*rest".into(), "key:".into(), "&blk".into()]
+        )
+    );
+}
+
+/// A `def` with an endless body or no list gives no parameters, and a method with no `def` to read
+/// lists none rather than the call-seq text.
+#[test]
+fn a_call_seq_method_without_a_parameter_list_lists_none() {
+    for code in ["def run = 1", "def run; end", "def run\n  1\nend", "run"] {
+        let body = call_seq_method("method-i-run", code);
+        assert_eq!(read_method(&body), ("run".to_string(), vec![]), "{code}");
+    }
+}
+
+/// The name an id gives has RDoc's escaping undone: `-3F` is `?`, and the leading `-` that RDoc cuts
+/// leaves an escape such as `3D-3D` for `==`.
+#[test]
+fn a_call_seq_method_with_an_escaped_id_is_named_in_full() {
+    for (id, name) in [
+        ("method-i-valid-3F", "valid?"),
+        ("method-i-3D-3D", "=="),
+        ("method-i-5B-5D", "[]"),
+        ("method-i-5B-5D-3D", "[]="),
+        ("method-i-3C-3D-3E", "<=>"),
+        ("method-i-2D-40", "-@"),
+        ("method-i-name-3D", "name="),
+        ("method-c-make-21", "make!"),
+        ("method-i-ab", "ab"),
+        ("method-i-add", "add"),
+    ] {
+        let body = call_seq_method(id, "def x; end");
+        assert_eq!(read_method(&body).0, name, "{id}");
+    }
+}
+
+/// A block that shows its name keeps the heading's own parameter list, call-seq or not.
+#[test]
+fn a_method_that_shows_its_name_is_read_from_its_heading() {
+    let body = "<div id=\"method-i-run\" class=\"method-detail\"><div class=\"method-heading\">\
+                <span class=\"method-name\">run</span><span class=\"method-args\">(x, y)</span>\
+                </div></div>";
+    assert_eq!(
+        read_method(body),
+        ("run".to_string(), vec!["x".into(), "y".into()])
+    );
+}
