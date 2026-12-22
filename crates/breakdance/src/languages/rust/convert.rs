@@ -602,7 +602,6 @@ impl<'a> Conversion<'a> {
         let texts: Vec<String> = symbol
             .location
             .as_ref()
-            // The attributes above the line of a member held on its item's line are the item's.
             .filter(|_| !symbol.ext.contains_key("location.held"))
             .and_then(|at| {
                 let source = self.sources.iter().find(|src| src.file() == at.file)?;
