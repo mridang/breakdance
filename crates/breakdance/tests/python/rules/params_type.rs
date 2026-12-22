@@ -168,3 +168,31 @@ fn an_annotation_that_becomes_an_alias_of_another_type_is_a_finding() {
     let new = through_alias("IntAlias", "str");
     assert_eq!(run(&ParameterTypeChanged, &old, &new).len(), 1);
 }
+
+fn respelled(old: &str, new: &str) -> usize {
+    let before = package(vec![f(vec![annotated("a", old)])]);
+    let after = package(vec![f(vec![annotated("a", new)])]);
+    run(&ParameterTypeChanged, &before, &after).len()
+}
+
+#[test]
+fn respelling_a_collection_gives_no_finding() {
+    assert_eq!(respelled("List[int]", "list[int]"), 0);
+    assert_eq!(respelled("Dict[str, int]", "dict[str, int]"), 0);
+}
+
+#[test]
+fn respelling_an_optional_gives_no_finding() {
+    assert_eq!(respelled("Optional[int]", "int | None"), 0);
+}
+
+#[test]
+fn a_respelled_collection_with_another_element_type_is_one_finding() {
+    assert_eq!(respelled("List[int]", "list[str]"), 1);
+}
+
+#[test]
+fn an_optional_that_becomes_required_or_changes_type_is_one_finding() {
+    assert_eq!(respelled("Optional[int]", "int"), 1);
+    assert_eq!(respelled("Optional[int]", "Optional[str]"), 1);
+}

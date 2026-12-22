@@ -188,3 +188,39 @@ fn a_concrete_type_widening_to_any_does_not_narrow_from_any() {
             .narrows_from_any()
     );
 }
+
+#[test]
+fn two_spellings_of_one_standard_collection_are_no_change() {
+    assert!(Annotation::between("List[int]", "list[int]").is_none());
+    assert!(Annotation::between("typing.Dict[str, int]", "dict[str,int]").is_none());
+    assert!(Annotation::between("Set[str]", "set[str]").is_none());
+}
+
+#[test]
+fn two_spellings_of_one_optional_are_no_change() {
+    assert!(Annotation::between("Optional[int]", "int | None").is_none());
+    assert!(Annotation::between("typing.Optional[int]", "None | int").is_none());
+    assert!(Annotation::between("Optional[int]", "Union[int, None]").is_none());
+}
+
+#[test]
+fn two_spellings_inside_a_type_argument_are_no_change() {
+    assert!(Annotation::between("List[Optional[int]]", "list[int | None]").is_none());
+    assert!(
+        Annotation::between("Callable[[List[int]], str]", "Callable[[list[int]], str]").is_none()
+    );
+}
+
+#[test]
+fn a_different_element_type_is_still_a_change() {
+    assert!(Annotation::between("List[int]", "list[str]").is_some());
+    assert!(Annotation::between("List[int]", "list[int | None]").is_some());
+    assert!(Annotation::between("Callable[[int], str]", "Callable[[str], str]").is_some());
+}
+
+#[test]
+fn an_optional_that_loses_or_changes_its_type_is_still_a_change() {
+    assert!(Annotation::between("Optional[int]", "int").is_some());
+    assert!(Annotation::between("Optional[int]", "Optional[str]").is_some());
+    assert!(Annotation::between("Optional[int]", "str | None").is_some());
+}
