@@ -83,3 +83,35 @@ fn a_parameter_that_changes_to_another_type_is_still_reported() {
         "{findings:?}"
     );
 }
+
+/// The sample crate where the free function `leaks` takes one parameter `a` of `ty`.
+fn taking(ty: &str) -> breakdance::model::Snapshot {
+    let mut snapshot = sample();
+    signature(&mut snapshot, "sample_api::leaks", &[("a", ty)], None);
+    snapshot
+}
+
+#[test]
+fn a_concrete_parameter_that_becomes_an_impl_bound_is_for_review() {
+    let (old, new) = (taking("Vec<i32>"), taking("impl IntoIterator<Item = i32>"));
+    assert_one(
+        &run("PARAMETER_TYPE_WIDENED", &old, &new),
+        "PARAMETER_TYPE_WIDENED",
+        "sample_api::leaks",
+        Severity::Review,
+    );
+    assert!(run("PARAMETER_TYPE_CHANGED", &old, &new).is_empty());
+}
+
+#[test]
+fn an_impl_bound_that_becomes_concrete_or_refuses_the_old_values_is_breaking() {
+    let cases = [
+        ("impl IntoIterator<Item = i32>", "Vec<i32>"),
+        ("Vec<i32>", "impl IntoIterator<Item = String>"),
+    ];
+    for (before, after) in cases {
+        let (old, new) = (taking(before), taking(after));
+        assert!(run("PARAMETER_TYPE_WIDENED", &old, &new).is_empty());
+        assert_eq!(run("PARAMETER_TYPE_CHANGED", &old, &new).len(), 1);
+    }
+}

@@ -1,7 +1,8 @@
 //! Breakage rule `PARAMETER_TYPE_CHANGED`.
 
 use super::facts::{
-    Transition, implementable, relaxed_argument, same_with_owner, same_written, widened_argument,
+    Transition, generalized_to_impl, implementable, relaxed_argument, same_with_owner,
+    same_written, widened_argument,
 };
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
@@ -15,7 +16,8 @@ use crate::ir::taxonomy::Code;
 ///
 /// Exceptions: changes where either snapshot records no written type, and, outside a trait, a
 /// parameter that names its owner as `Self`, and a parameter that accepts everything it accepted: `&mut T` that became `&T`, a dropped `Send` or `Sync` bound, or
-/// a `'static` reference that became any reference.
+/// a `'static` reference that became any reference. A concrete type that became `impl Trait` is
+/// PARAMETER_TYPE_WIDENED's.
 pub struct ParameterTypeChanged;
 
 impl Compare for ParameterTypeChanged {
@@ -28,6 +30,14 @@ impl Compare for ParameterTypeChanged {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
+        Self::changed(change, false)
+    }
+}
+
+impl ParameterTypeChanged {
+    /// The parameters that no longer accept what they did, or, with `generalized`, those of a
+    /// function or inherent method whose concrete type became `impl Trait`.
+    pub(super) fn changed(change: &Change, generalized: bool) -> Vec<Hit> {
         change
             .pairs(&["function", "method"])
             .into_iter()
@@ -45,6 +55,9 @@ impl Compare for ParameterTypeChanged {
                             || widened_argument(before, after)
                             || (relaxable && relaxed_argument(before, after))
                         {
+                            return None;
+                        }
+                        if generalized != (relaxable && generalized_to_impl(p.old, before, after)) {
                             return None;
                         }
                         Transition::between(Some(from.name()), from.type_text(), to.type_text())

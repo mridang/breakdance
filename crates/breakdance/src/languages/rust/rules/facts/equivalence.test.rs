@@ -467,3 +467,34 @@ fn a_static_reference_is_the_same_as_the_elided_one_in_a_member() {
     assert!(!same_member_type(None, None, "&str", "&'static [u8]"));
     assert!(!same_member_type(None, None, "&'a str", "&str"));
 }
+
+#[test]
+fn only_a_concrete_type_is_generalized_to_an_impl_bound() {
+    let function = Symbol::new(
+        SymbolRow {
+            id: 1,
+            qualified: "pkg::it".into(),
+            name: "it".into(),
+            kind: None,
+            source_kind: "function".into(),
+            visibility: Some("public".into()),
+            internal: false,
+            deprecated: false,
+            parent_id: None,
+            parent_name: None,
+            value: None,
+            type_text: None,
+            file: None,
+            line: None,
+        },
+        None,
+        false,
+        Vec::new(),
+    );
+    let generalized = |before, after| generalized_to_impl(&function, before, after);
+    assert!(generalized("Vec<i32>", "impl IntoIterator<Item = i32>"));
+    assert!(generalized("u8", "impl Display"));
+    assert!(!generalized("Vec<i32>", "impl IntoIterator<Item = String>"));
+    assert!(!generalized("impl IntoIterator<Item = i32>", "Vec<i32>"));
+    assert!(!generalized("impl Display", "impl Debug"));
+}

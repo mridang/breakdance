@@ -264,6 +264,38 @@ pub(crate) fn widened_argument(before: &str, after: &str) -> bool {
     !bounds.is_empty() && bounds.iter().all(|b| known.contains(&b.as_str()))
 }
 
+/// Whether a concrete parameter type became `impl Trait`. The new parameter may still take every
+/// value the old type took, but the pages do not show which traits a type implements, so that
+/// cannot be proved, and a call that infers its argument from the parameter can stop compiling.
+/// A generic parameter of the function is not a concrete type, and an `Item` that differs from the
+/// element of the old type shows the old values are refused.
+pub(crate) fn generalized_to_impl(function: &Symbol, before: &str, after: &str) -> bool {
+    let generic = function
+        .shape()
+        .type_params()
+        .iter()
+        .any(|param| param.name() == before);
+    after.starts_with("impl ")
+        && !before.starts_with("impl ")
+        && !generic
+        && item_of(after)
+            .zip(element_of(before))
+            .is_none_or(|(item, element)| item == element)
+}
+
+/// The `Item` an `impl` bound asks for, as in `impl IntoIterator<Item = u8>`.
+fn item_of(bound: &str) -> Option<&str> {
+    let (_, rest) = bound.split_once("<Item = ")?;
+    rest.strip_suffix('>')
+}
+
+/// The only type argument of a generic type such as `Vec<u8>`.
+fn element_of(written: &str) -> Option<&str> {
+    let (_, rest) = written.split_once('<')?;
+    let element = rest.strip_suffix('>')?;
+    (!element.contains(',')).then_some(element)
+}
+
 /// Whether the symbol is an item of a trait. Other crates implement a trait's items, so an
 /// implementation must keep the written parameters and result: loosening them breaks it.
 pub(crate) fn implementable(change: &Change, symbol: &Symbol) -> bool {
