@@ -82,16 +82,15 @@ pub(crate) fn call_still_resolves(change: &Change, old: &Symbol) -> bool {
     })
 }
 
+/// A type parameter name and the token of its position.
+type Token = (String, String);
+
 /// Whether the new method is the old one with only its type parameters renamed: the same result
 /// type, visibility and modifiers, and type parameters that keep their bounds.
-fn renamed_in_place(
-    old: &Symbol,
-    new: &Symbol,
-    (before, after): (&[(String, String)], &[(String, String)]),
-) -> bool {
-    let result = |s: &Symbol, names: &[(String, String)]| s.returns().map(|r| canonical(r, names));
+fn renamed_in_place(old: &Symbol, new: &Symbol, (before, after): (&[Token], &[Token])) -> bool {
+    let result = |s: &Symbol, names: &[Token]| s.returns().map(|r| canonical(r, names));
     let (own_old, own_new) = (old.shape().type_params(), new.shape().type_params());
-    let bounds = |p: &TypeParam, names: &[(String, String)]| {
+    let bounds = |p: &TypeParam, names: &[Token]| {
         p.bounds()
             .iter()
             .map(|b| canonical(b, names))
@@ -126,7 +125,7 @@ fn names(change: &Change, symbol: &Symbol, old_side: bool) -> Vec<(String, Strin
 }
 
 /// The text with each type parameter name replaced by the token of its position.
-fn canonical(text: &str, names: &[(String, String)]) -> String {
+fn canonical(text: &str, names: &[Token]) -> String {
     let mut out = String::new();
     let mut word = String::new();
     let flush = |word: &mut String, out: &mut String| {
