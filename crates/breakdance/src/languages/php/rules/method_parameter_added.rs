@@ -11,7 +11,9 @@ use super::prelude::*;
 /// override to accept every parameter of the method it overrides.
 ///
 /// Exceptions: a required parameter is reported by PARAMETER_REQUIRED_ADDED instead. Private
-/// methods and methods of final classes cannot be overridden, so they are not reported.
+/// methods and methods of final classes cannot be overridden, so they are not reported. PHP does
+/// not check a constructor's signature against the one it overrides, so a constructor is reported
+/// only when it is abstract or an interface's.
 pub struct MethodParameterAdded;
 
 impl Compare for MethodParameterAdded {
@@ -26,7 +28,9 @@ impl Compare for MethodParameterAdded {
     fn hits(change: &Change) -> Vec<Hit> {
         let php = PhpChange::of(change);
         php.callable_hits(|pair| {
-            let overridable = pair.old.parent().is_some() && php.overridable(pair.old);
+            let checked =
+                !pair.old.is_kind(SymbolKind::Constructor) || php.binds_implementers(pair.old);
+            let overridable = pair.old.parent().is_some() && php.overridable(pair.old) && checked;
             let (old, new) = (pair.old.params(), pair.new.params());
             (old.len()..new.len())
                 .filter(|_| overridable)
