@@ -93,5 +93,18 @@ fn the_order_of_a_protocol_composition_has_no_meaning() {
     );
     assert_eq!(canonical("any A & B", &none), canonical("any B & A", &none));
     assert_ne!(canonical("A & B", &none), canonical("A & C", &none));
-    assert_ne!(canonical("any A & B", &none), canonical("A & B", &none));
+    assert_ne!(canonical("some A & B", &none), canonical("A & B", &none));
+}
+
+#[test]
+fn an_existential_marked_with_any_is_the_bare_protocol() {
+    let none = Aliases::new();
+    assert_eq!(canonical("any Error", &none), canonical("Error", &none));
+    assert_eq!(canonical("[any Error]", &none), canonical("[Error]", &none));
+    assert_eq!(
+        canonical("(any A & B)?", &none),
+        canonical("(A & B)?", &none)
+    );
+    assert_ne!(canonical("some Error", &none), canonical("Error", &none));
+    assert_ne!(canonical("many Error", &none), canonical("Error", &none));
 }

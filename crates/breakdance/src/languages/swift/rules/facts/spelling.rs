@@ -27,7 +27,28 @@ pub(crate) fn canonical(text: &str, aliases: &Aliases) -> String {
 /// The squeezed text without the labels of function-type parameters, with `()` results spelled
 /// `Void`, and with the members of a protocol composition in sorted order.
 fn tidy(text: &str) -> String {
-    sort_composition(&void_results(&drop_labels(text)))
+    sort_composition(&void_results(&drop_labels(&drop_any(text))))
+}
+
+/// The squeezed text without the `any` that marks an existential: a bare protocol name in a type
+/// position is the same type, so `any Error` is `Error`.
+fn drop_any(text: &str) -> String {
+    const KEYWORD: &str = "any ";
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find(KEYWORD) {
+        let attached = rest[..at]
+            .chars()
+            .last()
+            .is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '.' | '@'));
+        out.push_str(&rest[..at]);
+        if attached {
+            out.push_str(KEYWORD);
+        }
+        rest = &rest[at + KEYWORD.len()..];
+    }
+    out.push_str(rest);
+    out
 }
 
 /// The squeezed text without the `_ name:` that labels a parameter of a function type, which is
@@ -80,13 +101,13 @@ fn void_results(text: &str) -> String {
 }
 
 /// The squeezed text with the members of a top-level protocol composition sorted, as the order of
-/// `A & B` has no meaning. An `any` or `some` in front stays in front.
+/// `A & B` has no meaning. A `some` in front stays in front.
 fn sort_composition(text: &str) -> String {
     let parts = split_top(text, '&');
     if parts.len() < 2 {
         return text.to_string();
     }
-    let qualifier = ["any ", "some "]
+    let qualifier = ["some "]
         .into_iter()
         .find(|q| parts[0].starts_with(q))
         .unwrap_or("");

@@ -5,6 +5,7 @@ use super::facts::api::SwiftChange;
 use super::facts::member::Member;
 use super::facts::param::ParamPair;
 use super::facts::types;
+use super::type_supertype_removed::is_given_to_plain_enums;
 use crate::ir::rules::core::change::{Change, SymbolPair};
 use crate::ir::rules::core::field::{Field, FieldChange};
 use crate::ir::rules::core::symbol::Symbol;
@@ -46,6 +47,7 @@ impl Coverage for Swift {
             Field::ModifierAdded if field.after() == "class" => pair.old.has_modifier("static"),
             Field::ModifierAdded if field.after() == "static" => pair.old.has_modifier("class"),
             Field::ModifierAdded if field.after() == "indirect" => true,
+            Field::ModifierAdded if field.after() == "weak" => true,
             Field::TypeParams => only_loosened(pair),
             _ => Generic::safe(field, pair),
         }
@@ -61,6 +63,10 @@ impl Coverage for Swift {
             .and_then(|parent| change.base().get(parent));
         let renames = || types::Renames::of(change, pair);
         match field.field() {
+            Field::SupertypeRemoved => is_given_to_plain_enums(change, pair, field.before()),
+            Field::ModifierAdded if field.after() == "lazy" => {
+                !container.is_some_and(|c| c.is_kind(SymbolKind::Struct))
+            }
             Field::ModifierRemoved if field.before() == "mutating" => {
                 !container.is_some_and(|c| c.is_kind(SymbolKind::Protocol))
             }
@@ -81,7 +87,10 @@ impl Coverage for Swift {
                 types::same_default(field.before(), field.after()) || Self::safe(field, pair)
             }
             Field::Returns => types::narrowed(change, pair, field.before(), field.after()),
-            Field::Type => renames().same(field.before(), field.after()),
+            Field::Kind => change.is_kept_as_alias(pair),
+            Field::Type => {
+                change.is_kept_as_alias(pair) || renames().same(field.before(), field.after())
+            }
             _ => Self::safe(field, pair),
         }
     }

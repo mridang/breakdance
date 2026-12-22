@@ -164,3 +164,61 @@ fn a_wrapper_written_as_two_tokens_gives_one_row_named_by_the_attribute() {
         "The property value is no longer @Wrapped."
     );
 }
+
+fn property_in(container: (&str, &str), words: &[&str]) -> Vec<String> {
+    use crate::common::{lib_module, lib_page, tokens};
+    let mut spelled: Vec<(&str, &str)> = words
+        .iter()
+        .flat_map(|word| [("keyword", *word), ("text", " ")])
+        .collect();
+    spelled.extend([
+        ("keyword", "var"),
+        ("text", " "),
+        ("identifier", "value"),
+        ("text", ": "),
+        ("typeIdentifier", "Int"),
+    ]);
+    let (eyebrow, keyword) = container;
+    let owner = lib_page(
+        &["Holder"],
+        eyebrow,
+        &tokens(&[
+            ("keyword", keyword),
+            ("text", " "),
+            ("identifier", "Holder"),
+        ]),
+    );
+    let page = lib_page(&["Holder", "value"], "Instance Property", &tokens(&spelled));
+    vec![lib_module(), owner, page]
+}
+
+fn modifier_rows(container: (&str, &str), before: &[&str], after: &[&str]) -> usize {
+    crate::common::page_findings(
+        &property_in(container, before),
+        &property_in(container, after),
+    )
+    .len()
+}
+
+const CLASS: (&str, &str) = ("Class", "class");
+const STRUCT: (&str, &str) = ("Structure", "struct");
+
+#[test]
+fn a_stored_property_of_a_class_that_becomes_lazy_gives_no_finding() {
+    assert_eq!(modifier_rows(CLASS, &[], &["lazy"]), 0);
+}
+
+#[test]
+fn a_stored_property_of_a_struct_that_becomes_lazy_is_still_reported() {
+    assert_eq!(modifier_rows(STRUCT, &[], &["lazy"]), 1);
+}
+
+#[test]
+fn a_property_that_becomes_weak_gives_no_finding() {
+    assert_eq!(modifier_rows(CLASS, &[], &["weak"]), 0);
+}
+
+#[test]
+fn a_property_that_becomes_unowned_is_still_reported() {
+    assert_eq!(modifier_rows(CLASS, &[], &["unowned"]), 1);
+}

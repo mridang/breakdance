@@ -2,6 +2,7 @@
 //! together with its initializers.
 
 use super::snapshots::*;
+use crate::common::{lib_module, lib_page, page_findings, tokens};
 use breakdance::model::{Kind, Snapshot};
 
 const OLD: &str = "DemoLib.Old";
@@ -84,4 +85,60 @@ fn a_removed_initializer_of_a_kept_struct_still_gives_one_finding() {
     let mut new = old.clone();
     new.symbols.retain(|s| s.id != OLD_INIT);
     assert_eq!(removed_names(&old, &new), ["init"]);
+}
+
+fn struct_page(name: &str) -> String {
+    lib_page(
+        &[name],
+        "Structure",
+        &tokens(&[("keyword", "struct"), ("text", " "), ("identifier", name)]),
+    )
+}
+
+fn alias_page(name: &str, target: &str) -> String {
+    lib_page(
+        &[name],
+        "Type Alias",
+        &tokens(&[
+            ("keyword", "typealias"),
+            ("text", " "),
+            ("identifier", name),
+            ("text", " = "),
+            ("typeIdentifier", target),
+        ]),
+    )
+}
+
+#[test]
+fn a_renamed_struct_kept_as_an_alias_gives_no_finding_from_the_rendered_pages() {
+    let old = [lib_module(), struct_page("V23Old")];
+    let new = [
+        lib_module(),
+        struct_page("V23New"),
+        alias_page("V23Old", "V23New"),
+    ];
+    let rows = page_findings(&old, &new);
+    assert!(
+        rows.is_empty(),
+        "{:?}",
+        rows.iter()
+            .map(|f| format!("{} {}", f.rule, f.message))
+            .collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn a_struct_replaced_by_an_alias_of_a_class_is_still_reported_from_the_rendered_pages() {
+    let class_page = lib_page(
+        &["V23New"],
+        "Class",
+        &tokens(&[
+            ("keyword", "class"),
+            ("text", " "),
+            ("identifier", "V23New"),
+        ]),
+    );
+    let old = [lib_module(), struct_page("V23Old")];
+    let new = [lib_module(), class_page, alias_page("V23Old", "V23New")];
+    assert!(!page_findings(&old, &new).is_empty());
 }

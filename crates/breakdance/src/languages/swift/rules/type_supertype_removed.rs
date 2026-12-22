@@ -1,6 +1,7 @@
 //! The conformance rule: a public type stops listing a supertype or conformance it had.
 
 use super::prelude::*;
+use crate::ir::rules::core::change::SymbolPair;
 
 /// TYPE_SUPERTYPE_REMOVED catches a public type that no longer lists a supertype or conformance it
 /// had.
@@ -14,7 +15,8 @@ use super::prelude::*;
 /// both sides is skipped. DocC lists the conformances a type gets from another one, so a lost
 /// conformance that a lost one implies is not reported again: losing `Actor` also loses
 /// `AnyActor`, `Sendable` and `SendableMetatype`, and losing `Sendable` loses `SendableMetatype`.
-/// `Copyable` and `Escapable` are inferred for every type, so they are not reported next to another
+/// An enum that loses `Equatable` or `Hashable` because one of its cases gained an associated
+/// value is reported once, as that case being removed. `Copyable` and `Escapable` are inferred for every type, so they are not reported next to another
 /// lost conformance.
 pub struct TypeSupertypeRemoved;
 
@@ -34,12 +36,22 @@ impl Compare for TypeSupertypeRemoved {
                 .iter()
                 .copied()
                 .filter(|ty| !lost.iter().any(|other| implies(other, ty)))
+                .filter(|ty| !is_given_to_plain_enums(change, pair, ty))
                 .collect();
             stated
                 .into_iter()
                 .map(move |ty| Hit::at(pair.new).before(ty).with("conformance", ty))
         })
     }
+}
+
+/// Whether the enum lost `Equatable` or `Hashable` because a case gained an associated value: the
+/// compiler gives those two to an enum whose cases carry none, so the changed case is the one
+/// finding.
+pub(super) fn is_given_to_plain_enums(change: &Change, pair: SymbolPair<'_>, ty: &str) -> bool {
+    pair.new.is_kind(SymbolKind::Enum)
+        && matches!(bare(ty), "Equatable" | "Hashable")
+        && change.gained_payload(pair.new)
 }
 
 /// The name of a supertype without its module, as in `Sendable` for `Swift.Sendable`.
