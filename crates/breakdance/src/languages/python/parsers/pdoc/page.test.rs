@@ -187,3 +187,23 @@ fn page_without_the_module_source_gives_no_lines() {
     let page = LINES.replace("pdoc-code", "no-code");
     assert!(lines(&page).is_empty());
 }
+
+/// pdoc 15.0.4's page for a module with an async function, an abstract method and an async method.
+const MODIFIERS: &str =
+    include_str!("../../../../../tests/fixtures/python/samples/pdoc/reexport/core.html");
+
+#[test]
+fn an_async_function_is_labelled_async() {
+    let module = read(MODIFIERS).expect("a pdoc module page");
+    assert_eq!(
+        find(&module.members, "pk.core.sync_to_async").labels,
+        ["async"]
+    );
+    assert!(find(&module.members, "pk.core.plain").labels.is_empty());
+}
+
+#[test]
+fn an_abstract_method_is_labelled_abstractmethod() {
+    let module = read(MODIFIERS).expect("a pdoc module page");
+    assert!(find(&module.members, "pk.core.Holder.helper").labels == ["abstractmethod"]);
+}
