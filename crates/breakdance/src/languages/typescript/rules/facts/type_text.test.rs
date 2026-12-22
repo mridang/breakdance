@@ -241,3 +241,57 @@ fn a_type_predicate_fits_boolean_and_boolean_never_fits_a_type_predicate() {
     assert!(!fits_with("x is string", "x is number", &none));
     assert!(!fits_with("asserts x is string", "boolean", &none));
 }
+
+#[test]
+fn a_record_and_the_index_signature_it_is_defined_as_fit_each_other() {
+    let none = Declared(vec![]);
+    let (record, index) = ("Record<string, number>", "{ [key: string]: number }");
+    assert!(fits_with(record, index, &none));
+    assert!(fits_with(index, record, &none));
+    assert!(fits_with(record, "{ [name: string]: number; }", &none));
+    assert!(fits_with(
+        "Record<number, string>",
+        "{ [i: number]: string }",
+        &none
+    ));
+}
+
+#[test]
+fn a_record_and_an_index_signature_with_another_value_or_key_type_do_not_fit() {
+    let none = Declared(vec![]);
+    assert!(!fits_with(
+        "Record<string, number>",
+        "{ [key: string]: string }",
+        &none
+    ));
+    assert!(!fits_with(
+        "{ [key: string]: number }",
+        "Record<string, string>",
+        &none
+    ));
+    assert!(!fits_with(
+        "Record<number, number>",
+        "{ [key: string]: number }",
+        &none
+    ));
+    assert!(!fits_with(
+        "Record<string, number>",
+        "{ readonly [key: string]: string }",
+        &none
+    ));
+}
+
+#[test]
+fn a_record_whose_value_widens_still_fits_its_index_signature_spelling() {
+    let none = Declared(vec![]);
+    assert!(fits_with(
+        "Record<string, number>",
+        "{ [key: string]: number | string }",
+        &none
+    ));
+    assert!(!fits_with(
+        "Record<string, number | string>",
+        "{ [key: string]: number }",
+        &none
+    ));
+}
