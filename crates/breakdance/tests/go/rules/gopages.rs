@@ -49,13 +49,13 @@ pub fn messages(old: &str, new: &str) -> Vec<String> {
 }
 
 /// Asserts that the change between the two bodies is not reported.
-fn silent(old: &str, new: &str) {
+pub fn silent(old: &str, new: &str) {
     let found = messages(old, new);
     assert!(found.is_empty(), "reported {found:?}");
 }
 
 /// Asserts that the change between the two bodies is reported, with a message that has `word`.
-fn reported(old: &str, new: &str, word: &str) {
+pub fn reported(old: &str, new: &str, word: &str) {
     let found = messages(old, new);
     assert!(
         found.iter().any(|message| message.contains(word)),

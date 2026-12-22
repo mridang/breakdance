@@ -4,8 +4,11 @@ use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::compare::Compare;
 use crate::ir::rules::core::hit::Hit;
+use crate::ir::rules::core::side::Side;
 use crate::ir::rules::core::spec::RuleSpec;
+use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::taxonomy::Code;
+use std::collections::BTreeSet;
 
 /// Breaking rule: a public struct or type alias that satisfied a public interface in the old
 /// snapshot no longer satisfies it in the new one.
@@ -20,9 +23,73 @@ use crate::ir::taxonomy::Code;
 /// It breaks users because code that passes a `Store` where the interface is expected no longer
 /// compiles.
 ///
+/// A type had the interface only when each method it has under a required name also has the
+/// parameters and results the interface gives it, so a struct whose `Do()` meets an interface that
+/// requires `Do(a int)` never implemented it and loses nothing.
+///
 /// Exceptions: an interface with no recorded methods is satisfied by every type, so it is never
-/// lost, and a type that still has every required method is not reported.
+/// lost, a type that still has every required method is not reported, and a type that never had
+/// the methods of the interface with the signatures it requires is not reported.
 pub struct TypeInterfaceRemoved;
+
+impl TypeInterfaceRemoved {
+    /// The methods an interface requires: its own and those of every interface it embeds that the
+    /// side declares, through any depth.
+    fn required<'a>(side: &'a Side, interface: &str) -> Vec<&'a Symbol> {
+        let mut seen = BTreeSet::new();
+        let mut methods = Vec::new();
+        let mut frontier = vec![interface.to_string()];
+        while let Some(name) = frontier.pop() {
+            if !seen.insert(name.clone()) {
+                continue;
+            }
+            methods.extend(
+                side.children(&name)
+                    .into_iter()
+                    .filter(|m| m.source_kind() == "method"),
+            );
+            let embedded = side.get(&name).map(|s| s.shape().supertype_names());
+            frontier.extend(
+                embedded
+                    .into_iter()
+                    .flatten()
+                    .filter(|e| side.get(e).is_some_and(Symbol::is_interface))
+                    .cloned(),
+            );
+        }
+        methods
+    }
+
+    /// Whether the type has every method the interface requires with the signature it gives it.
+    /// A method the type has by another path than its own, such as one it gets from a type it
+    /// embeds, shows no signature of its own, so it counts by its name.
+    fn implemented(side: &Side, t: &str, interface: &str) -> bool {
+        let own = side.children(t);
+        Self::required(side, interface).into_iter().all(|wanted| {
+            let found = own
+                .iter()
+                .find(|m| m.source_kind() == "method" && m.name() == wanted.name());
+            found.is_none_or(|have| Self::same_signature(wanted, have))
+        })
+    }
+
+    /// Whether two methods take the same parameters, pass them the same way, and return the same
+    /// type, whatever the parameters are called. A generic method is read by its name, because the
+    /// names of its type parameters are the ones of its own type.
+    fn same_signature(wanted: &Symbol, have: &Symbol) -> bool {
+        let generic = |m: &Symbol| {
+            m.shape()
+                .attribute("ext.recv")
+                .is_some_and(|r| r.contains('['))
+        };
+        let shape = |m: &Symbol| {
+            let params = m.params().iter();
+            let params = params.map(|p| (p.written_type().to_string(), p.kind().to_string()));
+            (params.collect::<Vec<_>>(), m.returns().map(String::from))
+        };
+        generic(wanted) || generic(have) || shape(wanted) == shape(have)
+    }
+}
 
 impl Compare for TypeInterfaceRemoved {
     const SPEC: RuleSpec = RuleSpec {
@@ -48,7 +115,9 @@ impl Compare for TypeInterfaceRemoved {
                     .iter()
                     .filter(|interface| {
                         let (t, i) = (pair.old.qualified(), interface.qualified());
-                        change.old().implements(t, i) && !change.new().implements(t, i)
+                        change.old().implements(t, i)
+                            && Self::implemented(change.old(), t, i)
+                            && !change.new().implements(t, i)
                     })
                     .map(|interface| {
                         Hit::about(pair.old, interface.qualified().to_string())
