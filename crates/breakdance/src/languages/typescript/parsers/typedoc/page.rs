@@ -20,6 +20,12 @@ const COMMENTS: &str = "div.col-content div.tsd-comment.tsd-typography";
 /// The page's declaration signature.
 const DECLARATION: &str = "div.col-content > div.tsd-signature";
 
+/// The items of the type parameter list the page prints for its own declaration, such as
+/// `T extends object = Foo`. A class page prints no declaration signature, so this list is where
+/// its bounds and defaults are.
+const TYPE_PARAMETERS: &str =
+    "div.col-content > section.tsd-panel > ul.tsd-type-parameter-list > li";
+
 /// A slot's signature block.
 const SIGNATURE: &str = ":scope > div.tsd-signature";
 
@@ -123,6 +129,7 @@ const PAGE: PageSpec = PageSpec::new(
         .outside(MEMBER_SCOPES),
         Field::within("signature", DECLARATION, Read::Text),
         Field::within("lines", DECLARATION, Read::Lines(&["br"])),
+        Field::within("typeparams", TYPE_PARAMETERS, Read::Text).many(),
     ]),
     &[
         Section::new("section.tsd-member", "member", MEMBER)
@@ -261,7 +268,9 @@ impl TsPage {
         let declared = self
             .signature()
             .and_then(|text| SigText::declared_list(text, &self.name));
-        let tparams = declared.or_else(|| self.generics.clone());
+        let listed = self.values.own.list("typeparams");
+        let listed = (!listed.is_empty()).then(|| format!("<{}>", listed.join(", ")));
+        let tparams = declared.or(listed).or_else(|| self.generics.clone());
         SigText {
             tparams,
             ..SigText::default()

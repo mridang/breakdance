@@ -29,3 +29,38 @@ fn a_parameter_changing_its_type_is_breaking() {
         ],
     );
 }
+
+#[test]
+fn a_parameter_that_accepts_everything_it_accepted_is_not_reported() {
+    let findings = compat();
+    for symbol in ["cx::widen_mut", "cx::widen_send"] {
+        assert!(
+            !findings.iter().any(|f| f.symbol == symbol),
+            "{symbol}: {findings:?}"
+        );
+    }
+}
+
+#[test]
+fn a_parameter_that_accepts_less_than_it_accepted_is_still_breaking() {
+    let findings = compat();
+    let reported = reported(&findings, "PARAMETER_TYPE_CHANGED");
+    assert!(
+        reported.contains(&"cx::tighten_shared".to_string()),
+        "{reported:?}"
+    );
+    assert!(
+        reported.contains(&"cx::lose_send".to_string()),
+        "{reported:?}"
+    );
+}
+
+#[test]
+fn a_parameter_of_a_trait_method_that_is_loosened_is_still_breaking() {
+    let findings = compat();
+    let reported = reported(&findings, "PARAMETER_TYPE_CHANGED");
+    assert!(
+        reported.iter().any(|s| s.ends_with("Named::set")),
+        "{reported:?}"
+    );
+}

@@ -26,6 +26,7 @@ mod generic_parameters_changed;
 mod impl_associated_type_changed;
 mod inherent_method_receiver_changed;
 mod member_type_changed;
+mod object_declaration_removed;
 mod object_kind_changed;
 mod object_visibility_narrowed;
 mod parameter_declaration_removed;
@@ -84,6 +85,7 @@ use generic_parameters_changed::GenericParametersChanged;
 use impl_associated_type_changed::ImplAssociatedTypeChanged;
 use inherent_method_receiver_changed::InherentMethodReceiverChanged;
 use member_type_changed::MemberTypeChanged;
+use object_declaration_removed::ObjectDeclarationRemoved;
 use object_kind_changed::ObjectKindChanged;
 use object_visibility_narrowed::ObjectVisibilityNarrowed;
 use parameter_declaration_removed::ParameterDeclarationRemoved;
@@ -119,6 +121,7 @@ use variant_deprecation_added::VariantDeprecationAdded;
 /// The Rust breakage rules, in the order cargo-semver-checks lists them: Major first.
 pub fn rules() -> Vec<Box<dyn Rule>> {
     vec![
+        Box::new(ObjectDeclarationRemoved),
         Box::new(TraitSupertraitAdded),
         Box::new(TraitSealedAdded),
         Box::new(TraitDynRemoved),

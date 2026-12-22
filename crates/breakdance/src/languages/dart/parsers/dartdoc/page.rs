@@ -6,7 +6,7 @@
 
 use crate::base::html::blob_location;
 use crate::base::html::spec::{Field, Member, PageSpec, PageValues, Read, Record, Section};
-use crate::base::html::{Node, Page, collapse_whitespace};
+use crate::base::html::{Brackets, Node, Page, collapse_whitespace};
 use crate::model::Location;
 use scraper::ElementRef;
 
@@ -545,6 +545,13 @@ impl<'a> Row<'a> {
 pub(crate) struct Param<'a>(&'a Member);
 
 impl<'a> Param<'a> {
+    /// Round brackets only, as the parameter list of a function type is scanned.
+    const PARENS: Brackets = Brackets {
+        pairs: &[('(', ')')],
+        quotes: &[],
+        arrows: &[],
+    };
+
     /// The groups open before the parameter: `{` for the named group, `[` for the optional one.
     /// Dartdoc writes the braces as text between the parameters; braces inside a type or a return
     /// type belong to a function type.
@@ -591,6 +598,27 @@ impl<'a> Param<'a> {
     /// The parameter's type.
     pub(crate) fn ty(&self) -> Option<TypeText<'a>> {
         self.0.children_of("type").into_iter().next().map(TypeText)
+    }
+
+    /// The parameter's type as the whole parameter writes it. dartdoc writes a parameter of a
+    /// function type in the old form, with the return type as the type and the parameter list
+    /// after the name (`int cb()`), so the type is that return type followed by `Function` and
+    /// the list (`int Function()`), the form every other function type is written in.
+    pub(crate) fn written_type(&self) -> Option<String> {
+        let ty = collapse_whitespace(self.ty()?.text());
+        let text = collapse_whitespace(self.0.values.text("text").unwrap_or(""));
+        let marker = format!("{ty} {}", self.name());
+        let after = text.find(&marker).map(|at| &text[at + marker.len()..]);
+        let list = after.filter(|rest| rest.starts_with('('));
+        let close = list.and_then(|rest| Self::PARENS.matching_close(rest, 0));
+        match (list, close) {
+            (Some(rest), Some(close)) => {
+                let nullable = rest[close + 1..].starts_with('?');
+                let end = close + 1 + usize::from(nullable);
+                Some(format!("{ty} Function{}", &rest[..end]))
+            }
+            _ => Some(ty),
+        }
     }
 
     /// The default value, without its `=`.

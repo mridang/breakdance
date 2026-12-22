@@ -271,3 +271,27 @@ fn a_type_parameter_default_removed_is_not_safe() {
     let verdicts = safety(vec![old], vec![new], "Box");
     assert_eq!(verdicts, vec![(Field::TypeParams, false)]);
 }
+
+#[test]
+fn a_type_parameter_renamed_is_safe() {
+    let old = generic(&[("T", &[], None)]);
+    let new = generic(&[("Item", &[], None)]);
+    let verdicts = safety(vec![old], vec![new], "Box");
+    assert_eq!(verdicts, vec![(Field::TypeParams, true)]);
+}
+
+#[test]
+fn a_type_parameter_renamed_with_a_bound_gained_is_not_safe() {
+    let old = generic(&[("T", &[], None)]);
+    let new = generic(&[("Item", &["object"], None)]);
+    let verdicts = safety(vec![old], vec![new], "Box");
+    assert_eq!(verdicts, vec![(Field::TypeParams, false)]);
+}
+
+#[test]
+fn a_type_parameter_renamed_whose_default_changed_is_not_safe() {
+    let old = generic(&[("T", &[], Some("string"))]);
+    let new = generic(&[("Item", &[], Some("number"))]);
+    let verdicts = safety(vec![old], vec![new], "Box");
+    assert_eq!(verdicts, vec![(Field::TypeParams, false)]);
+}

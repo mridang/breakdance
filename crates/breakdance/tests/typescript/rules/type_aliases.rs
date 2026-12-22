@@ -67,3 +67,24 @@ fn an_object_literal_alias_on_both_sides_is_left_to_its_members() {
     let new = snapshot(vec![literal_alias("Pair", "{ a: number; }")]);
     assert!(run(&TypeAliasChanged, &old, &new).is_empty());
 }
+
+#[test]
+fn a_function_alias_that_gains_an_optional_parameter_is_not_reported() {
+    let old = snapshot(vec![alias("Fn", "(a: string) => void")]);
+    let new = snapshot(vec![alias("Fn", "(a: string, b?: number) => void")]);
+    assert!(run(&TypeAliasChanged, &old, &new).is_empty());
+}
+
+#[test]
+fn a_function_alias_that_gains_a_required_parameter_is_reported() {
+    let old = snapshot(vec![alias("Fn", "(a: string) => void")]);
+    let new = snapshot(vec![alias("Fn", "(a: string, b: number) => void")]);
+    assert_eq!(run(&TypeAliasChanged, &old, &new).len(), 1);
+}
+
+#[test]
+fn a_function_alias_that_gains_an_optional_parameter_and_changes_its_return_is_reported() {
+    let old = snapshot(vec![alias("Fn", "(a: string) => void")]);
+    let new = snapshot(vec![alias("Fn", "(a: string, b?: number) => string")]);
+    assert_eq!(run(&TypeAliasChanged, &old, &new).len(), 1);
+}

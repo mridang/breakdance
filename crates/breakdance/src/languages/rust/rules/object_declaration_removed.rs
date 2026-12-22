@@ -1,0 +1,116 @@
+//! Breakage rule `OBJECT_DECLARATION_REMOVED` for Rust.
+
+use super::facts::Extension;
+use crate::ir::rule::{Category, Severity};
+use crate::ir::rules::core::symbol::Symbol;
+use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
+use crate::ir::taxonomy::Code;
+use crate::ir::vocab::Visibility;
+
+/// A public item of the old snapshot has no item of the same path in the new snapshot, and no
+/// re-export gives it that path again.
+///
+/// Example: `pub fn old_name() {}` is deleted. A rename that keeps the old name as
+/// `pub use self::new_name as old_name;` is not a removal: the module page lists the name under
+/// Re-exports, and `old_name()` still compiles.
+///
+/// Why it breaks: any use of the removed path stops compiling.
+///
+/// Exceptions: an item the new snapshot re-exports under its old path as an item of the same
+/// kind, and a member of a removed item, which the finding of the item covers. A member of an item
+/// that is now a re-export of another is reported when the item it now names has no such member.
+pub struct ObjectDeclarationRemoved;
+
+impl Compare for ObjectDeclarationRemoved {
+    const SPEC: RuleSpec = RuleSpec {
+        id: "OBJECT_DECLARATION_REMOVED",
+        severity: Severity::Breaking,
+        category: Category::Removed,
+        codes: &[Code::DeclarationRemoved],
+        message: "public {kind} {symbol} was removed",
+    };
+
+    fn hits(change: &Change) -> Vec<Hit> {
+        let aliases = Self::aliases(change);
+        change
+            .old()
+            .symbols()
+            .iter()
+            .filter(|symbol| symbol.visibility() == Some(Visibility::Public))
+            .filter(|symbol| !change.new().declares(symbol.qualified()))
+            .filter(|symbol| Self::removed(change, &aliases, symbol))
+            .map(Hit::at)
+            .collect()
+    }
+}
+
+/// Where a re-export in the new snapshot carries an item of the old one.
+enum Carried {
+    /// The item itself, re-exported as an item of the same kind.
+    Item,
+    /// A member of an item that is now a re-export, at its path under the item it names.
+    Member(String),
+}
+
+impl ObjectDeclarationRemoved {
+    /// Each path the new snapshot re-exports an item of the crate under, with the item.
+    pub(crate) fn aliases(change: &Change) -> Vec<(String, &Symbol)> {
+        change
+            .new()
+            .symbols()
+            .iter()
+            .flat_map(|symbol| {
+                Extension::list(symbol, "reexported_as")
+                    .into_iter()
+                    .map(move |name| (name, symbol))
+            })
+            .collect()
+    }
+
+    /// How a re-export carries the symbol, when one does.
+    fn carried(aliases: &[(String, &Symbol)], symbol: &Symbol) -> Option<Carried> {
+        let path = symbol.qualified();
+        aliases.iter().find_map(|(name, item)| {
+            if name == path {
+                return (item.source_kind() == symbol.source_kind()).then_some(Carried::Item);
+            }
+            let rest = path.strip_prefix(name.as_str())?;
+            let member = rest.starts_with("::") || rest.starts_with('.');
+            member.then(|| Carried::Member(format!("{}{rest}", item.qualified())))
+        })
+    }
+
+    /// Whether a re-export in the new snapshot keeps the symbol reachable under its old path: it
+    /// re-exports the item itself, or the item it now names has the member.
+    pub(crate) fn kept(change: &Change, aliases: &[(String, &Symbol)], symbol: &Symbol) -> bool {
+        match Self::carried(aliases, symbol) {
+            Some(Carried::Item) => true,
+            Some(Carried::Member(now)) => change.new().declares(&now),
+            None => false,
+        }
+    }
+
+    /// Whether the symbol, which the new snapshot does not declare, counts as removed.
+    fn removed(change: &Change, aliases: &[(String, &Symbol)], symbol: &Symbol) -> bool {
+        match Self::carried(aliases, symbol) {
+            Some(Carried::Item) => false,
+            Some(Carried::Member(now)) => {
+                !change.new().declares(&now)
+                    && owner_of(&now).is_some_and(|owner| change.new().declares(owner))
+            }
+            None => symbol
+                .parent()
+                .is_none_or(|owner| change.new().declares(owner)),
+        }
+    }
+}
+
+/// The path of the item that holds the member at `path`: a field is written `Type.field`, and an
+/// associated item `Type::item`.
+fn owner_of(path: &str) -> Option<&str> {
+    let at = [path.rfind('.'), path.rfind("::")]
+        .into_iter()
+        .flatten()
+        .max()?;
+    Some(&path[..at])
+}

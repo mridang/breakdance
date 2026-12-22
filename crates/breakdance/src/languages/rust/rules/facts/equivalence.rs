@@ -4,6 +4,7 @@
 //! argument became a named type parameter with the same bounds.
 
 use super::type_params::const_names;
+use crate::ir::rules::core::change::Change;
 use crate::ir::rules::core::symbol::Symbol;
 use std::collections::BTreeSet;
 
@@ -148,6 +149,99 @@ pub(crate) fn widened_argument(before: &str, after: &str) -> bool {
     };
     let bounds = bounds_of(bounds);
     !bounds.is_empty() && bounds.iter().all(|b| known.contains(&b.as_str()))
+}
+
+/// Whether the symbol is an item of a trait. Other crates implement a trait's items, so an
+/// implementation must keep the written parameters and result: loosening them breaks it.
+pub(crate) fn implementable(change: &Change, symbol: &Symbol) -> bool {
+    change
+        .new()
+        .parent_of(symbol)
+        .is_some_and(|owner| owner.source_kind() == "trait")
+}
+
+/// Whether a parameter of type `before` that became `after` still takes every argument it took.
+/// A `&mut` argument coerces to the shared reference, a value that is `Send` or `Sync` is accepted
+/// where the bound was dropped, and a `'static` reference is accepted where any lifetime now is.
+pub(crate) fn relaxed_argument(before: &str, after: &str) -> bool {
+    shared_for_mut(before, after)
+        || gained_auto_traits(after, before)
+        || becomes_static(after, before)
+}
+
+/// Whether a `&mut` reference became the shared reference to the same type, as `&mut u32` became
+/// `&u32`. Only the outermost reference is looked at, since a `&mut` inside another type does not
+/// coerce.
+fn shared_for_mut(before: &str, after: &str) -> bool {
+    let Some(rest) = before.strip_prefix('&') else {
+        return false;
+    };
+    let (lifetime, rest) = match rest.strip_prefix('\'') {
+        Some(named) => match named.split_once(' ') {
+            Some((name, tail)) => (format!("'{name} "), tail),
+            None => return false,
+        },
+        None => (String::new(), rest),
+    };
+    rest.strip_prefix("mut ")
+        .is_some_and(|inner| after == format!("&{lifetime}{inner}"))
+}
+
+/// Whether `after` is `before` with only `Send` or `Sync` bounds added. Every value of the old type
+/// satisfies the new one, so a result may gain them, and an argument may lose them.
+pub(crate) fn gained_auto_traits(before: &str, after: &str) -> bool {
+    let without = ["Send", "Sync"]
+        .iter()
+        .fold(after.to_string(), |text, auto| {
+            text.replace(&format!(" + {auto}"), "")
+        });
+    without == before && after != before
+}
+
+/// Whether `after` is `before` with some lifetimes made `'static`, such as `&'a str` that became
+/// `&'static str`. A reference that lives forever is a valid reference of any shorter life.
+pub(crate) fn becomes_static(before: &str, after: &str) -> bool {
+    let ((shape, from), (other, to)) = (lifetime_slots(before), lifetime_slots(after));
+    shape == other
+        && from.len() == to.len()
+        && from != to
+        && from
+            .iter()
+            .zip(&to)
+            .all(|(a, b)| a == b || (a != "'static" && b == "'static"))
+}
+
+/// The text with each lifetime replaced by `'_`, and the lifetimes it named in order. A reference
+/// with no written lifetime counts as `'_`, which is how it elides.
+fn lifetime_slots(text: &str) -> (String, Vec<String>) {
+    let (mut shape, mut slots) = (String::new(), Vec::new());
+    let chars: Vec<char> = text.chars().collect();
+    let mut at = 0;
+    while at < chars.len() {
+        let next = chars.get(at + 1).copied();
+        if chars[at] == '&' && next != Some('\'') {
+            shape.push_str("&'_ ");
+            slots.push("'_".to_string());
+            at += 1;
+        } else if chars[at] == '&' || (chars[at] == '\'' && next.is_some_and(is_word)) {
+            let start = at + usize::from(chars[at] == '&');
+            let end = (start + 1..=chars.len())
+                .find(|&i| chars.get(i).is_none_or(|c| !is_word(*c)))
+                .unwrap_or(chars.len());
+            slots.push(chars[start..end].iter().collect());
+            shape.push_str(if chars[at] == '&' { "&'_" } else { "'_" });
+            at = end;
+        } else {
+            shape.push(chars[at]);
+            at += 1;
+        }
+    }
+    (shape, slots)
+}
+
+/// Whether the character can be part of a lifetime name.
+fn is_word(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
 }
 
 /// Whether `before` is an `impl Trait` argument and `after` names a type parameter of the new

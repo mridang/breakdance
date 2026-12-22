@@ -7,6 +7,7 @@ use crate::ir::rules::core::change::SymbolPair;
 use crate::ir::rules::core::param::Param;
 use crate::ir::rules::core::symbol::Symbol;
 use crate::ir::vocab::Modifier;
+use std::collections::BTreeMap;
 
 /// The TypeScript reading of a member paired by path. Parameters are matched by position, so a
 /// renamed parameter is the same parameter.
@@ -75,13 +76,42 @@ pub(crate) trait TypeScriptPair<'a> {
     fn added_params(self) -> Vec<&'a Param>;
 }
 
-/// The type aliases of one pair: the definitions either side records for a name.
-#[derive(Clone, Copy)]
+/// The type aliases of one pair: the definitions either side records for a name, and the type
+/// parameters of the declaration the pair sits in that the new version renames or adds.
 pub(crate) struct Lookup<'a> {
     /// The old member.
     old: &'a Symbol,
     /// The new member.
     new: &'a Symbol,
+    /// The old name of each type parameter the new declaration renames, with its new name.
+    renames: BTreeMap<String, String>,
+    /// The name of each type parameter the new declaration adds with a default, with that default.
+    extras: BTreeMap<String, String>,
+}
+
+impl<'a> Lookup<'a> {
+    /// The lookup of the pair. Type parameters are matched by position, because a caller writes
+    /// the arguments and never the names.
+    fn of(old: &'a Symbol, new: &'a Symbol) -> Self {
+        let (before, after) = (old.type_scope(), new.type_scope());
+        let renames = before
+            .iter()
+            .zip(&after)
+            .filter(|(b, a)| b.0 != a.0)
+            .map(|(b, a)| (b.0.clone(), a.0.clone()))
+            .collect();
+        let extras = after
+            .iter()
+            .skip(before.len())
+            .filter_map(|(name, default)| Some((name.clone(), default.clone()?)))
+            .collect();
+        Self {
+            old,
+            new,
+            renames,
+            extras,
+        }
+    }
 }
 
 impl Aliases for Lookup<'_> {
@@ -95,6 +125,14 @@ impl Aliases for Lookup<'_> {
         self.new
             .alias_defaults(name)
             .or_else(|| self.old.alias_defaults(name))
+    }
+
+    fn old_side(&self, text: &str) -> String {
+        TypeText::substitute(text, &self.renames)
+    }
+
+    fn new_side(&self, text: &str) -> String {
+        TypeText::substitute(text, &self.extras)
     }
 }
 
@@ -142,9 +180,14 @@ impl<'a> TypeScriptPair<'a> for SymbolPair<'a> {
     fn changed_type_texts(self, read: fn(&Symbol) -> Option<&str>) -> Option<(&'a str, &'a str)> {
         let (old, new) = (read(self.old)?, read(self.new)?);
         let aliases = self.aliases();
-        let same = TypeText::new(old).assignable_with(&TypeText::new(new), &aliases)
-            && TypeText::new(new).assignable_with(&TypeText::new(old), &aliases);
-        (old != new && !same).then_some((old, new))
+        let (seen_old, seen_new) = (
+            TypeText::new(aliases.old_side(old)),
+            TypeText::new(aliases.new_side(new)),
+        );
+        let same = seen_old.assignable_with(&seen_new, &aliases)
+            && seen_new.assignable_with(&seen_old, &aliases);
+        let extended = seen_old.gains_optional_params(&seen_new);
+        (!same && !extended).then_some((old, new))
     }
 
     fn changed_return(self) -> Option<String> {
@@ -154,15 +197,17 @@ impl<'a> TypeScriptPair<'a> for SymbolPair<'a> {
 
     fn changed_return_texts(self) -> Option<(&'a str, &'a str)> {
         let (old, new) = (self.old.returns()?, self.new.returns()?);
-        let narrowed = TypeText::new(new).assignable_with(&TypeText::new(old), &self.aliases());
-        (old != new && !narrowed).then_some((old, new))
+        let aliases = self.aliases();
+        let (seen_old, seen_new) = (
+            TypeText::new(aliases.old_side(old)),
+            TypeText::new(aliases.new_side(new)),
+        );
+        let narrowed = seen_new.assignable_with(&seen_old, &aliases);
+        (!narrowed).then_some((old, new))
     }
 
     fn aliases(self) -> Lookup<'a> {
-        Lookup {
-            old: self.old,
-            new: self.new,
-        }
+        Lookup::of(self.old, self.new)
     }
 
     fn dropped_bases(self) -> Vec<&'a str> {

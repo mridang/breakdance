@@ -261,3 +261,79 @@ fn non_exhaustive_added_is_breaking() {
     let new = callable(None, &["non_exhaustive"]);
     assert!(!all_safe(old, new));
 }
+
+/// A public item named `run` of the given source kind, with a recorded value and modifiers.
+fn item(kind: &str, value: Option<&str>, modifiers: &[&str]) -> Symbol {
+    let row = SymbolRow {
+        id: 1,
+        qualified: "pkg.run".into(),
+        name: "run".into(),
+        kind: None,
+        source_kind: kind.into(),
+        visibility: Some("public".into()),
+        internal: false,
+        deprecated: false,
+        parent_id: None,
+        parent_name: None,
+        value: value.map(String::from),
+        type_text: None,
+        file: None,
+        line: None,
+    };
+    let shape = Shape::new(
+        modifiers.iter().map(|m| m.to_string()).collect(),
+        Default::default(),
+        Vec::new(),
+        Default::default(),
+    );
+    Symbol::new(row, None, false, Vec::new()).with_shape(shape)
+}
+
+/// The fields of `run` that differ between the two versions and are not safe, in words.
+fn unsafe_fields(old: Symbol, new: Symbol) -> Vec<String> {
+    let change = Change::of(side(vec![old]), side(vec![new]));
+    let before = change.old().get("pkg.run").expect("old symbol");
+    let after = change.new().get("pkg.run").expect("new symbol");
+    let pair = SymbolPair {
+        old: before,
+        new: after,
+    };
+    FieldChange::between(before, after)
+        .iter()
+        .filter(|field| !Rust::safe(field, pair))
+        .map(|field| field.describe())
+        .collect()
+}
+
+/// A const that becomes a static is one change of kind: the `static` word and the value that
+/// rustdoc does not show for a static say the same thing again.
+#[test]
+fn a_const_that_becomes_a_static_leaves_only_its_kind_change() {
+    let old = item("constant", Some("1"), &[]);
+    let new = item("variable", None, &["static"]);
+    assert_eq!(unsafe_fields(old, new).len(), 1);
+}
+
+/// A static that becomes a const is one change of kind too.
+#[test]
+fn a_static_that_becomes_a_const_leaves_only_its_kind_change() {
+    let old = item("variable", None, &["static"]);
+    let new = item("constant", Some("1"), &[]);
+    assert_eq!(unsafe_fields(old, new).len(), 1);
+}
+
+/// A constant of the same kind that changes its value, or a static that gains `mut`, is still
+/// reported.
+#[test]
+fn a_value_or_modifier_change_without_a_kind_change_is_not_safe() {
+    let value = unsafe_fields(
+        item("constant", Some("1"), &[]),
+        item("constant", Some("2"), &[]),
+    );
+    assert_eq!(value.len(), 1);
+    let konst = unsafe_fields(
+        item("variable", None, &["static"]),
+        item("variable", None, &["static", "mut"]),
+    );
+    assert_eq!(konst.len(), 1);
+}

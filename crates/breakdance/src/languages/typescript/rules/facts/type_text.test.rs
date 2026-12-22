@@ -132,3 +132,69 @@ fn a_parameter_without_a_default_keeps_its_argument() {
     let matcher = Defaults(vec![("Matcher", vec![None])]);
     assert!(!same_type("Matcher<string>", "Matcher", &matcher));
 }
+
+#[test]
+fn an_array_widens_to_a_readonly_array_and_never_the_other_way() {
+    let none = Declared(vec![]);
+    assert!(fits_with("string[]", "readonly string[]", &none));
+    assert!(fits_with("readonly string[]", "readonly string[]", &none));
+    assert!(fits_with("Array<string>", "ReadonlyArray<string>", &none));
+    assert!(fits_with(
+        "string[] | undefined",
+        "readonly string[] | undefined",
+        &none
+    ));
+    assert!(!fits_with("readonly string[]", "string[]", &none));
+    assert!(!fits_with("ReadonlyArray<string>", "Array<string>", &none));
+    assert!(!fits_with("string[]", "readonly number[]", &none));
+}
+
+#[test]
+fn a_function_type_gains_only_optional_or_rest_parameters() {
+    let gains =
+        |old: &str, new: &str| TypeText::new(old).gains_optional_params(&TypeText::new(new));
+    assert!(gains(
+        "(a: string) => void",
+        "(a: string, b?: number) => void"
+    ));
+    assert!(gains(
+        "(a: string) => void",
+        "(a: string, ...rest: number[]) => void"
+    ));
+    assert!(gains("() => void", "(b?: number) => void"));
+    assert!(!gains(
+        "(a: string) => void",
+        "(a: string, b: number) => void"
+    ));
+    assert!(!gains(
+        "(a: string) => void",
+        "(a: number, b?: number) => void"
+    ));
+    assert!(!gains(
+        "(a: string) => void",
+        "(a: string, b?: number) => string"
+    ));
+    assert!(!gains("(a: string) => void", "(a: string) => void"));
+    assert!(!gains(
+        "(a: string, b?: number) => void",
+        "(a: string) => void"
+    ));
+    assert!(!gains("string", "(a?: string) => void"));
+}
+
+#[test]
+fn substitute_replaces_whole_words_at_once_and_skips_string_literals() {
+    let map = |pairs: &[(&str, &str)]| {
+        pairs
+            .iter()
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect::<std::collections::BTreeMap<_, _>>()
+    };
+    let swap = map(&[("A", "B"), ("B", "A")]);
+    assert_eq!(TypeText::substitute("Map<A, B>", &swap), "Map<B, A>");
+    assert_eq!(TypeText::substitute("AB | \"A\"", &swap), "AB | \"A\"");
+    assert_eq!(
+        TypeText::substitute("T[]", &map(&[("T", "Item")])),
+        "Item[]"
+    );
+}

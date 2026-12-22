@@ -9,9 +9,9 @@ pub mod class_abstract_added;
 pub mod class_implements_removed;
 pub mod class_requirement_added;
 pub mod constant_value_changed;
-pub mod enum_case_added;
 pub mod enum_const_added;
 pub mod enum_const_removed;
+pub mod enum_member_added;
 pub mod interface_member_added;
 pub mod member_readonly_added;
 pub mod member_static_added;
@@ -38,9 +38,9 @@ pub use class_abstract_added::ClassAbstractAdded;
 pub use class_implements_removed::ClassImplementsRemoved;
 pub use class_requirement_added::ClassRequirementAdded;
 pub use constant_value_changed::ConstantValueChanged;
-pub use enum_case_added::EnumCaseAdded;
 pub use enum_const_added::EnumConstAdded;
 pub use enum_const_removed::EnumConstRemoved;
+pub use enum_member_added::EnumMemberAdded;
 pub use interface_member_added::InterfaceMemberAdded;
 pub use member_readonly_added::MemberReadonlyAdded;
 pub use member_static_added::MemberStaticAdded;
@@ -83,7 +83,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(PropertyRequiredChanged),
         Box::new(ClassAbstractAdded),
         Box::new(ClassRequirementAdded),
-        Box::new(EnumCaseAdded),
+        Box::new(EnumMemberAdded),
         Box::new(MethodAbstractAdded),
         Box::new(MemberStaticAdded),
         Box::new(MemberStaticRemoved),

@@ -25,8 +25,8 @@ pub(crate) struct Conversion<'a> {
     known: BTreeSet<String>,
     /// The type text of every type alias page, by the alias's name.
     aliases: BTreeMap<String, String>,
-    /// The written default of each type parameter of every type alias page that has a default,
-    /// by the alias's name, in position order. A parameter without a default is `None`.
+    /// The written default of each type parameter of every type alias, class and interface page
+    /// that has a default, by the declaration's name, in position order. A parameter without a default is `None`.
     alias_defaults: BTreeMap<String, Vec<Option<String>>>,
     /// The re-exports and renamed exports the pages list.
     references: &'a [Reference],
@@ -43,7 +43,7 @@ impl<'a> Conversion<'a> {
         });
         let alias_defaults = pages
             .iter()
-            .filter(|p| p.kind() == Kind::TypeAlias)
+            .filter(|p| matches!(p.kind(), Kind::TypeAlias | Kind::Class | Kind::Interface))
             .filter_map(|page| {
                 let params = page.generics().type_params();
                 let defaults: Vec<Option<String>> = params
@@ -75,20 +75,49 @@ impl<'a> Conversion<'a> {
             tool_version: None,
             format_version: None,
         };
+        let symbols: Vec<Symbol> = self
+            .pages
+            .iter()
+            .flat_map(|page| self.symbols(page))
+            .chain(self.references.iter().flat_map(|r| self.reference(r)))
+            .collect();
+        let own: BTreeMap<&str, Vec<(String, Option<String>)>> = symbols
+            .iter()
+            .filter(|s| !s.type_params.is_empty())
+            .map(|s| (s.id.as_str(), Self::scope(s)))
+            .collect();
+        let scoped: Vec<Symbol> = symbols
+            .iter()
+            .map(|s| {
+                let mut scope = s
+                    .parent
+                    .as_deref()
+                    .and_then(|p| own.get(p))
+                    .cloned()
+                    .unwrap_or_default();
+                scope.extend(Self::scope(s));
+                if scope.is_empty() {
+                    return s.clone();
+                }
+                let value = serde_json::json!(scope);
+                Ext::new().value("type_scope", value).apply(s.clone())
+            })
+            .collect();
         SnapshotBuilder::new("typescript", package)
             .source(source)
-            .symbols(
-                self.pages
-                    .iter()
-                    .flat_map(|page| self.symbols(page))
-                    .chain(self.references.iter().flat_map(|r| self.reference(r)))
-                    .map(|symbol| self.aliased(symbol)),
-            )
+            .symbols(scoped.into_iter().map(|symbol| self.aliased(symbol)))
             .notes(self.pages.iter().flat_map(Self::notes))
             .keep_duplicate_notes()
             .suffix_only(Self::claimed)
             .suffix_duplicates(|s, n| format!("{}~{n}", s.id))
             .build()
+    }
+
+    /// The names and written defaults of the symbol's own type parameters.
+    fn scope(symbol: &Symbol) -> Vec<(String, Option<String>)> {
+        let params = symbol.type_params.iter();
+        let params = params.map(|p| (p.name.clone(), p.default.as_ref().map(|d| d.text.clone())));
+        params.collect()
     }
 
     /// The symbol with the definition of every type alias its declared types name, the alias
@@ -106,8 +135,9 @@ impl<'a> Conversion<'a> {
             .map(|ty| ty.text.clone());
         let mut pending: Vec<String> = texts.flat_map(|t| Self::names(&t)).collect();
         let mut found: BTreeMap<String, String> = BTreeMap::new();
+        let mut seen: BTreeSet<String> = BTreeSet::new();
         while let Some(name) = pending.pop() {
-            if found.contains_key(&name) {
+            if !seen.insert(name.clone()) {
                 continue;
             }
             if let Some(definition) = self.aliases.get(&name) {
@@ -118,12 +148,14 @@ impl<'a> Conversion<'a> {
         let ext = found.iter().fold(Ext::new(), |ext, (name, definition)| {
             ext.text(&format!("type_alias.{name}"), definition.clone())
         });
-        let ext = found
-            .keys()
+        let ext = seen
+            .iter()
             .filter_map(|name| Some((name, self.alias_defaults.get(name)?)))
             .fold(ext, |ext, (name, defaults)| {
-                let text = serde_json::to_string(defaults).unwrap_or_default();
-                ext.text(&format!("type_alias_defaults.{name}"), text)
+                ext.value(
+                    &format!("type_alias_defaults.{name}"),
+                    serde_json::json!(defaults),
+                )
             });
         ext.apply(symbol)
     }

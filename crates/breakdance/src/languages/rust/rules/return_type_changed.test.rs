@@ -84,7 +84,7 @@ fn a_method_that_gains_a_return_value_changes_its_result() {
 fn an_opaque_result_that_becomes_concrete_is_not_compared() {
     let old = callable("function", Some("impl Iterator<Item = u16>"), &[]);
     let new = callable("function", Some("Range<u16>"), &[]);
-    assert!(ReturnTypeChanged::compared(&old, &new).is_none());
+    assert!(ReturnTypeChanged::compared_for(&old, &new, false).is_none());
 }
 
 /// A concrete result that becomes opaque is still compared, since callers could name the old type.
@@ -92,7 +92,7 @@ fn an_opaque_result_that_becomes_concrete_is_not_compared() {
 fn a_concrete_result_that_becomes_opaque_is_compared() {
     let old = callable("function", Some("Range<u16>"), &[]);
     let new = callable("function", Some("impl Iterator<Item = u16>"), &[]);
-    assert!(ReturnTypeChanged::compared(&old, &new).is_some());
+    assert!(ReturnTypeChanged::compared_for(&old, &new, false).is_some());
 }
 
 /// A boxed trait object that gains `Send` is a strengthening, so it is not compared.
@@ -100,7 +100,7 @@ fn a_concrete_result_that_becomes_opaque_is_compared() {
 fn a_result_that_gains_an_auto_trait_is_not_compared() {
     let old = callable("function", Some("Box<dyn Speak>"), &[]);
     let new = callable("function", Some("Box<dyn Speak + Send>"), &[]);
-    assert!(ReturnTypeChanged::compared(&old, &new).is_none());
+    assert!(ReturnTypeChanged::compared_for(&old, &new, false).is_none());
 }
 
 /// A boxed trait object that loses `Send` is breaking, so it is still compared.
@@ -108,5 +108,58 @@ fn a_result_that_gains_an_auto_trait_is_not_compared() {
 fn a_result_that_loses_an_auto_trait_is_compared() {
     let old = callable("function", Some("Box<dyn Speak + Send>"), &[]);
     let new = callable("function", Some("Box<dyn Speak>"), &[]);
-    assert!(ReturnTypeChanged::compared(&old, &new).is_some());
+    assert!(ReturnTypeChanged::compared_for(&old, &new, false).is_some());
+}
+
+/// A `Vec` is not an iterator, so an `impl Iterator` that became one is compared.
+#[test]
+fn an_opaque_iterator_that_becomes_a_vec_is_compared() {
+    let old = callable("function", Some("impl Iterator<Item = u32>"), &[]);
+    let new = callable("function", Some("Vec<u32>"), &[]);
+    assert!(ReturnTypeChanged::compared_for(&old, &new, false).is_some());
+}
+
+/// A range that yields another item than the opaque result promised is compared.
+#[test]
+fn an_opaque_iterator_that_becomes_a_range_of_another_item_is_compared() {
+    let old = callable("function", Some("impl Iterator<Item = u32>"), &[]);
+    let new = callable("function", Some("Range<u16>"), &[]);
+    assert!(ReturnTypeChanged::compared_for(&old, &new, false).is_some());
+}
+
+/// An opaque result with several bounds is kept only when the type is known to have all of them.
+#[test]
+fn an_opaque_result_with_a_bound_the_type_lacks_is_compared() {
+    let old = callable("function", Some("impl Display + Send"), &[]);
+    assert!(
+        ReturnTypeChanged::compared_for(&old, &callable("function", Some("String"), &[]), false)
+            .is_none()
+    );
+    assert!(
+        ReturnTypeChanged::compared_for(&old, &callable("function", Some("Vec<u8>"), &[]), false)
+            .is_some()
+    );
+}
+
+/// A reference that gains the `'static` lifetime is not compared, and one that loses it is.
+#[test]
+fn a_result_that_gains_the_static_lifetime_is_not_compared() {
+    let named = callable("function", Some("&'a str"), &[]);
+    let fixed = callable("function", Some("&'static str"), &[]);
+    assert!(ReturnTypeChanged::compared_for(&named, &fixed, false).is_none());
+    assert!(ReturnTypeChanged::compared_for(&fixed, &named, false).is_some());
+}
+
+/// An implementation of a trait must return the written type, so a trait item is never narrowed.
+#[test]
+fn a_trait_result_that_gets_stricter_is_compared() {
+    let named = callable("method", Some("&'a str"), &[]);
+    let fixed = callable("method", Some("&'static str"), &[]);
+    assert!(ReturnTypeChanged::compared_for(&named, &fixed, true).is_some());
+    let opaque = callable("method", Some("impl Iterator<Item = u16>"), &[]);
+    let range = callable("method", Some("Range<u16>"), &[]);
+    assert!(ReturnTypeChanged::compared_for(&opaque, &range, true).is_some());
+    let plain = callable("method", Some("Box<dyn Speak>"), &[]);
+    let send = callable("method", Some("Box<dyn Speak + Send>"), &[]);
+    assert!(ReturnTypeChanged::compared_for(&plain, &send, true).is_some());
 }

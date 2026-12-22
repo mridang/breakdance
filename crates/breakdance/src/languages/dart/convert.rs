@@ -136,7 +136,8 @@ impl<'a> Conversion<'a> {
     }
 
     /// The supertypes of a declaration: the superclass its inheritance chain names before
-    /// itself, then the types it implements, mixes in and is constrained to.
+    /// itself, then the types it implements, mixes in, is constrained to and, for an extension,
+    /// the type it extends.
     fn supertypes(&self, page: &DartPage) -> Vec<Supertype> {
         let chains = page.supers("Inheritance").into_iter();
         let superclass = chains
@@ -147,6 +148,7 @@ impl<'a> Conversion<'a> {
             ("implements", "Implemented types"),
             ("with", "Mixed in types"),
             ("on", "Superclass constraints"),
+            ("on", "on"),
         ];
         let listed = listed.into_iter().flat_map(|(relation, label)| {
             let types = page.supers(label).concat().into_iter();
