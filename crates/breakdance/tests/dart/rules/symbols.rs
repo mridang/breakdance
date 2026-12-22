@@ -63,3 +63,21 @@ pub fn with_supers(mut s: Symbol, supers: &[&str]) -> Symbol {
         .collect();
     s
 }
+
+pub fn constrained_to(mut s: Symbol, types: &[&str]) -> Symbol {
+    s.supertypes = types
+        .iter()
+        .map(|t| Supertype {
+            relation: "on".into(),
+            ty: TypeRef::text(*t),
+        })
+        .collect();
+    s
+}
+
+pub fn mixin(name: &str, constraints: &[&str]) -> Symbol {
+    constrained_to(
+        public(Symbol::new(format!("pkg.{name}"), Kind::Mixin, name)),
+        constraints,
+    )
+}

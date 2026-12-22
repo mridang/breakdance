@@ -185,3 +185,43 @@ fn inserting_a_required_positional_parameter_is_still_a_required_addition() {
         "The method m has a new parameter x. Calls written for the old signature can fail."
     );
 }
+
+/// A method `C.m` whose parameters are the required named ones called `names`.
+fn required_named_method(names: &[&str]) -> breakdance::model::Symbol {
+    let mut m = method("C", "m", &[], None);
+    m.signature.as_mut().unwrap().params = names
+        .iter()
+        .map(|name| param(name, "int", false, ParamKind::KeywordOnly))
+        .collect();
+    m
+}
+
+#[test]
+fn renaming_a_required_named_parameter_is_one_finding() {
+    let old = snapshot(vec![class("C"), required_named_method(&["alpha"])]);
+    let new = snapshot(vec![class("C"), required_named_method(&["beta"])]);
+    assert_eq!(run("NAMED_PARAMETER_RENAMED", &old, &new).len(), 1);
+    assert!(run("PARAMETER_REQUIRED_ADDED", &old, &new).is_empty());
+    let all = checked(&old, &new);
+    assert_eq!(about(&all, "pkg.C.m").len(), 1);
+}
+
+#[test]
+fn adding_a_required_named_parameter_without_removing_one_is_still_an_addition() {
+    let old = snapshot(vec![class("C"), required_named_method(&["alpha"])]);
+    let new = snapshot(vec![class("C"), required_named_method(&["alpha", "beta"])]);
+    let findings = run("PARAMETER_REQUIRED_ADDED", &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].facts.parameter.as_deref(), Some("beta"));
+    assert!(run("NAMED_PARAMETER_RENAMED", &old, &new).is_empty());
+}
+
+#[test]
+fn renaming_one_required_named_parameter_beside_a_new_one_keeps_the_addition() {
+    let old = snapshot(vec![class("C"), required_named_method(&["alpha"])]);
+    let new = snapshot(vec![class("C"), required_named_method(&["beta", "gamma"])]);
+    let added = run("PARAMETER_REQUIRED_ADDED", &old, &new);
+    assert_eq!(added.len(), 1);
+    assert_eq!(added[0].facts.parameter.as_deref(), Some("gamma"));
+    assert_eq!(run("NAMED_PARAMETER_RENAMED", &old, &new).len(), 1);
+}

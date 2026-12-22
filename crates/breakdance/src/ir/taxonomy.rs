@@ -447,6 +447,12 @@ impl Facts {
             {
                 "The parameters {parameter} of the {kind} {name} were removed. Calls that pass them fail."
             }
+            Code::ParentAdded if self.impact == Impact::Callers => {
+                "The {kind} {name} now requires {after} of every class that applies it. A class that does not extend or implement {after} fails."
+            }
+            Code::MemberRequirementAdded if self.impact == Impact::Behavior => {
+                "{owner} gained the {kind} {name}, and the page does not show whether it has a body. A class that implements {owner} must add it, and so must a class that extends {owner} when it has no body. Review them."
+            }
             Code::ParentRemoved if self.impact == Impact::Implementers => {
                 "The {kind} {name} no longer extends or implements {before}. Review code that uses it that way, since it may no longer compile."
             }

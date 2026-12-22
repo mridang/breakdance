@@ -155,3 +155,78 @@ fn a_class_that_loses_sealed_is_not_told_as_a_lost_base() {
     let new = snapshot(vec![with_modifiers(class("C"), &["sealed"])]);
     assert!(checked(&old, &new).is_empty());
 }
+
+#[test]
+fn a_mixin_that_gains_an_on_constraint_is_reported() {
+    let old = snapshot(vec![mixin("M", &[]), class("Parent")]);
+    let new = snapshot(vec![mixin("M", &["Parent"]), class("Parent")]);
+    let findings = run("MIXIN_CONSTRAINT_ADDED", &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].severity, Severity::Breaking);
+    assert_eq!(findings[0].symbol, "pkg.M");
+    assert_eq!(findings[0].facts.code, Code::ParentAdded);
+    assert_eq!(findings[0].facts.after.as_deref(), Some("Parent"));
+    assert_eq!(
+        findings[0].message,
+        "The mixin M now requires Parent of every class that applies it. A class that does not extend or implement Parent fails."
+    );
+}
+
+#[test]
+fn a_mixin_that_gains_a_second_constraint_is_reported_for_the_new_one() {
+    let old = snapshot(vec![mixin("M", &["A"]), class("A"), class("B")]);
+    let new = snapshot(vec![mixin("M", &["A", "B"]), class("A"), class("B")]);
+    let findings = run("MIXIN_CONSTRAINT_ADDED", &old, &new);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].facts.after.as_deref(), Some("B"));
+}
+
+#[test]
+fn a_mixin_that_keeps_loosens_or_drops_its_constraint_is_not_reported() {
+    let parent = class("Parent");
+    let kept = snapshot(vec![mixin("M", &["Parent"]), parent.clone()]);
+    let none = snapshot(vec![mixin("M", &[]), parent.clone()]);
+    assert!(run("MIXIN_CONSTRAINT_ADDED", &kept, &kept).is_empty());
+    assert!(run("MIXIN_CONSTRAINT_ADDED", &kept, &none).is_empty());
+    let child = with_supers(class("Child"), &["Parent"]);
+    let narrow = snapshot(vec![mixin("M", &["Child"]), parent.clone(), child.clone()]);
+    let wide = snapshot(vec![mixin("M", &["Parent"]), parent, child]);
+    assert!(run("MIXIN_CONSTRAINT_ADDED", &narrow, &wide).is_empty());
+    assert_eq!(run("MIXIN_CONSTRAINT_ADDED", &wide, &narrow).len(), 1);
+}
+
+#[test]
+fn a_class_that_gains_an_implements_is_not_a_mixin_constraint() {
+    let old = snapshot(vec![class("C"), class("Base")]);
+    let new = snapshot(vec![with_supers(class("C"), &["Base"]), class("Base")]);
+    assert!(run("MIXIN_CONSTRAINT_ADDED", &old, &new).is_empty());
+}
+
+/// The mixin `Audited` whose page lists `constraint` as its superclass constraint, if any.
+fn mixin_page(constraint: Option<&str>) -> Snapshot {
+    let constraints = constraint.map_or(String::new(), |target| {
+        format!(
+            r#"<div><dl class="dl-horizontal"><dt>Superclass constraints</dt><dd><ul class="comma-separated clazz-relationships">
+<li><a href="https://api.dart.dev/stable/3.13.0/dart-core/{target}-class.html">{target}</a></li>
+</ul></dd></dl></div>"#
+        )
+    });
+    let body = format!(r#"<h1><span class="kind-class">Audited</span> mixin</h1>{constraints}"#);
+    let description = "API docs for the Audited mixin from the demo_lib library, for the \
+        Dart programming language.";
+    crate::common::snap(&[
+        crate::common::library(""),
+        crate::common::page(description, &body),
+    ])
+}
+
+#[test]
+fn a_mixin_page_that_gains_a_superclass_constraint_is_reported_once() {
+    let findings = checked(&mixin_page(None), &mixin_page(Some("Object")));
+    let found = about(&findings, "package:demo_lib/demo_lib.dart#Audited");
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].severity, Severity::Breaking);
+    assert_eq!(found[0].rule, "MIXIN_CONSTRAINT_ADDED");
+    let dropped = checked(&mixin_page(Some("Object")), &mixin_page(None));
+    assert!(dropped.iter().all(|f| f.rule != "MIXIN_CONSTRAINT_ADDED"));
+}
