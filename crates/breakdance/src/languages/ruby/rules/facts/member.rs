@@ -22,6 +22,9 @@ pub(crate) trait Member {
     /// Whether the symbol is public.
     fn is_public(&self) -> bool;
 
+    /// Whether the symbol is protected.
+    fn is_protected(&self) -> bool;
+
     /// Whether the symbol is private.
     fn is_private(&self) -> bool;
 
@@ -50,6 +53,10 @@ impl Member for Symbol {
 
     fn is_public(&self) -> bool {
         self.visibility() == Some(Visibility::Public)
+    }
+
+    fn is_protected(&self) -> bool {
+        self.visibility() == Some(Visibility::Protected)
     }
 
     fn is_private(&self) -> bool {

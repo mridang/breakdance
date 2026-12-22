@@ -184,3 +184,232 @@ fn a_parameter_replaced_by_a_catch_all_that_rejects_it_is_not_safe() {
     assert!(!passing_is_safe("positional", "keyword_variadic"));
     assert!(!passing_is_safe("keyword_only", "variadic"));
 }
+
+/// A property or method `C#value` with the given visibility, modifier words, declared type, return
+/// type and one parameter when `required_arg` names its kind.
+fn accessor(
+    kind: &str,
+    visibility: &str,
+    modifiers: &[&str],
+    ty: Option<&str>,
+    returns: Option<&str>,
+    required_arg: bool,
+) -> Symbol {
+    named_accessor(
+        "C#value",
+        kind,
+        visibility,
+        modifiers,
+        ty,
+        returns,
+        required_arg,
+    )
+}
+
+/// Like `accessor`, under the qualified name.
+fn named_accessor(
+    qualified: &str,
+    kind: &str,
+    visibility: &str,
+    modifiers: &[&str],
+    ty: Option<&str>,
+    returns: Option<&str>,
+    required_arg: bool,
+) -> Symbol {
+    let params = if required_arg {
+        vec![
+            crate::ir::rules::core::param::Param::new(0, "x".into(), None).with_passing(
+                false,
+                "positional".into(),
+                None,
+            ),
+        ]
+    } else {
+        vec![]
+    };
+    let shape = Shape::new(
+        modifiers.iter().map(|word| word.to_string()).collect(),
+        Vec::new(),
+        Vec::new(),
+        BTreeMap::new(),
+    );
+    let row = SymbolRow {
+        id: 1,
+        qualified: qualified.into(),
+        name: "value".into(),
+        kind: Some(kind.into()),
+        source_kind: kind.into(),
+        visibility: Some(visibility.into()),
+        internal: false,
+        deprecated: false,
+        parent_id: None,
+        parent_name: Some("C".into()),
+        value: None,
+        type_text: ty.map(String::from),
+        file: None,
+        line: None,
+    };
+    Symbol::new(row, Some(returns.map(String::from)), false, params).with_shape(shape)
+}
+
+/// Whether the Ruby coverage counts the field change between `old` and `new` as safe, when the new
+/// snapshot declares the symbols `declared`.
+fn reader_change_is_safe(
+    field: Field,
+    (before, after): (&str, &str),
+    old: &Symbol,
+    new: &Symbol,
+    declared: Vec<Symbol>,
+) -> bool {
+    let change = Change::of(side(vec![]), side(declared));
+    let field = FieldChange::new(field, before, after);
+    Ruby::safe_in(&field, SymbolPair { old, new }, &change)
+}
+
+/// The `C#value=` writer method the new snapshot declares with the visibility.
+fn writer(visibility: &str) -> Symbol {
+    named_accessor("C#value=", "Method", visibility, &[], None, None, false)
+}
+
+#[test]
+fn an_attr_reader_replaced_by_a_method_is_the_same_reader() {
+    let old = accessor("Property", "public", &["readonly"], None, None, false);
+    let new = accessor("Method", "public", &[], None, None, false);
+    assert!(reader_change_is_safe(
+        Field::Kind,
+        ("Property", "Method"),
+        &old,
+        &new,
+        vec![]
+    ));
+    assert!(reader_change_is_safe(
+        Field::ModifierRemoved,
+        ("readonly", ""),
+        &old,
+        &new,
+        vec![]
+    ));
+}
+
+#[test]
+fn a_method_replaced_by_an_attr_reader_is_the_same_reader() {
+    let old = accessor("Method", "public", &[], None, None, false);
+    let new = accessor("Property", "public", &["readonly"], None, None, false);
+    assert!(reader_change_is_safe(
+        Field::Kind,
+        ("Method", "Property"),
+        &old,
+        &new,
+        vec![]
+    ));
+    assert!(reader_change_is_safe(
+        Field::ModifierAdded,
+        ("", "readonly"),
+        &old,
+        &new,
+        vec![]
+    ));
+}
+
+#[test]
+fn an_accessor_replaced_by_a_reader_method_alone_is_still_a_change() {
+    let old = accessor("Property", "public", &[], None, None, false);
+    let new = accessor("Method", "public", &[], None, None, false);
+    assert!(!reader_change_is_safe(
+        Field::Kind,
+        ("Property", "Method"),
+        &old,
+        &new,
+        vec![]
+    ));
+}
+
+#[test]
+fn an_accessor_replaced_by_a_reader_and_a_writer_method_is_the_same_accessor() {
+    let old = accessor("Property", "public", &[], None, None, false);
+    let new = accessor("Method", "public", &[], None, None, false);
+    let kind =
+        |declared| reader_change_is_safe(Field::Kind, ("Property", "Method"), &old, &new, declared);
+    assert!(kind(vec![writer("public")]));
+    assert!(!kind(vec![writer("private")]));
+}
+
+#[test]
+fn a_reader_replaced_by_a_method_that_needs_an_argument_is_still_a_change() {
+    let old = accessor("Property", "public", &["readonly"], None, None, false);
+    let new = accessor("Method", "public", &[], None, None, true);
+    assert!(!reader_change_is_safe(
+        Field::Kind,
+        ("Property", "Method"),
+        &old,
+        &new,
+        vec![]
+    ));
+}
+
+#[test]
+fn a_write_only_attribute_replaced_by_a_reader_method_is_still_a_change() {
+    let old = accessor("Property", "public", &["writeonly"], None, None, false);
+    let new = accessor("Method", "public", &[], None, None, false);
+    assert!(!reader_change_is_safe(
+        Field::Kind,
+        ("Property", "Method"),
+        &old,
+        &new,
+        vec![]
+    ));
+}
+
+#[test]
+fn a_reader_replaced_by_a_private_method_is_still_a_change() {
+    let old = accessor("Property", "public", &["readonly"], None, None, false);
+    let new = accessor("Method", "private", &[], None, None, false);
+    assert!(!reader_change_is_safe(
+        Field::Kind,
+        ("Property", "Method"),
+        &old,
+        &new,
+        vec![]
+    ));
+}
+
+#[test]
+fn the_type_of_a_reader_moves_to_the_method_return_but_a_different_type_is_a_change() {
+    let old = accessor(
+        "Property",
+        "public",
+        &["readonly"],
+        Some("String"),
+        None,
+        false,
+    );
+    let same = accessor("Method", "public", &[], None, Some("String"), false);
+    let other = accessor("Method", "public", &[], None, Some("Integer"), false);
+    let safe = |field, pair: (&str, &str), new: &Symbol| {
+        reader_change_is_safe(field, pair, &old, new, vec![])
+    };
+    assert!(safe(Field::Type, ("String", ""), &same));
+    assert!(safe(Field::Returns, ("", "String"), &same));
+    assert!(!safe(Field::Type, ("String", ""), &other));
+    assert!(!safe(Field::Returns, ("", "Integer"), &other));
+}
+
+#[test]
+fn a_method_moved_to_an_included_module_is_not_removed() {
+    let host = symbol("Host", "Class", None, "public", None).with_shape(Shape::new(
+        BTreeSet::new(),
+        vec![("includes".to_string(), "Mixin".to_string())],
+        Vec::new(),
+        BTreeMap::new(),
+    ));
+    let old = vec![
+        symbol("Host", "Class", None, "public", None),
+        symbol("Host#moves", "Method", Some("Host"), "public", None),
+    ];
+    let new = vec![
+        host,
+        symbol("Mixin", "Mixin", None, "public", None),
+        symbol("Mixin#moves", "Method", Some("Mixin"), "public", None),
+    ];
+    assert!(removed(old, new).is_empty());
+}
