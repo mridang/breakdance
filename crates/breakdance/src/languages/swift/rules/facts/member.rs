@@ -41,6 +41,12 @@ pub(crate) trait Member {
     /// Whether the property or variable has a getter and no setter, so it cannot be assigned.
     fn is_get_only(&self) -> bool;
 
+    /// Whether the symbol is an associated type of a protocol.
+    fn is_associated_type(&self) -> bool;
+
+    /// The types an associated type must conform to or inherit from, as written.
+    fn associated_bounds(&self) -> Vec<String>;
+
     /// Whether a protocol extension gives the requirement a default implementation, so a type that
     /// conforms need not write it.
     fn has_default(&self) -> bool;
@@ -105,6 +111,16 @@ impl Member for Symbol {
 
     fn is_get_only(&self) -> bool {
         self.shape().attribute("ext.get_only") == Some("true")
+    }
+
+    fn is_associated_type(&self) -> bool {
+        ext_text(self, "swift_kind").as_deref() == Some("swift.associatedtype")
+    }
+
+    fn associated_bounds(&self) -> Vec<String> {
+        let raw = self.shape().attribute("ext.bounds");
+        raw.and_then(|raw| serde_json::from_str(raw).ok())
+            .unwrap_or_default()
     }
 
     fn has_default(&self) -> bool {

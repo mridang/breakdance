@@ -216,6 +216,7 @@ impl<'a> Conversion<'a> {
         let failable = callable
             .and(decl.failable())
             .filter(|_| kind == "swift.init");
+        let bounds = decl.associated_bounds();
         let is_property = matches!(kind, "swift.property" | "swift.type.property" | "swift.var");
         let id = page.id();
         let container = (self.parent(page).is_none() && page.path().len() > 1)
@@ -245,7 +246,15 @@ impl<'a> Conversion<'a> {
                 decl.annotations().iter().any(|a| a == "@discardableResult"),
             )
             .flag("synthesized", page.synthesized())
-            .flag("has_default", self.defaulted.contains(&page.key()))
+            .flag(
+                "has_default",
+                self.defaulted.contains(&page.key()) || decl.has_associated_default(),
+            )
+            .when(
+                kind == "swift.associatedtype" && !bounds.is_empty(),
+                "bounds",
+                json!(bounds),
+            )
     }
 
     /// The model kind of a page. A function outside any type is a function and a method inside

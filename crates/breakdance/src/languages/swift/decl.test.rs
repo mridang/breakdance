@@ -212,3 +212,27 @@ fn leading_attributes_leave_out_compiler_hints() {
     );
     assert_eq!(d.leading_attributes(), ["@MainActor"]);
 }
+
+#[test]
+/// An associated type's bounds are the comma-separated list after its `:`, and a default is not one.
+fn an_associated_type_reads_its_bounds_and_default() {
+    let item = |tail: &[(&'static str, &'static str)]| {
+        let head = [
+            ("keyword", "associatedtype"),
+            ("text", " "),
+            ("identifier", "Item"),
+        ];
+        decl("swift.associatedtype", &[&head[..], tail].concat())
+    };
+    assert!(item(&[]).associated_bounds().is_empty());
+    assert_eq!(
+        item(&[("text", " : Hashable")]).associated_bounds(),
+        ["Hashable"]
+    );
+    assert_eq!(
+        item(&[("text", " : Hashable, Codable = Int where Self : P")]).associated_bounds(),
+        ["Hashable", "Codable"]
+    );
+    assert!(!item(&[("text", " : Hashable")]).has_associated_default());
+    assert!(item(&[("text", " = Int")]).has_associated_default());
+}

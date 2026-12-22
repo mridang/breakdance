@@ -292,6 +292,30 @@ impl<'a> Decl<'a> {
         accessors.contains(&"get") && !accessors.contains(&"set")
     }
 
+    /// The types an associated type must conform to or inherit from: the comma-separated list after
+    /// its `:`, without a default or a `where` clause.
+    pub(crate) fn associated_bounds(&self) -> Vec<String> {
+        let rest = self.rest().unwrap_or("");
+        let Some(at) = Types::BRACKETS.find_top(rest, " : ") else {
+            return Vec::new();
+        };
+        let bounds = rest[at + 3..].split(" where ").next().unwrap_or("");
+        let bounds = Types::BRACKETS
+            .find_top(bounds, " = ")
+            .map_or(bounds, |e| &bounds[..e]);
+        let parts = Types::BRACKETS.split_trimmed(bounds, ',', true);
+        parts
+            .iter()
+            .map(|b| collapse_whitespace(b))
+            .filter(|b| !b.is_empty())
+            .collect()
+    }
+
+    /// Whether an associated type writes a default: `associatedtype Item = Int`.
+    pub(crate) fn has_associated_default(&self) -> bool {
+        self.kind == "swift.associatedtype" && self.alias_type().is_some()
+    }
+
     /// The raw value of an enum case: the text after its `=`.
     pub(crate) fn raw_value(&self) -> Option<String> {
         let rest = self.rest()?;
