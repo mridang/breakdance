@@ -58,6 +58,7 @@ const OBJECT: Record = Record::new(&[
     Field::within("signature", ":scope > .attr > .signature", Read::Text),
     Field::within("decorators", ":scope > .attr > .decorator", Read::Text).many(),
     Field::within("definition", ":scope > .pdoc-code .k", Read::Text),
+    Field::within("header", ":scope > .attr > .def", Read::Text),
     Field::within("annotation", ":scope > .attr > .annotation", Read::Text),
     Field::within("value", ":scope > .attr > .default_value", Read::Text),
     Field::within("bases", ":scope > .attr .base", Read::Text).many(),
@@ -183,7 +184,7 @@ fn docs_of(text: Option<&str>) -> Option<String> {
     text.filter(|d| !d.is_empty()).map(String::from)
 }
 
-/// The labels a decorator list gives an object: the method kinds, and `final`.
+/// The labels a decorator list gives an object: the method kinds, `final` and `abstractmethod`.
 fn labels_of(decorators: &[String]) -> Vec<String> {
     decorators
         .iter()
@@ -192,6 +193,7 @@ fn labels_of(decorators: &[String]) -> Vec<String> {
             match name.rsplit('.').next()? {
                 last @ ("classmethod" | "staticmethod" | "property") => Some(last.to_string()),
                 "final" => Some("final".to_string()),
+                "abstractmethod" => Some("abstractmethod".to_string()),
                 _ => None,
             }
         })
@@ -219,6 +221,9 @@ fn entry(member: &Member, module: &str, frozen_class: bool) -> Option<Entry<PySi
     let path = format!("{module}.{id}");
     let decorators = values.list("decorators");
     let mut labels = labels_of(decorators);
+    if values.text("header") == Some("async def") {
+        labels.push("async".to_string());
+    }
     let docs = docs_of(values.text("docs"));
     let entry = match values.text("kind")? {
         "class" => {
