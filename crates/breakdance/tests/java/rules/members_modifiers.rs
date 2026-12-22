@@ -296,3 +296,46 @@ fn a_constant_that_becomes_a_plain_field_is_still_reported_as_a_kind_change() {
     ]);
     assert!(!run_all(&old, &new).is_empty());
 }
+
+#[test]
+fn a_field_that_becomes_volatile_is_not_reported() {
+    let field = |mods: &[&str]| {
+        snapshot(vec![
+            container("public"),
+            sym("p.C#f", "field", "public", Some("p.C"), mods),
+        ])
+    };
+    assert!(run_all(&field(&[]), &field(&["volatile"])).is_empty());
+    assert!(run_all(&field(&["volatile"]), &field(&[])).is_empty());
+}
+
+#[test]
+fn a_field_that_gains_other_modifiers_next_to_volatile_is_still_reported() {
+    let field = |mods: &[&str]| {
+        snapshot(vec![
+            container("public"),
+            sym("p.C#f", "field", "public", Some("p.C"), mods),
+        ])
+    };
+    for gained in ["final", "static"] {
+        let old = field(&["volatile"]);
+        let new = field(&["volatile", gained]);
+        assert!(!run_all(&old, &new).is_empty(), "{gained}");
+    }
+    for gained in ["final", "static"] {
+        assert!(
+            !run_all(&field(&[]), &field(&[gained])).is_empty(),
+            "{gained}"
+        );
+    }
+}
+
+#[test]
+fn a_method_that_becomes_final_is_still_reported() {
+    let old = snapshot(vec![container("public"), method("p.C#m()", "public", &[])]);
+    let new = snapshot(vec![
+        container("public"),
+        method("p.C#m()", "public", &["final"]),
+    ]);
+    assert!(!run_all(&old, &new).is_empty());
+}

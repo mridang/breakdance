@@ -85,6 +85,8 @@ codes! {
     ParameterMoved: "parameter.moved", Callers, [parameter, before, after], "The parameter {parameter} of the {kind} {name} moved from position {before} to {after}. Positional calls fail.";
     /// A parameter can no longer be left out.
     ParameterMadeRequired: "parameter.made-required", Callers, [parameter], "The parameter {parameter} of the {kind} {name} is now required. Calls without it fail.";
+    /// The type of a function changed in a way that keeps every call compiling.
+    FunctionTypeChanged: "function.type-changed", Callers, [before, after], "The {kind} {name} now returns {after}, not {before}. Calls written for the old signature still compile, but the {kind} can no longer be assigned to a variable of its old function type.";
     /// A parameter has another type.
     ParameterTypeChanged: "parameter.type-changed", Callers, [parameter, before, after], "The parameter {parameter} of the {kind} {name} changed from {before} to {after}. Code written for the old type can fail.";
     /// A parameter is passed another way.
@@ -435,6 +437,9 @@ impl Facts {
                     }
                     None => "The {kind} {name} is no longer {modifier}.",
                 }
+            }
+            Code::FunctionTypeChanged if self.parameter.is_some() => {
+                "The parameter {parameter} of the {kind} {name} changed from {before} to {after}. Calls written for the old signature still compile, but the {kind} can no longer be assigned to a variable of its old function type."
             }
             Code::ParameterAdded if self.impact == Impact::Implementers => {
                 "The {kind} {name} has a new parameter {parameter}. Code that implements or overrides it fails."

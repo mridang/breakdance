@@ -1,5 +1,6 @@
 //! Breakage rule `STRUCT_EXHAUSTIVE_ADDED`.
 
+use super::object_declaration_removed::ObjectDeclarationRemoved;
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 use crate::ir::taxonomy::Code;
@@ -10,7 +11,7 @@ use crate::ir::taxonomy::Code;
 ///
 /// Why review: downstream code can build it with a literal, so a field added later breaks it.
 ///
-/// Exceptions: structs marked `non_exhaustive`, and structs with stripped fields.
+/// Exceptions: structs marked `non_exhaustive`, and structs with stripped fields, and an item that only moved into a submodule and is re-exported at its old path.
 pub struct StructExhaustiveAdded;
 
 impl Compare for StructExhaustiveAdded {
@@ -23,8 +24,7 @@ impl Compare for StructExhaustiveAdded {
     };
 
     fn hits(change: &Change) -> Vec<Hit> {
-        change
-            .added(&["struct"])
+        ObjectDeclarationRemoved::added(change, &["struct"])
             .into_iter()
             .filter(|s| {
                 !s.has_modifier("non_exhaustive")

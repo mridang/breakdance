@@ -38,9 +38,60 @@ fn an_abstract_class_that_stays_abstract_is_not_reported() {
 
 #[test]
 fn a_class_that_gains_final_is_reported() {
+    let old = snapshot(vec![class("p.A", "public", &[]), constructor("public")]);
+    let new = snapshot(vec![
+        class("p.A", "public", &["final"]),
+        constructor("public"),
+    ]);
+    assert_eq!(reported(&run(&ClassFinalAdded, &old, &new)), ["p.A"]);
+}
+
+/// A constructor of `p.A` with the given visibility.
+fn constructor(vis: &str) -> serde_json::Value {
+    sym("p.A#<init>()", "constructor", vis, Some("p.A"), &[])
+}
+
+#[test]
+fn a_class_with_a_protected_constructor_that_gains_final_is_reported() {
+    let old = snapshot(vec![class("p.A", "public", &[]), constructor("protected")]);
+    let new = snapshot(vec![
+        class("p.A", "public", &["final"]),
+        constructor("protected"),
+    ]);
+    assert_eq!(reported(&run(&ClassFinalAdded, &old, &new)), ["p.A"]);
+}
+
+#[test]
+fn a_class_with_only_a_private_constructor_that_gains_final_is_not_reported() {
+    let old = snapshot(vec![class("p.A", "public", &[]), constructor("private")]);
+    let new = snapshot(vec![
+        class("p.A", "public", &["final"]),
+        constructor("private"),
+    ]);
+    assert!(run(&ClassFinalAdded, &old, &new).is_empty());
+    assert!(run_all(&old, &new).is_empty());
+}
+
+#[test]
+fn a_class_with_no_documented_constructor_that_gains_final_is_not_reported() {
     let old = snapshot(vec![class("p.A", "public", &[])]);
     let new = snapshot(vec![class("p.A", "public", &["final"])]);
-    assert_eq!(reported(&run(&ClassFinalAdded, &old, &new)), ["p.A"]);
+    assert!(run(&ClassFinalAdded, &old, &new).is_empty());
+    assert!(run_all(&old, &new).is_empty());
+}
+
+#[test]
+fn a_class_that_gains_final_is_reported_by_the_complete_comparison() {
+    let old = snapshot(vec![class("p.A", "public", &[]), constructor("public")]);
+    let new = snapshot(vec![
+        class("p.A", "public", &["final"]),
+        constructor("public"),
+    ]);
+    assert!(
+        run_all(&old, &new)
+            .iter()
+            .any(|(rule, symbol)| rule == "CLASS_FINAL_ADDED" && symbol == "p.A")
+    );
 }
 
 #[test]
@@ -69,8 +120,11 @@ fn a_class_that_gains_abstract_reports_the_modifier() {
 
 #[test]
 fn a_class_that_gains_final_reports_the_modifier() {
-    let old = snapshot(vec![class("p.A", "public", &[])]);
-    let new = snapshot(vec![class("p.A", "public", &["final"])]);
+    let old = snapshot(vec![class("p.A", "public", &[]), constructor("public")]);
+    let new = snapshot(vec![
+        class("p.A", "public", &["final"]),
+        constructor("public"),
+    ]);
     let found = run(&ClassFinalAdded, &old, &new);
     let facts = &found[0].facts;
     assert_eq!(facts.code, Code::ModifierAdded);

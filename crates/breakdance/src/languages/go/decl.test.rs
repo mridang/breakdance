@@ -280,3 +280,14 @@ fn an_integer_expression_is_read_as_its_value() {
     assert_eq!(value("const D = time.Second * 2"), "time.Second * 2");
     assert_eq!(value("var V = 2 * 3"), "2 * 3");
 }
+
+/// A constraint spread over several lines reads as one line, with its members joined by `; `.
+#[test]
+fn a_constraint_over_several_lines_reads_on_one_line() {
+    let text = "interface {\n\tfmt.Stringer\n\tLen() int // the size\n}";
+    assert_eq!(
+        Code(text).one_line(),
+        "interface { fmt.Stringer; Len() int }"
+    );
+    assert_eq!(Code("~int | ~string").one_line(), "~int | ~string");
+}
