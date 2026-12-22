@@ -28,8 +28,8 @@ impl Dart {
 
     /// Whether the change of kind is already told by the modifier row of the same change: a
     /// constant that is now a variable has lost `const`, a class that is now an interface class
-    /// has gained `interface`, and a getter that is now a function has lost `get`, so one row says
-    /// it.
+    /// has gained `interface`, and a getter that is now a function or a method has lost `get`, so
+    /// one row says it.
     fn kind_is_reported_by_modifier(field: &FieldChange, pair: SymbolPair<'_>) -> bool {
         match (
             field.before().to_lowercase().as_str(),
@@ -38,7 +38,7 @@ impl Dart {
             ("constant", "variable") => !pair.new.has_modifier("const"),
             ("class", "interface") => pair.new.has_modifier("interface"),
             ("interface", "class") => pair.old.has_modifier("interface"),
-            ("property", "function") => pair.old.has_modifier("get"),
+            ("property", "function" | "method") => pair.old.has_modifier("get"),
             _ => false,
         }
     }
@@ -95,6 +95,58 @@ impl Dart {
 }
 
 impl Dart {
+    /// Whether the type parameters keep their names, order and defaults, and each bound is the
+    /// old one or a looser one: dropped, or a supertype of the old bound, so every type argument
+    /// that was accepted still is. A bound the snapshot cannot place, such as a type parameter
+    /// or an external type, is not judged loosened.
+    fn bounds_loosened(pair: SymbolPair<'_>, change: &Change) -> bool {
+        let (old, new) = (
+            pair.old.shape().type_params(),
+            pair.new.shape().type_params(),
+        );
+        let dart = DartChange::of(change);
+        let loosened = |was: &[String], now: &[String]| match (was, now) {
+            (_, []) => true,
+            ([was], [now]) => {
+                let grade = TypeChange::new(was, now, dart.hierarchy());
+                was == now || (!grade.is_undecided() && grade.accepted_as_argument())
+            }
+            _ => was == now,
+        };
+        old.len() == new.len()
+            && old.iter().zip(new).all(|(was, now)| {
+                was.name() == now.name()
+                    && was.default() == now.default()
+                    && loosened(was.bounds(), now.bounds())
+            })
+    }
+
+    /// Whether a getter became a field that keeps its type: readers of the property read the
+    /// field as before, and the field gives writers a setter they did not have. A getter that
+    /// had a setter of its own is not judged here: the setter is a symbol of its own, and losing
+    /// it is reported on its own.
+    fn became_field(pair: SymbolPair<'_>, change: &Change) -> bool {
+        let read = pair.old.returns().unwrap_or(pair.old.written_type());
+        let kept = DartChange::attribute_type(pair.new)
+            .is_some_and(|written| Self::reads_kept(read, written, change));
+        pair.old.is_kind(SymbolKind::Property)
+            && pair.old.has_modifier("get")
+            && !pair.old.has_modifier("set")
+            && pair.new.is_kind(SymbolKind::Field)
+            && kept
+    }
+
+    /// Whether the extension or mixin that was on a type is now on a type that old one is a
+    /// subtype of, as the named supertype rule judges it: everything the old type could be used
+    /// with is still accepted.
+    fn on_widened(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
+        let Some(old) = field.before().strip_prefix("on ") else {
+            return false;
+        };
+        let dart = DartChange::of(change);
+        DartChange::on_kept(pair, old, dart.hierarchy())
+    }
+
     /// Whether the symbol is a field, a property or a getter, the attribute shapes whose written
     /// type the named rules grade.
     fn is_attribute(pair: SymbolPair<'_>) -> bool {
@@ -141,10 +193,17 @@ impl Coverage for Dart {
     fn safe_in(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
         match field.field() {
             Field::Kind if Self::kind_is_reported_by_modifier(field, pair) => true,
-            Field::Kind => Self::became_accessors(pair, change),
+            Field::Kind => Self::became_accessors(pair, change) || Self::became_field(pair, change),
+            Field::ModifierRemoved if field.before() == "get" => Self::became_field(pair, change),
+            Field::Returns if !field.before().is_empty() && field.after().is_empty() => {
+                Self::became_field(pair, change)
+            }
+            Field::TypeParams => Self::bounds_loosened(pair, change),
+            Field::SupertypeRemoved => Self::on_widened(field, pair, change),
             Field::ModifierAdded if field.after() == "final" && pair.old.has_modifier("const") => {
                 true
             }
+            Field::ModifierAdded if field.after() == "final" => Self::became_field(pair, change),
             Field::Value
                 if pair.old.has_modifier("const")
                     && !pair.new.has_modifier("const")
@@ -155,7 +214,8 @@ impl Coverage for Dart {
             Field::Type
                 if field.after().is_empty()
                     && pair.old.is_kind(SymbolKind::Property)
-                    && pair.new.is_kind(SymbolKind::Function) =>
+                    && (pair.new.is_kind(SymbolKind::Function)
+                        || pair.new.is_kind(SymbolKind::Method)) =>
             {
                 true
             }
@@ -166,6 +226,7 @@ impl Coverage for Dart {
             Field::ModifierRemoved if matches!(field.before(), "factory" | "interface") => true,
             Field::Returns if field.before().is_empty() => Self::became_accessors(pair, change),
             Field::Returns => Self::reads_kept(field.before(), field.after(), change),
+            Field::Type if Self::became_field(pair, change) => true,
             Field::Type if Self::is_attribute(pair) => {
                 let (old, new) = (field.before(), field.after());
                 if pair.new.name().ends_with('=') {
