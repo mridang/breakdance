@@ -21,6 +21,7 @@ mod interface_to_trait;
 mod method_abstract_added;
 mod method_final_added;
 mod method_parameter_added;
+mod method_parameter_type_widened;
 mod method_scope_changed;
 mod method_visibility_narrowed;
 mod no_named_arguments_changed;
@@ -71,6 +72,7 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(property_visibility_narrowed::PropertyVisibilityNarrowed),
         Box::new(method_final_added::MethodFinalAdded),
         Box::new(method_parameter_added::MethodParameterAdded),
+        Box::new(method_parameter_type_widened::MethodParameterTypeWidened),
         Box::new(method_abstract_added::MethodAbstractAdded),
         Box::new(method_scope_changed::MethodScopeChanged),
         Box::new(method_visibility_narrowed::MethodVisibilityNarrowed),

@@ -387,3 +387,35 @@ fn an_optional_parameter_added_to_a_private_method_is_not_breaking() {
     )];
     assert!(run("METHOD_PARAMETER_ADDED", old, new).is_empty());
 }
+
+fn constructor(owner: &str, vis: Vis, params: Vec<ModelParam>) -> Symbol {
+    let mut s = callable(owner, "__construct", vis, params, None);
+    s.kind = Kind::Constructor;
+    s
+}
+
+#[test]
+fn an_optional_parameter_added_to_a_constructor_is_not_breaking() {
+    let old = vec![constructor("A", Vis::Public, vec![])];
+    let new = vec![constructor("A", Vis::Public, vec![valued("extra", "0")])];
+    assert!(run("METHOD_PARAMETER_ADDED", old, new).is_empty());
+}
+
+#[test]
+fn an_optional_parameter_added_to_an_abstract_constructor_is_breaking() {
+    let abstract_ctor = |params| modified(constructor("A", Vis::Public, params), &["abstract"]);
+    let old = vec![abstract_ctor(vec![])];
+    let new = vec![abstract_ctor(vec![valued("extra", "0")])];
+    assert_eq!(run("METHOD_PARAMETER_ADDED", old, new).len(), 1);
+}
+
+#[test]
+fn a_required_parameter_added_to_a_constructor_is_still_breaking() {
+    let old = vec![constructor("A", Vis::Public, vec![])];
+    let new = vec![constructor(
+        "A",
+        Vis::Public,
+        vec![param("extra", ParamKind::Positional, Some("int"))],
+    )];
+    assert_eq!(run("PARAMETER_REQUIRED_ADDED", old, new).len(), 1);
+}

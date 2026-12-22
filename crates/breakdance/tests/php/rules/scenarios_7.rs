@@ -169,5 +169,24 @@ pub(crate) fn scenarios_7() -> Vec<Scenario> {
             "A::m",
             "The method A::m has a new parameter options. Code that implements or overrides it fails.",
         ),
+        (
+            "METHOD_PARAMETER_TYPE_WIDENED",
+            vec![callable(
+                "A",
+                "m",
+                Vis::Public,
+                vec![param("x", ParamKind::Positional, Some("int"))],
+                None,
+            )],
+            vec![callable(
+                "A",
+                "m",
+                Vis::Public,
+                vec![param("x", ParamKind::Positional, Some("int|string"))],
+                None,
+            )],
+            "A::m",
+            "The parameter x of the method A::m changed from int to int|string. Code written for the old type can fail.",
+        ),
     ]
 }
