@@ -9,6 +9,7 @@ pub(crate) mod key;
 pub(crate) mod param;
 pub(crate) mod public_api;
 pub mod query;
+mod rename;
 pub(crate) mod shape;
 pub(crate) mod side;
 pub(crate) mod spec;
