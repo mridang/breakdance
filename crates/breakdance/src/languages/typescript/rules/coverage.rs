@@ -60,7 +60,9 @@ impl Coverage for TypeScriptCoverage {
 
 impl TypeScriptCoverage {
     /// Whether the type parameters change only in ways no caller breaks: a bound removed or loosened
-    /// (the old bound is assignable to the new one) on one that keeps its default, a name changed since callers write only the arguments, and each type parameter added after them with a default.
+    /// (the old bound is assignable to the new one) on one that keeps its default, a default gained
+    /// by one that had none, a name changed since callers write only the arguments, and each type
+    /// parameter added after them with a default.
     fn type_params_safe(pair: SymbolPair<'_>) -> bool {
         let (old, new) = (
             pair.old.shape().type_params(),
@@ -91,7 +93,8 @@ impl TypeScriptCoverage {
                 })
             };
             (!after.gained_bound_over(&before_seen) || after.bounds().iter().all(loosened))
-                && after.default() == before.default().map(seen).as_deref()
+                && (before.default().is_none()
+                    || after.default() == before.default().map(seen).as_deref())
         });
         let added = new.get(old.len()..).unwrap_or_default();
         new.len() >= old.len() && kept && added.iter().all(|p| p.default().is_some())

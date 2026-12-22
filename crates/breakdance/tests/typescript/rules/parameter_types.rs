@@ -129,3 +129,58 @@ fn a_tuple_parameter_whose_last_element_becomes_required_is_reported() {
         1
     );
 }
+
+#[test]
+fn an_object_parameter_that_gains_an_optional_member_is_not_reported() {
+    let at = |ty: &str| {
+        snapshot(vec![callable(
+            None,
+            "widen",
+            &[("o", ty, false)],
+            Some("void"),
+        )])
+    };
+    let old = at("{ a: number }");
+    assert!(
+        run(
+            &ParameterTypeChanged,
+            &old,
+            &at("{ a: number; b?: number }")
+        )
+        .is_empty()
+    );
+}
+
+#[test]
+fn an_object_parameter_that_gains_a_required_member_is_reported() {
+    let at = |ty: &str| {
+        snapshot(vec![callable(
+            None,
+            "widen",
+            &[("o", ty, false)],
+            Some("void"),
+        )])
+    };
+    let old = at("{ a: number }");
+    assert_eq!(
+        run(&ParameterTypeChanged, &old, &at("{ a: number; b: number }")).len(),
+        1
+    );
+}
+
+#[test]
+fn an_object_parameter_that_loses_an_optional_member_is_reported() {
+    let at = |ty: &str| {
+        snapshot(vec![callable(
+            None,
+            "widen",
+            &[("o", ty, false)],
+            Some("void"),
+        )])
+    };
+    let old = at("{ a: number; b?: number }");
+    assert_eq!(
+        run(&ParameterTypeChanged, &old, &at("{ a: number }")).len(),
+        1
+    );
+}
