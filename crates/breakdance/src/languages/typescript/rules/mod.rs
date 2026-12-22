@@ -6,9 +6,12 @@ pub(crate) mod coverage;
 mod facts;
 
 pub mod class_abstract_added;
+pub mod class_implements_removed;
 pub mod class_requirement_added;
 pub mod constant_value_changed;
 pub mod enum_case_added;
+pub mod enum_const_added;
+pub mod enum_const_removed;
 pub mod interface_member_added;
 pub mod member_readonly_added;
 pub mod member_static_added;
@@ -32,9 +35,12 @@ pub mod type_alias_changed;
 pub mod type_supertype_removed;
 
 pub use class_abstract_added::ClassAbstractAdded;
+pub use class_implements_removed::ClassImplementsRemoved;
 pub use class_requirement_added::ClassRequirementAdded;
 pub use constant_value_changed::ConstantValueChanged;
 pub use enum_case_added::EnumCaseAdded;
+pub use enum_const_added::EnumConstAdded;
+pub use enum_const_removed::EnumConstRemoved;
 pub use interface_member_added::InterfaceMemberAdded;
 pub use member_readonly_added::MemberReadonlyAdded;
 pub use member_static_added::MemberStaticAdded;
@@ -65,6 +71,9 @@ pub fn rules() -> Vec<Box<dyn Rule>> {
         Box::new(ObjectKindChanged),
         Box::new(ObjectVisibilityNarrowed),
         Box::new(TypeSupertypeRemoved),
+        Box::new(ClassImplementsRemoved),
+        Box::new(EnumConstAdded),
+        Box::new(EnumConstRemoved),
         Box::new(ParameterDeclarationRemoved),
         Box::new(ParameterRequiredAdded),
         Box::new(ParameterRequiredChanged),

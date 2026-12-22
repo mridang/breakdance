@@ -2,6 +2,7 @@
 //! that the named rules already allow are safe here too, so the two never disagree.
 
 use super::facts::change::TypeScriptChange;
+use super::facts::group::Group;
 use super::facts::member::{Member, Passing};
 use super::facts::pair::TypeScriptPair;
 use crate::ir::rules::core::change::{Change, SymbolPair};
@@ -41,7 +42,8 @@ impl Coverage for TypeScriptCoverage {
                 Field::Returns => pair.changed_return().is_none(),
                 Field::ParamType(at) => Self::widens(pair, *at),
                 Field::Type => {
-                    field.before().is_empty()
+                    pair.both_are(Group::Interface)
+                        || field.before().is_empty()
                         || field.after().is_empty()
                         || pair.changed_type(Symbol::type_text).is_none()
                 }

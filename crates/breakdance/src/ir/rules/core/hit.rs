@@ -242,6 +242,13 @@ impl Hit {
         }
     }
 
+    /// The same hit naming its changed thing `name`, for a symbol whose own name leaves out what
+    /// tells it apart, such as the parameter list of one overload.
+    pub(crate) fn called(mut self, name: impl Into<String>) -> Hit {
+        self.given.name = name.into();
+        self
+    }
+
     /// The same hit with the kind word that fills `{kind}` replaced.
     pub(crate) fn with_kind(self, kind: String) -> Hit {
         Hit { kind, ..self }
