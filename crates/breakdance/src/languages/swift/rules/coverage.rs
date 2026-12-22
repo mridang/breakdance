@@ -77,6 +77,9 @@ impl Coverage for Swift {
                     _ => false,
                 }
             }
+            Field::ParamDefault(_) => {
+                types::same_default(field.before(), field.after()) || Self::safe(field, pair)
+            }
             Field::Returns => types::narrowed(change, pair, field.before(), field.after()),
             Field::Type => renames().same(field.before(), field.after()),
             _ => Self::safe(field, pair),
