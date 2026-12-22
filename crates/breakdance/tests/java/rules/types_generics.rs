@@ -192,3 +192,50 @@ fn a_renamed_method_type_parameter_on_a_javadoc_page_is_not_reported() {
         "{changed:?}"
     );
 }
+
+/// A class `p.S` that extends `p.Base<arg>`, declaring the type parameters `params`.
+fn subclass(arg: &str, params: &[&str]) -> Snapshot {
+    let declared: Vec<(&str, &[&str])> = params.iter().map(|p| (*p, &[][..])).collect();
+    let mut sub = with_generics(sym("p.S", "class", "public", None, &[]), &declared);
+    sub["supertypes"] = serde_json::json!([{
+        "relation": "extends",
+        "ty": {
+            "text": format!("p.Base<{arg}>"),
+            "origin": "internal",
+            "target": "p.Base",
+            "args": [],
+            "nullable": null
+        }
+    }]);
+    let base = with_generics(sym("p.Base", "class", "public", None, &[]), &[("T", &[])]);
+    snapshot(vec![sub, base])
+}
+
+#[test]
+fn a_changed_type_argument_of_the_superclass_is_reported() {
+    let old = subclass("java.lang.String", &[]);
+    let new = subclass("java.lang.Integer", &[]);
+    assert!(
+        run_all(&old, &new)
+            .iter()
+            .any(|(_, symbol)| symbol == "p.S")
+    );
+}
+
+#[test]
+fn an_unchanged_type_argument_of_the_superclass_is_not_reported() {
+    let same = || subclass("java.lang.String", &[]);
+    assert!(rows(&same(), &same()).is_empty());
+}
+
+#[test]
+fn a_renamed_type_parameter_passed_to_the_superclass_is_not_reported() {
+    assert!(rows(&subclass("T", &["T"]), &subclass("E", &["E"])).is_empty());
+}
+
+#[test]
+fn a_type_parameter_passed_on_to_the_superclass_that_changes_position_is_reported() {
+    let old = subclass("T", &["T", "U"]);
+    let new = subclass("U", &["T", "U"]);
+    assert!(rows(&old, &new).iter().any(|symbol| symbol == "p.S"));
+}
