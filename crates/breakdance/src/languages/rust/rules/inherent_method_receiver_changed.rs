@@ -1,6 +1,6 @@
 //! Breakage rule `INHERENT_METHOD_RECEIVER_CHANGED`.
 
-use super::trait_method_receiver_changed::changed;
+use super::trait_method_receiver_changed::{changed, mut_relaxed};
 use crate::ir::rule::{Category, Severity};
 use crate::ir::rules::core::{Change, Compare, Hit, RuleSpec};
 use crate::ir::taxonomy::Code;
@@ -14,7 +14,8 @@ use std::collections::BTreeSet;
 /// Why it breaks: a caller that holds a shared reference, or that expects the value to stay usable
 /// after the call, no longer compiles against the new receiver.
 ///
-/// Exceptions: a receiver spelled the same way on both sides, and methods of trait declarations,
+/// Exceptions: a receiver spelled the same way on both sides, `&mut self` that became `&self`,
+/// which every call still satisfies, and methods of trait declarations,
 /// which TRAIT_METHOD_RECEIVER_CHANGED reports.
 pub struct InherentMethodReceiverChanged;
 
@@ -38,10 +39,14 @@ impl Compare for InherentMethodReceiverChanged {
             .into_iter()
             .filter(|p| is_inherent(p.old.parent(), &traits))
             .filter_map(|p| {
-                let (code, before, after) = changed(
+                let (old, new) = (
                     p.old.shape().attribute("ext.self_receiver"),
                     p.new.shape().attribute("ext.self_receiver"),
-                )?;
+                );
+                if mut_relaxed(old, new) {
+                    return None;
+                }
+                let (code, before, after) = changed(old, new)?;
                 Some(
                     Hit::about(p.new, format!("from {before} to {after}"))
                         .code(code)

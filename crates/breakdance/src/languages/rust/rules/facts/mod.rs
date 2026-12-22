@@ -19,5 +19,5 @@ pub(crate) use equivalence::{
 pub use extension::Extension;
 pub use target_features::TargetFeatures;
 pub use transition::Transition;
-pub(crate) use type_params::{added_for_impl_args, loosened};
+pub(crate) use type_params::{added_for_impl_args, lifetimes_dropped, loosened};
 pub use written_type::WrittenType;

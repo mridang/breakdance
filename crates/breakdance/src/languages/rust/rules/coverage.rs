@@ -2,7 +2,7 @@
 //! the way RETURN_TYPE_CHANGED judges them, so the two never disagree about a change.
 
 use super::facts::{
-    Transition, added_for_impl_args, implementable, loosened, relaxed_argument,
+    Transition, added_for_impl_args, implementable, lifetimes_dropped, loosened, relaxed_argument,
     same_under_defaults, same_written, widened_argument,
 };
 use super::object_declaration_removed::ObjectDeclarationRemoved;
@@ -32,6 +32,11 @@ impl Coverage for Rust {
     fn safe_in(field: &FieldChange, pair: SymbolPair<'_>, change: &Change) -> bool {
         match field.field() {
             Field::Type => Self::type_safe(field, pair, change),
+            Field::TypeParams
+                if !implementable(change, pair.new) && lifetimes_dropped(pair.old, pair.new) =>
+            {
+                true
+            }
             _ if implementable(change, pair.new) => {
                 Self::trait_item_safe(field, pair).unwrap_or_else(|| Self::safe(field, pair))
             }

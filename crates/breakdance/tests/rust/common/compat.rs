@@ -10,7 +10,9 @@ pub const COMPAT_OLD: &[&str] = &[
     include_str!("../../fixtures/rust/compat/old/html/constant.BUMP.html"),
     include_str!("../../fixtures/rust/compat/old/html/constant.FLIP.html"),
     include_str!("../../fixtures/rust/compat/old/html/fn.lose_send.html"),
+    include_str!("../../fixtures/rust/compat/old/html/fn.lifetime_and_type.html"),
     include_str!("../../fixtures/rust/compat/old/html/fn.narrow_lifetime.html"),
+    include_str!("../../fixtures/rust/compat/old/html/fn.narrow_str.html"),
     include_str!("../../fixtures/rust/compat/old/html/fn.opaque_range.html"),
     include_str!("../../fixtures/rust/compat/old/html/fn.opaque_vec.html"),
     include_str!("../../fixtures/rust/compat/old/html/fn.renamed.html"),
@@ -20,7 +22,11 @@ pub const COMPAT_OLD: &[&str] = &[
     include_str!("../../fixtures/rust/compat/old/html/fn.widen_send.html"),
     include_str!("../../fixtures/rust/compat/old/html/static.REVERSE.html"),
     include_str!("../../fixtures/rust/compat/old/html/struct.Moved.html"),
+    include_str!("../../fixtures/rust/compat/old/html/struct.RecvB.html"),
+    include_str!("../../fixtures/rust/compat/old/html/struct.RecvM.html"),
     include_str!("../../fixtures/rust/compat/old/html/trait.Named.html"),
+    include_str!("../../fixtures/rust/compat/old/html/trait.Recv.html"),
+    include_str!("../../fixtures/rust/compat/old/html/trait.UT.html"),
 ];
 
 /// The pages of the new version of the `compat` crate.
@@ -29,7 +35,9 @@ pub const COMPAT_NEW: &[&str] = &[
     include_str!("../../fixtures/rust/compat/new/html/constant.BUMP.html"),
     include_str!("../../fixtures/rust/compat/new/html/constant.REVERSE.html"),
     include_str!("../../fixtures/rust/compat/new/html/fn.lose_send.html"),
+    include_str!("../../fixtures/rust/compat/new/html/fn.lifetime_and_type.html"),
     include_str!("../../fixtures/rust/compat/new/html/fn.narrow_lifetime.html"),
+    include_str!("../../fixtures/rust/compat/new/html/fn.narrow_str.html"),
     include_str!("../../fixtures/rust/compat/new/html/fn.opaque_range.html"),
     include_str!("../../fixtures/rust/compat/new/html/fn.opaque_vec.html"),
     include_str!("../../fixtures/rust/compat/new/html/fn.renamed_to.html"),
@@ -39,7 +47,11 @@ pub const COMPAT_NEW: &[&str] = &[
     include_str!("../../fixtures/rust/compat/new/html/fn.widen_send.html"),
     include_str!("../../fixtures/rust/compat/new/html/static.FLIP.html"),
     include_str!("../../fixtures/rust/compat/new/html/struct.MovedTo.html"),
+    include_str!("../../fixtures/rust/compat/new/html/struct.RecvB.html"),
+    include_str!("../../fixtures/rust/compat/new/html/struct.RecvM.html"),
     include_str!("../../fixtures/rust/compat/new/html/trait.Named.html"),
+    include_str!("../../fixtures/rust/compat/new/html/trait.Recv.html"),
+    include_str!("../../fixtures/rust/compat/new/html/trait.UT.html"),
 ];
 
 /// Every finding of the Rust rules and the complete comparison between the two versions.

@@ -17,3 +17,11 @@ pub trait Named {
     fn label(&self, x: &str) -> &'static str;
     fn set(&self, v: &u32);
 }
+pub fn narrow_str() -> &'static str { "" }
+pub fn lifetime_and_type<T>() -> &'static str { "" }
+pub struct RecvM;
+impl RecvM { pub fn m(&self) {} }
+pub struct RecvB;
+impl RecvB { pub fn m(&mut self) {} }
+pub trait Recv { fn rm(&self); }
+pub unsafe trait UT {}

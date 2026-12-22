@@ -14,6 +14,44 @@ pub(crate) fn loosened(old: &Symbol, new: &Symbol) -> bool {
     if lifetimes(old) != lifetimes(new) && !(elision_applies(old) && elision_applies(new)) {
         return false;
     }
+    loosened_types(old, new)
+}
+
+/// Whether a callable that is not an item of a trait only dropped lifetime parameters that its
+/// written parameters, result and bounds no longer name, and kept every type parameter loosely.
+/// Nobody writes an explicit lifetime argument for such a lifetime, so every call still compiles.
+pub(crate) fn lifetimes_dropped(old: &Symbol, new: &Symbol) -> bool {
+    let (before, after) = (lifetimes(old), lifetimes(new));
+    let dropped: Vec<&&str> = before.iter().filter(|name| !after.contains(name)).collect();
+    if dropped.is_empty() || after.iter().any(|name| !before.contains(name)) {
+        return false;
+    }
+    let named = |symbol: &Symbol| {
+        let params = symbol.params().iter().map(|p| p.written_type().to_string());
+        let bounds = symbol
+            .shape()
+            .type_params()
+            .iter()
+            .flat_map(|p| p.bounds().iter().cloned());
+        params
+            .chain(symbol.returns().map(String::from))
+            .chain(bounds)
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let text = named(new);
+    let used = |name: &str| {
+        text.match_indices(name).any(|(at, _)| {
+            !text[at + name.len()..].starts_with(|c: char| c.is_alphanumeric() || c == '_')
+        })
+    };
+    matches!(new.source_kind(), "function" | "method")
+        && !dropped.iter().any(|name| used(name))
+        && loosened_types(old, new)
+}
+
+/// Whether the type and const parameters, leaving lifetimes aside, are no stricter.
+fn loosened_types(old: &Symbol, new: &Symbol) -> bool {
     let (before, after) = (generics(old), generics(new));
     let (old_names, new_names) = (type_names(old), type_names(new));
     if after.len() < before.len() {
