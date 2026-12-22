@@ -248,6 +248,14 @@ impl<'a> PhpChange<'a> {
             && Self::differs(binds, new, old)
     }
 
+    /// Whether a parameter type goes from `old` to a `new` one that accepts more: the old type is
+    /// written, the new one is missing or different, and it accepts every value the old one did.
+    pub(crate) fn widened(new: &str, old: &str) -> bool {
+        !old.is_empty()
+            && !old.eq_ignore_ascii_case(new)
+            && (new.is_empty() || Self::accepts(new, old))
+    }
+
     /// The members of a type text, lowercased, with `?T` read as `t` and `null`.
     fn members(text: &str) -> Vec<String> {
         text.split('|')

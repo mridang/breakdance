@@ -194,6 +194,16 @@ const EXPECTED: &[Expected] = &[
         &[("parameter", "options")],
     ),
     (
+        "METHOD_PARAMETER_TYPE_WIDENED",
+        "The parameter x of the method A::m changed from int to int|string. Code written for the old type can fail.",
+        Code::ParameterTypeChanged,
+        &[
+            ("parameter", "x"),
+            ("before", "int"),
+            ("after", "int|string"),
+        ],
+    ),
+    (
         "METHOD_ABSTRACT_ADDED",
         "The method A::m is now abstract. Code that creates or calls it directly fails, and subclasses must implement it.",
         Code::ModifierAdded,
