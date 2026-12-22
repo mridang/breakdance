@@ -300,6 +300,19 @@ pub struct Facts {
     pub after: Option<String>,
 }
 
+/// The word a developer of `language` uses for a symbol the snapshot calls `kind`.
+pub fn kind_word(language: &str, kind: &str) -> String {
+    match (language, kind) {
+        ("java", "enum_case") => "enum constant",
+        ("rust", "enum_case") => "variant",
+        ("swift" | "php", "enum_case") => "case",
+        ("dart", "enum_case") => "enum value",
+        (_, "enum_case") => "enum member",
+        _ => return kind.replace('_', " "),
+    }
+    .into()
+}
+
 impl Facts {
     /// A finding of `code` about the thing called `name`, with the code's default impact.
     pub fn new(code: Code, kind: impl Into<String>, name: impl Into<String>) -> Self {
@@ -432,11 +445,13 @@ impl Facts {
             true => template.replace("{kind} {name}", "{name}"),
             false => template.to_string(),
         };
+        // A kind such as `type_alias` is a word of the snapshot, so a sentence says it in words.
+        let kind = self.kind.replace('_', " ");
         let text = |value: &Option<String>| value.clone().unwrap_or_default();
         render(
             &template,
             &[
-                ("kind", &self.kind),
+                ("kind", &kind),
                 ("name", &self.name),
                 ("owner", &text(&self.owner)),
                 ("parameter", &text(&self.parameter)),
